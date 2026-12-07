@@ -1,4 +1,4 @@
-/* Himma Part 2 — the AI agent.
+/* Himmapod Part 2 — the AI agent.
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
@@ -6,67 +6,67 @@ APP.version = '2.1.0'; APP.build = 'dashboard-easy';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
-  askHello: "Hi, I'm Himma. Tell me what you need in your own words. I can plan a visit with PoD parking, move a missed session, set reminders, track benefits and draft messages for you.",
+  askHello: "Hi, I'm Himmapod. Tell me what you need in your own words. I can plan a visit with PoD parking, move a missed session, set reminders, track benefits and draft messages for you.",
   sugg1: 'Plan a visit to Yas Mall on Saturday morning', sugg2: 'We missed therapy today. Fix it.', sugg3: 'What should we apply for next?', sugg4: 'Read a letter for me', sugg5: 'Show the emergency card',
   rUnknown: "I'm in basic mode, so I can't do that yet. Try a suggestion, or open a tab below.",
-  benefitsNote: 'Eligibility, fees and steps differ by emirate and authority, and they change. Himma gives guidance only. Always confirm with the issuing authority.',
+  benefitsNote: 'Eligibility, fees and steps differ by emirate and authority, and they change. Himmapod gives guidance only. Always confirm with the issuing authority.',
   tripSoon: 'Access details come from map data and your own notes. They can be wrong or out of date. Please confirm on arrival.',
   agentOn: 'AI agent on', agentOff: 'Basic mode', agentNoKey: 'AI key missing', agentCode: 'Access code needed', agentChecking: 'Checking…',
-  thinking: 'Himma is working on it…', clearChat: 'Clear chat', undoAll: 'Undo these changes', undone: 'Changes undone',
+  thinking: 'Himmapod is working on it…', clearChat: 'Clear chat', undoAll: 'Undo these changes', undone: 'Changes undone',
   aAdded: 'Reminder added', aMoved: 'Moved', aDone: 'Marked done', aSkipped: 'Marked skipped', aBenefit: 'Benefit updated', aPlace: 'Place saved',
   aNotFound: 'I could not find that reminder, so nothing was changed.', aNoMed: "I do not move or skip medicine. Please follow the doctor's or pharmacist's advice.", aPast: 'That date is in the past, so I did not add it', aExists: 'Already in your plan', everyDay: 'every day',
   draftFor: 'Draft message for {to}', draftAny: 'Draft message', sendWa: 'WhatsApp', copy: 'Copy', copied: 'Copied', share: 'Share',
   savePlace: 'Save place', placeSaved: 'Place saved', planVisitAi: 'Plan a visit', visitMsg: 'Plan a visit to {place}.',
-  aiConsentT: 'Before the AI agent helps', aiConsentL: "To answer, Himma sends some details to the AI service (Claude, by Anthropic) through this app's own server.",
-  aiSent: 'Sent: first names, age, needs, emirate, reminder titles and times, benefits, saved places, and the letters you ask Himma to read.',
+  aiConsentT: 'Before the AI agent helps', aiConsentL: "To answer, Himmapod sends some details to the AI service (Claude, by Anthropic) through this app's own server.",
+  aiSent: 'Sent: first names, age, needs, emirate, reminder titles and times, benefits, saved places, and the letters you ask Himmapod to read.',
   aiNotSent: 'Never sent: phone numbers, and the medical details on the emergency card (conditions, allergies, medicine list, blood type).',
-  aiLimits: 'Himma is not a doctor. It cannot book, pay or submit forms. It prepares, reminds and drafts. You stay in control and can undo its changes.',
+  aiLimits: 'Himmapod is not a doctor. It cannot book, pay or submit forms. It prepares, reminds and drafts. You stay in control and can undo its changes.',
   agree: 'I agree', notNow: 'Not now',
   aiAgent: 'AI agent', aiAllow: 'Allow the AI agent', aiAllowSub: 'Sends the details below to get answers', aiPhotos: 'Read letter photos with the AI', aiPhotosSub: 'More accurate and reads PDFs. Off: photos are read on this phone only.',
   accessCode: 'Access code', accessCodeHelp: 'Only needed if the app owner set one.', agentAddr: 'Agent address', agentAddrHelp: 'Leave empty to use this site. Change it only if the owner gave you an address.', badAddr: 'The address must start with https://',
   testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'Could not reach the agent. The app still works in basic mode.',
-  planTitle: 'Your personal plan', planLead: 'Himma builds a short list of what to apply for next, with steps for your emirate.', planBuild: 'Build my plan', planRebuild: 'Update', planBuilding: 'Building your plan…',
+  planTitle: 'Your personal plan', planLead: 'Himmapod builds a short list of what to apply for next, with steps for your emirate.', planBuild: 'Build my plan', planRebuild: 'Update', planBuilding: 'Building your plan…',
   planSteps: 'Steps', planDocs: 'Usually asked for', planVerify: 'Confirm first', planAuthority: 'Who handles it', planStepsDone: '{a} of {b} steps done', planApplied: 'I applied', planNeedAgent: 'The plan needs the AI agent. Check Family → AI agent.', planFail: 'Could not build the plan. Please try again.',
   searchPlaces: 'Find a place', searchPh: 'e.g. Yas Mall, Abu Dhabi', search: 'Search', searching: 'Searching…', noResults: 'No places found. Try the name with the city.', searchNeedAgent: 'Live search needs the agent connection. You can still add places by hand.',
   srcGoogle: 'Google Maps data', srcOsm: 'OpenStreetMap data', confirmArrival: 'Confirm on arrival',
-  explainBtn: 'Explain in plain words', explaining: 'Himma is reading the letter…', exSummary: 'In plain words', exPoints: 'Key facts', exTodo: 'What to do', exDates: 'Dates to remember',
+  explainBtn: 'Explain in plain words', explaining: 'Himmapod is reading the letter…', exSummary: 'In plain words', exPoints: 'Key facts', exTodo: 'What to do', exDates: 'Dates to remember',
   explainNeedAgent: 'Explaining needs the AI agent. You can still listen to the letter and add its dates.', explainFail: 'Could not explain this letter. Please try again.', needText: 'Add the letter text first',
-  letterNote: 'Himma explains what the letter says. It does not give medical or legal advice.',
-  choosePdf: 'Choose a PDF', pdfNeedAgent: 'PDF letters need the AI agent. You can paste the text instead.', pdfTooBig: 'This PDF is too large (3 MB at most).', aiReading: 'Himma is reading the letter…', aiReadFail: 'The AI could not read it. Trying on the phone…',
+  letterNote: 'Himmapod explains what the letter says. It does not give medical or legal advice.',
+  choosePdf: 'Choose a PDF', pdfNeedAgent: 'PDF letters need the AI agent. You can paste the text instead.', pdfTooBig: 'This PDF is too large (3 MB at most).', aiReading: 'Himmapod is reading the letter…', aiReadFail: 'The AI could not read it. Trying on the phone…',
   photoModeAi: 'Photos and PDFs you choose here are sent to the AI service to be read. Only the text you save is kept.', photoModePhone: 'Photos are read on this phone and are not kept. Only the text you save is kept.',
-  fixIt: 'Ask Himma to fix', fixMsg: 'We missed {title} today at {time}. Please move it to the next free slot and draft a short message to let them know.',
+  tapAnswer: 'Tap an answer', fixIt: 'Ask Himmapod to fix', fixMsg: 'We missed {title} today at {time}. Please move it to the next free slot and draft a short message to let them know.',
   aiBusy: 'The AI is busy. Please try again in a moment.', aiFail: 'I could not reach the AI agent just now. Please try again.',
 });
 Object.assign(STR.ar, {
-  askHello: 'مرحباً، أنا همّة. أخبرني بما تحتاج بكلماتك. أستطيع التخطيط لزيارة مع مواقف أصحاب الهمم، وتأجيل جلسة فائتة، وضبط التذكيرات، ومتابعة الخدمات، وكتابة الرسائل لك.',
+  askHello: 'مرحباً، أنا Himmapod. أخبرني بما تحتاج بكلماتك. أستطيع التخطيط لزيارة مع مواقف أصحاب الهمم، وتأجيل جلسة فائتة، وضبط التذكيرات، ومتابعة الخدمات، وكتابة الرسائل لك.',
   sugg1: 'خطط لزيارة ياس مول صباح السبت', sugg2: 'فاتتنا جلسة العلاج اليوم. رتّب الأمر.', sugg3: 'ما الذي نتقدم له بعد ذلك؟', sugg4: 'اقرأ لي رسالة', sugg5: 'اعرض بطاقة الطوارئ',
   rUnknown: 'أنا في الوضع الأساسي، لذلك لا أستطيع ذلك الآن. جرّب أحد الاقتراحات، أو افتح أحد الأقسام بالأسفل.',
-  benefitsNote: 'تختلف الأهلية والرسوم والخطوات حسب الإمارة والجهة، وقد تتغير. همّة تقدم إرشاداً فقط. تأكد دائماً من الجهة المصدرة.',
+  benefitsNote: 'تختلف الأهلية والرسوم والخطوات حسب الإمارة والجهة، وقد تتغير. Himmapod تقدم إرشاداً فقط. تأكد دائماً من الجهة المصدرة.',
   tripSoon: 'تفاصيل الوصول تأتي من بيانات الخرائط ومن ملاحظاتك. قد تكون خاطئة أو قديمة. يرجى التأكد عند الوصول.',
   agentOn: 'الوكيل الذكي يعمل', agentOff: 'الوضع الأساسي', agentNoKey: 'مفتاح الذكاء الاصطناعي مفقود', agentCode: 'مطلوب رمز الدخول', agentChecking: 'جارٍ التحقق…',
-  thinking: 'همّة تعمل على طلبك…', clearChat: 'مسح المحادثة', undoAll: 'تراجع عن هذه التغييرات', undone: 'تم التراجع',
+  thinking: 'Himmapod تعمل على طلبك…', clearChat: 'مسح المحادثة', undoAll: 'تراجع عن هذه التغييرات', undone: 'تم التراجع',
   aAdded: 'تمت إضافة تذكير', aMoved: 'تم التأجيل', aDone: 'تم التعليم كمنجز', aSkipped: 'تم التعليم كمتخطى', aBenefit: 'تم تحديث الخدمة', aPlace: 'تم حفظ المكان',
   aNotFound: 'لم أجد هذا التذكير، فلم أغيّر شيئاً.', aNoMed: 'لا أؤجل الدواء ولا أتخطاه. يرجى اتباع نصيحة الطبيب أو الصيدلي.', aPast: 'هذا التاريخ في الماضي، فلم أضفه', aExists: 'موجود في خطتك', everyDay: 'كل يوم',
   draftFor: 'مسودة رسالة إلى {to}', draftAny: 'مسودة رسالة', sendWa: 'واتساب', copy: 'نسخ', copied: 'تم النسخ', share: 'مشاركة',
   savePlace: 'حفظ المكان', placeSaved: 'تم حفظ المكان', planVisitAi: 'خطط لزيارة', visitMsg: 'خطط لزيارة {place}.',
-  aiConsentT: 'قبل أن يساعدك الوكيل الذكي', aiConsentL: 'للإجابة، ترسل همّة بعض التفاصيل إلى خدمة الذكاء الاصطناعي (Claude من Anthropic) عبر خادم هذا التطبيق.',
-  aiSent: 'يُرسل: الأسماء الأولى، العمر، الاحتياجات، الإمارة، عناوين التذكيرات وأوقاتها، الخدمات، الأماكن المحفوظة، والرسائل التي تطلب من همّة قراءتها.',
+  aiConsentT: 'قبل أن يساعدك الوكيل الذكي', aiConsentL: 'للإجابة، ترسل Himmapod بعض التفاصيل إلى خدمة الذكاء الاصطناعي (Claude من Anthropic) عبر خادم هذا التطبيق.',
+  aiSent: 'يُرسل: الأسماء الأولى، العمر، الاحتياجات، الإمارة، عناوين التذكيرات وأوقاتها، الخدمات، الأماكن المحفوظة، والرسائل التي تطلب من Himmapod قراءتها.',
   aiNotSent: 'لا يُرسل أبداً: أرقام الهواتف، والتفاصيل الطبية في بطاقة الطوارئ (الحالات، الحساسية، قائمة الأدوية، فصيلة الدم).',
-  aiLimits: 'همّة ليست طبيباً. لا تستطيع الحجز أو الدفع أو تقديم النماذج. هي تجهّز وتذكّر وتكتب المسودات. القرار لك، ويمكنك التراجع عن تغييراتها.',
+  aiLimits: 'Himmapod ليست طبيباً. لا تستطيع الحجز أو الدفع أو تقديم النماذج. هي تجهّز وتذكّر وتكتب المسودات. القرار لك، ويمكنك التراجع عن تغييراتها.',
   agree: 'أوافق', notNow: 'ليس الآن',
   aiAgent: 'الوكيل الذكي', aiAllow: 'السماح للوكيل الذكي', aiAllowSub: 'يرسل التفاصيل المذكورة بالأسفل للحصول على إجابات', aiPhotos: 'قراءة صور الرسائل بالذكاء الاصطناعي', aiPhotosSub: 'أدق ويقرأ ملفات PDF. عند الإيقاف: تُقرأ الصور على هذا الهاتف فقط.',
   accessCode: 'رمز الدخول', accessCodeHelp: 'مطلوب فقط إذا حدده مالك التطبيق.', agentAddr: 'عنوان الوكيل', agentAddrHelp: 'اتركه فارغاً لاستخدام هذا الموقع. غيّره فقط إذا أعطاك المالك عنواناً.', badAddr: 'يجب أن يبدأ العنوان بـ https://',
   testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
-  planTitle: 'خطتك الشخصية', planLead: 'تبني همّة قائمة قصيرة بما تتقدم له بعد ذلك، مع الخطوات حسب إمارتك.', planBuild: 'ابنِ خطتي', planRebuild: 'تحديث', planBuilding: 'جارٍ بناء خطتك…',
+  planTitle: 'خطتك الشخصية', planLead: 'تبني Himmapod قائمة قصيرة بما تتقدم له بعد ذلك، مع الخطوات حسب إمارتك.', planBuild: 'ابنِ خطتي', planRebuild: 'تحديث', planBuilding: 'جارٍ بناء خطتك…',
   planSteps: 'الخطوات', planDocs: 'المطلوب عادةً', planVerify: 'تأكد أولاً', planAuthority: 'الجهة المسؤولة', planStepsDone: '{a} من {b} خطوات منجزة', planApplied: 'تقدمت بالطلب', planNeedAgent: 'الخطة تحتاج الوكيل الذكي. راجع العائلة ← الوكيل الذكي.', planFail: 'تعذر بناء الخطة. حاول مرة أخرى.',
   searchPlaces: 'ابحث عن مكان', searchPh: 'مثال: ياس مول، أبوظبي', search: 'بحث', searching: 'جارٍ البحث…', noResults: 'لم يتم العثور على أماكن. جرّب الاسم مع المدينة.', searchNeedAgent: 'البحث المباشر يحتاج اتصال الوكيل. يمكنك إضافة الأماكن يدوياً.',
   srcGoogle: 'بيانات خرائط Google', srcOsm: 'بيانات OpenStreetMap', confirmArrival: 'تأكد عند الوصول',
-  explainBtn: 'اشرح بكلمات بسيطة', explaining: 'همّة تقرأ الرسالة…', exSummary: 'بكلمات بسيطة', exPoints: 'أهم المعلومات', exTodo: 'ما المطلوب', exDates: 'تواريخ مهمة',
+  explainBtn: 'اشرح بكلمات بسيطة', explaining: 'Himmapod تقرأ الرسالة…', exSummary: 'بكلمات بسيطة', exPoints: 'أهم المعلومات', exTodo: 'ما المطلوب', exDates: 'تواريخ مهمة',
   explainNeedAgent: 'الشرح يحتاج الوكيل الذكي. يمكنك الاستماع إلى الرسالة وإضافة تواريخها.', explainFail: 'تعذر شرح هذه الرسالة. حاول مرة أخرى.', needText: 'أضف نص الرسالة أولاً',
-  letterNote: 'همّة تشرح ما تقوله الرسالة. لا تقدم نصيحة طبية أو قانونية.',
-  choosePdf: 'اختر ملف PDF', pdfNeedAgent: 'رسائل PDF تحتاج الوكيل الذكي. يمكنك لصق النص بدلاً من ذلك.', pdfTooBig: 'ملف PDF كبير جداً (3 ميغابايت كحد أقصى).', aiReading: 'همّة تقرأ الرسالة…', aiReadFail: 'تعذرت القراءة بالذكاء الاصطناعي. جارٍ المحاولة على الهاتف…',
+  letterNote: 'Himmapod تشرح ما تقوله الرسالة. لا تقدم نصيحة طبية أو قانونية.',
+  choosePdf: 'اختر ملف PDF', pdfNeedAgent: 'رسائل PDF تحتاج الوكيل الذكي. يمكنك لصق النص بدلاً من ذلك.', pdfTooBig: 'ملف PDF كبير جداً (3 ميغابايت كحد أقصى).', aiReading: 'Himmapod تقرأ الرسالة…', aiReadFail: 'تعذرت القراءة بالذكاء الاصطناعي. جارٍ المحاولة على الهاتف…',
   photoModeAi: 'الصور وملفات PDF التي تختارها هنا تُرسل إلى خدمة الذكاء الاصطناعي لقراءتها. يُحفظ فقط النص الذي تحفظه.', photoModePhone: 'تُقرأ الصور على هذا الهاتف ولا تُحفظ. يُحفظ فقط النص الذي تحفظه.',
-  fixIt: 'اطلب من همّة الحل', fixMsg: 'فاتنا موعد {title} اليوم الساعة {time}. يرجى تأجيله إلى أقرب وقت متاح وكتابة رسالة قصيرة لإبلاغهم.',
+  tapAnswer: 'اضغط على إجابة', fixIt: 'اطلب من Himmapod الحل', fixMsg: 'فاتنا موعد {title} اليوم الساعة {time}. يرجى تأجيله إلى أقرب وقت متاح وكتابة رسالة قصيرة لإبلاغهم.',
   aiBusy: 'الذكاء الاصطناعي مشغول. حاول بعد قليل.', aiFail: 'تعذر الوصول إلى الوكيل الذكي الآن. حاول مرة أخرى.',
 });
 
@@ -239,6 +239,8 @@ const Chat = {
       const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null;
       x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}</div></div>`;
     });
+    // tap answers: only under the newest message, so old questions can't be answered by mistake
+    if (m.choices && m.choices.length && i === st.chat.length - 1 && !Agent.busy) x += `<div class="choices" role="group" aria-label="${h(t('tapAnswer'))}">${m.choices.map((c, k) => `<button class="choice ${k === 0 ? 'first' : ''}" data-act="choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`;
     const acts = [];
     if (m.undoId && st.undo && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
@@ -248,6 +250,7 @@ const Chat = {
 };
 
 Act['go-today'] = () => UI.go('today');
+Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
 Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.toggle(m.text); };
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
@@ -267,7 +270,7 @@ Act['send'] = async () => {
   try {
     const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
     const snap = Actions.snap(); const out = Actions.apply(res.actions);
-    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name) };
+    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
     if (out.changed) { const id = uid(); st.undo = { id, snap }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);

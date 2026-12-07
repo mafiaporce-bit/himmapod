@@ -21,7 +21,7 @@ import androidx.webkit.WebViewAssetLoader
 import java.lang.ref.WeakReference
 
 /**
- * The Himma app: the same Himma page, shown in a WebView, with the phone's own voice and ears,
+ * The Himmapod app: the same Himmapod page, shown in a WebView, with the phone's own voice and ears,
  * and "Hey Himma" listening in the background (WakeWordService).
  */
 class MainActivity : Activity() {

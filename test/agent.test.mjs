@@ -36,7 +36,7 @@ x = await run('GET'); assert.equal(x.j.hasKey, true); assert.equal(x.j.model, 'c
 calls.length = 0; process.env.GOOGLE_MAPS_API_KEY = 'g-test';
 claudeQueue = [
   { content: [{ type: 'text', text: 'Let me look.' }, { type: 'tool_use', id: 'tu_1', name: 'find_accessible_places', input: { query: 'Yas Mall Abu Dhabi' } }], stop_reason: 'tool_use' },
-  txt('```json\n{"message":"Planned.","actions":[{"type":"add_reminder","title":"Visit Yas Mall","kind":"appointment","time":"10:00","date":"2026-12-12"},{"type":"save_place","name":"Yas Mall","pod":"yes"}],"questions":[]}\n```'),
+  txt('```json\n{"message":"Planned.","actions":[{"type":"add_reminder","title":"Visit Yas Mall","kind":"appointment","time":"10:00","date":"2026-12-12"},{"type":"save_place","name":"Yas Mall","pod":"yes"}],"questions":[],"choices":["Yes","No","Yes"," ","A very very very long answer that goes on and on and on"]}\n```'),
 ];
 x = await run('POST', { task: 'chat', message: 'Plan a visit to Yas Mall on Saturday', history: [{ role: 'user', text: 'a' }, { role: 'user', text: 'b' }, { role: 'assistant', text: 'c' }], context: ctx });
 assert.equal(x.status, 200); assert.equal(x.j.message, 'Planned.'); assert.equal(x.j.actions.length, 2); assert.equal(x.j.places[0].name, 'Yas Mall'); assert.deepEqual([x.j.places[0].pod, x.j.places[0].entrance, x.j.places[0].toilet], ['yes', 'yes', 'no']); assert.equal(x.j.places[1].pod, 'unknown');
@@ -45,6 +45,7 @@ assert.equal(a1[0].headers['x-api-key'], 'sk-test'); assert.equal(a1[0].headers[
 assert.deepEqual(a1[0].body.messages.map(m => m.role), ['user', 'assistant', 'user']); assert.match(a1[0].body.messages[0].content, /a\nb/); assert.match(a1[0].body.messages[2].content, /THE PERSON SAYS:\nPlan a visit/);
 assert.equal(a1[1].body.messages.at(-1).content[0].type, 'tool_result'); assert.equal(a1[1].body.messages.at(-1).content[0].tool_use_id, 'tu_1');
 const g = calls.find(c => c.url.includes('googleapis')); assert.equal(g.headers['x-goog-api-key'], 'g-test'); assert.match(g.headers['x-goog-fieldmask'], /accessibilityOptions/); assert.equal(g.body.regionCode, 'AE');
+assert.deepEqual(x.j.choices, ['Yes', 'No', 'A very very very long answer that goes o']); assert.match(a1[0].body.system, /Tap answers/);
 ok('chat: tool round, JSON in a code fence, merged history, Google request shape');
 
 claudeQueue = [txt('Sorry, plain words only.')]; x = await run('POST', { task: 'chat', message: 'hello', context: ctx }); assert.equal(x.status, 200); assert.equal(x.j.message, 'Sorry, plain words only.'); assert.deepEqual(x.j.actions, []); ok('chat: non-JSON reply still reaches the person');

@@ -1,4 +1,4 @@
-// Himma — AI agent endpoint (Netlify Function, ES module).
+// Himmapod — AI agent endpoint (Netlify Function, ES module).
 // Keeps the Anthropic API key on the server. The app calls POST /api/agent with
 // { task, message?, history?, context?, text?, image?, pdf?, query? } and gets JSON back.
 //
@@ -15,10 +15,10 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const MAX_BODY = 5_500_000;
 const TASKS = new Set(['chat', 'explain_letter', 'benefits_plan', 'places']);
-const UA = 'HimmaApp/1.0 (accessibility assistant; contact via app owner)';
+const UA = 'HimmapodApp/1.0 (accessibility assistant; contact via app owner)';
 
 /* ------------------------------------------------------------ prompts */
-const BASE = `You are Himma (همّة, "determination"), an AI agent inside a phone app for People of Determination (people with disabilities) and their families and carers in the UAE.
+const BASE = `You are Himmapod (from the Arabic همّة, "determination"), an AI agent inside a phone app for People of Determination (people with disabilities) and their families and carers in the UAE.
 
 Your job is to take work off their hands: plan, set and move reminders, plan accessible visits with People of Determination (PoD) parking, track benefits and renewals, explain letters, and draft messages they can send. You act through the actions listed below; the app carries them out.
 
@@ -63,8 +63,14 @@ Planning rules
 - Renewal: add a one-off "renewal" reminder about 30 days before the expiry, and set_benefit with the expiry date.
 - If something essential is missing (for example the time of day), choose a sensible default and say which you chose; ask in "questions" only if you truly cannot act.
 
+Tap answers (many users find typing hard; some can't see or read well)
+- Whenever you ask something, offer a choice, or need a decision, also give "choices": 2 to 4 short answers the person can tap instead of typing. Each choice is 1 to 4 words, in the person's language, and is exactly what they would say back (e.g. ["Yes","No"], ["The card","Therapy","School support"], ["Morning","Afternoon","Evening"]).
+- For a yes/no question use ["Yes","No"] (Arabic: ["نعم","لا"]).
+- Before a change that is big or hard to undo (several reminders at once, or anything you are unsure the person wants), do NOT act yet: describe what you will do, ask "Shall I go ahead?", and give ["Confirm","Cancel"] (Arabic: ["تأكيد","إلغاء"]). Act on the next turn only if they confirm. Small, clear requests: just act (the app has Undo).
+- If you are not asking anything, you may still give up to 3 helpful next steps as choices (e.g. ["Plan a visit","Add a reminder"]), or an empty list.
+
 Output: ONE JSON object only, no markdown, no text around it:
-{"message":"...","actions":[...],"questions":["at most 2 short questions"]}`;
+{"message":"...","actions":[...],"questions":["at most 2 short questions"],"choices":["2-4 short tap answers"]}`;
 
 const EXPLAIN = `${BASE}
 
@@ -244,7 +250,7 @@ export default async (req) => {
       let parsed = extractJSON(out.text);
       if (!parsed) parsed = { message: out.text.slice(0, 1200) || (lang === 'ar' ? 'عذراً، لم أستطع إكمال ذلك.' : 'Sorry, I could not finish that.'), actions: [] };
       const seen = new Set(); const places = out.found.filter(p => { const k = (p.name + '|' + p.address).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
-      return json(200, { ok: true, message: String(parsed.message || ''), actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 12) : [], questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], places, model }, c);
+      return json(200, { ok: true, message: String(parsed.message || ''), actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 12) : [], questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], choices: (Array.isArray(parsed.choices) ? parsed.choices : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4), places, model }, c);
     }
 
     if (task === 'explain_letter') {

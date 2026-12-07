@@ -514,3 +514,25 @@ body.simple .hero .big{font-size:1.8rem}
 #handsBar.live svg{animation:pulse2 1.1s infinite}
 @keyframes pulse2{50%{transform:scale(1.18)}}
 @media (min-width:900px){#handsBar{inset-inline-start:calc(var(--side) + 32px);inset-inline-end:32px;bottom:96px}}
+
+/* ===== Himmapod brand (logo: wheelchair symbol held by a hand; "Himma" blue + "pod" green) ===== */
+:root{--brand-blue:#0059C1;--brand-green:#04B597}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand-blue:#8DB8FF;--brand-green:#3FD8B5}}
+:root[data-theme="dark"]{--brand-blue:#8DB8FF;--brand-green:#3FD8B5}
+.brand .mark{width:40px;height:40px;border-radius:11px;flex:none;box-shadow:0 1px 3px rgba(14,27,61,.14)}
+.wm{display:inline-block;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.wm b{color:var(--brand-blue);font-weight:800}.wm i{color:var(--brand-green);font-style:normal}
+.brand .wm{font-size:1.25rem}
+.side-brand .mark{width:48px;height:48px;border-radius:13px;flex:none;box-shadow:0 1px 3px rgba(14,27,61,.14)}
+.side-brand .wm{font-size:1.4rem;display:block}
+.ob-logo{display:inline-block;background:#fff;border-radius:24px;padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow)}
+.ob-logo img{display:block;width:150px;height:auto}
+:root[data-contrast="high"] .wm b,:root[data-contrast="high"] .wm i{color:var(--ink)}
+
+/* ===== tap answers under the agent's question ===== */
+.choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;white-space:normal}
+.choice{min-height:54px;padding:8px 22px;border-radius:16px;font-weight:700;font-size:1.02rem;line-height:1.25;background:var(--surface);color:var(--accent);border:2px solid var(--accent);flex:1 1 auto;min-width:96px;text-align:center}
+.choice.first{background:var(--accent);color:var(--accent-ink)}
+.choice:active{transform:scale(.97)}
+body.simple .choice{min-height:64px;font-size:1.15rem;flex-basis:100%}
+.side-brand .wm b{display:inline;font-size:inherit;color:var(--brand-blue);line-height:inherit}

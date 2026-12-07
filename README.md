@@ -1,6 +1,6 @@
-# Himma (همّة) — AI agent for People of Determination
+# Himmapod (Himmapod) — AI agent for People of Determination
 
-An AI agent for People of Determination and their families in the UAE. You tell Himma what you need in your own words (typed or spoken, English or Arabic) and it does the work: plans an accessible visit with PoD parking, moves a missed therapy session and drafts the message to the centre, explains letters in plain words, builds a personal benefits plan, and keeps the family's reminders.
+An AI agent for People of Determination and their families in the UAE. You tell Himmapod what you need in your own words (typed or spoken, English or Arabic) and it does the work: plans an accessible visit with PoD parking, moves a missed therapy session and drafts the message to the centre, explains letters in plain words, builds a personal benefits plan, and keeps the family's reminders.
 
 ## What is in this folder
 
@@ -22,7 +22,7 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
 | `AGENT_ACCESS_CODE` | Recommended | A password for the agent. Families type it once in **Family → AI agent**. Stops strangers from spending your API credit. |
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
-| `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himma uses OpenStreetMap, which is free but less complete. |
+| `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
 | `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-5`. |
 
 3. Deploy again, open the site, then **Family → AI agent → Test connection**.
@@ -33,26 +33,26 @@ The app sends the request plus a small context to `/api/agent`. Claude decides w
 
 ## Android app ("Hey Himma")
 
-The `android/` folder is a small Android app that shows the same Himma page and adds what a web page can't do:
+The `android/` folder is a small Android app that shows the same Himmapod page and adds what a web page can't do:
 
 - **"Hey Himma" wake word**, even with the screen off or locked. It runs fully on the phone (Vosk, about 40 MB, downloaded once). Nothing is recorded or sent until it hears the wake phrase.
-- **Hands-free talk** for people who can't see: Himma beeps, listens, answers out loud with the phone's own voice (English and Arabic), and listens again. Say "thank you" or "stop" to end.
+- **Hands-free talk** for people who can't see: Himmapod beeps, listens, answers out loud with the phone's own voice (English and Arabic), and listens again. Say "thank you" or "stop" to end.
 - Works with TalkBack, the phone's screen reader.
 
-GitHub builds the app on every change (Actions → "Build Himma Android app"). Download `Himma.apk` from the **android-latest** release on your phone and tap it to install.
+GitHub builds the app on every change (Actions → "Build Himmapod Android app"). Download `Himmapod.apk` from the **android-latest** release on your phone and tap it to install.
 
 To use the AI agent in the app, type your Netlify site address in **Family → AI agent → Agent address**, and if you set `ALLOWED_ORIGIN`, add the app to it: `https://your-site.netlify.app, https://appassets.androidplatform.net`.
 
-Turn the wake word on in **Family → Voice wake-up**. A small notification shows while it listens (Android requires it). After the phone restarts, open Himma once to start listening again.
+Turn the wake word on in **Family → Voice wake-up**. A small notification shows while it listens (Android requires it). After the phone restarts, open Himmapod once to start listening again.
 
 ## Safety and privacy
 
 - **Consent first.** Nothing is sent until the person agrees once. It can be turned off in Family → AI agent.
-- **Sent:** first names, age, needs, emirate, reminder titles and times, benefits, saved places, and letters the person asks Himma to read.
+- **Sent:** first names, age, needs, emirate, reminder titles and times, benefits, saved places, and letters the person asks Himmapod to read.
 - **Never sent:** phone numbers and the medical details on the emergency card (conditions, allergies, medicine list, blood type).
-- **No medical advice.** Himma never moves or skips medicine and never gives dose advice. For a missed dose it says to follow the doctor or pharmacist.
+- **No medical advice.** Himmapod never moves or skips medicine and never gives dose advice. For a missed dose it says to follow the doctor or pharmacist.
 - **Emergencies are local.** The emergency card and the 998 / 999 buttons never wait for the internet.
-- **Honest limits.** Himma cannot book, pay or submit forms. It prepares, reminds and drafts; the family sends.
+- **Honest limits.** Himmapod cannot book, pay or submit forms. It prepares, reminds and drafts; the family sends.
 - **Place data can be wrong.** "No data" is shown as "Not sure", never as "No", and every result says to confirm on arrival.
 - **Benefits are guidance only.** Rules differ by emirate and change. Always confirm with the issuing authority.
 - All data is stored on the phone (browser storage). There is no account and no database.

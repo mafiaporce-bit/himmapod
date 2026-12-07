@@ -34,7 +34,7 @@ interface VoskExtra : com.sun.jna.Library { fun vosk_model_find_word(model: com.
 /**
  * Always-on "Hey Himma" listener (same approach as Zenix). It runs Vosk fully on the phone and only
  * reacts to the wake phrase; nothing is recorded or sent anywhere. When heard, it frees the microphone
- * and opens Himma, even over the lock screen, so someone who can't see can use it by voice.
+ * and opens Himmapod, even over the lock screen, so someone who can't see can use it by voice.
  */
 class WakeWordService : Service() {
 
@@ -135,7 +135,7 @@ class WakeWordService : Service() {
                     zipFile(c).delete()
                     MainActivity.prefs(c).edit().remove(PREF_DL).apply()
                     lastError = ""
-                    // the listener is ready: start it if Himma is allowed to listen
+                    // the listener is ready: start it if Himmapod is allowed to listen
                     Handler(Looper.getMainLooper()).post {
                         if (MainActivity.wakeWanted(c) && MainActivity.inForeground) try {
                             c.startForegroundService(Intent(c, WakeWordService::class.java))
@@ -167,10 +167,10 @@ class WakeWordService : Service() {
         if (nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hey Himma", NotificationManager.IMPORTANCE_MIN))
         if (nm.getNotificationChannel(ALERT_CHANNEL) == null) {
-            // silent but high priority: lets Himma open over the lock screen when she hears her name
+            // silent but high priority: lets Himmapod open over the lock screen when she hears her name
             val ch = NotificationChannel(ALERT_CHANNEL, "Hey Himma heard you", NotificationManager.IMPORTANCE_HIGH)
             ch.setSound(null, null); ch.enableVibration(false)
-            ch.description = "Opens Himma when you say Hey Himma"
+            ch.description = "Opens Himmapod when you say Hey Himma"
             nm.createNotificationChannel(ch)
         }
     }
@@ -336,7 +336,7 @@ class WakeWordService : Service() {
         later()
     }
 
-    /** If no talk started (Himma couldn't open, or nothing was said), listen for "Hey Himma" again. */
+    /** If no talk started (Himmapod couldn't open, or nothing was said), listen for "Hey Himma" again. */
     private fun later() {
         main.postDelayed({
             val a = MainActivity.instance?.get()

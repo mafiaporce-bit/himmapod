@@ -1,26 +1,26 @@
-/* Himma inside the Android app (APK).
-   Only runs when the page is opened by the Himma Android app, which adds window.HimmaAndroid.
+/* Himmapod inside the Android app (APK).
+   Only runs when the page is opened by the Himmapod Android app, which adds window.HimmaAndroid.
    It swaps the browser voice and microphone for the phone's own, adds the hands-free talk
    ("Hey Himma" → listen → answer out loud → listen again) and the wake-word settings. */
 Object.assign(STR.en, {
   hfAgain: "Sorry, I didn't catch that. Please say it again.", hfBye: 'Okay. Say "Hey Himma" when you need me.', hfDraft: 'I wrote a message for you. It is on the screen.',
-  hfListening: 'Listening… tap to stop', hfSpeaking: 'Speaking… tap to stop', hfThinking: 'Working on it…', hfNoAgent: 'I am in basic mode, so I can only do simple things.',
+  hfChoices: 'You can say: {list}.', hfOr: 'or', hfListening: 'Listening… tap to stop', hfSpeaking: 'Speaking… tap to stop', hfThinking: 'Working on it…', hfNoAgent: 'I am in basic mode, so I can only do simple things.',
   wakeTitle: 'Voice wake-up', wakeSub: 'Say "Hey Himma" to start, even with the screen off', wakeOn: 'Listen for "Hey Himma"', wakeOnSub: 'Runs on this phone only. Nothing is recorded or sent.',
   wsOff: 'Off', wsReady: 'Listening for "Hey Himma"', wsStarting: 'Starting…', wsNone: 'Needs a one-time download (about 40 MB).', wsDownloading: 'Downloading the listener… {p}%', wsUnpacking: 'Getting the listener ready…', wsFailed: 'The download failed. Check the internet and try again.',
   sensL: 'How easily she wakes', sensLow: 'Low', sensNormal: 'Normal', sensHigh: 'High', sensHelp: 'Low: only "Hey Himma". High: also wakes on "Himma" in a noisy place.',
-  overlayL: 'Let Himma open by voice', overlayHelp: 'Allows Himma to come to the front when you call her.', batteryL: 'Keep listening when the phone sleeps', batteryHelp: 'Stops the phone from switching the listener off to save battery.',
-  allow: 'Allow', allowed: 'Allowed', lastHeard: 'Last heard', wakeTry: 'Now say "Hey Himma".', wakeReboot: 'After the phone restarts, open Himma once to start listening again.',
-  noArabicVoice: 'The Arabic voice is not installed on this phone. Add it in Settings → Text-to-speech.', micNeeded: 'Himma needs the microphone. Tap Allow when asked.', appVersion: 'App version',
+  overlayL: 'Let Himmapod open by voice', overlayHelp: 'Allows Himmapod to come to the front when you call her.', batteryL: 'Keep listening when the phone sleeps', batteryHelp: 'Stops the phone from switching the listener off to save battery.',
+  allow: 'Allow', allowed: 'Allowed', lastHeard: 'Last heard', wakeTry: 'Now say "Hey Himma".', wakeReboot: 'After the phone restarts, open Himmapod once to start listening again.',
+  noArabicVoice: 'The Arabic voice is not installed on this phone. Add it in Settings → Text-to-speech.', micNeeded: 'Himmapod needs the microphone. Tap Allow when asked.', appVersion: 'App version',
 });
 Object.assign(STR.ar, {
   hfAgain: 'عذراً، لم أسمعك جيداً. قلها مرة أخرى من فضلك.', hfBye: 'حسناً. قل "هي همّة" عندما تحتاجني.', hfDraft: 'كتبت لك رسالة. هي على الشاشة.',
-  hfListening: 'أستمع… اضغط للإيقاف', hfSpeaking: 'أتحدث… اضغط للإيقاف', hfThinking: 'أعمل على طلبك…', hfNoAgent: 'أنا في الوضع الأساسي، لذلك أستطيع القيام بأشياء بسيطة فقط.',
+  hfChoices: 'يمكنك أن تقول: {list}.', hfOr: 'أو', hfListening: 'أستمع… اضغط للإيقاف', hfSpeaking: 'أتحدث… اضغط للإيقاف', hfThinking: 'أعمل على طلبك…', hfNoAgent: 'أنا في الوضع الأساسي، لذلك أستطيع القيام بأشياء بسيطة فقط.',
   wakeTitle: 'التشغيل بالصوت', wakeSub: 'قل "هي همّة" للبدء، حتى والشاشة مطفأة', wakeOn: 'الاستماع إلى "هي همّة"', wakeOnSub: 'يعمل على هذا الهاتف فقط. لا يُسجَّل أو يُرسَل أي شيء.',
   wsOff: 'متوقف', wsReady: 'أستمع إلى "هي همّة"', wsStarting: 'جارٍ البدء…', wsNone: 'يحتاج تنزيلاً لمرة واحدة (حوالي 40 ميغابايت).', wsDownloading: 'جارٍ تنزيل أداة الاستماع… {p}%', wsUnpacking: 'جارٍ تجهيز أداة الاستماع…', wsFailed: 'فشل التنزيل. تحقق من الإنترنت وحاول مرة أخرى.',
-  sensL: 'سهولة الاستيقاظ', sensLow: 'منخفضة', sensNormal: 'عادية', sensHigh: 'عالية', sensHelp: 'منخفضة: "هي همّة" فقط. عالية: تستيقظ أيضاً على "همّة" في مكان صاخب.',
-  overlayL: 'السماح لهمّة بالفتح بالصوت', overlayHelp: 'يسمح لهمّة بالظهور عندما تناديها.', batteryL: 'الاستماع أثناء نوم الهاتف', batteryHelp: 'يمنع الهاتف من إيقاف أداة الاستماع لتوفير البطارية.',
-  allow: 'سماح', allowed: 'مسموح', lastHeard: 'آخر ما سُمع', wakeTry: 'الآن قل "هي همّة".', wakeReboot: 'بعد إعادة تشغيل الهاتف، افتح همّة مرة واحدة ليبدأ الاستماع.',
-  noArabicVoice: 'الصوت العربي غير مثبت على هذا الهاتف. أضفه من الإعدادات ← تحويل النص إلى كلام.', micNeeded: 'همّة تحتاج الميكروفون. اضغط سماح عند السؤال.', appVersion: 'إصدار التطبيق',
+  sensL: 'سهولة الاستيقاظ', sensLow: 'منخفضة', sensNormal: 'عادية', sensHigh: 'عالية', sensHelp: 'منخفضة: "هي همّة" فقط. عالية: تستيقظ أيضاً على "Himmapod" في مكان صاخب.',
+  overlayL: 'السماح لـ Himmapod بالفتح بالصوت', overlayHelp: 'يسمح لـ Himmapod بالظهور عندما تناديها.', batteryL: 'الاستماع أثناء نوم الهاتف', batteryHelp: 'يمنع الهاتف من إيقاف أداة الاستماع لتوفير البطارية.',
+  allow: 'سماح', allowed: 'مسموح', lastHeard: 'آخر ما سُمع', wakeTry: 'الآن قل "هي همّة".', wakeReboot: 'بعد إعادة تشغيل الهاتف، افتح Himmapod مرة واحدة ليبدأ الاستماع.',
+  noArabicVoice: 'الصوت العربي غير مثبت على هذا الهاتف. أضفه من الإعدادات ← تحويل النص إلى كلام.', micNeeded: 'Himmapod تحتاج الميكروفون. اضغط سماح عند السؤال.', appVersion: 'إصدار التطبيق',
 });
 
 const InApp = !!window.HimmaAndroid;
@@ -87,9 +87,12 @@ if (InApp) (() => {
       });
     },
     say(text, then) { Speech.speak(text, () => { if (this.on && then) then(); }); },
-    async heard(text) {
+    async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
-      if (STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
+      const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
+      const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
+      if (!isAnswer && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const before = State.get().chat.length; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       try { await Act.send(); } catch (e) { }
@@ -99,6 +102,7 @@ if (InApp) (() => {
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
+      if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen());
     },
     stop() {
@@ -116,6 +120,8 @@ if (InApp) (() => {
   };
   window.Hands = Hands;
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
+  // a tapped answer during the hands-free talk counts as what the person said
+  Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking) { Object.keys(cbs).forEach(k => delete cbs[k]); try { Native.stopSpeaking(); } catch (e) { } Speech.speaking = false; } Hands.heard(text, true); } else Chat.ask(text); };
   const _renderAsk = UI.renderAsk; UI.renderAsk = function () { _renderAsk.call(this); Hands.paint(); };
 
   HimmaNative.onWake = () => {

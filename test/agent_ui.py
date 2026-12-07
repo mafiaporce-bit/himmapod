@@ -25,7 +25,7 @@ def handle(route):
                 {"type": "draft_message", "to": "Ahmed", "text": "Hi, we missed today's session. Can we move it to tomorrow at 9?"},
                 {"type": "<img src=x onerror=alert(1)>", "title": "bad"}]
         if th: acts.insert(0, {"type": "move_reminder", "occ": th["occ"], "date": "2026-12-08", "time": "09:00"})
-        return send({"ok": True, "message": "I moved the session and planned the visit. <b>Please confirm on arrival.</b>", "actions": acts, "questions": ["Is 9:00 fine?"], "places": [PLACE]})
+        return send({"ok": True, "message": "I moved the session and planned the visit. <b>Please confirm on arrival.</b>", "actions": acts, "questions": ["Is 9:00 fine?"], "choices": ["Yes", "No, later", "<b>x</b>"], "places": [PLACE]})
     if task == "explain_letter":
         return send({"ok": True, "title": "Assessment letter", "summary": "The centre asks you to bring Omar for his yearly assessment.", "points": ["From the therapy centre"], "todo": ["Bring the PoD card"], "dates": [{"date": "2027-01-15", "time": "10:30", "what": "Yearly assessment", "kind": "appointment"}, {"date": "bad", "what": "x"}], "text": "Letter text read by the AI." if (b.get("image") or b.get("pdf")) else ""})
     if task == "benefits_plan":
@@ -78,6 +78,14 @@ try:
         p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(200)
         # --- server error: clear message, app keeps working
         mode["fail"] = 429; say(p, "plan something"); assert "busy" in p.locator("#chat .msg.bot").last.inner_text().lower(); mode["fail"] = None
+        assert p.locator("#chat .choice").count() == 0, "old answers disappear once a newer message arrives"
+        # --- tap answers: shown under the newest question, one tap sends it
+        say(p, "plan a visit to yas mall", 1200); ch = p.locator("#chat .choice")
+        assert ch.count() == 3 and ch.nth(2).inner_text() == "<b>x</b>", [c.inner_text() for c in ch.all()]
+        p.screenshot(path=str(OUT / f"{SCHEME}-p2-03b-choices.png")); n = len(posts)
+        ch.nth(1).click(); p.wait_for_timeout(1200)
+        assert len(posts) == n + 1 and posts[-1]["message"] == "No, later", posts[-1].get("message")
+        assert any(m["role"] == "me" and m["text"] == "No, later" for m in state(p)["chat"])
         # --- places: live search, save, plan
         p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); p.wait_for_timeout(700)
         assert p.locator("#s-places .pcard").count() == 2; hrefs = [a.get_attribute("href") for a in p.locator("#s-places .pcard a").all()]; assert all(h.startswith("https://") for h in hrefs), hrefs

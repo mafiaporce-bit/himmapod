@@ -47,6 +47,18 @@ try:
         assert "Speaking" in p.inner_text("#handsBar"); p.screenshot(path=str(OUT / f"{SCHEME}-and-02-speaking.png"))
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200)
         assert last(p, "listen"), "listens again after answering"; assert not calls(p, "endConversation")
+        # --- tap answers are read out, and a tap counts as the reply during the talk
+        p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Shall I go ahead?', choices: ['Confirm', 'Cancel'] }); State.save(); UI.renderAsk(); })()""")
+        assert p.locator("#chat .choice").count() == 2
+        clear(p); p.click("#chat .choice >> nth=1"); p.wait_for_timeout(1200)
+        assert any(m["role"] == "me" and m["text"] == "Cancel" for m in p.evaluate("State.get().chat")), "tap sent as the reply"
+        sp = last(p, "speak"); assert sp, "answered out loud"; p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen"), "still in the talk"
+        p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Which one?', choices: ['The card', 'Therapy', 'School support'] }); State.save(); })()""")
+        assert p.evaluate("(() => { const m = State.get().chat.slice(-1)[0]; return m.choices.length; })()") == 3
+        # saying "Cancel" when it is one of the offered answers is an answer too, not "stop talking"
+        p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Shall I go ahead?', choices: ['Confirm', 'Cancel'] }); State.save(); UI.renderAsk(); })()""")
+        clear(p); p.evaluate("HimmaNative.onHeard('cancel')"); p.wait_for_timeout(1200); sp = last(p, "speak"); assert sp and "Hey Himma" not in sp[1], sp
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen") and not calls(p, "endConversation")
         # --- silence once: asks again; silence twice: stops and hands the mic back to the wake listener
         clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200); sp = last(p, "speak"); assert "say it again" in sp[1]
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen")
