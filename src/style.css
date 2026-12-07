@@ -536,3 +536,7 @@ body.simple .hero .big{font-size:1.8rem}
 .choice:active{transform:scale(.97)}
 body.simple .choice{min-height:64px;font-size:1.15rem;flex-basis:100%}
 .side-brand .wm b{display:inline;font-size:inherit;color:var(--brand-blue);line-height:inherit}
+/* slogan under the Himmapod name */
+.brand small{font-style:italic;color:var(--ink-3);font-weight:600;letter-spacing:.01em}
+@media (max-width:520px){.topbar .brand small{display:block;font-size:.62rem;line-height:1.2;max-width:150px;white-space:normal}}
+.side-brand small{font-style:italic;font-size:.72rem;margin-top:3px}

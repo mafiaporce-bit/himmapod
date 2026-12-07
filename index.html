@@ -552,6 +552,10 @@ body.simple .hero .big{font-size:1.8rem}
 .choice:active{transform:scale(.97)}
 body.simple .choice{min-height:64px;font-size:1.15rem;flex-basis:100%}
 .side-brand .wm b{display:inline;font-size:inherit;color:var(--brand-blue);line-height:inherit}
+/* slogan under the Himmapod name */
+.brand small{font-style:italic;color:var(--ink-3);font-weight:600;letter-spacing:.01em}
+@media (max-width:520px){.topbar .brand small{display:block;font-size:.62rem;line-height:1.2;max-width:150px;white-space:normal}}
+.side-brand small{font-style:italic;font-size:.72rem;margin-top:3px}
 
 </style>
 </head>
@@ -616,7 +620,7 @@ const LOGO_FULL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAAGXCAMAAAD
 /* ===== Himmapod — English / Arabic strings ===== */
 const STR = {
   en: {
-    appName: 'Himmapod', tagline: 'Support for People of Determination',
+    appName: 'Himmapod', tagline: 'Where Determination Meets Support.',
     hiName: 'Hi {name},', hiThere: 'Hi there,', dayOf: "{name}'s day", yourDay: 'Your day',
     tTalk: 'Talk to Himmapod', tTalkS: 'Tap and speak', tReadS: 'Photo or PDF', tPark: 'Find parking', tParkS: 'PoD parking', tSos: 'Emergency', tSosS: 'Card and 998',
     ringTitle: 'Today', doneOf: '{a} of {b} done', doneWord: 'done', weekTitle: 'Last 7 days', wPlanned: 'Planned', wDone: 'Done', wMissed: 'Missed',
@@ -717,7 +721,7 @@ const STR = {
     voiceTest: 'Hello, I am Himmapod. I will remind you about therapy and medicines, and read your letters aloud.',
   },
   ar: {
-    appName: 'Himmapod', tagline: 'دعم لأصحاب الهمم',
+    appName: 'Himmapod', tagline: 'حيث تلتقي العزيمة بالدعم.',
     hiName: 'مرحباً {name}،', hiThere: 'مرحباً،', dayOf: 'يوم {name}', yourDay: 'يومك',
     tTalk: 'تحدث مع Himmapod', tTalkS: 'اضغط وتكلم', tReadS: 'صورة أو PDF', tPark: 'ابحث عن موقف', tParkS: 'مواقف أصحاب الهمم', tSos: 'طوارئ', tSosS: 'البطاقة و998',
     ringTitle: 'اليوم', doneOf: '{a} من {b} منجز', doneWord: 'منجز', weekTitle: 'آخر 7 أيام', wPlanned: 'مخطط', wDone: 'منجز', wMissed: 'فائت',
