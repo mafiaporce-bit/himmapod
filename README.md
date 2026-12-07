@@ -31,6 +31,20 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 
 The app sends the request plus a small context to `/api/agent`. Claude decides what to do, can look up a real place with the `find_accessible_places` tool, and returns a short message and a list of **actions** (add reminder, move reminder, mark done, update benefit, save place, draft message). The app checks every action, applies it, shows what changed and offers **Undo**.
 
+## Android app ("Hey Himma")
+
+The `android/` folder is a small Android app that shows the same Himma page and adds what a web page can't do:
+
+- **"Hey Himma" wake word**, even with the screen off or locked. It runs fully on the phone (Vosk, about 40 MB, downloaded once). Nothing is recorded or sent until it hears the wake phrase.
+- **Hands-free talk** for people who can't see: Himma beeps, listens, answers out loud with the phone's own voice (English and Arabic), and listens again. Say "thank you" or "stop" to end.
+- Works with TalkBack, the phone's screen reader.
+
+GitHub builds the app on every change (Actions → "Build Himma Android app"). Download `Himma.apk` from the **android-latest** release on your phone and tap it to install.
+
+To use the AI agent in the app, type your Netlify site address in **Family → AI agent → Agent address**, and if you set `ALLOWED_ORIGIN`, add the app to it: `https://your-site.netlify.app, https://appassets.androidplatform.net`.
+
+Turn the wake word on in **Family → Voice wake-up**. A small notification shows while it listens (Android requires it). After the phone restarts, open Himma once to start listening again.
+
 ## Safety and privacy
 
 - **Consent first.** Nothing is sent until the person agrees once. It can be turned off in Family → AI agent.
@@ -50,6 +64,7 @@ python3 build.py
 node test/agent.test.mjs          # the server function, with every outside service mocked
 python3 test/smoke.py light       # the app without the agent (basic mode)
 python3 test/agent_ui.py light    # the app talking to a mocked agent
+python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)
 ```
 
 Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by **JPSums**

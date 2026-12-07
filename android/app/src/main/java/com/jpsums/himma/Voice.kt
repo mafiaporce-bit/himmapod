@@ -1,0 +1,143 @@
+package com.jpsums.himma
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import org.json.JSONObject
+import java.util.Locale
+
+/**
+ * The phone's own voice (Android text-to-speech) and ears (Android speech recognition).
+ * Everything here runs on the main thread; results go back to the page through MainActivity.js().
+ */
+class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
+    private var tts: TextToSpeech? = TextToSpeech(act, this)
+    private var ready = false
+    private var pending: Triple<String, String, String>? = null
+    private var rec: SpeechRecognizer? = null
+    var listening = false
+        private set
+    private val tone: ToneGenerator? = try { ToneGenerator(AudioManager.STREAM_MUSIC, 70) } catch (_: Exception) { null }
+
+    override fun onInit(status: Int) {
+        ready = status == TextToSpeech.SUCCESS
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) { finished(utteranceId) }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) { finished(utteranceId) }
+            override fun onError(utteranceId: String?, errorCode: Int) { finished(utteranceId) }
+        })
+        pending?.let { speak(it.first, it.second, it.third) }
+        pending = null
+    }
+
+    private fun finished(id: String?) {
+        if (id.isNullOrEmpty() || id == "_") return
+        act.js("HimmaNative.onSpeakDone(${JSONObject.quote(id)})")
+    }
+
+    /** Speaks the text in English or Arabic. Long text is split so nothing is cut off. */
+    fun speak(text: String, lang: String, id: String) {
+        val t = tts ?: return
+        if (!ready) { pending = Triple(text, lang, id); return }
+        WakeWordService.current?.pause()   // so Himma does not hear herself say her name
+        val res = t.setLanguage(if (lang == "ar") Locale("ar") else Locale.US)
+        if (lang == "ar" && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
+            act.js("HimmaNative.onNoArabicVoice()")
+            t.setLanguage(Locale.getDefault())
+        }
+        val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
+        val parts = chunk(text.ifBlank { " " }, max)
+        parts.forEachIndexed { i, p ->
+            val uid = if (i == parts.lastIndex) id else "_"
+            t.speak(p, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), uid)
+        }
+    }
+
+    private fun chunk(s: String, max: Int): List<String> {
+        if (s.length <= max) return listOf(s)
+        val out = mutableListOf<String>()
+        var rest = s
+        while (rest.length > max) {
+            var cut = rest.lastIndexOfAny(charArrayOf('.', '!', '?', '\n', '،', '؟'), max)
+            if (cut < max / 2) cut = rest.lastIndexOf(' ', max)
+            if (cut <= 0) cut = max
+            out.add(rest.substring(0, cut + 1)); rest = rest.substring(cut + 1)
+        }
+        if (rest.isNotBlank()) out.add(rest)
+        return out
+    }
+
+    fun stopSpeaking() { try { tts?.stop() } catch (_: Exception) { } }
+
+    /** A short beep so someone who can't see knows Himma is listening now. */
+    fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }
+
+    fun listen(lang: String) {
+        if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            act.askMic()
+            act.js("HimmaNative.onListenEnd('denied')"); return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(act)) { act.js("HimmaNative.onListenEnd('unavailable')"); return }
+        WakeWordService.current?.pause()   // free the microphone
+        stopSpeaking()
+        val r = rec ?: SpeechRecognizer.createSpeechRecognizer(act).also { it.setRecognitionListener(listener); rec = it }
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (lang == "ar") "ar-AE" else "en-US")
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+        listening = true
+        try { r.startListening(i) } catch (e: Exception) { listening = false; act.js("HimmaNative.onListenEnd('error')") }
+    }
+
+    fun stopListening() { try { rec?.cancel() } catch (_: Exception) { }; listening = false }
+
+    private val listener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) { act.js("HimmaNative.onListening()") }
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+        override fun onResults(results: Bundle?) {
+            listening = false
+            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
+            if (text.isEmpty()) act.js("HimmaNative.onListenEnd('nomatch')")
+            else act.js("HimmaNative.onHeard(${JSONObject.quote(text)})")
+        }
+        override fun onError(error: Int) {
+            listening = false
+            val why = when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "nomatch"
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
+                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+                else -> "error"
+            }
+            if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
+                try { rec?.destroy() } catch (_: Exception) { }
+                rec = null
+            }
+            act.js("HimmaNative.onListenEnd(${JSONObject.quote(why)})")
+        }
+    }
+
+    fun destroy() {
+        try { tts?.shutdown() } catch (_: Exception) { }
+        try { rec?.destroy() } catch (_: Exception) { }
+        try { tone?.release() } catch (_: Exception) { }
+        tts = null; rec = null
+    }
+}

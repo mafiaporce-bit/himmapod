@@ -1,0 +1,205 @@
+package com.jpsums.himma
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
+import java.lang.ref.WeakReference
+
+/**
+ * The Himma app: the same Himma page, shown in a WebView, with the phone's own voice and ears,
+ * and "Hey Himma" listening in the background (WakeWordService).
+ */
+class MainActivity : Activity() {
+
+    companion object {
+        const val HOST = "appassets.androidplatform.net"
+        const val START = "https://$HOST/assets/index.html"
+        private const val REQ_FILE = 77
+        private const val REQ_PERMS = 78
+        @Volatile var inForeground = false
+        @Volatile var talking = false
+        var instance: WeakReference<MainActivity>? = null
+        fun prefs(c: Context) = c.getSharedPreferences("himma", Context.MODE_PRIVATE)
+        fun wakeWanted(c: Context) = prefs(c).getBoolean("wake_on", false)
+    }
+
+    lateinit var web: WebView
+    lateinit var voice: Voice
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var pageReady = false
+    private var pendingWake = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        instance = WeakReference(this)
+        voice = Voice(this)
+        web = WebView(this)
+        web.setBackgroundColor(Color.parseColor("#EEF3FC"))
+        setContentView(web)
+
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = false
+            textZoom = 100
+        }
+        web.addJavascriptInterface(Bridge(this), "HimmaAndroid")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                if (u.host == HOST) return false
+                openOutside(u)
+                return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                pageReady = true
+                if (pendingWake) { pendingWake = false; js("HimmaNative.onWake()") }
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try { startActivityForResult(params.createIntent(), REQ_FILE); true }
+                catch (_: Exception) { fileCb = null; false }
+            }
+        }
+        web.loadUrl(START)
+        handleIntent(intent)
+        askFirstPermissions()
+    }
+
+    /** Phone calls, WhatsApp, maps and other websites open in their own apps. */
+    private fun openOutside(u: Uri) {
+        val i = if (u.scheme == "tel") Intent(Intent.ACTION_DIAL, u) else Intent(Intent.ACTION_VIEW, u)
+        try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+    }
+
+    fun js(code: String) {
+        runOnUiThread { if (pageReady) web.evaluateJavascript("try{$code}catch(e){}", null) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(i: Intent?) {
+        if (i == null || !i.getBooleanExtra("wake", false)) return
+        i.removeExtra("wake")
+        onWake()
+    }
+
+    /** "Hey Himma" was heard: show over the lock screen and start talking. */
+    fun onWake() {
+        runOnUiThread {
+            talking = true
+            if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+            else { window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
+            try { getSystemService(NotificationManager::class.java).cancel(WakeWordService.ALERT_ID) } catch (_: Exception) { }
+            if (pageReady) js("HimmaNative.onWake()") else pendingWake = true
+        }
+    }
+
+    fun conversationEnded() {
+        talking = false
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false)
+        else { window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED) }
+        WakeWordService.current?.resume()
+    }
+
+    fun setWake(on: Boolean) {
+        prefs(this).edit().putBoolean("wake_on", on).apply()
+        if (on) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMic(); return }
+            if (!WakeWordService.modelReady(this)) WakeWordService.download(this)
+            startWake()
+        } else {
+            try { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_OFF)) } catch (_: Exception) { }
+        }
+    }
+
+    private fun startWake() {
+        if (!wakeWanted(this) || !WakeWordService.modelReady(this)) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        try { startForegroundService(Intent(this, WakeWordService::class.java)) } catch (_: Exception) { }
+    }
+
+    fun askMic() {
+        val want = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), REQ_PERMS)
+    }
+
+    private fun askFirstPermissions() {
+        if (prefs(this).getBoolean("asked", false)) return
+        prefs(this).edit().putBoolean("asked", true).apply()
+        askMic()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_FILE) {
+            fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            fileCb = null
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        inForeground = true
+        startWake()
+        js("HimmaNative.onResume()")
+    }
+
+    override fun onPause() {
+        inForeground = false
+        super.onPause()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("(function(){try{return HimmaNative.back()}catch(e){return false}})()") { r ->
+            if (r != "true") moveTaskToBack(true)
+        }
+    }
+
+    override fun onDestroy() {
+        voice.destroy()
+        if (instance?.get() === this) instance = null
+        web.destroy()
+        super.onDestroy()
+    }
+}

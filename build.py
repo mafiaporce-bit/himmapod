@@ -31,6 +31,8 @@ p2 = SRC / "part2.js"
 if p2.exists(): js += "\n/* ================= PART 2 ================= */\n" + p2.read_text()
 p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
+ap = SRC / "android.js"
+if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
 manifest = {"name": "Himma — Support for People of Determination", "short_name": "Himma", "start_url": "./", "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#1B5BE0",
             "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}]}
 mf = "data:application/manifest+json," + urllib.parse.quote(json.dumps(manifest, separators=(",", ":")))

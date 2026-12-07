@@ -507,3 +507,10 @@ body.simple .hero .big{font-size:1.8rem}
   .stats-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .sheet .panel{max-width:660px}
 }
+
+/* ===== Android app: hands-free talk bar ===== */
+#handsBar{position:fixed;inset-inline:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 84px);z-index:35;display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border-radius:20px;background:var(--grad);color:#fff;font-weight:700;font-size:1.05rem;box-shadow:0 14px 30px -12px rgba(27,91,224,.6)}
+#handsBar svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#handsBar.live svg{animation:pulse2 1.1s infinite}
+@keyframes pulse2{50%{transform:scale(1.18)}}
+@media (min-width:900px){#handsBar{inset-inline-start:calc(var(--side) + 32px);inset-inline-end:32px;bottom:96px}}

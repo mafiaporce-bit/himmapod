@@ -1,0 +1,76 @@
+name: Build Himma Android app
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'android/**', 'index.html', '.github/workflows/android-apk.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Only the newest push gets built and published
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Use preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Put the Himma page inside the app
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+
+      - name: Signing key from the hidden GitHub secret (if set)
+        env:
+          KEY_B64: ${{ secrets.HIMMA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then echo "$KEY_B64" | base64 -d > android/app/himma-debug.keystore; echo "Using the key from the secret."
+          else echo "Using the key file in the repo."; fi
+
+      - name: Build APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Make sure it's signed with Himma's usual key
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee /tmp/cert.txt
+          grep -qi "ec2871a90b03fc401c803e994e99eb71f3450ae04f665d27b1ac243e77aac1de" /tmp/cert.txt \
+            || { echo "Wrong signing key: this APK would not install over the app." >&2; exit 1; }
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Himma.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Himma-apk
+          path: Himma.apk
+
+      - name: Publish download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Himma Android app (latest build)
+          body: "Open this page on your Android phone, download Himma.apk below and tap it to install."
+          make_latest: true
+          files: Himma.apk

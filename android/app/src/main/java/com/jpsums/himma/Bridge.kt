@@ -1,0 +1,38 @@
+package com.jpsums.himma
+
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+
+/** What the Himma page can ask the phone to do (window.HimmaAndroid in JavaScript). */
+class Bridge(private val a: MainActivity) {
+    @JavascriptInterface fun speak(text: String, lang: String, id: String) { a.runOnUiThread { a.voice.speak(text.take(20000), lang, id) } }
+    @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
+    @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
+    @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
+    @JavascriptInterface fun beep() { a.runOnUiThread { a.voice.beep() } }
+    /** The talk is over: listen for "Hey Himma" again and stop showing over the lock screen. */
+    @JavascriptInterface fun endConversation() { a.runOnUiThread { a.conversationEnded() } }
+
+    @JavascriptInterface fun wakeStatus(): String = WakeWordService.status(a)
+    @JavascriptInterface fun wakeSet(on: Boolean) { a.runOnUiThread { a.setWake(on) } }
+    @JavascriptInterface fun wakeDownload() { WakeWordService.download(a) }
+    @JavascriptInterface fun wakeSens(v: String) { WakeWordService.setSens(a, v); WakeWordService.current?.restart() }
+
+    @JavascriptInterface fun canOverlay(): Boolean = Settings.canDrawOverlays(a)
+    @JavascriptInterface fun openOverlaySettings() {
+        a.runOnUiThread { try { a.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { } }
+    }
+    @JavascriptInterface fun batteryOk(): Boolean = a.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(a.packageName)
+    @JavascriptInterface fun openBatterySettings() {
+        a.runOnUiThread {
+            try { a.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + a.packageName))) }
+            catch (_: Exception) { try { a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
+        }
+    }
+    @JavascriptInterface fun micAllowed(): Boolean = a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    @JavascriptInterface fun askMic() { a.runOnUiThread { a.askMic() } }
+    @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+}

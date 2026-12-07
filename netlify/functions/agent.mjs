@@ -7,6 +7,7 @@
 //   ANTHROPIC_MODEL       optional, default "claude-sonnet-5-5"
 //   AGENT_ACCESS_CODE     optional; if set, the app must send the same code (Family → AI agent)
 //   ALLOWED_ORIGIN        optional; your site's address, e.g. https://himma.netlify.app
+//                         (several allowed, comma-separated; the Android app is https://appassets.androidplatform.net)
 //   GOOGLE_MAPS_API_KEY   optional; enables Google Places accessibility data (PoD parking, entrance, toilet).
 //                         Without it, place search uses OpenStreetMap (free, less complete).
 
@@ -98,9 +99,10 @@ const TOOLS = [{
 /* ------------------------------------------------------------ helpers */
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 function env(name) { try { if (typeof Netlify !== 'undefined' && Netlify.env) return Netlify.env.get(name) || ''; } catch (e) { } return (globalThis.process && process.env && process.env[name]) || ''; }
+const allowedList = () => env('ALLOWED_ORIGIN').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
 function cors(req) {
-  const allowed = env('ALLOWED_ORIGIN'); const origin = req.headers.get('origin') || '';
-  return { 'access-control-allow-origin': allowed || origin || '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-access-code', 'access-control-max-age': '86400', 'vary': 'origin' };
+  const list = allowedList(); const origin = req.headers.get('origin') || '';
+  return { 'access-control-allow-origin': list.length ? (list.includes(origin) ? origin : list[0]) : (origin || '*'), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-access-code', 'access-control-max-age': '86400', 'vary': 'origin' };
 }
 // Best-effort rate limit (per running instance): 40 requests per 10 minutes per IP.
 const hits = new Map();
@@ -210,8 +212,8 @@ async function runJSON({ apiKey, model, system, messages, maxTokens, deadline })
 export default async (req) => {
   const c = cors(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
-  const allowed = env('ALLOWED_ORIGIN'); const origin = req.headers.get('origin');
-  if (allowed && origin && origin !== allowed) return json(403, { ok: false, error: 'Origin not allowed' }, c);
+  const allowed = allowedList(); const origin = req.headers.get('origin');
+  if (allowed.length && origin && !allowed.includes(origin)) return json(403, { ok: false, error: 'Origin not allowed' }, c);
   const code = env('AGENT_ACCESS_CODE');
   if (code && (req.headers.get('x-access-code') || '') !== code) return json(401, { ok: false, error: 'Access code required or wrong. Enter it in Family → AI agent.' }, c);
   const apiKey = env('ANTHROPIC_API_KEY'); const model = env('ANTHROPIC_MODEL') || DEFAULT_MODEL;

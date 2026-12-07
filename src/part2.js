@@ -85,7 +85,12 @@ const P2 = {
 /* ------------------------------------------------------------ agent client */
 const Agent = {
   status: 'unknown', info: null, base: null, busy: false, checked: 0, checking: null,
-  urls() { const custom = P2.str(State.get().settings.agentUrl, 300); return [...(custom ? [custom] : []), '/api/agent', '/.netlify/functions/agent']; },
+  urls() {
+    // a site address like https://himma.netlify.app also works: the agent path is added for you
+    let custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, '');
+    if (custom && /^https:\/\//i.test(custom) && !/\/(api\/agent|\.netlify\/functions\/agent)$/i.test(custom)) custom += '/api/agent';
+    return [...(custom ? [custom] : []), ...(window.HimmaAndroid ? [] : ['/api/agent', '/.netlify/functions/agent'])];
+  },
   headers() { const code = P2.str(State.get().settings.agentCode, 80); return code ? { 'x-access-code': code } : {}; },
   async fetchT(url, opts, ms) { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(tm); } },
   reset() { this.status = 'unknown'; this.base = null; this.info = null; this.checked = 0; },

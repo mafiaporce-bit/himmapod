@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Tests the page as the Android app sees it: a fake window.HimmaAndroid records every call, and the test
+plays the phone's part (heard text, speech finished, silence). Checks wake-up, the hands-free talk loop,
+stop words, retries, back button, the wake-word settings and the agent address."""
+import subprocess, sys, time, pathlib, json
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT / "test" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
+SCHEME = sys.argv[1] if len(sys.argv) > 1 else "light"; PORT = 8783
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "-d", str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
+FAKE = """
+window.__calls = [];
+window.__wake = {state:'ready', percent:100, wanted:false, running:false, listening:false, error:'', heard:'hey hima', sens:'normal', lastWake:'', lastWakeAgo:-1, lastReject:''};
+const rec = (n) => (...a) => { window.__calls.push([n, ...a]); };
+window.HimmaAndroid = {
+  speak: rec('speak'), stopSpeaking: rec('stopSpeaking'), listen: rec('listen'), stopListening: rec('stopListening'), beep: rec('beep'),
+  endConversation: rec('endConversation'), wakeDownload: rec('wakeDownload'), openOverlaySettings: rec('openOverlay'), openBatterySettings: rec('openBattery'), askMic: rec('askMic'),
+  wakeSet: (on) => { window.__calls.push(['wakeSet', on]); window.__wake.wanted = on; window.__wake.running = on; window.__wake.listening = on; },
+  wakeSens: (v) => { window.__calls.push(['wakeSens', v]); window.__wake.sens = v; },
+  wakeStatus: () => JSON.stringify(window.__wake), canOverlay: () => false, batteryOk: () => true, micAllowed: () => true, version: () => '2.1.7',
+};
+"""
+errors = []
+def calls(p, name=None): c = p.evaluate("window.__calls"); return [x for x in c if name is None or x[0] == name]
+def last(p, name): c = calls(p, name); return c[-1] if c else None
+def clear(p): p.evaluate("window.__calls = []")
+try:
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(); ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai")
+        ctx.add_init_script(FAKE)
+        p = ctx.new_page()
+        p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
+        p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+        p.route("https://**", lambda r: r.abort())
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
+        assert p.evaluate("document.documentElement.classList.contains('in-app')")
+        p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
+        assert p.evaluate("Agent.urls()") == [], p.evaluate("Agent.urls()")   # no relative agent paths inside the app
+        # --- wake-up: goes to Ask and listens right away, no spoken greeting
+        clear(p); p.evaluate("HimmaNative.onWake()"); p.wait_for_timeout(300)
+        assert p.locator(".tab.active[data-tab=ask]").count() == 1 and last(p, "listen") == ["listen", "en"] and not calls(p, "speak")
+        p.evaluate("HimmaNative.onListening()"); assert calls(p, "beep"), "beep when listening"
+        assert p.locator("#handsBar:not([hidden])").count() == 1 and "Listening" in p.inner_text("#handsBar"); shot = OUT / f"{SCHEME}-and-01-listening.png"; p.screenshot(path=str(shot))
+        # --- something heard -> answered out loud -> listens again
+        clear(p); p.evaluate("HimmaNative.onHeard('what is the weather')"); p.wait_for_timeout(1500)
+        sp = last(p, "speak"); assert sp and sp[2] == "en" and len(sp[1]) > 10, sp
+        assert "basic mode" in sp[1].lower(), sp[1]
+        assert "Speaking" in p.inner_text("#handsBar"); p.screenshot(path=str(OUT / f"{SCHEME}-and-02-speaking.png"))
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200)
+        assert last(p, "listen"), "listens again after answering"; assert not calls(p, "endConversation")
+        # --- silence once: asks again; silence twice: stops and hands the mic back to the wake listener
+        clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200); sp = last(p, "speak"); assert "say it again" in sp[1]
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen")
+        clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200)
+        assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1, "second silence ends the talk"
+        # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
+        p.click(".tab[data-tab=today]"); clear(p); p.click("#s-today .tiles [data-act=talk]"); p.wait_for_timeout(500); assert last(p, "listen")
+        clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
+        # --- tapping the bar stops at once
+        clear(p); p.click("#micBtn"); p.wait_for_timeout(200); assert last(p, "listen"); p.click("#handsBar"); p.wait_for_timeout(200)
+        assert calls(p, "stopListening") and calls(p, "endConversation")
+        # --- emergency said out loud: card opens, no network wait
+        clear(p); p.click("#micBtn"); p.wait_for_timeout(200); p.evaluate("HimmaNative.onHeard('emergency he is not breathing')"); p.wait_for_timeout(700)
+        assert p.locator("#ecard.show").count() == 1 and "998" in last(p, "speak")[1]
+        # --- back button: closes the talk, then the card, then goes Today, then leaves
+        assert p.evaluate("HimmaNative.back()") is True; assert p.evaluate("HimmaNative.back()") is True and p.locator("#ecard.show").count() == 0
+        assert p.evaluate("HimmaNative.back()") is True and p.locator(".tab.active[data-tab=today]").count() == 1; assert p.evaluate("HimmaNative.back()") is False
+        # --- Listen button uses the phone voice and gives the mic back when done
+        clear(p); p.click("#readBtn"); p.wait_for_timeout(200); sp = last(p, "speak"); assert sp; p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(100); assert calls(p, "endConversation")
+        # Arabic text goes to the Arabic voice
+        p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); clear(p); p.click("#readBtn"); p.wait_for_timeout(200); assert last(p, "speak")[2] == "ar"; p.click("#readBtn"); p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
+        # --- Family: Kokoro choice hidden, wake-word settings work
+        p.click(".tab[data-tab=family]"); p.wait_for_timeout(300)
+        assert not p.locator("#s-family [data-act=set-voice]").first.is_visible(); assert "2.1.7" in p.inner_text("#s-family [data-act=about]")
+        p.click("#s-family [data-act=wake-settings]"); p.wait_for_timeout(400); assert "Off" in p.inner_text("#wkState")
+        clear(p); p.click("#wkOn"); p.wait_for_timeout(1800); assert last(p, "wakeSet") == ["wakeSet", True] and "Listening for" in p.inner_text("#wkState")
+        p.click("#wkSens [data-v=low]"); p.wait_for_timeout(200); assert last(p, "wakeSens") == ["wakeSens", "low"]
+        p.click("#wkOverlay"); assert calls(p, "openOverlay"); assert p.locator("#wkBattery").count() == 0
+        p.screenshot(path=str(OUT / f"{SCHEME}-and-03-wake-settings.png"), full_page=False)
+        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(300)
+        # --- agent address: a plain site address gets /api/agent added
+        p.evaluate("State.get().settings.agentUrl = 'https://himma.example/'; Agent.reset()"); assert p.evaluate("Agent.urls()") == ["https://himma.example/api/agent"]
+        b.close()
+finally:
+    srv.terminate()
+print("ERRORS:" if errors else "No console/page errors.")
+for e in errors: print(" -", e[:300])
+sys.exit(1 if errors else 0)
