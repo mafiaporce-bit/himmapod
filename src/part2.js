@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '2.0.0'; APP.build = 'part2-agent';
+APP.version = '2.1.0'; APP.build = 'dashboard-easy';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -248,7 +248,7 @@ Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) S
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
-Act['mic'] = (el) => { Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); };
+Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text || Agent.busy) return;
   inp.value = ''; inp.style.height = 'auto'; const voice = Chat.voice; Chat.voice = false; const st = State.get();
@@ -278,10 +278,10 @@ UI.renderAsk = function () {
   const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
   $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
-  $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div><div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
+  $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>${st.chat.length ? '' : `<div class="talkhero"><p>${h(t('speakHero'))}</p><button class="bigmic ${Mic.active ? 'on' : ''}" id="bigMic" data-act="mic" aria-label="${h(t('tTalkS'))}">${ICON.mic}</button><small>${h(t('speakHint'))}</small></div>`}<div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
     + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
-  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight }), 30);
+  setTimeout(() => window.scrollTo({ top: st.chat.length ? document.body.scrollHeight : 0 }), 30);
 };
 
 /* ------------------------------------------------------------ Today: let the agent fix a missed session */

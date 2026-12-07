@@ -37,10 +37,10 @@ try:
         assert st["settings"]["textSize"] == 2, st["settings"]["textSize"]
         shot(p, "05-today-empty")
         # add reminders: weekly medicine + one-off appointment
-        p.click(".quick [data-act=new-reminder]"); p.wait_for_timeout(250)
+        p.click("#s-today .plancard [data-act=new-reminder]"); p.wait_for_timeout(250)
         p.fill("#rTitle", "Morning medicine"); p.fill("#rTime", "08:00"); shot(p, "06-reminder-form")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
-        p.click(".quick [data-act=new-reminder]"); p.wait_for_timeout(250)
+        p.click("#s-today .plancard [data-act=new-reminder]"); p.wait_for_timeout(250)
         p.fill("#rTitle", "Speech therapy"); p.click("#rKind [data-k=therapy]"); p.fill("#rTime", "23:50"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         n_items = p.locator("#s-today .list .item").count(); print("today items:", n_items)
         assert n_items >= 2, "two reminders today"
@@ -57,7 +57,7 @@ try:
         assert len(st["moves"]) == 1
         p.click("[data-act=day-next]"); p.wait_for_timeout(150); p.click("[data-act=day-prev]"); p.wait_for_timeout(150)
         # letter reader: paste path
-        p.click(".quick [data-act=read-letter]"); p.wait_for_timeout(250); shot(p, "10-letter-start")
+        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(250); shot(p, "10-letter-start")
         p.click("[data-act=doc-paste]"); p.wait_for_timeout(500)
         p.fill("#dText", "Dear parent,\nThe assessment is on 15/01/2027 at 10:30 am. Please also come on 3 February 2027.\nموعد المتابعة يوم ٢٠/٠٢/٢٠٢٧ الساعة 9:00 ص")
         p.wait_for_timeout(700); dates = p.locator("#dDates .row").count(); print("dates found:", dates)
@@ -67,11 +67,11 @@ try:
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(300)
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))"); assert len(st["docs"]) == 1 and any(r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]), "doc saved and reminder added"
         # OCR offline path (CDN blocked) -> graceful message
-        p.click(".quick [data-act=read-letter]"); p.wait_for_timeout(250)
+        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(250)
         p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1200)
         txt = p.locator("#sheetBody").inner_text(); print("ocr offline msg:", txt[:80].replace("\n", " ")); shot(p, "12-ocr-offline"); close(p)
         # emergency card
-        p.click(".quick [data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
+        p.click("#s-today .tiles [data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
         # ask
         p.click(".tab[data-tab=ask]"); p.wait_for_timeout(250)
         p.fill("#askInput", "remind me about speech therapy"); p.click("[data-act=send]"); p.wait_for_timeout(1000)

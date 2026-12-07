@@ -63,6 +63,9 @@ const ICON = {
   card: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',
   map: '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  parking: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10 17V8h3a2.6 2.6 0 0 1 0 5.2h-3"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
 };
 const KIND_ICON = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: 'other' };
 const KIND_CLASS = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: '' };
@@ -267,11 +270,15 @@ const UI = {
     $('#credit').innerHTML = t('footer');
     document.title = `${t('appName')} — ${t('tagline')}`;
     const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0B1730' : '#F3F7FC';
+    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#081230' : '#EEF3FC';
   },
   go(tab) { this.tab = tab; Speech.stop(); $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + tab)); $$('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); $('#composer').hidden = tab !== 'ask'; window.scrollTo({ top: 0 }); this.render(); },
   render() { if (!State.get().onboarded) return; ({ today: () => this.renderToday(), ask: () => this.renderAsk(), benefits: () => this.renderBenefits(), places: () => this.renderPlaces(), family: () => this.renderFamily() })[this.tab](); const n = Sched.alerts().length; const tb = $('.tab[data-tab=today]'); let b = tb.querySelector('.badge'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'badge'; tb.appendChild(b); } b.textContent = n; } else if (b) b.remove(); },
-  toast(msg, ms = 2800) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => el.classList.remove('show'), ms); },
+  toast(msg, ms = 2800, action) {
+    const el = $('#toast'); el.innerHTML = `<span>${h(msg)}</span>`;
+    if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.addEventListener('click', () => { el.classList.remove('show'); action.fn(); }); el.appendChild(b); }
+    el.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => el.classList.remove('show'), action ? Math.max(ms, 5000) : ms);
+  },
   sheet(title, body, foot = []) {
     $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = body; const f = $('#sheetFoot'); f.innerHTML = '';
     foot.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { const r = b.onClick ? await b.onClick() : null; if (r !== false && !b.keep) this.closeSheet(); }); f.appendChild(el); });
@@ -285,29 +292,41 @@ const UI = {
   /* ---------- Today ---------- */
   renderToday() {
     const st = State.get(); const tk = todayKey(); if (!this.day) this.day = tk; const d = new Date();
-    const who = st.person.name || st.user.name;
+    const who = st.user.role === 'self' ? '' : st.person.name;
     const next = Sched.next();
-    const hero = next ? (() => { const mins = (toMin(next.time) ?? 0) - nowMin(); return `<div class="hero"><div class="lbl">${t('next')} · ${h(t('kind_' + next.r.kind))}</div><div class="big">${h(next.r.title)}</div><div class="sub">${fmtTime(next.time)} · ${mins <= 0 ? t('now') : h(t('inTime', { t: fmtDur(mins) }))}${next.r.who ? ' · ' + h(next.r.who) : ''}</div><div class="acts"><button class="btn sm primary" data-act="occ-done" data-occ="${h(next.occ)}">${ICON.check}<span>${t('markDone')}</span></button><button class="btn sm" data-act="speak-next" data-speak data-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button></div></div>`; })()
-      : `<div class="hero"><div class="lbl">${t('today')}</div><div class="big">${t('nothingNext')}</div><div class="sub">${t('nothingNextSub')}</div><div class="acts"><button class="btn sm primary" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button></div></div>`;
+    const wave = '<svg class="wave" viewBox="0 0 120 46" aria-hidden="true"><path d="M2 34 12 22 20 30 30 12 40 26 50 18 60 32 70 8 80 24 90 16 100 28 110 10 118 20"/></svg>';
+    const hero = next ? (() => { const mins = (toMin(next.time) ?? 0) - nowMin(); return `<div class="hero">${wave}<div class="lbl">${t('next')} · ${h(t('kind_' + next.r.kind))}</div><div class="big">${h(next.r.title)}</div><div class="sub">${fmtTime(next.time)} · ${mins <= 0 ? t('now') : h(t('inTime', { t: fmtDur(mins) }))}${next.r.who ? ' · ' + h(next.r.who) : ''}</div><div class="acts"><button class="btn primary" data-act="occ-done" data-occ="${h(next.occ)}">${ICON.check}<span>${t('markDone')}</span></button><button class="btn" data-act="speak-next" data-speak data-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button></div></div>`; })()
+      : `<div class="hero">${wave}<div class="lbl">${t('today')}</div><div class="big">${t('nothingNext')}</div><div class="sub">${t('nothingNextSub')}</div><div class="acts"><button class="btn primary" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button></div></div>`;
     const alerts = Sched.alerts().slice(0, 4).map(a => {
-      if (a.kind === 'missed') { const med = a.o.r.kind === 'medicine'; return `<div class="alert danger" role="alert">${ICON.warn}<div><div>${h(t(med ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }))}</div>${med ? `<div class="small" style="color:inherit;margin-top:4px">${h(t('missedMedHelp'))}</div>` : ''}<div class="acts"><button class="btn" data-act="occ-done" data-occ="${h(a.o.occ)}">${med ? t('takeNow') : t('markDone')}</button>${med ? `<button class="btn" data-act="occ-skip" data-occ="${h(a.o.occ)}">${t('skip')}</button>` : `<button class="btn" data-act="occ-move" data-occ="${h(a.o.occ)}">${t('reschedule')}</button>`}</div></div></div>`; }
-      return `<div class="alert ${a.kind === 'expired' ? 'danger' : 'warn'}">${ICON.renewal.replace('<svg', '<svg')}<div>${h(t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true, year: true }), n: a.n }))}${a.id ? `<div class="acts"><button class="btn" data-act="edit-benefit" data-id="${h(a.id)}">${t('edit')}</button></div>` : ''}</div></div>`;
+      if (a.kind === 'missed') { const med = a.o.r.kind === 'medicine'; return `<div class="alert danger" role="alert">${ICON.warn}<div><div>${h(t(med ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }))}</div>${med ? `<div class="small" style="color:inherit;margin-top:4px">${h(t('missedMedHelp'))}</div>` : ''}<div class="acts"><button class="btn" data-act="occ-done" data-occ="${h(a.o.occ)}">${ICON.check}<span>${med ? t('takeNow') : t('markDone')}</span></button>${med ? `<button class="btn" data-act="occ-skip" data-occ="${h(a.o.occ)}">${t('skip')}</button>` : `<button class="btn" data-act="occ-move" data-occ="${h(a.o.occ)}">${t('reschedule')}</button>`}</div></div></div>`; }
+      return `<div class="alert ${a.kind === 'expired' ? 'danger' : 'warn'}">${ICON.renewal}<div>${h(t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true, year: true }), n: a.n }))}${a.id ? `<div class="acts"><button class="btn" data-act="edit-benefit" data-id="${h(a.id)}">${t('edit')}</button></div>` : ''}</div></div>`;
     }).join('');
-    const occs = Sched.on(this.day);
-    const list = occs.length ? `<div class="list">${occs.map(o => { const missed = Sched.isMissed(o); const tag = o.status === 'done' ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : ''; return `<div class="item ${o.status === 'done' ? 'done' : ''}"><span class="time">${fmtTime(o.time)}</span><div class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</div><button class="txt" style="text-align:start" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(this.day)}"><b>${h(o.r.title)}</b><span class="sub">${h(t('kind_' + o.r.kind))}${o.r.who ? ' · ' + h(o.r.who) : ''}${o.r.notes ? ' · ' + h(o.r.notes) : ''}</span></button><div class="end">${tag}<button class="iconbtn" style="width:44px;height:44px" data-act="${o.status === 'done' ? 'occ-undo' : 'occ-done'}" data-occ="${h(o.occ)}" aria-label="${h(o.status === 'done' ? t('undo') : t('markDone'))}: ${h(o.r.title)}">${o.status === 'done' ? '↺' : ICON.check}</button></div></div>`; }).join('')}</div>`
-      : `<div class="card flat empty">${ICON.appointment.replace('<svg', '<svg aria-hidden="true"')}<b>${t('emptyDay')}</b>${t('emptyDaySub')}</div>`;
+    const tile = (act, cls, icon, title, pill) => `<button class="tile ${cls}" data-act="${act}"><span class="ti">${icon}</span><span class="tl"><b>${h(title)}</b><span class="pl">${h(pill)}</span></span></button>`;
+    const tiles = `<div class="tiles">${tile('talk', 'talk', ICON.mic, t('tTalk'), t('tTalkS'))}${tile('read-letter', '', ICON.doc, t('qRead'), t('tReadS'))}${tile('go-places', '', ICON.parking, t('tPark'), t('tParkS'))}${tile('open-ecard', 'sos', ICON.sos, t('tSos'), t('tSosS'))}</div>`;
+    // the day's plan (like "Recent transactions")
+    const occs = Sched.on(this.day); const isToday = this.day === tk;
+    const rows = occs.map(o => { const missed = Sched.isMissed(o); const done = o.status === 'done'; const tag = done ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : '';
+      return `<div class="item ${done ? 'done' : ''}"><div class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</div><button class="txt" style="text-align:start" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(this.day)}"><b>${h(o.r.title)}</b><span class="time">${fmtTime(o.time)}${o.r.who ? ' · ' + h(o.r.who) : ''}</span>${tag ? `<span class="tagrow">${tag}</span>` : ''}</button><div class="end"><button class="donebtn ${done ? 'undo' : ''}" data-act="${done ? 'occ-undo' : 'occ-done'}" data-occ="${h(o.occ)}" aria-label="${h(done ? t('undo') : t('markDone'))}: ${h(o.r.title)}">${done ? `↺ <span>${t('undo')}</span>` : `${ICON.check}<span>${t('markDone')}</span>`}</button></div></div>`; }).join('');
+    const allDone = isToday && occs.length && occs.every(o => o.status === 'done' || o.status === 'skipped');
+    const plan = `<section class="card plancard" id="plan" aria-label="${h(isToday ? t('planTitleToday') : fmtDate(this.day))}"><div class="card-head"><h2>${ICON.appointment}<span>${h(isToday ? t('planTitleToday') : fmtDate(this.day))}</span></h2><div class="nav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div></div>
+      ${allDone ? `<div class="alert ok">${ICON.check}<div>${h(t('allDoneToday'))}</div></div>` : ''}
+      ${occs.length ? `<div class="list flatlist">${rows}</div>` : `<div class="empty">${ICON.appointment.replace('<svg', '<svg aria-hidden="true"')}<b>${t('emptyDay')}</b>${t('emptyDaySub')}</div>`}
+      <button class="btn block" data-act="new-reminder" data-date="${h(this.day)}" style="margin-top:12px">${ICON.plus}<span>${t('qRemind')}</span></button></section>`;
+    // progress ring (like "Expense categories")
+    const total = occs.length, doneN = occs.filter(o => o.status === 'done').length, C = 326.73;
+    const KCOL = { medicine: '--med', therapy: '--ther', appointment: '--appt', renewal: '--renew', other: '--accent' };
+    const legend = Object.keys(KCOL).map(k => { const os = occs.filter(o => o.r.kind === k); return os.length ? `<div style="--k:var(${KCOL[k]})"><span>${h(t('kind_' + k))}</span><b>${os.filter(o => o.status === 'done').length}/${os.length}</b></div>` : ''; }).join('');
+    const ring = `<section class="card"><div class="card-head"><h2>${ICON.check}<span>${h(isToday ? t('ringTitle') : fmtDate(this.day))}</span></h2></div><div class="ringwrap"><div class="ring" role="img" aria-label="${h(t('doneOf', { a: doneN, b: total }))}"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bg" cx="66" cy="66" r="52"/><circle class="fg" cx="66" cy="66" r="52" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - (total ? doneN / total : 0))).toFixed(2)}" style="opacity:${doneN ? 1 : 0}"/></svg><div class="mid"><div><b>${doneN}/${total}</b><span>${t('doneWord')}</span></div></div></div><div class="legend">${legend || `<span class="small">${t('emptyDay')}</span>`}</div></div></section>`;
+    // last 7 days (like "Cash flow")
+    const week = Array.from({ length: 7 }, (_, i) => { const k = addDays(tk, i - 6); const os = Sched.on(k); return { k, n: os.length, done: os.filter(o => o.status === 'done').length, missed: os.filter(o => !o.status && (k < tk || Sched.isMissed(o))).length }; });
+    const max = Math.max(1, ...week.map(w => w.n)); const sum = (f) => week.reduce((a, w) => a + w[f], 0);
+    const weekCard = `<section class="card"><div class="card-head"><h2>${ICON.chart}<span>${t('weekTitle')}</span></h2></div><div class="wstats"><div><span>${t('wPlanned')}</span><b>${sum('n')}</b></div><div><span>${t('wDone')}</span><b style="color:var(--accent)">${sum('done')}</b></div><div><span>${t('wMissed')}</span><b style="color:var(--danger-ink)">${sum('missed')}</b></div></div>
+      <div class="bars">${week.map(w => `<button class="bar ${w.k === this.day ? 'sel' : ''}" data-act="pick-day" data-day="${w.k}" aria-label="${h(fmtDate(w.k))}: ${h(t('doneOf', { a: w.done, b: w.n }))}"><i style="height:${Math.max(6, Math.round(w.n / max * 100))}%"><b style="height:${w.n ? Math.round(w.done / w.n * 100) : 0}%"></b></i></button>`).join('')}</div>
+      <div class="blabels" aria-hidden="true">${week.map(w => `<span class="${w.k === tk ? 'on' : ''}">${h(t('days')[parseKey(w.k).getDay()])}</span>`).join('')}</div></section>`;
     $('#s-today').innerHTML = `
-      <div class="hello"><div class="date">${h(d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>${h(greet())}${st.user.name ? ', ' + h(st.user.name) : ''}</h1></div>
-      ${hero}${alerts}
-      <div class="quick">
-        <button class="btn" data-act="read-letter">${ICON.doc}<span>${t('qRead')}</span></button>
-        <button class="btn" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button>
-        <button class="btn" data-act="go-places">${ICON.pin}<span>${t('qTrip')}</span></button>
-        <button class="btn" data-act="open-ecard" style="color:#B3123A">${ICON.sos}<span>${t('qEmergency')}</span></button>
-      </div>
-      <div class="daynav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><h2>${h(this.day === tk ? t('todayPlan') : fmtDate(this.day))}${who && this.day === tk ? ` · ${h(who)}` : ''}</h2><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div>
-      ${list}
-      <button class="btn block" data-act="new-reminder" data-date="${h(this.day)}">${ICON.plus}<span>${t('qRemind')}</span></button>`;
+      <div class="hello hello-row"><div><div class="hi">${h(st.user.name ? t('hiName', { name: st.user.name }) : t('hiThere'))}</div><h1>${h(who ? t('dayOf', { name: who }) : t('yourDay'))}</h1></div><span class="datepill">${ICON.appointment}${h(d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>
+      ${alerts}${tiles}
+      <div class="dash"><div>${hero}${plan}</div><div class="stats-col">${ring}${weekCard}</div></div>`;
     Speech.paint();
   },
 
@@ -325,7 +344,7 @@ const UI = {
     const st = State.get(); const list = st.benefits; const rel = list.filter(b => b.status !== 'na'); const act = rel.filter(b => b.status === 'active').length;
     $('#s-benefits').innerHTML = `
       <div class="hello"><h1>${t('benefitsTitle')}</h1><p class="muted sub" style="margin-top:6px">${t('benefitsLead')}</p></div>
-      <div class="card"><b>${h(t('progressL', { a: act, b: rel.length }))}</b><div class="pbar"><b style="width:${rel.length ? Math.round(act / rel.length * 100) : 0}%"></b></div></div>
+      <div class="stat3" role="group" aria-label="${h(t('progressL', { a: act, b: rel.length }))}"><div class="stat ok"><span>${t('stActive')}</span><b>${act}</b><i>${t('stActiveP')}</i></div><div class="stat"><span>${t('stApplied')}</span><b>${rel.filter(b => b.status === 'applied').length}</b><i>${t('stAppliedP')}</i></div><div class="stat todo"><span>${t('stTodo')}</span><b>${rel.filter(b => b.status === 'todo').length}</b><i>${t('stTodoP')}</i></div></div>
       <div class="list">${list.map(b => { const exp = b.expiry ? ` · ${h(t('expiry'))}: ${h(fmtDate(b.expiry, { abs: true, year: true }))}` : ''; return this.item({ act: 'edit-benefit', id: b.id, icon: ICON.card, title: Benefits.title(b), sub: h(Benefits.desc(b)) + exp, end: `<span class="tag ${h(b.status)}">${h(t('st_' + b.status))}</span>`, extra: 'benefit' }); }).join('')}</div>
       <button class="btn block" data-act="add-benefit">${ICON.plus}<span>${t('addBenefit')}</span></button>
       <div class="alert info" style="margin-top:14px">${ICON.info}<div>${h(t('benefitsNote'))}</div></div>`;
@@ -463,9 +482,11 @@ const Act = {
   'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
   'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
   'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
-  'occ-done': (el) => { Sched.setStatus(el.dataset.occ, 'done'); UI.render(); Notify.schedule(); },
+  'occ-done': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'done'); UI.render(); Notify.schedule(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { } UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); Notify.schedule(); } }); },
   'occ-undo': (el) => { Sched.setStatus(el.dataset.occ, null); UI.render(); Notify.schedule(); },
-  'occ-skip': (el) => { Sched.setStatus(el.dataset.occ, 'skipped'); UI.render(); },
+  'occ-skip': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'skipped'); UI.render(); UI.toast(t('skippedToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); } }); },
+  'pick-day': (el) => { UI.day = el.dataset.day; UI.renderToday(); if (innerWidth < 900) { const p = $('#plan'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+  'talk': () => { UI.go('ask'); setTimeout(() => { const b = $('#bigMic') || $('#micBtn'); if (b) Act.mic(b); }, 250); },
   'occ-move': (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Rem.moveSheet(o); },
   'occ-open': (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (!o) return; const med = o.r.kind === 'medicine';
     UI.sheet(o.r.title, `<div class="kv"><span>${t('type')}</span><b>${h(t('kind_' + o.r.kind))}</b></div><div class="kv"><span>${t('timeL')}</span><b>${h(fmtDate(o.key))} · ${h(fmtTime(o.time))}</b></div>${o.r.who ? `<div class="kv"><span>${t('who')}</span><b>${h(o.r.who)}</b></div>` : ''}${o.r.notes ? `<div class="kv"><span>${t('notes')}</span><b dir="auto">${h(o.r.notes)}</b></div>` : ''}`,
@@ -595,6 +616,9 @@ const Demo = {
     s.docs = [{ id: uid(), title: ar ? 'رسالة مركز العلاج (عينة)' : 'Therapy centre letter (sample)', text: ar ? `عزيزتي ولية الأمر،\nنود إعلامكم بأن موعد التقييم السنوي لعمر سيكون يوم ${parseKey(addDays(tk, 10)).getDate()}/${parseKey(addDays(tk, 10)).getMonth() + 1}/${parseKey(addDays(tk, 10)).getFullYear()} الساعة 10:30 صباحاً.\nيرجى إحضار بطاقة أصحاب الهمم وآخر تقرير طبي.` : `Dear parent,\nOmar's yearly assessment is booked for ${parseKey(addDays(tk, 10)).getDate()}/${parseKey(addDays(tk, 10)).getMonth() + 1}/${parseKey(addDays(tk, 10)).getFullYear()} at 10:30 am.\nPlease bring the People of Determination card and the latest medical report.`, dates: [], created: new Date().toISOString() }];
     s.docs[0].dates = Reader.dates(s.docs[0].text);
     State.reset(s); State.load();
+    // a believable last week: most things done, one session missed
+    for (let i = 1; i <= 6; i++) { const k = addDays(tk, -i); Sched.on(k).forEach((o, j) => { if (!(i === 3 && j === 0)) Sched.setStatus(o.occ, 'done'); }); }
+    State.saveNow();
   },
 };
 

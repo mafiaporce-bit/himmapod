@@ -93,7 +93,7 @@ try:
         assert state(p)["plan"]["items"][0]["steps"][0]["done"] is True; p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
         assert next(x for x in state(p)["benefits"] if x["key"] == "school")["status"] == "applied" and "1 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
         # --- letters: explain pasted text, add its date, save with the explanation
-        p.click(".tab[data-tab=today]"); p.click(".quick [data-act=read-letter]"); p.wait_for_timeout(300)
+        p.click(".tab[data-tab=today]"); p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")
         p.click("[data-act=doc-paste]"); p.wait_for_timeout(500); p.fill("#dText", "Dear parent, the yearly assessment is on 15/01/2027 at 10:30 am. Please bring the card.")
         p.click("[data-act=doc-explain]"); p.wait_for_timeout(700); assert "yearly assessment" in p.inner_text("#dExplain .explain") and posts[-1]["task"] == "explain_letter" and "upcoming" not in posts[-1]["context"]
@@ -101,7 +101,7 @@ try:
         p.click("#dExplain [data-act=ai-remind]"); p.wait_for_timeout(200); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); st = state(p)
         assert any(r["title"] == "Yearly assessment" and r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]) and st["docs"][-1]["explain"]["summary"].startswith("The centre")
         # --- letters: photo and PDF go through the agent
-        p.click(".quick [data-act=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
+        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
         assert posts[-1].get("image", {}).get("media_type") == "image/jpeg" and p.input_value("#dText") == "Letter text read by the AI." and p.input_value("#dTitle") == "Assessment letter"; close(p)
         pdf = OUT / "sample.pdf"; pdf.write_bytes(b"%PDF-1.4\n%sample\n"); p.set_input_files("#pdfFile", str(pdf)); p.wait_for_timeout(1500)
         assert "pdf" in posts[-1] and p.input_value("#dText") == "Letter text read by the AI."; close(p)
