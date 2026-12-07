@@ -1,0 +1,631 @@
+/* =====================================================================
+   Himma (همّة) — support for People of Determination and their families
+   Part 1: app, reminders, letter reader, benefits checklist, accessible
+   places, family profile, emergency card. Data stays on this phone.
+   Part 2 adds the AI agent (Netlify Function + Claude).
+   ===================================================================== */
+const APP = { name: 'Himma', version: '1.0.0', build: 'part1' };
+const LS_KEY = 'himma.v1';
+const KOKORO_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.0/+esm';
+const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+
+/* ------------------------------------------------------------ utils */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const pad = (n) => String(n).padStart(2, '0');
+const dkey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = (k) => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); };
+const isKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')) && !isNaN(parseKey(k));
+const isTime = (t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
+const todayKey = () => dkey(new Date());
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
+const dayDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const L = () => State.get().settings.lang || 'en';
+const loc = () => L() === 'ar' ? 'ar-AE' : 'en-AE';
+function t(key, vars) { const d = STR[L()] || STR.en; let s = d[key] ?? STR.en[key] ?? key; if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ''); return s; }
+function fmtTime(hhmm) { const m = toMin(hhmm); if (m == null) return ''; const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); try { return d.toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' }); } catch (e) { return hhmm; } }
+function fmtDate(k, opts = {}) { if (!isKey(k)) return ''; const tk = todayKey(); if (!opts.abs) { if (k === tk) return t('today'); if (k === addDays(tk, 1)) return t('tomorrow'); if (k === addDays(tk, -1)) return t('yesterday'); } try { return parseKey(k).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short', ...(opts.year ? { year: 'numeric' } : {}) }); } catch (e) { return k; } }
+function fmtDur(min) { min = Math.max(0, Math.round(min)); if (min < 60) return `${min} ${t('min')}`; const hh = Math.floor(min / 60), mm = min % 60; return mm ? `${hh} ${t('h')} ${mm} ${t('min')}` : `${hh} ${t('h')}`; }
+const hasArabic = (s) => /[؀-ۿ]/.test(s || '');
+const isArabicText = (s) => { const a = (String(s).match(/[؀-ۿ]/g) || []).length, l = (String(s).match(/[A-Za-z]/g) || []).length; return a > l; };
+const greet = () => { const hr = new Date().getHours(); return hr < 12 ? t('goodMorning') : hr < 17 ? t('goodAfternoon') : t('goodEvening'); };
+
+const ICON = {
+  med: '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="m9.2 8.6 5.2 7.6"/></svg>',
+  therapy: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  appointment: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  renewal: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
+  other: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>',
+  speak: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  chev: '<span class="chev"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 9v5M12 17h.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  cam: '<svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l2-2h4l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  img: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+  paste: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg>',
+  sos: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8.5 11h2l1-2 1.5 4 1-2h1.5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  data: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  card: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',
+  map: '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+};
+const KIND_ICON = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: 'other' };
+const KIND_CLASS = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: '' };
+const NEEDS = ['mobility', 'vision', 'hearing', 'autism', 'intellectual', 'speech', 'chronic', 'other'];
+const NEED_EM = { mobility: '♿', vision: '👁️', hearing: '👂', autism: '🧩', intellectual: '📘', speech: '💬', chronic: '❤️', other: '➕' };
+const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+const EMIRATES_AR = { 'Abu Dhabi': 'أبوظبي', 'Dubai': 'دبي', 'Sharjah': 'الشارقة', 'Ajman': 'عجمان', 'Umm Al Quwain': 'أم القيوين', 'Ras Al Khaimah': 'رأس الخيمة', 'Fujairah': 'الفجيرة' };
+const emName = (e) => L() === 'ar' ? (EMIRATES_AR[e] || e) : e;
+const BENEFIT_KEYS = ['card', 'parking', 'salik', 'nol', 'priority', 'therapy', 'school'];
+
+/* ------------------------------------------------------------ state */
+function defaultState() {
+  return {
+    v: 1, onboarded: false,
+    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', voice: 'kokoro', kokoroVoice: 'af_heart', notify: false },
+    user: { role: 'parent', name: '' },
+    person: { name: '', age: '', needs: [], emirate: 'Abu Dhabi', conditions: '', allergies: '', meds: '', blood: '' },
+    contacts: [], reminders: [], status: {}, moves: {}, docs: [],
+    benefits: BENEFIT_KEYS.map(k => ({ id: uid(), key: k, title: '', status: 'todo', expiry: '', notes: '' })),
+    places: [], chat: [], meta: { created: new Date().toISOString(), demo: false },
+  };
+}
+const State = (() => {
+  let s = null, timer = null;
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  return {
+    load() { try { const raw = localStorage.getItem(LS_KEY); if (raw) s = migrate(JSON.parse(raw)); } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
+    get: () => s,
+    save() { clearTimeout(timer); timer = setTimeout(() => this.saveNow(), 60); },
+    saveNow() { clearTimeout(timer); try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) { console.warn('save failed', e); UI.toast('Storage is full or blocked'); } },
+    reset(n) { s = n ? migrate(n) : defaultState(); this.saveNow(); },
+  };
+})();
+
+/* ------------------------------------------------------------ schedule */
+const Sched = {
+  /** All reminder occurrences shown on a date, sorted by time. */
+  on(key) {
+    const st = State.get(); const out = []; const wd = parseKey(key).getDay();
+    st.reminders.forEach(r => {
+      if (r.active === false) return;
+      const recurs = r.once ? r.date === key : (Array.isArray(r.days) && r.days.includes(wd) && (!r.start || key >= r.start));
+      if (recurs) {
+        const occ = `${r.id}|${key}`; const mv = st.moves[occ];
+        if (mv && mv.date !== key) return; // moved away
+        out.push({ r, occ, key, time: mv ? mv.time : r.time, moved: !!mv, status: st.status[occ] || null });
+      }
+    });
+    Object.entries(st.moves).forEach(([occ, mv]) => {
+      if (mv.date !== key) return; const [rid, orig] = occ.split('|'); if (orig === key) return;
+      const r = st.reminders.find(x => x.id === rid); if (!r || r.active === false) return;
+      out.push({ r, occ, key, time: mv.time, moved: true, origDate: orig, status: st.status[occ] || null });
+    });
+    return out.sort((a, b) => (toMin(a.time) ?? 0) - (toMin(b.time) ?? 0));
+  },
+  isMissed(o) { if (o.status) return false; if (o.key < todayKey()) return true; if (o.key > todayKey()) return false; return (toMin(o.time) ?? 0) + 30 < nowMin(); },
+  setStatus(occ, v) { const st = State.get(); if (v) st.status[occ] = v; else delete st.status[occ]; State.save(); },
+  move(occ, date, time) { const st = State.get(); st.moves[occ] = { date, time }; delete st.status[occ]; State.save(); },
+  /** Next free day (within 14 days) at the same time, avoiding another reminder within 60 minutes. */
+  suggest(o) { for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i); const clash = this.on(k).some(x => Math.abs((toMin(x.time) ?? 0) - (toMin(o.time) ?? 0)) < 60); if (!clash) return { date: k, time: o.time }; } return { date: addDays(todayKey(), 1), time: o.time }; },
+  next() { const tk = todayKey(); const nm = nowMin(); return this.on(tk).find(o => !o.status && (toMin(o.time) ?? 0) >= nm - 5) || null; },
+  /** Alerts: missed today + renewals within 60 days. */
+  alerts() {
+    const st = State.get(); const out = []; const tk = todayKey();
+    this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
+    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
+    st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
+    return out;
+  },
+};
+
+/* ------------------------------------------------------------ speech */
+const Speech = {
+  tts: null, loading: null, speaking: false, run: 0, audio: null,
+  SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
+  unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
+  async loadKokoro() {
+    if (this.tts) return this.tts; if (this.loading) return this.loading;
+    this.loading = (async () => { const mod = await import(KOKORO_URL); const K = mod.KokoroTTS || (mod.default && mod.default.KokoroTTS); this.tts = await K.from_pretrained(KOKORO_MODEL, { dtype: 'q8', device: 'wasm' }); return this.tts; })();
+    try { return await this.loading; } finally { this.loading = null; }
+  },
+  chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
+  async speak(text) {
+    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run; this.unlock();
+    this.speaking = true; this.paint();
+    const st = State.get(); const arabic = isArabicText(text);
+    if (st.settings.voice === 'kokoro' && !arabic) {
+      try {
+        if (!this.tts) UI.toast(t('voiceLoading'));
+        const tts = await this.loadKokoro(); if (run !== this.run) return;
+        const chunks = this.chunk(text); const voice = st.settings.kokoroVoice || 'af_heart';
+        let next = tts.generate(chunks[0], { voice });
+        for (let i = 0; i < chunks.length; i++) {
+          const audio = await next; if (run !== this.run) return;
+          if (i + 1 < chunks.length) next = tts.generate(chunks[i + 1], { voice });
+          await this.play(typeof audio.toBlob === 'function' ? audio.toBlob() : new Blob([audio.toWav()], { type: 'audio/wav' }));
+          if (run !== this.run) return;
+        }
+        this.speaking = false; this.paint(); return;
+      } catch (e) { if (run !== this.run) return; console.warn('Kokoro failed', e); UI.toast(t('voiceFallback')); }
+    }
+    this.phone(text, arabic ? 'ar' : 'en', run);
+  },
+  play(blob) { return new Promise(res => { const a = this.audio || (this.audio = $('#ttsAudio')); const url = URL.createObjectURL(blob); a.src = url; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(); }; a.play().catch(() => res()); }); },
+  phone(text, lang, run) {
+    if (!('speechSynthesis' in window)) { this.speaking = false; this.paint(); UI.toast(t('noVoice')); return; }
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'ar' ? 'ar-AE' : 'en-US'; u.rate = State.get().settings.simple ? 0.9 : 1;
+    const vs = speechSynthesis.getVoices(); const v = vs.find(x => x.lang && x.lang.toLowerCase().startsWith(lang) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(x => x.lang && x.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v;
+    u.onend = u.onerror = () => { if (run === this.run) { this.speaking = false; this.paint(); } };
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  },
+  stop() { this.run++; this.speaking = false; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
+  toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
+  paint() { const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
+};
+const Mic = {
+  rec: null, active: false,
+  ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+  listen(onText, onEnd) {
+    if (!this.ok()) { UI.toast(t('micNo')); return; }
+    if (this.active && this.rec) { this.rec.stop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR(); r.lang = L() === 'ar' ? 'ar-AE' : 'en-US'; r.interimResults = false; this.rec = r; this.active = true;
+    r.onresult = e => onText(Array.from(e.results).map(x => x[0].transcript).join(' '));
+    r.onerror = e => { this.active = false; if (e.error === 'not-allowed') UI.toast(t('micDenied')); onEnd && onEnd(); };
+    r.onend = () => { this.active = false; onEnd && onEnd(); };
+    try { r.start(); UI.toast(t('listening')); } catch (e) { this.active = false; }
+  },
+};
+
+/* ------------------------------------------------------------ letter reader (OCR + dates) */
+const Reader = {
+  worker: null,
+  loadScript() { return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = TESS_URL; s.onload = () => res(); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s); }); },
+  async ocr(file, onProg) {
+    await this.loadScript();
+    if (!this.worker) this.worker = await Tesseract.createWorker('ara+eng', 1, { logger: m => { if (m && m.status === 'recognizing text' && onProg) onProg(Math.round((m.progress || 0) * 100)); } });
+    const img = await this.shrink(file, 2000);
+    const { data } = await this.worker.recognize(img);
+    return (data && data.text || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  },
+  shrink(file, max) { return new Promise((res, rej) => { const url = URL.createObjectURL(file); const im = new Image(); im.onload = () => { const sc = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c); }; im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('not an image')); }; im.src = url; }); },
+  MONTHS: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12, 'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'أغسطس': 8, 'اغسطس': 8, 'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12 },
+  /** Find dates (and a nearby time) in letter text. UAE style: day/month/year. */
+  dates(text) {
+    const s = String(text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    const found = []; const nowY = new Date().getFullYear();
+    const push = (y, m, d, idx, len) => { if (y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet }); };
+    let m; const re1 = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g; while ((m = re1.exec(s))) push(+m[3], +m[2], +m[1], m.index, m[0].length);
+    const re2 = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re2.exec(s))) push(+m[1], +m[2], +m[3], m.index, m[0].length);
+    const mn = Object.keys(this.MONTHS).sort((a, b) => b.length - a.length).join('|');
+    const re3 = new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${mn})[a-z]*\\.?,?\\s*(\\d{4})?`, 'gi'); while ((m = re3.exec(s))) push(+(m[3] || 0), this.MONTHS[m[2].toLowerCase()] || this.MONTHS[m[2]], +m[1], m.index, m[0].length);
+    const re4 = new RegExp(`\\b(${mn})[a-z]*\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?,?\\s*(\\d{4})?`, 'gi'); while ((m = re4.exec(s))) push(+(m[3] || 0), this.MONTHS[m[1].toLowerCase()] || this.MONTHS[m[1]], +m[2], m.index, m[0].length);
+    const seen = new Set(); return found.filter(f => { const k = f.key + f.time; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.key.localeCompare(b.key)).slice(0, 12);
+  },
+};
+
+/* ------------------------------------------------------------ benefits */
+const Benefits = {
+  title(b) { return b.key ? t('b_' + b.key) : b.title; },
+  desc(b) { return b.key ? t('b_' + b.key + '_d') : (b.notes || ''); },
+};
+
+/* ------------------------------------------------------------ notifications (while open) */
+const Notify = {
+  timers: [],
+  async enable() { if (!('Notification' in window)) { UI.toast('Notifications not supported'); return false; } let p = Notification.permission; if (p === 'default') p = await Notification.requestPermission(); return p === 'granted'; },
+  show(title, body) { try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') { new Notification(title, { body, tag: 'himma-' + title }); return; } } catch (e) { } UI.toast(`${title} — ${body}`, 6000); },
+  schedule() {
+    this.timers.forEach(clearTimeout); this.timers = []; if (!State.get().settings.notify) return;
+    const now = Date.now(); const tk = todayKey();
+    [tk, addDays(tk, 1)].forEach(k => Sched.on(k).forEach(o => { if (o.status) return; const d = parseKey(k); const m = toMin(o.time) ?? 0; const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime() - 10 * 60000; if (at > now && at - now < 20 * 3600000) this.timers.push(setTimeout(() => { this.show(o.r.title, `${fmtTime(o.time)} · ${t('kind_' + o.r.kind)}`); UI.render(); }, at - now)); }));
+  },
+};
+
+/* ------------------------------------------------------------ UI core */
+const UI = {
+  tab: 'today', day: null, placeFilter: 'all', toastT: null, sheetOpen: false, pendingConfirm: null,
+  init() {
+    document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const fn = Act[el.dataset.act]; if (fn) { e.preventDefault(); fn(el, e); } });
+    $$('.tab').forEach(b => b.addEventListener('click', () => this.go(b.dataset.tab)));
+    $('#askInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|Android/i.test(navigator.userAgent)) { e.preventDefault(); Act.send(); } });
+    $('#askInput').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(130, e.target.scrollHeight) + 'px'; });
+    $('#camFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) Docs.fromFile(f); });
+    $('#picFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) Docs.fromFile(f); });
+    $('#importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) Act['import-file'](f); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#ecard').classList.contains('show')) Act['close-ecard'](); else if (this.sheetOpen) this.closeSheet(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.render(); Notify.schedule(); } });
+    setInterval(() => { if (document.visibilityState === 'visible' && this.tab === 'today' && !this.sheetOpen) this.renderToday(); }, 60000);
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  },
+  applySettings() {
+    const S = State.get().settings; const root = document.documentElement;
+    root.lang = S.lang; root.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+    root.style.setProperty('--fs', [15, 17, 19, 22][clamp(S.textSize, 0, 3)] + 'px');
+    if (S.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
+    if (S.contrast) root.setAttribute('data-contrast', 'high'); else root.removeAttribute('data-contrast');
+    document.body.classList.toggle('simple', !!S.simple);
+    $$('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+    $$('[data-tl]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tl)));
+    $('#askInput').placeholder = t('askPlaceholder');
+    $('#langBtn').innerHTML = `<b style="font-size:.9rem">${S.lang === 'ar' ? 'EN' : 'ع'}</b>`;
+    $('#credit').innerHTML = t('footer');
+    document.title = `${t('appName')} — ${t('tagline')}`;
+    const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0B1730' : '#F3F7FC';
+  },
+  go(tab) { this.tab = tab; Speech.stop(); $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + tab)); $$('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); $('#composer').hidden = tab !== 'ask'; window.scrollTo({ top: 0 }); this.render(); },
+  render() { if (!State.get().onboarded) return; ({ today: () => this.renderToday(), ask: () => this.renderAsk(), benefits: () => this.renderBenefits(), places: () => this.renderPlaces(), family: () => this.renderFamily() })[this.tab](); const n = Sched.alerts().length; const tb = $('.tab[data-tab=today]'); let b = tb.querySelector('.badge'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'badge'; tb.appendChild(b); } b.textContent = n; } else if (b) b.remove(); },
+  toast(msg, ms = 2800) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => el.classList.remove('show'), ms); },
+  sheet(title, body, foot = []) {
+    $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = body; const f = $('#sheetFoot'); f.innerHTML = '';
+    foot.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { const r = b.onClick ? await b.onClick() : null; if (r !== false && !b.keep) this.closeSheet(); }); f.appendChild(el); });
+    f.hidden = !foot.length; $('#backdrop').classList.add('show'); $('#sheet').classList.add('show'); this.sheetOpen = true;
+    setTimeout(() => { const first = $('#sheetBody input, #sheetBody textarea, #sheetBody select, #sheetBody button'); if (first && first.tagName !== 'BUTTON' && !/Mobi|Android/i.test(navigator.userAgent)) first.focus(); }, 120);
+  },
+  closeSheet() { $('#backdrop').classList.remove('show'); $('#sheet').classList.remove('show'); this.sheetOpen = false; if (this.pendingConfirm) { const r = this.pendingConfirm; this.pendingConfirm = null; r(false); } },
+  confirm(title, text, ok, cls = 'danger') { return new Promise(res => { const done = v => { this.pendingConfirm = null; res(v); }; this.pendingConfirm = done; this.sheet(title, `<p class="muted">${h(text)}</p>`, [{ label: t('cancel'), onClick: () => done(false) }, { label: ok, cls, onClick: () => done(true) }]); }); },
+  item({ act, id, icon, cls = '', title, sub, end = '', extra = '' }) { return `<button class="item ${extra}" ${act ? `data-act="${act}"` : ''} ${id ? `data-id="${h(id)}"` : ''}><div class="ic ${cls}">${icon}</div><div class="txt"><b>${h(title)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div><div class="end">${end}</div></button>`; },
+
+  /* ---------- Today ---------- */
+  renderToday() {
+    const st = State.get(); const tk = todayKey(); if (!this.day) this.day = tk; const d = new Date();
+    const who = st.person.name || st.user.name;
+    const next = Sched.next();
+    const hero = next ? (() => { const mins = (toMin(next.time) ?? 0) - nowMin(); return `<div class="hero"><div class="lbl">${t('next')} · ${h(t('kind_' + next.r.kind))}</div><div class="big">${h(next.r.title)}</div><div class="sub">${fmtTime(next.time)} · ${mins <= 0 ? t('now') : h(t('inTime', { t: fmtDur(mins) }))}${next.r.who ? ' · ' + h(next.r.who) : ''}</div><div class="acts"><button class="btn sm primary" data-act="occ-done" data-occ="${h(next.occ)}">${ICON.check}<span>${t('markDone')}</span></button><button class="btn sm" data-act="speak-next" data-speak data-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button></div></div>`; })()
+      : `<div class="hero"><div class="lbl">${t('today')}</div><div class="big">${t('nothingNext')}</div><div class="sub">${t('nothingNextSub')}</div><div class="acts"><button class="btn sm primary" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button></div></div>`;
+    const alerts = Sched.alerts().slice(0, 4).map(a => {
+      if (a.kind === 'missed') { const med = a.o.r.kind === 'medicine'; return `<div class="alert danger" role="alert">${ICON.warn}<div><div>${h(t(med ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }))}</div>${med ? `<div class="small" style="color:inherit;margin-top:4px">${h(t('missedMedHelp'))}</div>` : ''}<div class="acts"><button class="btn" data-act="occ-done" data-occ="${h(a.o.occ)}">${med ? t('takeNow') : t('markDone')}</button>${med ? `<button class="btn" data-act="occ-skip" data-occ="${h(a.o.occ)}">${t('skip')}</button>` : `<button class="btn" data-act="occ-move" data-occ="${h(a.o.occ)}">${t('reschedule')}</button>`}</div></div></div>`; }
+      return `<div class="alert ${a.kind === 'expired' ? 'danger' : 'warn'}">${ICON.renewal.replace('<svg', '<svg')}<div>${h(t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true, year: true }), n: a.n }))}${a.id ? `<div class="acts"><button class="btn" data-act="edit-benefit" data-id="${h(a.id)}">${t('edit')}</button></div>` : ''}</div></div>`;
+    }).join('');
+    const occs = Sched.on(this.day);
+    const list = occs.length ? `<div class="list">${occs.map(o => { const missed = Sched.isMissed(o); const tag = o.status === 'done' ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : ''; return `<div class="item ${o.status === 'done' ? 'done' : ''}"><span class="time">${fmtTime(o.time)}</span><div class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</div><button class="txt" style="text-align:start" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(this.day)}"><b>${h(o.r.title)}</b><span class="sub">${h(t('kind_' + o.r.kind))}${o.r.who ? ' · ' + h(o.r.who) : ''}${o.r.notes ? ' · ' + h(o.r.notes) : ''}</span></button><div class="end">${tag}<button class="iconbtn" style="width:44px;height:44px" data-act="${o.status === 'done' ? 'occ-undo' : 'occ-done'}" data-occ="${h(o.occ)}" aria-label="${h(o.status === 'done' ? t('undo') : t('markDone'))}: ${h(o.r.title)}">${o.status === 'done' ? '↺' : ICON.check}</button></div></div>`; }).join('')}</div>`
+      : `<div class="card flat empty">${ICON.appointment.replace('<svg', '<svg aria-hidden="true"')}<b>${t('emptyDay')}</b>${t('emptyDaySub')}</div>`;
+    $('#s-today').innerHTML = `
+      <div class="hello"><div class="date">${h(d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>${h(greet())}${st.user.name ? ', ' + h(st.user.name) : ''}</h1></div>
+      ${hero}${alerts}
+      <div class="quick">
+        <button class="btn" data-act="read-letter">${ICON.doc}<span>${t('qRead')}</span></button>
+        <button class="btn" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button>
+        <button class="btn" data-act="go-places">${ICON.pin}<span>${t('qTrip')}</span></button>
+        <button class="btn" data-act="open-ecard" style="color:#B3123A">${ICON.sos}<span>${t('qEmergency')}</span></button>
+      </div>
+      <div class="daynav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><h2>${h(this.day === tk ? t('todayPlan') : fmtDate(this.day))}${who && this.day === tk ? ` · ${h(who)}` : ''}</h2><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div>
+      ${list}
+      <button class="btn block" data-act="new-reminder" data-date="${h(this.day)}">${ICON.plus}<span>${t('qRemind')}</span></button>`;
+    Speech.paint();
+  },
+
+  /* ---------- Ask ---------- */
+  renderAsk() {
+    const st = State.get();
+    $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
+    const msgs = st.chat.slice(-40);
+    $('#chat').innerHTML = `<div class="msg bot" dir="auto">${h(t('askHello'))}<div class="small" style="margin-top:8px">${h(t('askPart2'))}</div></div>` + msgs.map(m => `<div class="msg ${m.role === 'me' ? 'me' : 'bot'}" dir="auto">${h(m.text)}${m.go ? `<div class="acts"><button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button></div>` : ''}</div>`).join('');
+    setTimeout(() => window.scrollTo({ top: document.body.scrollHeight }), 30);
+  },
+
+  /* ---------- Benefits ---------- */
+  renderBenefits() {
+    const st = State.get(); const list = st.benefits; const rel = list.filter(b => b.status !== 'na'); const act = rel.filter(b => b.status === 'active').length;
+    $('#s-benefits').innerHTML = `
+      <div class="hello"><h1>${t('benefitsTitle')}</h1><p class="muted sub" style="margin-top:6px">${t('benefitsLead')}</p></div>
+      <div class="card"><b>${h(t('progressL', { a: act, b: rel.length }))}</b><div class="pbar"><b style="width:${rel.length ? Math.round(act / rel.length * 100) : 0}%"></b></div></div>
+      <div class="list">${list.map(b => { const exp = b.expiry ? ` · ${h(t('expiry'))}: ${h(fmtDate(b.expiry, { abs: true, year: true }))}` : ''; return this.item({ act: 'edit-benefit', id: b.id, icon: ICON.card, title: Benefits.title(b), sub: h(Benefits.desc(b)) + exp, end: `<span class="tag ${h(b.status)}">${h(t('st_' + b.status))}</span>`, extra: 'benefit' }); }).join('')}</div>
+      <button class="btn block" data-act="add-benefit">${ICON.plus}<span>${t('addBenefit')}</span></button>
+      <div class="alert info" style="margin-top:14px">${ICON.info}<div>${h(t('benefitsNote'))}</div></div>`;
+  },
+
+  /* ---------- Places ---------- */
+  renderPlaces() {
+    const st = State.get(); const f = this.placeFilter; const list = st.places.filter(p => f === 'all' || p.pod === 'yes').sort((a, b) => a.name.localeCompare(b.name));
+    $('#s-places').innerHTML = `
+      <div class="hello"><h1>${t('placesTitle')}</h1><p class="muted sub" style="margin-top:6px">${t('placesLead')}</p></div>
+      <div class="seg" role="tablist" style="margin-bottom:14px"><button class="${f === 'all' ? 'on' : ''}" data-act="place-filter" data-v="all">${t('all')}</button><button class="${f === 'pod' ? 'on' : ''}" data-act="place-filter" data-v="pod">${t('onlyPod')}</button></div>
+      ${list.length ? `<div class="list">${list.map(p => this.item({ act: 'open-place', id: p.id, icon: ICON.pin, title: p.name, sub: `${h(p.area || '')}${p.spots ? ' · ' + h(p.spots) : ''}`, end: `<span class="tag ${h(p.pod)}">P · ${h(t(p.pod))}</span>${ICON.chev}` })).join('')}</div>` : `<div class="card flat empty">${ICON.pin}<b>${t('noPlaces')}</b>${t('noPlacesSub')}</div>`}
+      <button class="btn block primary" data-act="add-place">${ICON.plus}<span>${t('addPlace')}</span></button>
+      <div class="alert info" style="margin-top:14px">${ICON.info}<div>${h(t('tripSoon'))}</div></div>`;
+  },
+
+  /* ---------- Family ---------- */
+  renderFamily() {
+    const st = State.get(); const P = st.person; const S = st.settings;
+    const needs = P.needs.map(n => `${NEED_EM[n]} ${t('need_' + n)}`).join(' · ');
+    const sw = (act, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b>${sub ? `<span class="sub">${h(sub)}</span>` : ''}</div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}" data-act="${act}"></button></div>`;
+    $('#s-family').innerHTML = `
+      <div class="hello"><h1>${t('familyTitle')}</h1></div>
+      <button class="btn block" data-act="open-ecard" style="background:#B3123A;color:#fff;border-color:transparent;min-height:58px;margin-bottom:14px">${ICON.sos}<span>${t('eTitle')}</span></button>
+      <div class="list">
+        ${this.item({ act: 'edit-person', icon: ICON.person, title: P.name || t('personCard'), sub: [P.age ? P.age : '', emName(P.emirate), needs].filter(Boolean).map(h).join(' · '), end: ICON.chev })}
+        ${this.item({ act: 'edit-medical', icon: ICON.heart, cls: 'renewal', title: t('medical'), sub: h([P.conditions, P.allergies && (t('allergies') + ': ' + P.allergies)].filter(Boolean).join(' · ') || t('medicalNote')), end: ICON.chev })}
+      </div>
+      <div class="sect"><h2>${t('contacts')}</h2><button class="link" data-act="add-contact">+ ${t('addContact')}</button></div>
+      ${st.contacts.length ? `<div class="list">${st.contacts.map(c => this.item({ act: 'edit-contact', id: c.id, icon: ICON.phone, title: c.name, sub: h([c.relation, c.phone].filter(Boolean).join(' · ')), end: `<a class="btn sm ok" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" aria-label="${h(t('phone'))} ${h(c.name)}" onclick="event.stopPropagation()">${ICON.phone}</a>` })).join('')}</div>` : ''}
+      <div class="sect"><h2>${t('docs')}</h2><button class="link" data-act="read-letter">+ ${t('addDoc')}</button></div>
+      ${st.docs.length ? `<div class="list">${st.docs.slice().sort((a, b) => b.created.localeCompare(a.created)).map(d => this.item({ act: 'open-doc', id: d.id, icon: ICON.doc, title: d.title, sub: h(fmtDate(d.created.slice(0, 10), { abs: true, year: true })) + (d.dates && d.dates.length ? ' · ' + d.dates.length + ' 📅' : ''), end: ICON.chev })).join('')}</div>` : `<div class="card flat empty">${ICON.doc}<b>${t('noDocs')}</b>${t('noDocsSub')}</div>`}
+      <div class="sect"><h2>${t('settings')}</h2></div>
+      <div class="card">
+        <div class="field"><span class="lbl">${t('language')}</span><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" data-act="set-lang" data-v="en">English</button><button class="${S.lang === 'ar' ? 'on' : ''}" data-act="set-lang" data-v="ar">العربية</button></div></div>
+        <div class="field"><span class="lbl">${t('textSize')}</span><div class="stepper"><button data-act="text-size" data-d="-1" aria-label="Smaller">A−</button><output>${['S', 'M', 'L', 'XL'][S.textSize]}</output><button data-act="text-size" data-d="1" aria-label="Bigger">A+</button></div></div>
+        <div class="field"><span class="lbl">${t('theme')}</span><div class="seg">${['auto', 'light', 'dark'].map(v => `<button class="${S.theme === v ? 'on' : ''}" data-act="set-theme" data-v="${v}">${t('theme' + v[0].toUpperCase() + v.slice(1))}</button>`).join('')}</div></div>
+        ${sw('tog-contrast', S.contrast, t('contrast'), t('contrastSub'))}
+        ${sw('tog-simple', S.simple, t('simpleMode'), t('simpleModeSub'))}
+        ${sw('tog-notify', S.notify, t('reminders'), t('remindersSub'))}
+        <div class="field" style="margin-top:10px"><span class="lbl">${t('voice')}</span><div class="seg"><button class="${S.voice === 'kokoro' ? 'on' : ''}" data-act="set-voice" data-v="kokoro">Kokoro</button><button class="${S.voice === 'phone' ? 'on' : ''}" data-act="set-voice" data-v="phone">${L() === 'ar' ? 'الهاتف' : 'Phone'}</button></div><div class="help">${t('voiceHelp')}</div></div>
+        <button class="btn block" data-act="test-voice" data-speak data-label="${h(t('testVoice'))}">${ICON.speak}<span>${t('testVoice')}</span></button>
+      </div>
+      <div class="list">
+        ${this.item({ act: 'data', icon: ICON.data, title: t('data'), sub: h(t('exportData') + ' · ' + t('deleteAll')), end: ICON.chev })}
+        ${this.item({ act: 'demo', icon: ICON.person, title: t('demo'), end: ICON.chev })}
+        ${this.item({ act: 'about', icon: ICON.info, title: t('about'), sub: `v${APP.version}`, end: ICON.chev })}
+      </div>`;
+    Speech.paint();
+  },
+
+  /* ---------- screen reading ---------- */
+  screenText() {
+    const st = State.get(); const tk = todayKey();
+    if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t('readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
+    const main = $('#s-' + this.tab); return main ? main.innerText.replace(/\s+\n/g, '\n').slice(0, 1500) : '';
+  },
+};
+
+/* ------------------------------------------------------------ reminders UI */
+const Rem = {
+  form(r, presetDate) {
+    const isNew = !r; const st = State.get(); const v = r || { title: '', kind: 'medicine', time: '08:00', once: !!presetDate && presetDate !== todayKey(), days: [0, 1, 2, 3, 4, 5, 6], date: presetDate || todayKey(), notes: '', who: '' };
+    if (presetDate && isNew) v.date = presetDate;
+    const days = new Set(v.days || []);
+    UI.sheet(isNew ? t('newReminder') : t('editReminder'), `
+      <div class="field"><label for="rTitle">${t('what')}</label><input class="input" id="rTitle" value="${h(v.title)}" placeholder="${L() === 'ar' ? 'مثال: جلسة النطق' : 'e.g. Speech therapy'}"></div>
+      <div class="field"><span class="lbl">${t('type')}</span><div class="chips" id="rKind">${['medicine', 'therapy', 'appointment', 'renewal', 'other'].map(k => `<button class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${t('kind_' + k)}</button>`).join('')}</div></div>
+      <div class="field"><label for="rTime">${t('timeL')}</label><input class="input" type="time" id="rTime" value="${h(v.time)}"></div>
+      <div class="field"><span class="lbl">${t('repeat')}</span><div class="seg" id="rMode"><button class="${!v.once ? 'on' : ''}" data-m="days">${t('repeatDays')}</button><button class="${v.once ? 'on' : ''}" data-m="once">${t('once')}</button></div></div>
+      <div class="field" id="rDaysF" ${v.once ? 'hidden' : ''}><div class="daypick" id="rDays">${[0, 1, 2, 3, 4, 5, 6].map(i => `<button class="${days.has(i) ? 'on' : ''}" data-d="${i}" aria-pressed="${days.has(i)}">${t('days')[i]}</button>`).join('')}</div></div>
+      <div class="field" id="rDateF" ${v.once ? '' : 'hidden'}><label for="rDate">${t('dateL')}</label><input class="input" type="date" id="rDate" value="${h(v.date || todayKey())}"></div>
+      <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" value="${h(v.who || '')}"></div>
+      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.reminders = st.reminders.filter(x => x.id !== r.id); Object.keys(st.status).forEach(k => { if (k.startsWith(r.id + '|')) delete st.status[k]; }); Object.keys(st.moves).forEach(k => { if (k.startsWith(r.id + '|')) delete st.moves[k]; }); State.save(); UI.render(); Notify.schedule(); UI.toast(t('deleted')); } }]),
+      { label: t('save'), cls: 'primary', onClick: () => {
+        const title = $('#rTitle').value.trim(); const time = $('#rTime').value; const once = $('#rMode .on').dataset.m === 'once'; const ds = $$('#rDays .on').map(b => +b.dataset.d); const date = $('#rDate').value;
+        if (!title) { UI.toast(t('needTitle')); return false; } if (!isTime(time)) { UI.toast(t('needTime')); return false; } if (!once && !ds.length) { UI.toast(t('needDays')); return false; } if (once && !isKey(date)) { UI.toast(t('needDate')); return false; }
+        const o = { title: title.slice(0, 90), kind: $('#rKind .on').dataset.k, time, once, days: ds, date: once ? date : '', who: $('#rWho').value.trim().slice(0, 60), notes: $('#rNotes').value.trim().slice(0, 300), active: true };
+        if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else Object.assign(r, o);
+        State.save(); if (once && isKey(date)) UI.day = date; UI.render(); Notify.schedule(); UI.toast(t('saved'));
+      } }]);
+    $$('#rKind .chip').forEach(b => b.addEventListener('click', () => { $$('#rKind .chip').forEach(x => x.classList.toggle('on', x === b)); }));
+    $$('#rMode button').forEach(b => b.addEventListener('click', () => { $$('#rMode button').forEach(x => x.classList.toggle('on', x === b)); const once = b.dataset.m === 'once'; $('#rDaysF').hidden = once; $('#rDateF').hidden = !once; }));
+    $$('#rDays button').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); }));
+  },
+  find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const list = Sched.on(day || todayKey()); return list.find(o => o.occ === occ) || { r, occ, key: day || todayKey(), time: (State.get().moves[occ] || {}).time || r.time, status: State.get().status[occ] || null }; },
+  moveSheet(o) {
+    const sug = Sched.suggest(o);
+    UI.sheet(t('moveTitle', { title: o.r.title }), `<p class="muted" style="margin-bottom:12px">${t('moveHelp')}</p><div class="alert info">${ICON.info}<div>${h(t('suggestNext', { date: fmtDate(sug.date, { abs: true }), time: fmtTime(sug.time) }))}</div></div><div class="grid2"><div class="field"><label for="mvDate">${t('dateL')}</label><input class="input" type="date" id="mvDate" value="${sug.date}"></div><div class="field"><label for="mvTime">${t('timeL')}</label><input class="input" type="time" id="mvTime" value="${h(sug.time)}"></div></div>`,
+      [{ label: t('cancel') }, { label: t('confirm'), cls: 'primary', onClick: () => { const d = $('#mvDate').value, tm = $('#mvTime').value; if (!isKey(d)) { UI.toast(t('needDate')); return false; } if (!isTime(tm)) { UI.toast(t('needTime')); return false; } Sched.move(o.occ, d, tm); UI.render(); Notify.schedule(); UI.toast(t('movedTo', { date: fmtDate(d, { abs: true }), time: fmtTime(tm) })); } }]);
+  },
+};
+
+/* ------------------------------------------------------------ letters UI */
+const Docs = {
+  start() {
+    UI.sheet(t('readLetter'), `<div class="stack" style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn block primary" data-act="doc-cam" style="min-height:62px">${ICON.cam}<span>${t('takePhoto')}</span></button>
+      <button class="btn block" data-act="doc-pic">${ICON.img}<span>${t('choosePhoto')}</span></button>
+      <button class="btn block" data-act="doc-paste">${ICON.paste}<span>${t('pasteText')}</span></button>
+      <p class="privacy" style="margin-top:6px">${h(t('privacy'))}</p></div>`, []);
+  },
+  async fromFile(file) {
+    UI.sheet(t('readLetter'), `<p class="muted" id="ocrMsg">${h(t('ocrLoading'))}</p><div class="progress"><b id="ocrBar"></b></div>`, []);
+    try {
+      const text = await Reader.ocr(file, p => { const m = $('#ocrMsg'), b = $('#ocrBar'); if (m) m.textContent = t('reading', { p }); if (b) b.style.width = p + '%'; });
+      if (!text || text.length < 3) throw new Error('empty');
+      this.result({ title: '', text });
+    } catch (e) { console.warn('OCR failed', e); const off = e && e.message === 'offline'; UI.sheet(t('readLetter'), `<div class="alert warn">${ICON.warn}<div>${h(off ? t('ocrOffline') : t('ocrFail'))}</div></div>`, [{ label: t('pasteText'), cls: 'primary', onClick: () => { setTimeout(() => this.result({ title: '', text: '' }), 260); } }]); }
+  },
+  result(doc) {
+    const isNew = !doc.id; const firstLine = (doc.text || '').split('\n').find(l => l.trim().length > 3) || '';
+    UI.sheet(isNew ? t('readLetter') : doc.title, `
+      <div class="field"><label for="dTitle">${t('docTitle')}</label><input class="input" id="dTitle" value="${h(doc.title || firstLine.slice(0, 60))}" dir="auto"></div>
+      <div class="field"><label for="dText">${t('docText')}</label><textarea class="input" id="dText" dir="auto" style="min-height:180px">${h(doc.text || '')}</textarea></div>
+      <button class="btn block" data-act="doc-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>
+      <div class="sect" style="margin-top:16px"><h2>${t('foundDates')}</h2></div><div class="found" id="dDates"></div>
+      <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('explainSoon'))}</div></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
+      { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needTitle')); return false; } const dates = Reader.dates(text); if (isNew) st.docs.push({ id: uid(), title: title.slice(0, 80), text: text.slice(0, 20000), dates, created: new Date().toISOString() }); else Object.assign(doc, { title: title.slice(0, 80), text: text.slice(0, 20000), dates }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
+    const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div></div><button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button></div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
+    draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 400); });
+    Speech.paint();
+  },
+};
+
+/* ------------------------------------------------------------ actions */
+const Act = {
+  'close-sheet': () => UI.closeSheet(),
+  'lang-toggle': () => Act['set-lang']({ dataset: { v: L() === 'ar' ? 'en' : 'ar' } }),
+  'set-lang': (el) => { State.get().settings.lang = el.dataset.v; State.save(); Speech.stop(); UI.applySettings(); UI.render(); if (!State.get().onboarded) Onboard.render(); },
+  'read-screen': () => Speech.toggle(UI.screenText()),
+  'speak-next': () => { const n = Sched.next(); if (n) Speech.toggle(`${n.r.title}. ${fmtTime(n.time)}. ${n.r.notes || ''}`); },
+  'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
+  'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
+  'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
+  'occ-done': (el) => { Sched.setStatus(el.dataset.occ, 'done'); UI.render(); Notify.schedule(); },
+  'occ-undo': (el) => { Sched.setStatus(el.dataset.occ, null); UI.render(); Notify.schedule(); },
+  'occ-skip': (el) => { Sched.setStatus(el.dataset.occ, 'skipped'); UI.render(); },
+  'occ-move': (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Rem.moveSheet(o); },
+  'occ-open': (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (!o) return; const med = o.r.kind === 'medicine';
+    UI.sheet(o.r.title, `<div class="kv"><span>${t('type')}</span><b>${h(t('kind_' + o.r.kind))}</b></div><div class="kv"><span>${t('timeL')}</span><b>${h(fmtDate(o.key))} · ${h(fmtTime(o.time))}</b></div>${o.r.who ? `<div class="kv"><span>${t('who')}</span><b>${h(o.r.who)}</b></div>` : ''}${o.r.notes ? `<div class="kv"><span>${t('notes')}</span><b dir="auto">${h(o.r.notes)}</b></div>` : ''}`,
+      [{ label: t('edit'), onClick: () => setTimeout(() => Rem.form(o.r), 260) }, ...(med ? [] : [{ label: t('reschedule'), onClick: () => setTimeout(() => Rem.moveSheet(o), 260) }]), { label: o.status === 'done' ? t('undo') : t('markDone'), cls: 'primary', onClick: () => { Sched.setStatus(o.occ, o.status === 'done' ? null : 'done'); UI.render(); } }]); },
+  'go-places': () => UI.go('places'),
+  'read-letter': () => Docs.start(),
+  'doc-cam': () => { UI.closeSheet(); $('#camFile').click(); },
+  'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
+  'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
+  'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
+  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
+  'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
+  'open-ecard': () => ECard.open(),
+  'close-ecard': () => ECard.close(),
+  'ecard-speak': () => Speech.toggle(ECard.text()),
+  /* ask */
+  'ask-suggest': (el) => { $('#askInput').value = el.dataset.text; Act.send(); },
+  'send': () => { const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; inp.value = ''; inp.style.height = 'auto'; const st = State.get(); st.chat.push({ role: 'me', text }); const r = Ask.route(text); st.chat.push({ role: 'bot', text: r.text, go: r.go }); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
+  'mic': (el) => { Mic.listen(txt => { $('#askInput').value = txt; Act.send(); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); },
+  'go-benefits': () => UI.go('benefits'),
+  /* benefits */
+  'edit-benefit': (el) => { const st = State.get(); const b = st.benefits.find(x => x.id === el.dataset.id); if (b) Act._benefitSheet(b); },
+  'add-benefit': () => Act._benefitSheet(null),
+  _benefitSheet(b) {
+    const st = State.get(); const isNew = !b; const v = b || { title: '', status: 'todo', expiry: '', notes: '' };
+    UI.sheet(isNew ? t('addBenefit') : Benefits.title(v), `${isNew || !v.key ? `<div class="field"><label for="bTitle">${t('title')}</label><input class="input" id="bTitle" value="${h(v.title)}" dir="auto"></div>` : `<p class="muted" style="margin-bottom:12px">${h(Benefits.desc(v))}</p>`}
+      <div class="field"><span class="lbl">${t('status')}</span><div class="chips" id="bSt">${['todo', 'applied', 'active', 'na'].map(s => `<button class="chip ${v.status === s ? 'on' : ''}" data-s="${s}">${t('st_' + s)}</button>`).join('')}</div></div>
+      <div class="field"><label for="bExp">${t('expiry')} <span class="small">(${t('optional')})</span></label><input class="input" type="date" id="bExp" value="${h(v.expiry)}"></div>
+      <div class="field"><label for="bNotes">${t('notes')}</label><textarea class="input" id="bNotes" dir="auto" style="min-height:80px">${h(v.key ? v.notes : (v.notes || ''))}</textarea></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.benefits = st.benefits.filter(x => x.id !== b.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const o = { status: $('#bSt .on').dataset.s, expiry: $('#bExp').value || '', notes: $('#bNotes').value.trim().slice(0, 300) }; if (isNew || !v.key) { const title = $('#bTitle').value.trim(); if (!title) { UI.toast(t('needTitle')); return false; } o.title = title.slice(0, 80); } if (isNew) st.benefits.push({ id: uid(), key: '', ...o }); else Object.assign(b, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+    $$('#bSt .chip').forEach(x => x.addEventListener('click', () => $$('#bSt .chip').forEach(y => y.classList.toggle('on', y === x))));
+  },
+  /* places */
+  'place-filter': (el) => { UI.placeFilter = el.dataset.v; UI.renderPlaces(); },
+  'add-place': () => Act._placeForm(null),
+  'open-place': (el) => { const p = State.get().places.find(x => x.id === el.dataset.id); if (!p) return; const acc = (k, label) => `<div class="acc ${p[k] === 'yes' ? 'yes' : p[k] === 'no' ? 'no' : ''}"><i></i>${h(label)}: ${h(t(p[k] || 'unknown'))}</div>`;
+    UI.sheet(p.name, `<p class="muted">${h(p.area || '')}</p><div class="acc-grid">${acc('pod', t('podParking'))}${acc('entrance', t('entrance'))}${acc('lift', t('lift'))}${acc('toilet', t('toilet'))}</div>${p.spots ? `<div class="kv" style="margin-top:12px"><span>${t('spots')}</span><b dir="auto">${h(p.spots)}</b></div>` : ''}${p.quiet ? `<div class="kv"><span>${t('quiet')}</span><b dir="auto">${h(p.quiet)}</b></div>` : ''}${p.notes ? `<div class="kv"><span>${t('notes')}</span><b dir="auto">${h(p.notes)}</b></div>` : ''}<p class="small" style="margin-top:8px">${h(t('updatedOn', { date: fmtDate((p.updated || '').slice(0, 10), { abs: true, year: true }) }))}</p>
+      <div class="row wrap" style="margin-top:14px"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name + ' ' + (p.area || ''))}">${ICON.map}<span>${t('openMaps')}</span></a><button class="btn sm" data-act="edit-place" data-id="${h(p.id)}">${t('edit')}</button></div>`,
+      [{ label: t('planVisit'), cls: 'primary', onClick: () => { setTimeout(() => { const st = State.get(); const tmp = { title: t('visitTitle', { place: p.name }), kind: 'appointment', time: '10:00', once: true, date: addDays(todayKey(), 1), days: [], notes: t('visitChecklist') + (p.spots ? ' · P: ' + p.spots : ''), who: '' }; Rem.form(null, tmp.date); $('#rTitle').value = tmp.title; $('#rNotes').value = tmp.notes; $$('#rKind .chip').forEach(x => x.classList.toggle('on', x.dataset.k === 'appointment')); $$('#rMode button').forEach(x => x.classList.toggle('on', x.dataset.m === 'once')); $('#rDaysF').hidden = true; $('#rDateF').hidden = false; }, 260); } }]); },
+  'edit-place': (el) => { const p = State.get().places.find(x => x.id === el.dataset.id); UI.closeSheet(); setTimeout(() => Act._placeForm(p), 260); },
+  _placeForm(p) {
+    const st = State.get(); const isNew = !p; const v = p || { name: '', area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' };
+    const tri = (id, label, val) => `<div class="field"><span class="lbl">${h(label)}</span><div class="seg" id="${id}">${['yes', 'no', 'unknown'].map(x => `<button class="${val === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
+    UI.sheet(isNew ? t('addPlace') : t('editPlace'), `<div class="field"><label for="pName">${t('placeName')}</label><input class="input" id="pName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="pArea">${t('area')}</label><input class="input" id="pArea" value="${h(v.area)}" dir="auto"></div>${tri('pPod', t('podParking'), v.pod)}<div class="field"><label for="pSpots">${t('spots')}</label><input class="input" id="pSpots" value="${h(v.spots)}" dir="auto" placeholder="${L() === 'ar' ? 'مثال: 4 مواقف قرب المدخل ب' : 'e.g. 4 bays near Entrance B, by the lift'}"></div>${tri('pEnt', t('entrance'), v.entrance)}${tri('pLift', t('lift'), v.lift)}${tri('pToilet', t('toilet'), v.toilet)}<div class="field"><label for="pQuiet">${t('quiet')}</label><input class="input" id="pQuiet" value="${h(v.quiet)}" dir="auto"></div><div class="field"><label for="pNotes">${t('notes')}</label><textarea class="input" id="pNotes" dir="auto" style="min-height:80px">${h(v.notes)}</textarea></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else Object.assign(p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+    ['pPod', 'pEnt', 'pLift', 'pToilet'].forEach(id => $$(`#${id} button`).forEach(b => b.addEventListener('click', () => $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)))));
+  },
+  /* family */
+  'edit-person': () => { const st = State.get(); const P = st.person; let needs = new Set(P.needs);
+    UI.sheet(t('personCard'), `<div class="field"><label for="ppName">${t('personName')}</label><input class="input" id="ppName" value="${h(P.name)}" dir="auto"></div><div class="grid2"><div class="field"><label for="ppAge">${t('personAge')}</label><input class="input" id="ppAge" inputmode="numeric" value="${h(P.age)}"></div><div class="field"><label for="ppEm">${t('emirate')}</label><select class="input" id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${P.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div><div class="field"><span class="lbl">${t('needsL')}</span><div class="chips" id="ppNeeds">${NEEDS.map(n => `<button class="chip ${needs.has(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${needs.has(n)}">${NEED_EM[n]} ${t('need_' + n)}</button>`).join('')}</div></div>`,
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+    $$('#ppNeeds .chip').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); })); },
+  'edit-medical': () => { const P = State.get().person;
+    UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><input class="input" id="mAll" value="${h(P.allergies)}" dir="auto"></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.conditions = $('#mCond').value.trim().slice(0, 300); P.allergies = $('#mAll').value.trim().slice(0, 150); P.meds = $('#mMeds').value.trim().slice(0, 300); P.blood = $('#mBlood').value; State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+  'add-contact': () => Act._contactForm(null),
+  'edit-contact': (el) => { const c = State.get().contacts.find(x => x.id === el.dataset.id); if (c) Act._contactForm(c); },
+  _contactForm(c) { const st = State.get(); const isNew = !c; const v = c || { name: '', phone: '', relation: '' };
+    UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim(); if (!name || !phone) { UI.toast(t('needTitle')); return false; } const o = { name: name.slice(0, 40), phone: phone.slice(0, 20), relation: $('#cRel').value.trim().slice(0, 30) }; if (isNew) st.contacts.push({ id: uid(), ...o }); else Object.assign(c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+  /* settings */
+  'text-size': (el) => { const S = State.get().settings; S.textSize = clamp(S.textSize + +el.dataset.d, 0, 3); State.save(); UI.applySettings(); UI.render(); },
+  'set-theme': (el) => { State.get().settings.theme = el.dataset.v; State.save(); UI.applySettings(); UI.render(); },
+  'tog-contrast': () => { const S = State.get().settings; S.contrast = !S.contrast; State.save(); UI.applySettings(); UI.render(); },
+  'tog-simple': () => { const S = State.get().settings; S.simple = !S.simple; State.save(); UI.applySettings(); UI.render(); },
+  'tog-notify': async () => { const S = State.get().settings; if (!S.notify) { const ok = await Notify.enable(); S.notify = ok; if (!ok) UI.toast('Notifications were not allowed'); } else S.notify = false; State.save(); Notify.schedule(); UI.render(); },
+  'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
+  'test-voice': () => Speech.toggle(t('voiceTest')),
+  'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
+  'export': () => { const blob = new Blob([JSON.stringify(State.get(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
+  'import': () => $('#importFile').click(),
+  'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
+  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); },
+  'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
+  'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'همّة تعني العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himma (همّة) means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
+};
+
+/* ------------------------------------------------------------ ask (Part 1: local router) */
+const Ask = {
+  route(text) {
+    const s = text.toLowerCase();
+    const has = (...w) => w.some(x => s.includes(x));
+    if (has('emergency', 'ambulance', '998', 'طوارئ', 'إسعاف', 'اسعاف')) return { text: t('rEmergency'), go: 'open-ecard', auto: true };
+    if (has('read', 'letter', 'document', 'report', 'اقرأ', 'رسالة', 'مستند', 'تقرير')) return { text: t('rRead'), go: 'read-letter', auto: true };
+    if (has('remind', 'medicine', 'therapy', 'session', 'appointment', 'dose', 'ذكر', 'دواء', 'علاج', 'جلسة', 'موعد', 'النطق')) return { text: t('rRemind'), go: 'new-reminder', auto: true };
+    if (has('park', 'mall', 'trip', 'place', 'visit', 'موقف', 'مواقف', 'مول', 'زيارة', 'مكان')) return { text: t('rTrip'), go: 'go-places', auto: true };
+    if (has('benefit', 'sanad', 'card', 'salik', 'nol', 'service', 'خدم', 'سند', 'بطاقة', 'سالك', 'نول')) return { text: t('rBenefits'), go: 'go-benefits', auto: true };
+    return { text: t('rUnknown') };
+  },
+};
+
+/* ------------------------------------------------------------ emergency card */
+const ECard = {
+  text() { const st = State.get(); const P = st.person; return [t('eTitle') + '.', `${t('eName')}: ${P.name || '-'}`, P.needs.length ? `${t('eNeeds')}: ${P.needs.map(n => t('need_' + n)).join(', ')}` : '', P.conditions ? `${t('eCond')}: ${P.conditions}` : '', P.allergies ? `${t('eAll')}: ${P.allergies}` : '', P.meds ? `${t('eMeds')}: ${P.meds}` : ''].filter(Boolean).join('. '); },
+  open() {
+    const st = State.get(); const P = st.person; const blk = (k, v) => `<div class="blk"><b>${h(t(k))}</b><span dir="auto">${h(v || t('eNone'))}</span></div>`;
+    $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
+      <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
+      ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
+    $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
+  },
+  close() { $('#ecard').classList.remove('show'); Speech.stop(); },
+};
+
+/* ------------------------------------------------------------ demo */
+const Demo = {
+  load() {
+    const s = defaultState(); const tk = todayKey(); const lang = State.get().settings.lang; const ar = lang === 'ar';
+    s.onboarded = true; s.meta.demo = true; s.settings = { ...State.get().settings };
+    s.user = { role: 'parent', name: ar ? 'مريم' : 'Mariam' };
+    s.person = { name: ar ? 'عمر' : 'Omar', age: '7', needs: ['autism', 'speech'], emirate: 'Abu Dhabi', conditions: ar ? 'اضطراب طيف التوحد. يتواصل بكلمات قليلة.' : 'Autism spectrum. Speaks a few words; uses pictures.', allergies: ar ? 'الفول السوداني' : 'Peanuts', meds: ar ? 'دواء الصباح (حسب وصفة الطبيب)' : 'Morning medicine (as prescribed)', blood: 'O+' };
+    s.contacts = [{ id: uid(), name: ar ? 'مريم (الأم)' : 'Mariam (mother)', phone: '+971 50 000 0001', relation: ar ? 'الأم' : 'Mother' }, { id: uid(), name: ar ? 'أحمد (الأب)' : 'Ahmed (father)', phone: '+971 50 000 0002', relation: ar ? 'الأب' : 'Father' }];
+    const nm = nowMin(); const past = `${pad(Math.max(0, Math.floor((nm - 90) / 60)))}:${pad(Math.max(0, nm - 90) % 60)}`; const soon = `${pad(Math.min(23, Math.floor((nm + 45) / 60)))}:${pad((nm + 45) % 60)}`;
+    s.reminders = [
+      { id: uid(), title: ar ? 'الدواء اليومي' : 'Daily medicine', kind: 'medicine', time: nm > 120 ? past : '07:30', once: false, days: [0, 1, 2, 3, 4, 5, 6], date: '', who: ar ? 'الأم' : 'Mum', notes: ar ? 'مع الإفطار' : 'With breakfast', active: true, start: addDays(tk, -7) },
+      { id: uid(), title: ar ? 'جلسة النطق' : 'Speech therapy', kind: 'therapy', time: nm < 23 * 60 ? soon : '16:00', once: false, days: [0, 1, 2, 3, 4, 5, 6].filter(d => d === new Date().getDay() || d === (new Date().getDay() + 2) % 7), date: '', who: ar ? 'الأب' : 'Dad', notes: ar ? 'مركز العلاج (عينة)' : 'Sample Therapy Centre', active: true, start: addDays(tk, -7) },
+      { id: uid(), title: ar ? 'العلاج الوظيفي' : 'Occupational therapy', kind: 'therapy', time: '10:00', once: false, days: [6], date: '', who: '', notes: '', active: true, start: addDays(tk, -7) },
+      { id: uid(), title: ar ? 'موعد طبيب الأسنان' : 'Dentist appointment', kind: 'appointment', time: '17:00', once: true, days: [], date: addDays(tk, 3), who: ar ? 'الأم' : 'Mum', notes: ar ? 'أحضر بطاقة أصحاب الهمم' : 'Bring the PoD card', active: true, start: tk },
+    ];
+    s.benefits.forEach(b => { if (b.key === 'card') { b.status = 'active'; b.expiry = addDays(tk, 40); } if (b.key === 'parking') b.status = 'active'; if (b.key === 'therapy') b.status = 'active'; if (b.key === 'school') b.status = 'applied'; if (b.key === 'salik' || b.key === 'nol') b.status = 'na'; });
+    s.places = [
+      { id: uid(), name: ar ? 'مول تجريبي' : 'Sample Mall (demo)', area: ar ? 'أبوظبي' : 'Abu Dhabi', pod: 'yes', spots: ar ? '6 مواقف قرب المدخل ب، بجانب المصعد' : '6 bays near Entrance B, next to the lift', entrance: 'yes', lift: 'yes', toilet: 'yes', quiet: ar ? 'صباح أيام الأسبوع' : 'Weekday mornings', notes: '', updated: new Date().toISOString() },
+      { id: uid(), name: ar ? 'حديقة تجريبية' : 'Sample Park (demo)', area: ar ? 'أبوظبي' : 'Abu Dhabi', pod: 'unknown', spots: '', entrance: 'yes', lift: 'no', toilet: 'unknown', quiet: ar ? 'بعد المغرب في الشتاء' : 'Winter evenings', notes: '', updated: new Date().toISOString() },
+    ];
+    s.docs = [{ id: uid(), title: ar ? 'رسالة مركز العلاج (عينة)' : 'Therapy centre letter (sample)', text: ar ? `عزيزتي ولية الأمر،\nنود إعلامكم بأن موعد التقييم السنوي لعمر سيكون يوم ${parseKey(addDays(tk, 10)).getDate()}/${parseKey(addDays(tk, 10)).getMonth() + 1}/${parseKey(addDays(tk, 10)).getFullYear()} الساعة 10:30 صباحاً.\nيرجى إحضار بطاقة أصحاب الهمم وآخر تقرير طبي.` : `Dear parent,\nOmar's yearly assessment is booked for ${parseKey(addDays(tk, 10)).getDate()}/${parseKey(addDays(tk, 10)).getMonth() + 1}/${parseKey(addDays(tk, 10)).getFullYear()} at 10:30 am.\nPlease bring the People of Determination card and the latest medical report.`, dates: [], created: new Date().toISOString() }];
+    s.docs[0].dates = Reader.dates(s.docs[0].text);
+    State.reset(s); State.load();
+  },
+};
+
+/* ------------------------------------------------------------ onboarding */
+const Onboard = {
+  step: 0, d: null,
+  start() { const st = State.get(); this.d = { role: st.user.role, uname: st.user.name, pname: st.person.name, age: st.person.age, emirate: st.person.emirate, needs: new Set(st.person.needs) }; this.step = 0; $('#onboard').classList.add('show'); this.render(); },
+  render() {
+    const S = State.get().settings; const d = this.d; const N = 4; let body = '';
+    if (this.step === 0) body = `<div>${LOGO.replace('<svg', '<svg class="logo"')}</div><h1>${t('ob1T')}</h1><p class="lead">${t('ob1L')}</p><div class="field"><span class="lbl">${t('chooseLang')}</span><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" data-act="set-lang" data-v="en">English</button><button class="${S.lang === 'ar' ? 'on' : ''}" data-act="set-lang" data-v="ar">العربية</button></div></div><button class="btn block" data-act="ob-demo" style="margin-top:6px">${t('tryDemo')}</button>`;
+    if (this.step === 1) body = `<h1>${t('whoUses')}</h1><p class="lead"></p>${[['parent', '👨‍👩‍👧', 'roleParent', 'roleParentS'], ['self', '🙋', 'roleSelf', 'roleSelfS'], ['carer', '🤝', 'roleCarer', 'roleCarerS']].map(([v, em, a, b]) => `<button class="pick ${d.role === v ? 'on' : ''}" data-role="${v}" aria-pressed="${d.role === v}"><span class="em">${em}</span><span class="t">${t(a)}<span>${t(b)}</span></span></button>`).join('')}<div class="field" style="margin-top:8px"><label for="obU">${t('yourName')}</label><input class="input" id="obU" value="${h(d.uname)}" dir="auto" autocomplete="given-name"></div>`;
+    if (this.step === 2) body = `<h1>${t('ob2T')}</h1><p class="lead"></p>${d.role === 'self' ? '' : `<div class="field"><label for="obP">${t('personName')}</label><input class="input" id="obP" value="${h(d.pname)}" dir="auto"></div>`}<div class="grid2"><div class="field"><label for="obA">${t('personAge')}</label><input class="input" id="obA" inputmode="numeric" value="${h(d.age)}"></div><div class="field"><label for="obE">${t('emirate')}</label><select class="input" id="obE">${EMIRATES.map(e => `<option value="${e}" ${d.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div><span class="lbl">${t('ob3T')}</span><p class="small" style="margin:4px 0 10px">${t('ob3L')}</p><div class="pickgrid">${NEEDS.map(n => `<button class="pick ${d.needs.has(n) ? 'on' : ''}" data-need="${n}" aria-pressed="${d.needs.has(n)}"><span class="em">${NEED_EM[n]}</span>${t('need_' + n)}</button>`).join('')}</div>`;
+    if (this.step === 3) body = `<h1>${t('ob4T')}</h1><p class="lead">${t('ob4L')}</p><div class="card"><div class="field"><span class="lbl">${t('textSize')}</span><div class="stepper"><button data-act="text-size" data-d="-1" aria-label="Smaller">A−</button><output>${['S', 'M', 'L', 'XL'][S.textSize]}</output><button data-act="text-size" data-d="1" aria-label="Bigger">A+</button></div></div><div class="switch"><div class="t"><b>${t('contrast')}</b><span>${t('contrastSub')}</span></div><button class="toggle ${S.contrast ? 'on' : ''}" role="switch" aria-checked="${S.contrast}" data-act="tog-contrast" aria-label="${h(t('contrast'))}"></button></div><div class="switch"><div class="t"><b>${t('simpleMode')}</b><span>${t('simpleModeSub')}</span></div><button class="toggle ${S.simple ? 'on' : ''}" role="switch" aria-checked="${S.simple}" data-act="tog-simple" aria-label="${h(t('simpleMode'))}"></button></div><div class="field" style="margin-top:10px"><span class="lbl">${t('voice')}</span><div class="seg"><button class="${S.voice === 'kokoro' ? 'on' : ''}" data-act="set-voice" data-v="kokoro">Kokoro</button><button class="${S.voice === 'phone' ? 'on' : ''}" data-act="set-voice" data-v="phone">${L() === 'ar' ? 'الهاتف' : 'Phone'}</button></div><div class="help">${t('voiceHelp')}</div></div></div><p class="privacy">${t('privacy')}</p>`;
+    $('#obRoot').innerHTML = `<div class="dots">${Array.from({ length: N }, (_, i) => `<i class="${i <= this.step ? 'on' : ''}"></i>`).join('')}</div><div>${body}</div><div class="foot">${this.step ? `<button class="btn" data-act="ob-back">${t('back')}</button>` : ''}<button class="btn primary" data-act="ob-next">${this.step === N - 1 ? t('start') : t('continue')}</button></div>`;
+    $$('[data-role]').forEach(b => b.addEventListener('click', () => { this.collect(); d.role = b.dataset.role; this.render(); }));
+    $$('[data-need]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.need; if (d.needs.has(n)) d.needs.delete(n); else d.needs.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', d.needs.has(n)); }));
+  },
+  collect() { const d = this.d; if ($('#obU')) d.uname = $('#obU').value.trim(); if ($('#obP')) d.pname = $('#obP').value.trim(); if ($('#obA')) d.age = $('#obA').value.trim(); if ($('#obE')) d.emirate = $('#obE').value; },
+  finish() { const st = State.get(); const d = this.d; st.user = { role: d.role, name: d.uname.slice(0, 40) }; st.person.name = (d.role === 'self' ? d.uname : d.pname).slice(0, 40); st.person.age = d.age.slice(0, 3); st.person.emirate = d.emirate; st.person.needs = [...d.needs]; st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.day = todayKey(); UI.go('today'); },
+};
+Act['ob-next'] = () => { const O = Onboard; O.collect(); if (O.step === 1 && !O.d.uname) { UI.toast(t('needName')); return; } if (O.step === 2 && O.d.role !== 'self' && !O.d.pname) { UI.toast(t('needName')); return; } if (O.step < 3) { O.step++; O.render(); window.scrollTo({ top: 0 }); } else O.finish(); };
+Act['ob-back'] = () => { Onboard.collect(); Onboard.step = Math.max(0, Onboard.step - 1); Onboard.render(); };
+Act['ob-demo'] = () => { Demo.load(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); };
+// re-render onboarding after settings toggles made from inside it
+['text-size', 'tog-contrast', 'tog-simple', 'set-voice'].forEach(k => { const f = Act[k]; Act[k] = async (el) => { await f(el); if (!State.get().onboarded) { Onboard.collect(); Onboard.render(); } }; });
+
+/* ------------------------------------------------------------ boot */
+const LOGO = document.querySelector('.brand svg') ? document.querySelector('.brand svg').outerHTML : '';
+function boot() {
+  State.load(); UI.init(); UI.applySettings();
+  if (!State.get().onboarded) { Onboard.start(); return; }
+  UI.day = todayKey(); UI.go('today'); Notify.schedule();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
