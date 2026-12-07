@@ -1,0 +1,435 @@
+/* Himma Part 2 — the AI agent.
+   Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
+   The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
+   it sends a small context, gets back a message + actions, applies them and offers Undo. */
+APP.version = '2.0.0'; APP.build = 'part2-agent';
+
+/* ------------------------------------------------------------ strings */
+Object.assign(STR.en, {
+  askHello: "Hi, I'm Himma. Tell me what you need in your own words. I can plan a visit with PoD parking, move a missed session, set reminders, track benefits and draft messages for you.",
+  sugg1: 'Plan a visit to Yas Mall on Saturday morning', sugg2: 'We missed therapy today. Fix it.', sugg3: 'What should we apply for next?', sugg4: 'Read a letter for me', sugg5: 'Show the emergency card',
+  rUnknown: "I'm in basic mode, so I can't do that yet. Try a suggestion, or open a tab below.",
+  benefitsNote: 'Eligibility, fees and steps differ by emirate and authority, and they change. Himma gives guidance only. Always confirm with the issuing authority.',
+  tripSoon: 'Access details come from map data and your own notes. They can be wrong or out of date. Please confirm on arrival.',
+  agentOn: 'AI agent on', agentOff: 'Basic mode', agentNoKey: 'AI key missing', agentCode: 'Access code needed', agentChecking: 'Checking…',
+  thinking: 'Himma is working on it…', clearChat: 'Clear chat', undoAll: 'Undo these changes', undone: 'Changes undone',
+  aAdded: 'Reminder added', aMoved: 'Moved', aDone: 'Marked done', aSkipped: 'Marked skipped', aBenefit: 'Benefit updated', aPlace: 'Place saved',
+  aNotFound: 'I could not find that reminder, so nothing was changed.', aNoMed: "I do not move or skip medicine. Please follow the doctor's or pharmacist's advice.", aPast: 'That date is in the past, so I did not add it', aExists: 'Already in your plan', everyDay: 'every day',
+  draftFor: 'Draft message for {to}', draftAny: 'Draft message', sendWa: 'WhatsApp', copy: 'Copy', copied: 'Copied', share: 'Share',
+  savePlace: 'Save place', placeSaved: 'Place saved', planVisitAi: 'Plan a visit', visitMsg: 'Plan a visit to {place}.',
+  aiConsentT: 'Before the AI agent helps', aiConsentL: "To answer, Himma sends some details to the AI service (Claude, by Anthropic) through this app's own server.",
+  aiSent: 'Sent: first names, age, needs, emirate, reminder titles and times, benefits, saved places, and the letters you ask Himma to read.',
+  aiNotSent: 'Never sent: phone numbers, and the medical details on the emergency card (conditions, allergies, medicine list, blood type).',
+  aiLimits: 'Himma is not a doctor. It cannot book, pay or submit forms. It prepares, reminds and drafts. You stay in control and can undo its changes.',
+  agree: 'I agree', notNow: 'Not now',
+  aiAgent: 'AI agent', aiAllow: 'Allow the AI agent', aiAllowSub: 'Sends the details below to get answers', aiPhotos: 'Read letter photos with the AI', aiPhotosSub: 'More accurate and reads PDFs. Off: photos are read on this phone only.',
+  accessCode: 'Access code', accessCodeHelp: 'Only needed if the app owner set one.', agentAddr: 'Agent address', agentAddrHelp: 'Leave empty to use this site. Change it only if the owner gave you an address.', badAddr: 'The address must start with https://',
+  testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'Could not reach the agent. The app still works in basic mode.',
+  planTitle: 'Your personal plan', planLead: 'Himma builds a short list of what to apply for next, with steps for your emirate.', planBuild: 'Build my plan', planRebuild: 'Update', planBuilding: 'Building your plan…',
+  planSteps: 'Steps', planDocs: 'Usually asked for', planVerify: 'Confirm first', planAuthority: 'Who handles it', planStepsDone: '{a} of {b} steps done', planApplied: 'I applied', planNeedAgent: 'The plan needs the AI agent. Check Family → AI agent.', planFail: 'Could not build the plan. Please try again.',
+  searchPlaces: 'Find a place', searchPh: 'e.g. Yas Mall, Abu Dhabi', search: 'Search', searching: 'Searching…', noResults: 'No places found. Try the name with the city.', searchNeedAgent: 'Live search needs the agent connection. You can still add places by hand.',
+  srcGoogle: 'Google Maps data', srcOsm: 'OpenStreetMap data', confirmArrival: 'Confirm on arrival',
+  explainBtn: 'Explain in plain words', explaining: 'Himma is reading the letter…', exSummary: 'In plain words', exPoints: 'Key facts', exTodo: 'What to do', exDates: 'Dates to remember',
+  explainNeedAgent: 'Explaining needs the AI agent. You can still listen to the letter and add its dates.', explainFail: 'Could not explain this letter. Please try again.', needText: 'Add the letter text first',
+  letterNote: 'Himma explains what the letter says. It does not give medical or legal advice.',
+  choosePdf: 'Choose a PDF', pdfNeedAgent: 'PDF letters need the AI agent. You can paste the text instead.', pdfTooBig: 'This PDF is too large (3 MB at most).', aiReading: 'Himma is reading the letter…', aiReadFail: 'The AI could not read it. Trying on the phone…',
+  photoModeAi: 'Photos and PDFs you choose here are sent to the AI service to be read. Only the text you save is kept.', photoModePhone: 'Photos are read on this phone and are not kept. Only the text you save is kept.',
+  fixIt: 'Ask Himma to fix', fixMsg: 'We missed {title} today at {time}. Please move it to the next free slot and draft a short message to let them know.',
+  aiBusy: 'The AI is busy. Please try again in a moment.', aiFail: 'I could not reach the AI agent just now. Please try again.',
+});
+Object.assign(STR.ar, {
+  askHello: 'مرحباً، أنا همّة. أخبرني بما تحتاج بكلماتك. أستطيع التخطيط لزيارة مع مواقف أصحاب الهمم، وتأجيل جلسة فائتة، وضبط التذكيرات، ومتابعة الخدمات، وكتابة الرسائل لك.',
+  sugg1: 'خطط لزيارة ياس مول صباح السبت', sugg2: 'فاتتنا جلسة العلاج اليوم. رتّب الأمر.', sugg3: 'ما الذي نتقدم له بعد ذلك؟', sugg4: 'اقرأ لي رسالة', sugg5: 'اعرض بطاقة الطوارئ',
+  rUnknown: 'أنا في الوضع الأساسي، لذلك لا أستطيع ذلك الآن. جرّب أحد الاقتراحات، أو افتح أحد الأقسام بالأسفل.',
+  benefitsNote: 'تختلف الأهلية والرسوم والخطوات حسب الإمارة والجهة، وقد تتغير. همّة تقدم إرشاداً فقط. تأكد دائماً من الجهة المصدرة.',
+  tripSoon: 'تفاصيل الوصول تأتي من بيانات الخرائط ومن ملاحظاتك. قد تكون خاطئة أو قديمة. يرجى التأكد عند الوصول.',
+  agentOn: 'الوكيل الذكي يعمل', agentOff: 'الوضع الأساسي', agentNoKey: 'مفتاح الذكاء الاصطناعي مفقود', agentCode: 'مطلوب رمز الدخول', agentChecking: 'جارٍ التحقق…',
+  thinking: 'همّة تعمل على طلبك…', clearChat: 'مسح المحادثة', undoAll: 'تراجع عن هذه التغييرات', undone: 'تم التراجع',
+  aAdded: 'تمت إضافة تذكير', aMoved: 'تم التأجيل', aDone: 'تم التعليم كمنجز', aSkipped: 'تم التعليم كمتخطى', aBenefit: 'تم تحديث الخدمة', aPlace: 'تم حفظ المكان',
+  aNotFound: 'لم أجد هذا التذكير، فلم أغيّر شيئاً.', aNoMed: 'لا أؤجل الدواء ولا أتخطاه. يرجى اتباع نصيحة الطبيب أو الصيدلي.', aPast: 'هذا التاريخ في الماضي، فلم أضفه', aExists: 'موجود في خطتك', everyDay: 'كل يوم',
+  draftFor: 'مسودة رسالة إلى {to}', draftAny: 'مسودة رسالة', sendWa: 'واتساب', copy: 'نسخ', copied: 'تم النسخ', share: 'مشاركة',
+  savePlace: 'حفظ المكان', placeSaved: 'تم حفظ المكان', planVisitAi: 'خطط لزيارة', visitMsg: 'خطط لزيارة {place}.',
+  aiConsentT: 'قبل أن يساعدك الوكيل الذكي', aiConsentL: 'للإجابة، ترسل همّة بعض التفاصيل إلى خدمة الذكاء الاصطناعي (Claude من Anthropic) عبر خادم هذا التطبيق.',
+  aiSent: 'يُرسل: الأسماء الأولى، العمر، الاحتياجات، الإمارة، عناوين التذكيرات وأوقاتها، الخدمات، الأماكن المحفوظة، والرسائل التي تطلب من همّة قراءتها.',
+  aiNotSent: 'لا يُرسل أبداً: أرقام الهواتف، والتفاصيل الطبية في بطاقة الطوارئ (الحالات، الحساسية، قائمة الأدوية، فصيلة الدم).',
+  aiLimits: 'همّة ليست طبيباً. لا تستطيع الحجز أو الدفع أو تقديم النماذج. هي تجهّز وتذكّر وتكتب المسودات. القرار لك، ويمكنك التراجع عن تغييراتها.',
+  agree: 'أوافق', notNow: 'ليس الآن',
+  aiAgent: 'الوكيل الذكي', aiAllow: 'السماح للوكيل الذكي', aiAllowSub: 'يرسل التفاصيل المذكورة بالأسفل للحصول على إجابات', aiPhotos: 'قراءة صور الرسائل بالذكاء الاصطناعي', aiPhotosSub: 'أدق ويقرأ ملفات PDF. عند الإيقاف: تُقرأ الصور على هذا الهاتف فقط.',
+  accessCode: 'رمز الدخول', accessCodeHelp: 'مطلوب فقط إذا حدده مالك التطبيق.', agentAddr: 'عنوان الوكيل', agentAddrHelp: 'اتركه فارغاً لاستخدام هذا الموقع. غيّره فقط إذا أعطاك المالك عنواناً.', badAddr: 'يجب أن يبدأ العنوان بـ https://',
+  testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
+  planTitle: 'خطتك الشخصية', planLead: 'تبني همّة قائمة قصيرة بما تتقدم له بعد ذلك، مع الخطوات حسب إمارتك.', planBuild: 'ابنِ خطتي', planRebuild: 'تحديث', planBuilding: 'جارٍ بناء خطتك…',
+  planSteps: 'الخطوات', planDocs: 'المطلوب عادةً', planVerify: 'تأكد أولاً', planAuthority: 'الجهة المسؤولة', planStepsDone: '{a} من {b} خطوات منجزة', planApplied: 'تقدمت بالطلب', planNeedAgent: 'الخطة تحتاج الوكيل الذكي. راجع العائلة ← الوكيل الذكي.', planFail: 'تعذر بناء الخطة. حاول مرة أخرى.',
+  searchPlaces: 'ابحث عن مكان', searchPh: 'مثال: ياس مول، أبوظبي', search: 'بحث', searching: 'جارٍ البحث…', noResults: 'لم يتم العثور على أماكن. جرّب الاسم مع المدينة.', searchNeedAgent: 'البحث المباشر يحتاج اتصال الوكيل. يمكنك إضافة الأماكن يدوياً.',
+  srcGoogle: 'بيانات خرائط Google', srcOsm: 'بيانات OpenStreetMap', confirmArrival: 'تأكد عند الوصول',
+  explainBtn: 'اشرح بكلمات بسيطة', explaining: 'همّة تقرأ الرسالة…', exSummary: 'بكلمات بسيطة', exPoints: 'أهم المعلومات', exTodo: 'ما المطلوب', exDates: 'تواريخ مهمة',
+  explainNeedAgent: 'الشرح يحتاج الوكيل الذكي. يمكنك الاستماع إلى الرسالة وإضافة تواريخها.', explainFail: 'تعذر شرح هذه الرسالة. حاول مرة أخرى.', needText: 'أضف نص الرسالة أولاً',
+  letterNote: 'همّة تشرح ما تقوله الرسالة. لا تقدم نصيحة طبية أو قانونية.',
+  choosePdf: 'اختر ملف PDF', pdfNeedAgent: 'رسائل PDF تحتاج الوكيل الذكي. يمكنك لصق النص بدلاً من ذلك.', pdfTooBig: 'ملف PDF كبير جداً (3 ميغابايت كحد أقصى).', aiReading: 'همّة تقرأ الرسالة…', aiReadFail: 'تعذرت القراءة بالذكاء الاصطناعي. جارٍ المحاولة على الهاتف…',
+  photoModeAi: 'الصور وملفات PDF التي تختارها هنا تُرسل إلى خدمة الذكاء الاصطناعي لقراءتها. يُحفظ فقط النص الذي تحفظه.', photoModePhone: 'تُقرأ الصور على هذا الهاتف ولا تُحفظ. يُحفظ فقط النص الذي تحفظه.',
+  fixIt: 'اطلب من همّة الحل', fixMsg: 'فاتنا موعد {title} اليوم الساعة {time}. يرجى تأجيله إلى أقرب وقت متاح وكتابة رسالة قصيرة لإبلاغهم.',
+  aiBusy: 'الذكاء الاصطناعي مشغول. حاول بعد قليل.', aiFail: 'تعذر الوصول إلى الوكيل الذكي الآن. حاول مرة أخرى.',
+});
+
+/* ------------------------------------------------------------ small helpers */
+const P2 = {
+  str: (v, n) => String(v ?? '').trim().slice(0, n),
+  arr: (v) => Array.isArray(v) ? v : [],
+  tri: (v) => v === 'yes' || v === true ? 'yes' : v === 'no' || v === false ? 'no' : 'unknown',
+  time: (v) => { const m = isTime(v) ? toMin(v) : null; return m == null ? '' : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; },
+  wait: (ms) => new Promise(r => setTimeout(r, ms)),
+  b64: (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('read failed')); r.readAsDataURL(file); }),
+  async copy(text) { try { await navigator.clipboard.writeText(text); } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) { } ta.remove(); } UI.toast(t('copied')); },
+  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
+};
+
+/* ------------------------------------------------------------ agent client */
+const Agent = {
+  status: 'unknown', info: null, base: null, busy: false, checked: 0, checking: null,
+  urls() { const custom = P2.str(State.get().settings.agentUrl, 300); return [...(custom ? [custom] : []), '/api/agent', '/.netlify/functions/agent']; },
+  headers() { const code = P2.str(State.get().settings.agentCode, 80); return code ? { 'x-access-code': code } : {}; },
+  async fetchT(url, opts, ms) { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(tm); } },
+  reset() { this.status = 'unknown'; this.base = null; this.info = null; this.checked = 0; },
+  /** Finds the agent endpoint. Returns 'online' | 'nokey' | 'code' | 'offline'. */
+  async health(force) {
+    if (!force && this.status !== 'unknown' && Date.now() - this.checked < 120000) return this.status;
+    if (this.checking) return this.checking;
+    this.checking = (async () => {
+      for (const u of this.urls()) {
+        try {
+          const r = await this.fetchT(u, { method: 'GET', headers: this.headers() }, 6000);
+          if (r.status === 401) { this.base = u; this.info = null; return 'code'; }
+          if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) continue;
+          const j = await r.json(); if (!j || j.service !== 'himma-agent') continue;
+          this.base = u; this.info = j; return j.hasKey ? 'online' : 'nokey';
+        } catch (e) { /* try the next address */ }
+      }
+      this.base = null; this.info = null; return 'offline';
+    })();
+    try { this.status = await this.checking; } finally { this.checking = null; this.checked = Date.now(); }
+    return this.status;
+  },
+  async call(payload, ms = 65000) {
+    if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
+    const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
+    let j = null; try { j = await r.json(); } catch (e) { }
+    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.status; err.server = !!(j && j.error); throw err; }
+    return j;
+  },
+  /** One-time consent before any personal detail leaves the phone. */
+  ensureConsent() {
+    const S = State.get().settings; if (S.aiConsent) return Promise.resolve(true);
+    return new Promise(res => {
+      const done = v => { UI.pendingConfirm = null; if (v) { S.aiConsent = true; State.save(); } setTimeout(() => res(v), 290); };
+      UI.pendingConfirm = done;
+      UI.sheet(t('aiConsentT'), `<p class="muted">${h(t('aiConsentL'))}</p><div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('aiSent'))}</div></div><div class="alert ok">${ICON.check}<div>${h(t('aiNotSent'))}</div></div><p class="privacy">${h(t('aiLimits'))}</p>`,
+        [{ label: t('notNow'), onClick: () => done(false) }, { label: t('agree'), cls: 'primary', onClick: () => done(true) }]);
+    });
+  },
+  /** The smallest context the task needs. Phone numbers and emergency-card medical details are never included. */
+  context(kind = 'full') {
+    const st = State.get(); const tk = todayKey(); const d = new Date();
+    const first = (n) => P2.str(n, 60).split(/\s+/)[0].slice(0, 30);
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const c = { lang: L(), simple: !!st.settings.simple, now: `${tk} ${pad(d.getHours())}:${pad(d.getMinutes())}`, weekday: DAYS[d.getDay()], user: { name: first(st.user.name), role: st.user.role }, person: { name: first(st.person.name), age: st.person.age || '', needs: st.person.needs, emirate: st.person.emirate } };
+    if (kind === 'lite') return c;
+    c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: b.expiry || undefined }));
+    if (kind === 'plan') return c;
+    const up = [];
+    for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
+    c.upcoming = up;
+    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
+    c.places = st.places.slice(0, 25).map(p => ({ name: p.name, area: p.area || undefined, pod: p.pod, spots: p.spots || undefined, entrance: p.entrance, lift: p.lift, toilet: p.toilet, quiet: p.quiet || undefined }));
+    c.contacts = st.contacts.slice(0, 8).map(x => ({ name: first(x.name), relation: x.relation || undefined }));
+    c.docs = st.docs.slice(-6).map(x => ({ title: x.title, dates: (x.dates || []).slice(0, 4).map(y => y.key + (y.time ? ' ' + y.time : '')) }));
+    return c;
+  },
+};
+
+/* ------------------------------------------------------------ places helpers */
+const Places = {
+  clean(p) { p = p || {}; const url = P2.str(p.mapsUrl, 400); return { name: P2.str(p.name, 100), address: P2.str(p.address, 180), lat: typeof p.lat === 'number' ? p.lat : null, lng: typeof p.lng === 'number' ? p.lng : null, mapsUrl: /^https:\/\//.test(url) ? url : '', pod: P2.tri(p.pod), entrance: P2.tri(p.entrance), toilet: P2.tri(p.toilet), note: P2.str(p.note, 140), source: p.source === 'google' ? 'google' : 'osm' }; },
+  maps(p) { return p.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name} ${p.address || p.area || ''}`.trim())}`; },
+  area(p) { const parts = String(p.address || '').split(/[,،]/).map(x => x.trim()).filter(x => x && x.toLowerCase() !== p.name.toLowerCase()); const em = parts.find(x => EMIRATES.some(e => x.toLowerCase().includes(e.toLowerCase())) || Object.values(EMIRATES_AR).some(e => x.includes(e))); return (em || parts[0] || '').slice(0, 60); },
+  /** Adds or updates a saved place by name. Never replaces a known value with "unknown". */
+  upsert(o) {
+    const st = State.get(); const name = P2.str(o.name, 80); if (!name) return null;
+    let p = st.places.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!p) { p = { id: uid(), name, area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' }; st.places.push(p); }
+    ['pod', 'entrance', 'lift', 'toilet'].forEach(k => { const v = P2.tri(o[k]); if (v !== 'unknown') p[k] = v; });
+    [['area', 60], ['spots', 120], ['quiet', 80], ['notes', 300]].forEach(([k, n]) => { const v = P2.str(o[k], n); if (v) p[k] = v; });
+    p.updated = new Date().toISOString(); return p;
+  },
+  card(p, attrs) {
+    const tag = (k, label) => `<span class="tag ${p[k]}">${h(label)}: ${h(t(p[k]))}</span>`;
+    return `<div class="pcard"><b dir="auto">${h(p.name)}</b>${p.address ? `<div class="addr" dir="auto">${h(p.address)}</div>` : ''}<div class="tags"><span class="tag ${p.pod}">P · ${h(t(p.pod))}</span>${tag('entrance', t('entrance'))}${tag('toilet', t('toilet'))}</div>${p.note ? `<div class="small" style="margin-top:6px">${h(p.note)}</div>` : ''}<div class="acts"><button class="btn sm primary" data-act="place-save" ${attrs}>${ICON.plus}<span>${t('savePlace')}</span></button><a class="btn sm" target="_blank" rel="noopener" href="${h(this.maps(p))}">${ICON.map}<span>${t('openMaps')}</span></a><button class="btn sm" data-act="place-plan" ${attrs}>${t('planVisitAi')}</button></div><div class="small" style="margin-top:8px">${h(t(p.source === 'google' ? 'srcGoogle' : 'srcOsm'))} · ${h(t('confirmArrival'))}</div></div>`;
+  },
+  from(el) { const d = el.dataset; if (d.src === 'chat') { const m = State.get().chat[+d.i]; return m && m.places ? m.places[+d.j] : null; } return (UI.placeResults || [])[+d.j] || null; },
+};
+
+/* ------------------------------------------------------------ applying the agent's actions */
+const Actions = {
+  KINDS: ['medicine', 'therapy', 'appointment', 'renewal', 'other'],
+  snap() { const st = State.get(); return JSON.stringify({ reminders: st.reminders, status: st.status, moves: st.moves, benefits: st.benefits, places: st.places }); },
+  restore(snap) { const st = State.get(); Object.assign(st, JSON.parse(snap)); State.save(); Notify.schedule(); },
+  occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`; return { r, occ, time: (st.moves[occ] || {}).time || r.time }; },
+  when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
+  /** Validates and applies each action. Anything unsafe or unclear is skipped and reported. */
+  apply(list) {
+    const st = State.get(); const cards = [], drafts = []; let changed = false, go = '', emergency = false; const tk = todayKey();
+    const ok = (text) => { cards.push({ ok: true, text }); changed = true; }; const no = (text) => cards.push({ ok: false, text });
+    P2.arr(list).slice(0, 12).forEach(a => {
+      if (!a || typeof a !== 'object') return;
+      try {
+        if (a.type === 'add_reminder') {
+          const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || '09:00';
+          const days = [...new Set(P2.arr(a.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(); const once = !days.length;
+          if (once && !isKey(a.date)) return no(`${title}: ${t('needDate')}`);
+          if (once && a.date < tk) return no(`${title}: ${t('aPast')}`);
+          const same = st.reminders.some(r => r.active !== false && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (once ? r.once && r.date === a.date : !r.once && (r.days || []).join() === days.join()));
+          if (same) return no(`${title}: ${t('aExists')}`);
+          st.reminders.push({ id: uid(), title, kind, time, once, days, date: once ? a.date : '', who: P2.str(a.who, 60), notes: P2.str(a.notes, 300), active: true, start: tk });
+          ok(`${t('aAdded')}: ${title} · ${once ? this.when(a.date, time) : `${days.length === 7 ? t('everyDay') : days.map(d => t('days')[d]).join(' ')} · ${fmtTime(time)}`}`);
+        } else if (a.type === 'move_reminder') {
+          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (o.r.kind === 'medicine') return no(t('aNoMed'));
+          if (!isKey(a.date) || a.date < tk) return no(`${o.r.title}: ${t('aPast')}`); const time = P2.time(a.time) || o.time;
+          Sched.move(o.occ, a.date, time); ok(`${t('aMoved')}: ${o.r.title} → ${this.when(a.date, time)}`);
+        } else if (a.type === 'mark') {
+          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); const s = a.status === 'skipped' ? 'skipped' : a.status === 'done' ? 'done' : '';
+          if (!s) return; if (s === 'skipped' && o.r.kind === 'medicine') return no(t('aNoMed'));
+          Sched.setStatus(o.occ, s); ok(`${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title}`);
+        } else if (a.type === 'set_benefit') {
+          const title = P2.str(a.title, 80); let b = (BENEFIT_KEYS.includes(a.key) && st.benefits.find(x => x.key === a.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase()));
+          if (!b) { if (!title) return; b = { id: uid(), key: '', title, status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); }
+          if (['todo', 'applied', 'active', 'na'].includes(a.status)) b.status = a.status; if (isKey(a.expiry)) b.expiry = a.expiry;
+          ok(`${t('aBenefit')}: ${Benefits.title(b)} · ${t('st_' + b.status)}${b.expiry ? ` · ${t('expiry')}: ${fmtDate(b.expiry, { abs: true, year: true })}` : ''}`);
+        } else if (a.type === 'save_place') {
+          const p = Places.upsert(a); if (p) ok(`${t('aPlace')}: ${p.name}`);
+        } else if (a.type === 'draft_message') {
+          const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
+        } else if (a.type === 'open') {
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', places: 'go-places', today: 'go-today' })[a.what] || go;
+        }
+      } catch (e) { console.warn('action skipped', a, e); }
+    });
+    if (changed) { State.save(); Notify.schedule(); }
+    return { cards, drafts, changed, go, emergency };
+  },
+};
+
+/* ------------------------------------------------------------ chat */
+const Chat = {
+  voice: false,
+  push(m) { const st = State.get(); st.chat.push(m); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); },
+  isEmergency(s) { return /\b(emergency|ambulance|998|not breathing|unconscious|choking)\b/i.test(s) || /(طوارئ|إسعاف|اسعاف|لا يتنفس|فاقد الوعي|يختنق)/.test(s); },
+  history() { return State.get().chat.slice(0, -1).slice(-8).map(m => ({ role: m.role === 'me' ? 'user' : 'assistant', text: m.text + ((m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : '') })); },
+  ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
+  /** Part 1's keyword router, used when the agent is not connected or not allowed. */
+  local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
+  html(m, i) {
+    if (m.role === 'me') return `<div class="msg me" dir="auto">${h(m.text)}</div>`;
+    const st = State.get(); let x = `<div class="msg bot" dir="auto">${h(m.text)}`;
+    (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
+    (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
+    (m.drafts || []).forEach((d, j) => {
+      const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null;
+      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}</div></div>`;
+    });
+    const acts = [];
+    if (m.undoId && st.undo && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
+    if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
+    if (m.ai) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
+    return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
+  },
+};
+
+Act['go-today'] = () => UI.go('today');
+Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
+Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.toggle(m.text); };
+Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
+Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
+Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
+Act['mic'] = (el) => { Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); };
+Act['send'] = async () => {
+  const inp = $('#askInput'); const text = inp.value.trim(); if (!text || Agent.busy) return;
+  inp.value = ''; inp.style.height = 'auto'; const voice = Chat.voice; Chat.voice = false; const st = State.get();
+  Chat.push({ role: 'me', text });
+  // Emergencies never wait for the network.
+  if (Chat.isEmergency(text)) { Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
+  UI.renderAsk();
+  let useAI = (await Agent.health()) === 'online'; if (useAI) useAI = await Agent.ensureConsent();
+  if (!useAI) return Chat.local(text);
+  Agent.busy = true; UI.renderAsk();
+  try {
+    const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
+    const snap = Actions.snap(); const out = Actions.apply(res.actions);
+    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name) };
+    if (out.changed) { const id = uid(); st.undo = { id, snap }; msg.undoId = id; }
+    if (out.go) msg.go = out.go;
+    Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
+    if (voice) setTimeout(() => Speech.speak(msg.text), 200);
+  } catch (e) {
+    console.warn('agent failed', e); if (!e.server) Agent.reset();
+    const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
+  } finally { Agent.busy = false; UI.render(); }
+};
+
+UI.renderAsk = function () {
+  const st = State.get(); const s = Agent.status;
+  const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
+  $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
+  const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
+  $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div><div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
+    + msgs.map((m, i) => Chat.html(m, base + i)).join('')
+    + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight }), 30);
+};
+
+/* ------------------------------------------------------------ Today: let the agent fix a missed session */
+const _renderToday = UI.renderToday;
+UI.renderToday = function () {
+  _renderToday.call(this);
+  if (Agent.status === 'online') $$('#s-today .alert [data-act=occ-move]').forEach(b => b.insertAdjacentHTML('afterend', `<button class="btn" data-act="fix-missed" data-occ="${h(b.dataset.occ)}">✨ ${h(t('fixIt'))}</button>`));
+};
+Act['fix-missed'] = (el) => { const o = Rem.find(el.dataset.occ, todayKey()); if (o) Chat.ask(t('fixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
+
+/* ------------------------------------------------------------ Benefits: personal plan */
+const _renderBenefits = UI.renderBenefits;
+UI.renderBenefits = function () {
+  _renderBenefits.call(this);
+  const plan = State.get().plan; let x;
+  if (this.planBusy) x = `<div class="card" role="status"><div class="row"><span class="spin"></span><b>${t('planBuilding')}</b></div></div>`;
+  else if (plan && plan.items && plan.items.length) x = `<div class="card"><div class="sect" style="margin:0 0 4px"><h2>${t('planTitle')}</h2><button class="link" data-act="plan-build">${t('planRebuild')}</button></div>${plan.message ? `<p class="muted" dir="auto" style="margin-bottom:6px">${h(plan.message)}</p>` : ''}${plan.items.map((it, i) => { const dn = it.steps.filter(s => s.done).length; return `<button class="plan-item ${dn && dn === it.steps.length ? 'all' : ''}" data-act="plan-open" data-i="${i}"><span class="n">${dn && dn === it.steps.length ? '✓' : i + 1}</span><span class="tx"><b dir="auto">${h(it.title)}</b><span>${h(t('planStepsDone', { a: dn, b: it.steps.length }))}</span></span><span class="small" aria-hidden="true">${L() === 'ar' ? '‹' : '›'}</span></button>`; }).join('')}</div>`;
+  else x = `<div class="card"><b>${t('planTitle')}</b><p class="muted" style="margin:6px 0 12px">${t('planLead')}</p><button class="btn block primary" data-act="plan-build">✨ ${t('planBuild')}</button></div>`;
+  $('#s-benefits .hello').insertAdjacentHTML('afterend', x);
+};
+Act['plan-build'] = async () => {
+  if (UI.planBusy) return; if ((await Agent.health()) !== 'online') { UI.toast(t('planNeedAgent'), 4500); return; }
+  if (!(await Agent.ensureConsent())) return;
+  UI.planBusy = true; UI.render();
+  try {
+    const r = await Agent.call({ task: 'benefits_plan', context: Agent.context('plan') });
+    const items = P2.arr(r.items).slice(0, 7).map(it => ({ key: BENEFIT_KEYS.includes(it.key) ? it.key : '', title: P2.str(it.title, 90), why: P2.str(it.why, 300), authority: P2.str(it.authority, 180), steps: P2.arr(it.steps).slice(0, 6).map(s => ({ text: P2.str(s, 260), done: false })).filter(s => s.text), documents: P2.arr(it.documents).slice(0, 8).map(s => P2.str(s, 120)).filter(Boolean), verify: P2.str(it.verify, 260) })).filter(it => it.title && it.steps.length);
+    if (!items.length) throw new Error('empty plan');
+    State.get().plan = { created: new Date().toISOString(), message: P2.str(r.message, 500), items }; State.save();
+  } catch (e) { console.warn('plan failed', e); UI.toast(e.server ? e.message : t('planFail'), 4500); }
+  finally { UI.planBusy = false; UI.render(); }
+};
+Act['plan-open'] = (el) => {
+  const st = State.get(); const i = +el.dataset.i; const it = st.plan && st.plan.items[i]; if (!it) return;
+  UI.sheet(it.title, `${it.why ? `<p class="muted" dir="auto">${h(it.why)}</p>` : ''}${it.authority ? `<div class="kv" style="margin-top:10px"><span>${t('planAuthority')}</span><b dir="auto">${h(it.authority)}</b></div>` : ''}
+    <div class="sect"><h2>${t('planSteps')}</h2></div><div class="steps">${it.steps.map((s, j) => `<button class="step ${s.done ? 'done' : ''}" role="checkbox" aria-checked="${!!s.done}" data-act="plan-step" data-i="${i}" data-j="${j}"><i class="box">✓</i><span dir="auto">${h(s.text)}</span></button>`).join('')}</div>
+    ${it.documents.length ? `<div class="sect"><h2>${t('planDocs')}</h2></div><div class="chips">${it.documents.map(d => `<span class="tag" dir="auto">${h(d)}</span>`).join('')}</div>` : ''}
+    ${it.verify ? `<div class="alert warn" style="margin-top:14px">${ICON.warn}<div dir="auto"><b>${t('planVerify')}:</b> ${h(it.verify)}</div></div>` : ''}
+    <div class="alert info" style="margin-top:8px">${ICON.info}<div>${h(t('benefitsNote'))}</div></div>`,
+    [{ label: t('close') }, { label: t('planApplied'), cls: 'primary', onClick: () => { let b = (it.key && st.benefits.find(x => x.key === it.key)) || st.benefits.find(x => Benefits.title(x).toLowerCase() === it.title.toLowerCase()); if (!b) { b = { id: uid(), key: '', title: it.title.slice(0, 80), status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); } if (b.status !== 'active') b.status = 'applied'; State.save(); UI.render(); UI.toast(t('saved')); } }]);
+};
+Act['plan-step'] = (el) => { const st = State.get(); const it = st.plan && st.plan.items[+el.dataset.i]; const s = it && it.steps[+el.dataset.j]; if (!s) return; s.done = !s.done; el.classList.toggle('done', s.done); el.setAttribute('aria-checked', s.done); State.save(); UI.renderBenefits(); };
+
+/* ------------------------------------------------------------ Places: live search */
+const _renderPlaces = UI.renderPlaces;
+UI.renderPlaces = function () {
+  _renderPlaces.call(this);
+  const res = this.placeResults; let body = '';
+  if (this.placeBusy) body = `<div class="row" role="status" style="margin-top:12px"><span class="spin"></span><span>${t('searching')}</span></div>`;
+  else if (this.placeMsg) body = `<p class="small" style="margin-top:10px">${h(this.placeMsg)}</p>`;
+  else if (res) body = res.length ? res.map((p, j) => Places.card(p, `data-src="search" data-j="${j}"`)).join('') : `<p class="small" style="margin-top:10px">${t('noResults')}</p>`;
+  $('#s-places .hello').insertAdjacentHTML('afterend', `<div class="card"><label class="lbl" for="plQ">${t('searchPlaces')}</label><div class="searchbar" style="margin-top:8px"><input class="input" id="plQ" dir="auto" enterkeyhint="search" value="${h(this.placeQ || '')}" placeholder="${h(t('searchPh'))}"><button class="btn primary" data-act="place-search">${t('search')}</button></div>${body}</div>`);
+  const q = $('#plQ'); q.addEventListener('input', () => { this.placeQ = q.value; }); q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); Act['place-search'](); } });
+};
+Act['place-search'] = async () => {
+  const q = P2.str($('#plQ') && $('#plQ').value, 120); if (!q || UI.placeBusy) return; UI.placeQ = q; UI.placeMsg = '';
+  const s = await Agent.health(); if (s === 'offline' || s === 'code') { UI.placeMsg = t(s === 'code' ? 'connCode' : 'searchNeedAgent'); UI.placeResults = null; UI.renderPlaces(); return; }
+  UI.placeBusy = true; UI.renderPlaces();
+  try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); UI.placeResults = P2.arr(r.places).slice(0, 5).map(Places.clean).filter(p => p.name); }
+  catch (e) { console.warn('place search failed', e); UI.placeResults = null; UI.placeMsg = e.server ? e.message : t('searchNeedAgent'); }
+  finally { UI.placeBusy = false; if (UI.tab === 'places') UI.renderPlaces(); }
+};
+Act['place-save'] = (el) => { const p = Places.from(el); if (!p) return; Places.upsert({ name: p.name, area: Places.area(p), pod: p.pod, entrance: p.entrance, toilet: p.toilet, spots: p.note, notes: `${t(p.source === 'google' ? 'srcGoogle' : 'srcOsm')} · ${t('confirmArrival')}` }); State.save(); UI.toast(t('placeSaved')); if (UI.tab === 'places') UI.renderPlaces(); };
+Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visitMsg', { place: p.name })); };
+
+/* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
+Docs.cur = null;
+Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date) }; return ex.summary || ex.points.length ? ex : null; };
+Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
+  return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div><button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button></div>`).join('')}</div>` : ''}`; };
+Docs.result = function (doc) {
+  const isNew = !doc.id; const firstLine = (doc.text || '').split('\n').find(l => l.trim().length > 3) || ''; const cur = this.cur = { id: doc.id || '', explain: doc.explain || null };
+  UI.sheet(isNew ? t('readLetter') : (doc.title || t('readLetter')), `
+      <div class="field"><label for="dTitle">${t('docTitle')}</label><input class="input" id="dTitle" value="${h(doc.title || firstLine.slice(0, 60))}" dir="auto"></div>
+      <div class="field"><label for="dText">${t('docText')}</label><textarea class="input" id="dText" dir="auto" style="min-height:160px">${h(doc.text || '')}</textarea></div>
+      <div class="row wrap"><button class="btn" style="flex:1 1 150px" data-act="doc-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button><button class="btn primary" style="flex:1 1 150px" data-act="doc-explain">✨ ${t('explainBtn')}</button></div>
+      <div id="dExplain" aria-live="polite">${Docs.explainHTML(cur.explain)}</div>
+      <div class="sect" style="margin-top:16px"><h2>${t('foundDates')}</h2></div><div class="found" id="dDates"></div>
+      <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
+    [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
+    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.explain || null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
+  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div></div><button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button></div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
+  draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 400); });
+  Speech.paint();
+};
+Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
+Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); el.disabled = true; UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
+Act['doc-explain'] = async () => {
+  const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
+  if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
+  if (!State.get().settings.aiConsent) { // the consent sheet replaces this one, so keep the letter and reopen it
+    const draft = { id: Docs.cur.id, title: $('#dTitle').value, text, explain: Docs.cur.explain }; const yes = await Agent.ensureConsent(); Docs.result(draft); if (!yes) return;
+  }
+  Docs.explaining = true; const cur = Docs.cur; box().innerHTML = `<div class="row" role="status" style="margin-top:12px"><span class="spin"></span><span>${h(t('explaining'))}</span></div>`;
+  try { const r = await Agent.call({ task: 'explain_letter', text: text.slice(0, 20000), context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; if (Docs.cur === cur && box()) { box().innerHTML = Docs.explainHTML(ex); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
+  catch (e) { console.warn('explain failed', e); if (Docs.cur === cur && box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(e.server ? e.message : t('explainFail'))}</div></div>`; }
+  finally { Docs.explaining = false; }
+};
+const _docsStart = Docs.start;
+Docs.start = function () {
+  _docsStart.call(this);
+  const S = State.get().settings; const ai = Agent.status === 'online' && S.aiPhotos !== false;
+  const paste = $('#sheetBody [data-act=doc-paste]'); if (paste) paste.insertAdjacentHTML('beforebegin', `<button class="btn block" data-act="doc-pdf">${ICON.doc}<span>${t('choosePdf')}</span></button>`);
+  const note = $('#sheetBody .privacy'); if (note) note.textContent = t(ai ? 'photoModeAi' : 'photoModePhone');
+};
+const _ocrFromFile = Docs.fromFile;
+Docs.fromFile = async function (file) {
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''); const S = State.get().settings;
+  let ai = (await Agent.health()) === 'online' && (isPdf || S.aiPhotos !== false); if (ai) ai = await Agent.ensureConsent();
+  const fail = (key) => UI.sheet(t('readLetter'), `<div class="alert warn">${ICON.warn}<div>${h(t(key))}</div></div>`, [{ label: t('pasteText'), cls: 'primary', onClick: () => { setTimeout(() => this.result({ title: '', text: '' }), 260); } }]);
+  if (!ai) return isPdf ? fail('pdfNeedAgent') : _ocrFromFile.call(this, file);
+  if (isPdf && file.size > 3e6) return fail('pdfTooBig');
+  UI.sheet(t('readLetter'), `<div class="row" role="status"><span class="spin"></span><span>${h(t('aiReading'))}</span></div>`, []);
+  try {
+    const payload = isPdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', 0.82).split(',')[1] } };
+    const r = await Agent.call({ task: 'explain_letter', context: Agent.context('lite'), ...payload });
+    const ex = Docs.cleanExplain(r); const text = P2.str(r.text, 20000) || (ex ? ex.summary : ''); if (!text) throw new Error('empty');
+    this.result({ title: P2.str(r.title, 80), text, explain: ex });
+  } catch (e) { console.warn('AI read failed', e); if (isPdf) return fail('explainFail'); UI.toast(t('aiReadFail')); return _ocrFromFile.call(this, file); }
+};
+(() => { const pf = document.createElement('input'); pf.type = 'file'; pf.id = 'pdfFile'; pf.accept = 'application/pdf,.pdf'; pf.hidden = true; document.body.appendChild(pf); pf.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) Docs.fromFile(f); }); })();
+Act['doc-pdf'] = () => { UI.closeSheet(); $('#pdfFile').click(); };
+
+/* ------------------------------------------------------------ Family: AI agent settings */
+const _renderFamily = UI.renderFamily;
+UI.renderFamily = function () {
+  _renderFamily.call(this);
+  const s = Agent.status; const lists = $$('#s-family .list'); const last = lists[lists.length - 1];
+  if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'agent-settings', icon: ICON.gear, title: t('aiAgent'), sub: h(t(s === 'online' ? 'agentOn' : s === 'nokey' ? 'agentNoKey' : s === 'code' ? 'agentCode' : s === 'unknown' ? 'agentChecking' : 'agentOff')), end: ICON.chev }));
+};
+Act['agent-settings'] = () => {
+  const S = State.get().settings;
+  const msg = () => { const s = Agent.status; const i = Agent.info || {}; return s === 'online' ? ['ok', t('connOk', { model: i.model || '-', places: i.places === 'google' ? 'Google' : 'OpenStreetMap' })] : s === 'nokey' ? ['warn', t('connNoKey')] : s === 'code' ? ['warn', t('connCode')] : s === 'unknown' ? ['info', t('agentChecking')] : ['info', t('connOff')]; };
+  const paint = () => { const el = $('#agSt'); if (!el) return; const [cls, text] = msg(); el.className = `alert ${cls}`; el.innerHTML = `${cls === 'ok' ? ICON.check : ICON.info}<div>${h(text)}</div>`; };
+  const sw = (id, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b><span class="sub">${h(sub)}</span></div><button class="toggle ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}"></button></div>`;
+  const read = () => { const url = P2.str($('#agUrl').value, 300); if (url && !/^https:\/\//i.test(url) && !url.startsWith('/')) { UI.toast(t('badAddr')); return false; } S.aiConsent = $('#agAllow').classList.contains('on'); S.aiPhotos = $('#agPhotos').classList.contains('on'); S.agentCode = P2.str($('#agCode').value, 80); S.agentUrl = url; State.save(); Agent.reset(); return true; };
+  UI.sheet(t('aiAgent'), `<div id="agSt" class="alert info" role="status"></div>
+    ${sw('agAllow', S.aiConsent, t('aiAllow'), t('aiAllowSub'))}${sw('agPhotos', S.aiPhotos !== false, t('aiPhotos'), t('aiPhotosSub'))}
+    <p class="privacy" style="margin:10px 0 14px">${h(t('aiSent'))}<br><br>${h(t('aiNotSent'))}<br><br>${h(t('aiLimits'))}</p>
+    <div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
+    <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div>`,
+    [{ label: t('testConn'), keep: true, onClick: async () => { if (!read()) return false; paint(); await Agent.health(true); paint(); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { if (!read()) return false; Agent.health(true).then(() => { if (!UI.sheetOpen) UI.render(); }); UI.toast(t('saved')); } }]);
+  ['agAllow', 'agPhotos'].forEach(id => $(`#${id}`).addEventListener('click', e => { const b = e.currentTarget; b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }));
+  paint(); Agent.health().then(paint);
+};
+
+/* ------------------------------------------------------------ start: look for the agent once the app is up */
+(() => {
+  const start = () => { if (!State.get()) return; Agent.health().then(() => { if (State.get().onboarded && !UI.sheetOpen && !$('#ecard').classList.contains('show')) UI.render(); }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

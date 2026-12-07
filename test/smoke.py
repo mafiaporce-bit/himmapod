@@ -74,7 +74,7 @@ try:
         p.click(".quick [data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
         # ask
         p.click(".tab[data-tab=ask]"); p.wait_for_timeout(250)
-        p.fill("#askInput", "remind me about speech therapy"); p.click("[data-act=send]"); p.wait_for_timeout(700)
+        p.fill("#askInput", "remind me about speech therapy"); p.click("[data-act=send]"); p.wait_for_timeout(1000)
         assert p.locator("#sheet.show").count() == 1, "ask opened reminder form"; close(p)
         p.fill("#askInput", "what is the weather"); p.click("[data-act=send]"); p.wait_for_timeout(300); shot(p, "14-ask")
         # benefits
