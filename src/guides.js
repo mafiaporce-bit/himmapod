@@ -3,7 +3,8 @@
    telling the family to confirm with the authority. Where a detail could not be confirmed, the step
    says so instead of guessing (no made-up fees, menu names or phone numbers). */
 const GUIDE_LINKS = {
-  tamm: { en: 'Open TAMM', ar: 'افتح تطبيق تم', url: 'https://www.tamm.abudhabi/' },
+  // app: the Android app to open instead of the website (TAMM's Play Store id is abudhabi.tamm.live)
+  tamm: { en: 'Open TAMM', ar: 'افتح تطبيق تم', url: 'https://www.tamm.abudhabi/', app: 'abudhabi.tamm.live' },
   zho: { en: 'Open ZHO website', ar: 'افتح موقع زايد العليا', url: 'https://www.zho.gov.ae/' },
   cda: { en: 'Open CDA website', ar: 'افتح موقع هيئة تنمية المجتمع', url: 'https://www.cda.gov.ae/' },
   moce: { en: 'Open the card service', ar: 'افتح خدمة البطاقة', url: 'https://moce.gov.ae/en/w/apply-for-a-new-pod-card' },
@@ -126,6 +127,14 @@ const Guide = {
     if (!item) return null;
     return { id: 'ai:' + item.title, title: item.title, who: item.authority, docs: item.documents || [], steps: item.steps.map(s => ({ text: s.text })), note: item.verify, checked: false, key: item.key || '' };
   },
+  /** On Android, links with an app open that app (e.g. TAMM) instead of the website;
+      if the app isn't installed, Android opens the website instead. */
+  inApp(link) { return !!(link && link.app && /Android/i.test(navigator.userAgent)); },
+  href(link) {
+    if (!this.inApp(link)) return link.url;
+    const u = new URL(link.url);
+    return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${link.app};S.browser_fallback_url=${encodeURIComponent(link.url)};end`;
+  },
   doneCount(g) { const st = State.get(); const p = st.guides && st.guides[g.id]; return p ? Math.max(0, Math.min(p.step - 1, g.steps.length)) : 0; },
   prog(id) { const st = State.get(); st.guides = st.guides || {}; return st.guides[id] || (st.guides[id] = { step: 0, have: [] }); },
   open(g, step) {
@@ -144,7 +153,7 @@ const Guide = {
     } else if (i <= n) {
       const s = g.steps[i - 1];
       body = `${dots}<div class="gcard"><div class="glbl">${h(t('gStepOf', { a: i, b: n }))}</div><div class="gnum">${i}</div><p class="gtext" dir="auto">${h(s.text)}</p>
-        ${s.link ? `<a class="btn block primary glink" href="${h(s.link.url)}" target="_blank" rel="noopener">${h(L() === 'ar' ? s.link.ar : s.link.en)} ↗</a>` : ''}</div>
+        ${s.link ? `<a class="btn block primary glink" href="${h(Guide.href(s.link))}"${Guide.inApp(s.link) ? '' : ' target="_blank" rel="noopener"'}>${h(L() === 'ar' ? s.link.ar : s.link.en)} ↗</a>` : ''}</div>
         <button class="btn block" data-act="guide-speak" style="margin-top:10px">${ICON.speak}<span>${t('listen')}</span></button>
         ${i === n && g.note ? `<div class="alert info" style="margin-top:12px">${ICON.info}<div dir="auto">${h(g.note)}</div></div>` : ''}`;
       foot = [{ label: t('gBack'), keep: true, onClick: () => this.open(g, i - 1) }, { label: t('gNext'), cls: 'primary', keep: true, onClick: () => { try { navigator.vibrate && navigator.vibrate(20); } catch (e) { } this.open(g, i + 1); } }];

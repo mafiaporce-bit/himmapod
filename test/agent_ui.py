@@ -112,7 +112,9 @@ try:
         # checked guide for the family's emirate (demo = Abu Dhabi): card -> ZHO via TAMM, with an Open TAMM button
         p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(350); p.click("[data-act=guide-open]"); p.wait_for_timeout(350)
         assert "ZHO" in p.inner_text("#sheetBody"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
-        assert p.locator("#sheetBody a.glink").get_attribute("href").startswith("https://www.tamm.abudhabi"); close(p)
+        hr = p.locator("#sheetBody a.glink").get_attribute("href")
+        assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr
+        assert p.locator("#sheetBody a.glink").get_attribute("target") is None, "opens the app, not a tab"; close(p)
         # --- letters: explain pasted text, add its date, save with the explanation
         p.click(".tab[data-tab=today]"); p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")

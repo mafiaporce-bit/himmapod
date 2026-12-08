@@ -95,6 +95,15 @@ class MainActivity : Activity() {
 
     /** Phone calls, WhatsApp, maps and other websites open in their own apps. */
     private fun openOutside(u: Uri) {
+        if (u.scheme == "intent") {   // "Open TAMM": open the app; if it isn't installed, open the website
+            val i = try { Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) } catch (_: Exception) { null }
+            if (i != null) {
+                i.addCategory(Intent.CATEGORY_BROWSABLE); i.component = null; i.selector = null
+                try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
+                i.getStringExtra("browser_fallback_url")?.let { openOutside(Uri.parse(it)); return }
+            }
+            return
+        }
         val i = if (u.scheme == "tel") Intent(Intent.ACTION_DIAL, u) else Intent(Intent.ACTION_VIEW, u)
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
     }
