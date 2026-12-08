@@ -5,7 +5,7 @@
 const GUIDE_LINKS = {
   // app: the Android app to open instead of the website (TAMM's Play Store id is abudhabi.tamm.live)
   tamm: { en: 'Open TAMM', ar: 'افتح تطبيق تم', url: 'https://www.tamm.abudhabi/', app: 'abudhabi.tamm.live' },
-  zho: { en: 'Open ZHO website', ar: 'افتح موقع زايد العليا', url: 'https://www.zho.gov.ae/' },
+  zho: { en: 'Open the Zayed Authority website', ar: 'افتح موقع هيئة زايد لأصحاب الهمم', url: 'https://www.zho.gov.ae/' },
   cda: { en: 'Open CDA website', ar: 'افتح موقع هيئة تنمية المجتمع', url: 'https://www.cda.gov.ae/' },
   moce: { en: 'Open the card service', ar: 'افتح خدمة البطاقة', url: 'https://moce.gov.ae/en/w/apply-for-a-new-pod-card' },
   salik: { en: 'Open Salik website', ar: 'افتح موقع سالك', url: 'https://www.salik.ae/en' },
@@ -18,17 +18,17 @@ const GUIDE_LINKS = {
 const GUIDES = {
   card: {
     'Abu Dhabi': {
-      who: { en: 'Zayed Higher Organization for People of Determination (ZHO), through TAMM', ar: 'مؤسسة زايد العليا لأصحاب الهمم، عبر منصة تم' },
+      who: { en: 'Zayed Authority for People of Determination (formerly Zayed Higher Organization, ZHO), through TAMM', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً)، عبر منصة تم' },
       docs: [{ en: 'Emirates ID', ar: 'الهوية الإماراتية' }, { en: 'Passport copy (for residents)', ar: 'نسخة جواز السفر (للمقيمين)' }, { en: 'Recent photo, white background', ar: 'صورة حديثة بخلفية بيضاء' }, { en: 'Medical or psychological report from a licensed UAE doctor', ar: 'تقرير طبي أو نفسي من طبيب مرخص في الإمارات' }],
       steps: [
         { en: 'Put the documents above on your phone as photos or PDFs, so they are ready to upload.', ar: 'صوّر المستندات أعلاه أو احفظها بصيغة PDF على هاتفك لتكون جاهزة للرفع.' },
         { en: 'Open TAMM (the app or the website) and sign in with UAE PASS.', ar: 'افتح "تم" (التطبيق أو الموقع) وسجّل الدخول عبر الهوية الرقمية UAE PASS.', link: 'tamm' },
-        { en: 'In the search box, type "People of Determination card" and choose the service from ZHO.', ar: 'في خانة البحث اكتب "بطاقة أصحاب الهمم" واختر الخدمة التابعة لمؤسسة زايد العليا.' },
+        { en: 'In the search box, type "People of Determination card" and choose the service from the Zayed Authority (it may still show as ZHO).', ar: 'في خانة البحث اكتب "بطاقة أصحاب الهمم" واختر الخدمة التابعة لهيئة زايد لأصحاب الهمم (قد تظهر باسم مؤسسة زايد العليا).' },
         { en: 'Fill in the form and upload the documents. Check the name and Emirates ID number before you send.', ar: 'املأ النموذج وارفع المستندات. تأكد من الاسم ورقم الهوية قبل الإرسال.' },
         { en: 'Write down the reference number. You will get an SMS about your request.', ar: 'اكتب رقم الطلب. ستصلك رسالة نصية بخصوص طلبك.' },
         { en: 'When it is approved, add the card\'s expiry date in Himmapod so we remind you to renew.', ar: 'عند الموافقة، أضف تاريخ انتهاء البطاقة في Himmapod لنذكّرك بالتجديد.' },
       ],
-      note: { en: 'Abu Dhabi now issues a unified card with the Ministry of Family. If TAMM shows a slightly different service name, choose the one from ZHO.', ar: 'تصدر أبوظبي الآن بطاقة موحدة مع وزارة الأسرة. إذا ظهر اسم مختلف قليلاً في "تم"، اختر خدمة مؤسسة زايد العليا.' },
+      note: { en: 'Abu Dhabi now issues a unified card with the Ministry of Family. If TAMM shows a slightly different service name, choose the one from the Zayed Authority (ZHO).', ar: 'تصدر أبوظبي الآن بطاقة موحدة مع وزارة الأسرة. إذا ظهر اسم مختلف قليلاً في "تم"، اختر خدمة هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا).' },
       help: ['zho'],
     },
     'Dubai': {
@@ -60,8 +60,8 @@ const GUIDES = {
   },
   parking: {
     'Abu Dhabi': {
-      who: { en: 'Zayed Higher Organization (ZHO), through TAMM', ar: 'مؤسسة زايد العليا، عبر منصة تم' },
-      docs: [{ en: 'Valid ZHO People of Determination card', ar: 'بطاقة أصحاب الهمم سارية من مؤسسة زايد العليا' }, { en: 'Proof of relationship, if the car is a relative\'s', ar: 'إثبات صلة القرابة إذا كانت السيارة لقريب' }, { en: 'For a temporary condition: a recent medical report from a licensed UAE provider', ar: 'للحالات المؤقتة: تقرير طبي حديث من جهة صحية مرخصة في الإمارات' }],
+      who: { en: 'Zayed Authority for People of Determination (formerly ZHO), through TAMM', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً)، عبر منصة تم' },
+      docs: [{ en: 'Valid People of Determination card (Zayed Authority / ZHO)', ar: 'بطاقة أصحاب الهمم سارية (هيئة زايد / مؤسسة زايد العليا)' }, { en: 'Proof of relationship, if the car is a relative\'s', ar: 'إثبات صلة القرابة إذا كانت السيارة لقريب' }, { en: 'For a temporary condition: a recent medical report from a licensed UAE provider', ar: 'للحالات المؤقتة: تقرير طبي حديث من جهة صحية مرخصة في الإمارات' }],
       steps: [
         { en: 'Open TAMM and sign in with UAE PASS.', ar: 'افتح "تم" وسجّل الدخول عبر UAE PASS.', link: 'tamm' },
         { en: 'Search for "parking permit for People of Determination".', ar: 'ابحث عن "تصريح موقف لأصحاب الهمم".' },

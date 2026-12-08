@@ -2,6 +2,7 @@ package com.jpsums.himma
 
 import android.Manifest
 import android.app.Activity
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -45,6 +46,9 @@ class MainActivity : Activity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var geoCb: GeolocationPermissions.Callback? = null
     private var geoOrigin: String? = null
+    private var permsAsking = false     // a permission dialog is open: a second request now would be cancelled by Android
+    private var geoWaiting = false
+    private var geoRetry = 0
     private var pageReady = false
     private var pendingWake = false
 
@@ -81,7 +85,7 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
-                if (pendingWake) { pendingWake = false; js("HimmaNative.onWake()") }
+                if (pendingWake) { pendingWake = false; js("HimmaNative.onWake(${phoneLocked()})") }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -99,13 +103,21 @@ class MainActivity : Activity() {
                 val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (fine || coarse) { callback.invoke(origin, true, false); return }
+                geoCb?.invoke(geoOrigin, false, false)   // an older question that was never answered
                 geoCb = callback; geoOrigin = origin
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_GEO)
+                if (permsAsking) geoWaiting = true else askGeo()
             }
+
+            override fun onGeolocationPermissionsHidePrompt() { geoCb = null; geoOrigin = null; geoWaiting = false }
         }
         web.loadUrl(START)
         handleIntent(intent)
         askFirstPermissions()
+    }
+
+    private fun askGeo() {
+        geoWaiting = false; permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_GEO)
     }
 
     /** Phone calls, WhatsApp, maps and other websites open in their own apps. */
@@ -115,13 +127,21 @@ class MainActivity : Activity() {
             if (i != null) {
                 i.addCategory(Intent.CATEGORY_BROWSABLE); i.component = null; i.selector = null
                 try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) { }
-                i.getStringExtra("browser_fallback_url")?.let { openOutside(Uri.parse(it)); return }
+                val fb = i.getStringExtra("browser_fallback_url")?.let { Uri.parse(it) }
+                if (fb != null && (fb.scheme == "https" || fb.scheme == "http")) { openOutside(fb); return }   // only a web page, never another intent
             }
             return
         }
         val i = when (u.scheme) {
             "tel" -> Intent(Intent.ACTION_DIAL, u)
-            "sms", "smsto", "mailto" -> Intent(Intent.ACTION_SENDTO, u)
+            "sms", "smsto" -> {
+                // some text-message apps ignore "?body=" in the link, so the message is also passed the classic way
+                val ssp = u.schemeSpecificPart ?: ""
+                val number = ssp.substringBefore('?')
+                val body = Regex("[?&]body=([^&]*)").find(u.encodedSchemeSpecificPart ?: "")?.groupValues?.get(1)?.let { Uri.decode(it) }
+                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number, "+"))).apply { if (body != null) putExtra("sms_body", body) }
+            }
+            "mailto" -> Intent(Intent.ACTION_SENDTO, u)
             else -> Intent(Intent.ACTION_VIEW, u)
         }
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
@@ -150,8 +170,20 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
             else { window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON) }
             try { getSystemService(NotificationManager::class.java).cancel(WakeWordService.ALERT_ID) } catch (_: Exception) { }
-            if (pageReady) js("HimmaNative.onWake()") else pendingWake = true
+            if (pageReady) js("HimmaNative.onWake(${phoneLocked()})") else pendingWake = true
         }
+    }
+
+    fun phoneLocked(): Boolean = try { getSystemService(KeyguardManager::class.java).isKeyguardLocked } catch (_: Exception) { false }
+
+    /** Unlock with the phone's own PIN, fingerprint or face, then tell the page. */
+    fun askUnlock() {
+        if (!phoneLocked()) { js("HimmaNative.onUnlocked()"); return }
+        try {
+            getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() { js("HimmaNative.onUnlocked()") }
+            })
+        } catch (_: Exception) { }
     }
 
     fun conversationEnded() {
@@ -182,7 +214,7 @@ class MainActivity : Activity() {
         val want = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), REQ_PERMS)
+        if (missing.isNotEmpty()) { permsAsking = true; requestPermissions(missing.toTypedArray(), REQ_PERMS) }
     }
 
     private fun askFirstPermissions() {
@@ -193,12 +225,16 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        permsAsking = false
         if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
         if (requestCode == REQ_GEO) {
             val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
-            geoCb?.invoke(geoOrigin, ok, false)
-            geoCb = null; geoOrigin = null
+            val origin = geoOrigin
+            if (grantResults.isEmpty() && geoCb != null && geoRetry++ < 1) { askGeo(); return }   // the question was interrupted: ask again
+            geoCb?.invoke(origin, ok, false)
+            geoCb = null; geoOrigin = null; geoRetry = 0
         }
+        if (geoWaiting && geoCb != null) askGeo()
     }
 
     @Deprecated("Deprecated in Java")
@@ -214,7 +250,7 @@ class MainActivity : Activity() {
         super.onResume()
         inForeground = true
         startWake()
-        js("HimmaNative.onResume()")
+        js("HimmaNative.onResume(${phoneLocked()})")
     }
 
     override fun onPause() {

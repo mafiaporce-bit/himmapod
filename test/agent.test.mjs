@@ -1,5 +1,8 @@
 // Unit test for netlify/functions/agent.mjs with every outside service mocked. Run: node test/agent.test.mjs
 import assert from 'node:assert/strict';
+import { useLimitStore } from '../netlify/lib/guard.mjs';
+import { fakeStore as _limitFake } from './fake_store.mjs';
+useLimitStore(_limitFake());
 const { default: handler, config } = await import('../netlify/functions/agent.mjs');
 const calls = []; let claudeQueue = []; let googleOk = true; let overpassN = 2;
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -12,7 +15,7 @@ globalThis.fetch = async (url, opts = {}) => {
   throw new Error('unexpected fetch ' + url);
 };
 const txt = (s) => ({ content: [{ type: 'text', text: s }], stop_reason: 'end_turn' });
-const req = (method, body, headers = {}) => new Request('https://himma.test/api/agent', { method, headers: { 'content-type': 'application/json', 'x-nf-client-connection-ip': headers.ip || '1.1.1.1', ...headers }, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) });
+const req = (method, body, headers = {}) => new Request('https://himma.test/api/agent', { method, headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', 'x-nf-client-connection-ip': headers.ip || '1.1.1.1', ...headers }, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) });
 const run = async (method, body, headers) => { const r = await handler(req(method, body, headers)); let j = null; try { j = await r.json(); } catch (e) { } return { status: r.status, j, r }; };
 const ctx = { lang: 'en', now: '2026-12-07 10:00', weekday: 'Monday', person: { name: 'Omar', age: '7', needs: ['autism'], emirate: 'Abu Dhabi' } };
 let n = 0; const ok = (name) => console.log(`  ok ${++n} ${name}`);
@@ -71,4 +74,8 @@ process.env.ALLOWED_ORIGIN = 'https://himma.netlify.app'; x = await run('GET', n
 delete process.env.ALLOWED_ORIGIN; ok('allowed origin enforced (one or several, incl. the Android app)');
 let last; for (let i = 0; i < 42; i++) last = await run('POST', { task: 'places', query: '' }, { ip: '9.9.9.9' }); assert.equal(last.status, 429); ok('rate limit after 40 requests');
 const sent = JSON.stringify(calls); assert.ok(!/sk-test/.test(JSON.stringify(calls.map(c => c.body)))); ok('API key never appears in a request body');
+x = await handler(new Request('https://himma.test/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ task: 'places', query: 'Yas Mall' }) })); assert.equal(x.status, 403); ok('plain scripts (no browser headers) are refused when no access code is set');
+x = await run('POST', { task: 'places', query: 'Yas Mall' }, { origin: 'https://evil.example' }); assert.equal(x.status, 403); ok('a made-up website is refused, even with no ALLOWED_ORIGIN set');
+x = await run('POST', { task: 'places', query: 'Yas Mall', context: { lang: 'en' } }, { origin: 'https://appassets.androidplatform.net' }); assert.equal(x.status, 200); ok('the Android app is allowed by default');
+process.env.AI_DAILY_PER_IP = '2'; let y; for (let i = 0; i < 3; i++) y = await run('POST', { task: 'places', query: 'Yas Mall', context: { lang: 'en' } }, { ip: '8.8.4.4', 'x-nf-client-connection-ip': '8.8.4.4' }); assert.equal(y.status, 429); delete process.env.AI_DAILY_PER_IP; ok('daily limit per connection (kept across server copies)');
 console.log(`\nAll ${n} function checks passed.`);

@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '3.0.0'; APP.build = 'all-in';
+APP.version = '3.1.0'; APP.build = 'reviewed';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -140,9 +140,9 @@ const Agent = {
     c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: b.expiry || undefined }));
     if (kind === 'plan') return c;
     const up = [];
-    for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
+    for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.kind === 'medicine' ? 'Medicine' : o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
     c.upcoming = up;
-    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
+    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
     c.places = st.places.slice(0, 25).map(p => ({ name: p.name, area: p.area || undefined, pod: p.pod, spots: p.spots || undefined, entrance: p.entrance, lift: p.lift, toilet: p.toilet, quiet: p.quiet || undefined }));
     c.contacts = st.contacts.slice(0, 8).map(x => ({ name: first(x.name), relation: x.relation || undefined }));
     c.docs = st.docs.slice(-6).map(x => ({ title: x.title, dates: (x.dates || []).slice(0, 4).map(y => y.key + (y.time ? ' ' + y.time : '')) }));
@@ -226,7 +226,12 @@ const Chat = {
   voice: false,
   push(m) { const st = State.get(); st.chat.push(m); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); },
   isEmergency(s) { return /\b(emergency|ambulance|998|not breathing|unconscious|choking)\b/i.test(s) || /(طوارئ|إسعاف|اسعاف|لا يتنفس|فاقد الوعي|يختنق)/.test(s); },
-  history() { return State.get().chat.slice(0, -1).slice(-8).map(m => ({ role: m.role === 'me' ? 'user' : 'assistant', text: m.text + ((m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : '') })); },
+  history() {
+    // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
+    const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
+    const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
+    return State.get().chat.slice(0, -1).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
+  },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
   local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },

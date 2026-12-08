@@ -1,0 +1,56 @@
+/* Himmapod — the phone's Back button and keyboard for full-screen views (website).
+   The Talk board, the shared map, "I'm lost" and the emergency card each add a step to the browser history,
+   so Back closes them instead of leaving the app. Escape closes the Talk board too.
+   Focus moves into a view when it opens and back to the button that opened it when it closes.
+   (Inside the Android app, the app's own Back handling does this.) */
+const Overlays = (() => {
+  const views = {
+    board: { get: () => typeof Board !== 'undefined' ? Board : null, open: () => Board.isOpen(), el: () => Board.el },
+    cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
+    lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
+    ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
+  };
+  const stack = []; const openers = {}; let skip = 0, fromPop = false;
+  const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
+  const focusIn = (el) => setTimeout(() => { if (!el) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
+  Object.entries(views).forEach(([name, v]) => {
+    const obj = v.get(); if (!obj) return;
+    const _open = obj.open, _close = obj.close;
+    obj.open = function () {
+      const was = v.open(); const active = document.activeElement; const r = _open.apply(this, arguments);
+      if (!was && v.open()) {
+        openers[name] = active && active !== document.body ? { el: active, act: active.dataset && active.dataset.act } : null; focusIn(v.el());
+        if (useHistory()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
+      }
+      return r;
+    };
+    obj.close = function () {
+      const was = v.open(); const r = _close.apply(this, arguments);
+      if (was && !v.open()) {
+        const i = stack.lastIndexOf(name);
+        if (i >= 0) { stack.splice(i, 1); if (!fromPop && history.state && history.state.hpo === name) { skip++; history.back(); } }
+        const o = openers[name]; delete openers[name];
+        // the screen behind may have been drawn again, so find the same button again if needed
+        if (o) setTimeout(() => { let el = o.el && document.contains(o.el) && o.el.offsetParent !== null ? o.el : null; if (!el && o.act) el = $$(`[data-act="${o.act}"]`).find(x => x.offsetParent !== null) || null; if (el) try { el.focus({ preventScroll: true }); } catch (e) { } }, 60);
+      }
+      return r;
+    };
+  });
+  window.addEventListener('popstate', () => {
+    if (skip > 0) { skip--; return; }
+    const name = stack.pop(); if (!name) return; const v = views[name];
+    // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
+    if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
+    if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
+  // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || UI.sheetOpen) return;
+    const top = ['lost', 'ecard', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  return { stack };
+})();

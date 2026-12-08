@@ -34,5 +34,9 @@ class Bridge(private val a: MainActivity) {
     }
     @JavascriptInterface fun micAllowed(): Boolean = a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     @JavascriptInterface fun askMic() { a.runOnUiThread { a.askMic() } }
+    /** Is the phone locked right now? While it is, the page shows only the voice talk (no plan, contacts or codes). */
+    @JavascriptInterface fun isLocked(): Boolean = a.phoneLocked()
+    /** Ask Android to unlock (PIN, fingerprint or face). The page is told when it worked. */
+    @JavascriptInterface fun unlock() { a.runOnUiThread { a.askUnlock() } }
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }

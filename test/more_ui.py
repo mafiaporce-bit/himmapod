@@ -22,7 +22,7 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         # the welcome screen offers the carer languages
         assert p.locator("#obRoot .langmore .chip").count() == 4; p.click("#obRoot .langmore [data-v=tl]"); p.wait_for_timeout(200); assert p.evaluate("document.documentElement.lang") == "tl"; shot(p, "00-welcome-tl")
-        p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
+        p.click("[data-act=ob-demo]"); p.wait_for_timeout(500); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
         # --- every carer language: same keys, same placeholders as English, nothing empty
         bad = p.evaluate("""() => { const out = []; const ph = s => (String(s).match(/\\{\\w+\\}/g) || []).sort().join(); const keys = Object.keys(STR.tl);
           for (const l of ['ur','hi','tl','ml']) { const d = STR[l]; if (Object.keys(d).length !== keys.length) out.push(l + ' has ' + Object.keys(d).length + ' keys, tl has ' + keys.length);

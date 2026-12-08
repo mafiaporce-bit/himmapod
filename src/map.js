@@ -8,7 +8,7 @@ Object.assign(STR.en, {
   cmPriv: 'Only the place and your answers are shared with everyone. No names, no phone numbers, nothing about your family.', cmConfirm: 'Families report what they saw. It can change, so please check on arrival.',
   cmHere: "I'm here now", cmSearch: 'Find it by name', cmSearchPh: 'e.g. Yas Mall', cmName: 'Name of the place', cmAreaL: 'Area', cmWhere: 'Where are the PoD bays?', where_entrance: 'Near the entrance', where_basement: 'Basement', where_outdoor: 'Outdoor', where_multistorey: 'Multi-storey', where_roof: 'Roof',
   cmSend: 'Share on the map', cmSent: 'Thank you. Your report is on the map.', cmMine: 'You checked this', cmEdit: 'Confirm or correct', cmRemove: 'Remove my report', cmRemoved: 'Your report was removed.', cmSaveMine: 'Save to my places', cmDir: 'Directions',
-  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.',
+  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.', cmNearOut: 'You seem to be outside the UAE, so the list stays in its usual order.', cmDisputed: 'Families disagree about: {what}. Please check on arrival.', cmPosNote: 'The place and its position (to about 10 m) are shared on the public map.',
 });
 Object.assign(STR.ar, {
   cmT: 'خريطة مواقف أصحاب الهمم المشتركة', cmLead: 'أماكن تحققت منها عائلات أخرى: مواقف أصحاب الهمم، المدخل، المصعد ودورة المياه.', cmOpen: 'افتح الخريطة المشتركة', cmAdd: 'أضف مكاناً تحققت منه',
@@ -16,7 +16,7 @@ Object.assign(STR.ar, {
   cmPriv: 'يُشارَك مع الجميع المكان وإجاباتك فقط. لا أسماء ولا أرقام هواتف ولا شيء عن عائلتك.', cmConfirm: 'العائلات تبلّغ بما رأته. قد يتغير ذلك، لذا يرجى التأكد عند الوصول.',
   cmHere: 'أنا هنا الآن', cmSearch: 'ابحث بالاسم', cmSearchPh: 'مثال: ياس مول', cmName: 'اسم المكان', cmAreaL: 'المنطقة', cmWhere: 'أين مواقف أصحاب الهمم؟', where_entrance: 'قرب المدخل', where_basement: 'القبو', where_outdoor: 'خارجية', where_multistorey: 'متعددة الطوابق', where_roof: 'السطح',
   cmSend: 'شارك على الخريطة', cmSent: 'شكراً لك. بلاغك على الخريطة.', cmMine: 'تحققتَ من هذا المكان', cmEdit: 'أكّد أو صحّح', cmRemove: 'احذف بلاغي', cmRemoved: 'تم حذف بلاغك.', cmSaveMine: 'احفظ في أماكني', cmDir: 'الاتجاهات',
-  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.',
+  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.', cmNearOut: 'يبدو أنك خارج الإمارات، لذلك تبقى القائمة بترتيبها المعتاد.', cmDisputed: 'العائلات مختلفة حول: {what}. يرجى التأكد عند الوصول.', cmPosNote: 'يُشارَك المكان وموقعه (بدقة نحو 10 أمتار) على الخريطة العامة.',
 });
 
 const CMap = {
@@ -35,7 +35,7 @@ const CMap = {
     try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); throw e; } return j;
   },
-  async load() { this.state = 'loading'; this.paint(); try { const j = await this.call('GET', null, this.em); this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { this.state = 'off'; } this.paint(); this.draw(); },
+  async load() { const em = this.em, id = this.loadId = (this.loadId || 0) + 1; this.state = 'loading'; this.places = []; this.paint(); try { const j = await this.call('GET', null, em); if (id !== this.loadId || em !== this.em) return;   /* a late answer for another emirate is ignored */ this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { if (id !== this.loadId) return; this.state = 'off'; } this.paint(); this.draw(); },
   open() {
     if (!this.el) { const d = document.createElement('div'); d.id = 'cmap'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
     const st = State.get(); if (!this.em) this.em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi';
@@ -76,6 +76,7 @@ const CMap = {
     return `<article class="cmcard ${this.sel === p.key ? 'sel' : ''}" id="cm-${h(p.key)}"><button class="cmname" data-act="cmap-pick" data-key="${h(p.key)}"><b dir="auto">${h(p.name)}</b><span dir="auto">${h([p.area, km != null ? t('cmKm', { km: km < 10 ? km.toFixed(1) : Math.round(km) }) : ''].filter(Boolean).join(' · '))}</span></button>
       <div class="acc-grid">${this.F.map(row).join('')}</div>
       ${p.where && this.verdict(p, 'pod') === 'yes' ? `<p class="small" style="margin-top:8px">${h(t('cmWhere'))} <b>${h(t('where_' + p.where))}</b></p>` : ''}
+      ${P2.arr(p.disputed).length ? `<p class="cmdisp">${ICON.info}<span>${h(t('cmDisputed', { what: P2.arr(p.disputed).filter(f => CMap.FL[f]).map(f => t(CMap.FL[f])).join(', ') }))}</span></p>` : ''}
       <p class="small cmmeta">${h(p.n === 1 ? t('cmFam1') : t('cmFamN', { n: p.n }))}${p.updated ? ' · ' + h(t('cmUpdated', { date: fmtDate(p.updated, { abs: true, year: true }) })) : ''}${mine ? ` · <b>${h(t('cmMine'))}</b>` : ''}</p>
       <div class="row wrap cmacts"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">${ICON.map}<span>${h(t('cmDir'))}</span></a><button class="btn sm" data-act="cmap-edit" data-key="${h(p.key)}">${h(t('cmEdit'))}</button><button class="btn sm" data-act="cmap-save" data-key="${h(p.key)}">${h(t('cmSaveMine'))}</button></div></article>`;
   },
@@ -91,6 +92,7 @@ const CMap = {
 
   /** add a place, or confirm / correct one that is already on the map */
   form(place) {
+    const em = this.em;   // the emirate the form was opened for, even if the list changes behind it
     const mine = place ? this.mine()[place.key] : null; let pos = place ? { lat: place.lat, lon: place.lon } : null; let key = place ? place.key : ''; const ans = { pod: 'unknown', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', where: '', ...(mine || {}) };
     const tri = (f) => `<div class="field"><span class="lbl">${h(t(this.FL[f]))}</span><div class="seg" data-f="${f}">${['yes', 'no', 'unknown'].map(x => `<button class="${ans[f] === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(place ? place.name : t('cmAdd'), `${place ? `<p class="muted" dir="auto">${h(place.area || '')}</p>` : `
@@ -100,14 +102,14 @@ const CMap = {
       <div class="field"><label for="cfName">${t('cmName')}</label><input class="input" id="cfName" dir="auto" maxlength="60"></div><div class="field"><label for="cfArea">${t('cmAreaL')}</label><input class="input" id="cfArea" dir="auto" maxlength="60"></div>`}
       ${this.F.map(tri).join('')}
       <div class="field" id="cfWhereBox" ${ans.pod === 'yes' ? '' : 'hidden'}><span class="lbl">${t('cmWhere')}</span><div class="chips" id="cfWhere">${this.WHERE.map(w => `<button class="chip ${ans.where === w ? 'on' : ''}" data-w="${w}">${h(t('where_' + w))}</button>`).join('')}</div></div>
-      <p class="privacy">${h(t('cmPriv'))}</p>`,
-      [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em: this.em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
+      <p class="privacy">${h(t('cmPriv'))} ${h(t('cmPosNote'))}</p>`,
+      [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
       { label: t('cmSend'), cls: 'primary', onClick: async () => {
         if (!pos) { UI.toast(t('cmNeedLoc')); return false; } if (!this.inUae(pos)) { UI.toast(t('cmNotUae')); return false; }
         const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; }
         if (this.F.every(f => ans[f] === 'unknown')) { UI.toast(t('cmNeedAns')); return false; }
         if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
-        try { await this.call('POST', { em: this.em, key, name, area, lat: pos.lat, lon: pos.lon, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
+        try { await this.call('POST', { em, key, name, area, lat: Math.round(pos.lat * 1e4) / 1e4, lon: Math.round(pos.lon * 1e4) / 1e4, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
         catch (e) { UI.toast(e.server ? e.message : t('cmOff'), 5000); return false; }
         this.mine()[key] = { ...ans }; State.save(); UI.toast(t('cmSent')); this.sel = key; this.load();
       } }]);
@@ -133,7 +135,7 @@ Act['cmap-add'] = () => CMap.form(null);
 Act['cmap-pick'] = (el) => CMap.pick(el.dataset.key);
 Act['cmap-edit'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (p) CMap.form(p); };
 Act['cmap-save'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (!p) return; const o = { name: p.name, area: p.area }; CMap.F.forEach(f => { o[f] = CMap.verdict(p, f); }); if (p.where && o.pod === 'yes') o.spots = t('where_' + p.where); Places.upsert(o); State.save(); UI.toast(t('placeSaved')); };
-Act['cmap-near'] = async () => { try { const p = await CMap.locate(); CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
+Act['cmap-near'] = async () => { try { const p = await CMap.locate(); if (!CMap.inUae(p)) { UI.toast(t('cmNearOut'), 5000); return; } CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
 
 /* Places tab: a card that opens the shared map */
 const _renderPlacesMap = UI.renderPlaces;

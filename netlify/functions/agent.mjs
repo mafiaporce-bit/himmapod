@@ -5,12 +5,17 @@
 // Environment variables (Netlify → Site configuration → Environment variables):
 //   ANTHROPIC_API_KEY     required for chat, explain_letter and benefits_plan
 //   ANTHROPIC_MODEL       optional, default "claude-sonnet-5-5"
-//   AGENT_ACCESS_CODE     optional; if set, the app must send the same code (Family → AI agent)
+//   AGENT_ACCESS_CODE     strongly recommended; the app must send the same code (Family → AI agent).
+//                         Without it only browser requests from this site / the Android app are accepted,
+//                         which a script can fake, so set it to protect your API credit.
+//   AI_DAILY_PER_IP       optional; AI requests per connection per day (default 150)
+//   AI_DAILY_LIMIT        optional; AI requests per day in total (off unless set; also set a spending limit on the key)
 //   ALLOWED_ORIGIN        optional; your site's address, e.g. https://himma.netlify.app
 //                         (several allowed, comma-separated; the Android app is https://appassets.androidplatform.net)
 //   GOOGLE_MAPS_API_KEY   optional; enables Google Places accessibility data (PoD parking, entrance, toilet).
 //                         Without it, place search uses OpenStreetMap (free, less complete).
 
+import { env, json, cors as corsFor, gate, burst, daily, num } from '../lib/guard.mjs';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const MAX_BODY = 5_500_000;
@@ -36,7 +41,7 @@ Safety rules (never break these)
 - Use only what is in the context. Do not ask for or guess medical details.
 
 UAE background (may have changed; always tell the person to confirm with the authority)
-- Cards: a federal People of Determination card (Ministry of Community Development / Ministry of Family services); in Abu Dhabi the Zayed Higher Organization for People of Determination (ZHO) issues the card, with services listed on TAMM; in Dubai the Community Development Authority (CDA) issues the Sanad card.
+- Cards: a federal People of Determination card (Ministry of Community Development / Ministry of Family services); in Abu Dhabi the Zayed Authority for People of Determination (formerly the Zayed Higher Organization, ZHO) issues the card, with services listed on TAMM; in Dubai the Community Development Authority (CDA) issues the Sanad card.
 - Dubai (RTA): eligible card holders can apply for a Salik toll exemption for one vehicle (renewed yearly), a personalised Nol card for metro and bus, and use dedicated parking.
 - Abu Dhabi: public bus benefits with a Hafilat card; PoD parking permits and Mawaqif exemption are arranged through Abu Dhabi Police / TAMM.
 - Other emirates: ask the local transport authority and community/social services department.
@@ -103,21 +108,7 @@ const TOOLS = [{
 }];
 
 /* ------------------------------------------------------------ helpers */
-const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-function env(name) { try { if (typeof Netlify !== 'undefined' && Netlify.env) return Netlify.env.get(name) || ''; } catch (e) { } return (globalThis.process && process.env && process.env[name]) || ''; }
-const allowedList = () => env('ALLOWED_ORIGIN').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
-function cors(req) {
-  const list = allowedList(); const origin = req.headers.get('origin') || '';
-  return { 'access-control-allow-origin': list.length ? (list.includes(origin) ? origin : list[0]) : (origin || '*'), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-access-code', 'access-control-max-age': '86400', 'vary': 'origin' };
-}
-// Best-effort rate limit (per running instance): 40 requests per 10 minutes per IP.
-const hits = new Map();
-function limited(req) {
-  const ip = req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-  const now = Date.now(); const list = (hits.get(ip) || []).filter(t => now - t < 600_000); list.push(now); hits.set(ip, list);
-  if (hits.size > 5000) hits.clear();
-  return list.length > 40;
-}
+const cors = (req) => corsFor(req, 'GET, POST, OPTIONS');
 function extractJSON(text) {
   if (!text) return null; let t = String(text).trim();
   const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(t); if (fence) t = fence[1].trim();
@@ -218,14 +209,12 @@ async function runJSON({ apiKey, model, system, messages, maxTokens, deadline })
 export default async (req) => {
   const c = cors(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
-  const allowed = allowedList(); const origin = req.headers.get('origin');
-  if (allowed.length && origin && !allowed.includes(origin)) return json(403, { ok: false, error: 'Origin not allowed' }, c);
-  const code = env('AGENT_ACCESS_CODE');
-  if (code && (req.headers.get('x-access-code') || '') !== code) return json(401, { ok: false, error: 'Access code required or wrong. Enter it in Family → AI agent.' }, c);
+  const denied = gate(req, c); if (denied) return denied;
   const apiKey = env('ANTHROPIC_API_KEY'); const model = env('ANTHROPIC_MODEL') || DEFAULT_MODEL;
   if (req.method === 'GET') return json(200, { ok: true, service: 'himma-agent', hasKey: !!apiKey, model, places: env('GOOGLE_MAPS_API_KEY') ? 'google' : 'osm' }, c);
   if (req.method !== 'POST') return json(405, { ok: false, error: 'Use POST' }, c);
-  if (limited(req)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
+  if (burst(req, 'ai', 40)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
+  { const over = await daily(req, 'ai', num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
 
   let body;
   try { const raw = await req.text(); if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'Request too large' }, c); body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }

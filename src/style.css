@@ -692,7 +692,7 @@ body.simple .hello .datepill.brpill{display:inline-flex!important}
 .bracts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .bracts .btn{min-height:52px}
 .bracts .btn.primary{background:#fff;color:#0F3FA8}
-#nowcard{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);z-index:39;display:none;justify-content:center;padding:0 12px;pointer-events:none}
+#nowcard{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);z-index:34;display:none;justify-content:center;padding:0 12px;pointer-events:none}
 #nowcard.show{display:flex;animation:nowin .3s ease-out}
 @keyframes nowin{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 #nowcard .in{pointer-events:auto;position:relative;width:100%;max-width:560px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);border-radius:24px;padding:16px;box-shadow:0 24px 50px -16px rgba(5,12,28,.55)}
@@ -756,3 +756,45 @@ body.simple .hello .datepill.brpill{display:inline-flex!important}
 .brnote{flex-wrap:wrap}
 .brief .brnote .btn{white-space:normal;max-width:100%}
 .brnote span{min-width:55%}
+
+/* ---------- locked phone: only the voice talk and the emergency card ---------- */
+#lockCover{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 20px calc(110px + env(safe-area-inset-bottom))}
+#lockCover[hidden]{display:none}
+#lockCover .in{max-width:420px;text-align:center}
+#lockCover .lkic{width:84px;height:84px;border-radius:26px;margin:0 auto 14px;display:grid;place-items:center;background:var(--grad);color:#fff}
+#lockCover .lkic svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#lockCover h1{font-family:var(--title);font-size:1.6rem}
+#lockCover p{color:var(--ink-2);margin:8px 0 18px}
+#lockCover .btn{min-height:56px;margin-top:10px}
+#lockCover .btn.sos{background:#B3123A;color:#fff;border-color:transparent}
+body.phone-locked #handsBar{z-index:65}
+.cmdisp{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#E8A400 18%,transparent);font-size:.9rem;font-weight:600}
+.cmdisp svg{width:18px;height:18px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
+#nowcard.over{z-index:45;bottom:calc(16px + env(safe-area-inset-bottom))}
+.nowchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:46%;padding:0 12px;border-radius:999px;background:#E8A400;color:#1b1400;font-weight:800;animation:nowin .3s ease-out}
+.nowchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowchip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
+/* the reminder card and the "I'm lost" header never push buttons off the screen (long words, biggest text) */
+.nowacts{display:flex;flex-wrap:wrap}
+.nowacts .btn{flex:1 1 8rem;min-width:0;white-space:normal}
+.nowacts [data-act=now-say]{flex:0 0 56px}
+#lost .lhead{flex-wrap:wrap}
+#lost h1{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
+#lost .lhead .btn{white-space:normal;max-width:100%}
+.lacts .btn{min-width:0;overflow-wrap:anywhere}
+.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(52px,3.3rem)),1fr))!important}
+/* tap targets of at least 44 px */
+.datepill.brpill{min-height:44px}
+.toggle{position:relative}
+.toggle::before{content:'';position:absolute;inset:-6px -4px}
+
+/* right-to-left carer language (Urdu): a sentence still in English keeps its full stop on the right side */
+html[dir=rtl]:not([lang=ar]) :is(p, li, label, small, .sub, .small, .alert > div, .lcalm, .cmwait, .gtext, .brnote span, .brlist li, .msg){unicode-bidi:plaintext}
+.lloc{flex-wrap:wrap}
+.lloc>div{min-width:8rem}
+#lost .lloc .btn{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.bhead{flex-wrap:wrap}
+.bhead h1{min-width:0;overflow-wrap:anywhere}
+/* the reminder card sits above the message box on the Ask screen, so typing and Send still work */
+body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 96px)}
+@media (min-width:900px){body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:110px}}

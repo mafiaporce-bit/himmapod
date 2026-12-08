@@ -61,8 +61,9 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         }
         val res = t.setLanguage(locale)
         if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            // no voice for that language on this phone: tell the page, so it can say so (Arabic has its own message)
             if (lang == "ar") { act.js("HimmaNative.onNoArabicVoice()"); t.setLanguage(Locale.getDefault()) }
-            else t.setLanguage(Locale.US)   // no voice for that language on this phone
+            else { act.js("HimmaNative.onNoVoice(${JSONObject.quote(lang)})"); t.setLanguage(Locale.US) }
         }
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val parts = chunk(text.ifBlank { " " }, max)
@@ -133,6 +134,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
                 SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+                12, 13 -> "language"   // ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE (Android 12+)
                 else -> "error"
             }
             if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {

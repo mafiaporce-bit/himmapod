@@ -10,6 +10,8 @@ Object.assign(STR.en, {
   sensL: 'How easily she wakes', sensLow: 'Low', sensNormal: 'Normal', sensHigh: 'High', sensHelp: 'Low: only "Hey Himma". High: also wakes on "Himma" in a noisy place.',
   overlayL: 'Let Himmapod open by voice', overlayHelp: 'Allows Himmapod to come to the front when you call her.', batteryL: 'Keep listening when the phone sleeps', batteryHelp: 'Stops the phone from switching the listener off to save battery.',
   allow: 'Allow', allowed: 'Allowed', lastHeard: 'Last heard', wakeTry: 'Now say "Hey Himma".', wakeReboot: 'After the phone restarts, open Himmapod once to start listening again.',
+  lockT: 'Phone is locked', lockL: 'While the phone is locked I only talk, and I make no changes. Unlock to see your plan, contacts, letters and family code.', lockBtn: 'Unlock to see more', lockNoChange: 'Unlock your phone first, then I can make that change.', lockSos: 'Emergency card',
+  noVoice: 'This phone has no {lang} voice, so I will speak in English. You can add it in Settings → Text-to-speech.', noListenLang: 'This phone cannot listen in this language yet. Try English or Arabic, or add the language in Settings → Google voice typing.',
   noArabicVoice: 'The Arabic voice is not installed on this phone. Add it in Settings → Text-to-speech.', micNeeded: 'Himmapod needs the microphone. Tap Allow when asked.', appVersion: 'App version',
 });
 Object.assign(STR.ar, {
@@ -20,12 +22,14 @@ Object.assign(STR.ar, {
   sensL: 'سهولة الاستيقاظ', sensLow: 'منخفضة', sensNormal: 'عادية', sensHigh: 'عالية', sensHelp: 'منخفضة: "هي همّة" فقط. عالية: تستيقظ أيضاً على "Himmapod" في مكان صاخب.',
   overlayL: 'السماح لـ Himmapod بالفتح بالصوت', overlayHelp: 'يسمح لـ Himmapod بالظهور عندما تناديها.', batteryL: 'الاستماع أثناء نوم الهاتف', batteryHelp: 'يمنع الهاتف من إيقاف أداة الاستماع لتوفير البطارية.',
   allow: 'سماح', allowed: 'مسموح', lastHeard: 'آخر ما سُمع', wakeTry: 'الآن قل "هي همّة".', wakeReboot: 'بعد إعادة تشغيل الهاتف، افتح Himmapod مرة واحدة ليبدأ الاستماع.',
+  lockT: 'الهاتف مقفل', lockL: 'عندما يكون الهاتف مقفلاً أتحدث فقط ولا أُجري أي تغيير. افتح القفل لرؤية خطتك وجهات الاتصال والرسائل ورمز العائلة.', lockBtn: 'افتح القفل لرؤية المزيد', lockNoChange: 'افتح قفل هاتفك أولاً، ثم أستطيع إجراء هذا التغيير.', lockSos: 'بطاقة الطوارئ',
+  noVoice: 'لا يوجد صوت بلغة {lang} على هذا الهاتف، لذلك سأتحدث بالإنجليزية. يمكنك إضافته من الإعدادات ← تحويل النص إلى كلام.', noListenLang: 'لا يستطيع هذا الهاتف الاستماع بهذه اللغة بعد. جرّب الإنجليزية أو العربية.',
   noArabicVoice: 'الصوت العربي غير مثبت على هذا الهاتف. أضفه من الإعدادات ← تحويل النص إلى كلام.', micNeeded: 'Himmapod تحتاج الميكروفون. اضغط سماح عند السؤال.', appVersion: 'إصدار التطبيق',
 });
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { } };
+window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -51,6 +55,8 @@ if (InApp) (() => {
   };
   let warnedAr = false;
   HimmaNative.onNoArabicVoice = () => { if (!warnedAr) { warnedAr = true; UI.toast(t('noArabicVoice'), 6000); } };
+  const warnedLang = {}; const LNAME = { ur: 'اردو (Urdu)', hi: 'हिन्दी (Hindi)', tl: 'Tagalog', ml: 'മലയാളം (Malayalam)' };
+  HimmaNative.onNoVoice = (lang) => { if (!warnedLang[lang]) { warnedLang[lang] = true; UI.toast(t('noVoice', { lang: LNAME[lang] || lang }), 7000); } };
 
   /* ---------- the phone's ears ---------- */
   Mic.ok = () => true;
@@ -64,7 +70,7 @@ if (InApp) (() => {
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
     const [, e] = micDone();
-    if (why === 'denied') UI.toast(t('micNeeded'), 5000); else if (why === 'unavailable') UI.toast(t('micNo'), 5000);
+    if (why === 'denied') UI.toast(t('micNeeded'), 5000); else if (why === 'unavailable') UI.toast(t('micNo'), 5000); else if (why === 'language') UI.toast(t('noListenLang'), 7000);
     if (e) e(why); else if (!Hands.on) Native.endConversation();
   };
 
@@ -124,12 +130,45 @@ if (InApp) (() => {
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking) { Object.keys(cbs).forEach(k => delete cbs[k]); try { Native.stopSpeaking(); } catch (e) { } Speech.speaking = false; } Hands.heard(text, true); } else Chat.ask(text); };
   const _renderAsk = UI.renderAsk; UI.renderAsk = function () { _renderAsk.call(this); Hands.paint(); };
 
-  HimmaNative.onWake = () => {
+  /* ---------- locked phone: voice only ----------
+     "Hey Himma" can open Himmapod over the lock screen. Then anyone nearby could see the plan, so while the phone
+     is locked only the voice talk and the emergency card (like Medical ID) can be used, and the agent makes no changes. */
+  const Lock = {
+    on: false, el: null,
+    set(on) {
+      this.on = !!on; document.body.classList.toggle('phone-locked', this.on);
+      if (!this.el) { const d = document.createElement('div'); d.id = 'lockCover'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
+      this.el.hidden = !this.on; if (!this.on) return;
+      if (UI.sheetOpen) UI.closeSheet();
+      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close();
+      if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
+      this.el.innerHTML = `<div class="in"><div class="lkic">${ICON.mic}</div><h1>${h(t('lockT'))}</h1><p>${h(t('lockL'))}</p>
+        <button class="btn block primary" data-act="lock-unlock">${h(t('lockBtn'))}</button>
+        <button class="btn block sos" data-act="open-ecard">${ICON.sos}<span>${h(t('lockSos'))}</span></button></div>`;
+    },
+  };
+  window.Lock = Lock;
+  // opened by voice from a cold start: cover straight after the first draw (same task, so nothing flashes)
+  const coverIfLocked = () => { try { if (State.get() && State.get().onboarded && Native.isLocked && Native.isLocked()) Lock.set(true); } catch (e) { } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', coverIfLocked); else coverIfLocked();
+  Act['lock-unlock'] = () => { try { Native.unlock(); } catch (e) { } };
+  HimmaNative.onUnlocked = () => { Lock.set(false); UI.render(); };
+  // while locked, the agent may answer and read the plan aloud, but nothing is changed
+  const _apply = Actions.apply;
+  Actions.apply = function (list) {
+    if (!Lock.on) return _apply.call(this, list);
+    const keep = P2.arr(list).filter(a => a && a.type === 'open' && a.what === 'emergency'); const out = _apply.call(this, keep);
+    if (P2.arr(list).length > keep.length) out.cards.push({ ok: false, text: t('lockNoChange') }); return out;
+  };
+  HimmaNative.onWake = (locked) => {
     if (!State.get().onboarded) return;
     if ($('#ecard').classList.contains('show')) ECard.close();
-    Hands.stop(); Hands.start();
+    let lk = locked === true; try { if (locked === undefined) lk = !!Native.isLocked(); } catch (e) { }
+    Lock.set(lk); Hands.stop(); Hands.start();
   };
   HimmaNative.back = () => {
+    if (Lock.on && $('#ecard').classList.contains('show')) { ECard.close(); return true; }
+    if (Lock.on) { if (Hands.on) Hands.stop(); return false; }
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
@@ -140,7 +179,8 @@ if (InApp) (() => {
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;
   };
-  HimmaNative.onResume = () => { if (UI.wakeSheet) UI.wakeSheet(); };
+  // Himmapod only comes to the front over a locked phone when it was woken by voice, so a locked resume always means voice-only
+  HimmaNative.onResume = (locked) => { if (locked === true && !Lock.on) Lock.set(true); else if (locked === false && Lock.on) { Lock.set(false); UI.render(); } if (UI.wakeSheet) UI.wakeSheet(); };
   HimmaNative.onPermissions = () => { if (UI.wakeSheet) UI.wakeSheet(); };
 
   /* ---------- Family → Voice wake-up ---------- */

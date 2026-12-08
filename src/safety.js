@@ -68,14 +68,15 @@ const Lost = {
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
     } catch (e) { this.state = 'fail'; this.render(); }
   },
-  render() {
+  render() { try { this._render(); } catch (e) { console.warn('lost screen', e); this.el.innerHTML = `<div class="in"><div class="lhead"><h1>${ICON.compass}<span>${h(t('lostTitle'))}</span></h1><button class="btn sm" data-act="lost-close">${h(t('lostOk'))}</button></div><p class="lcalm">${h(t('lostShow'))}</p><a class="btn block police" href="tel:999">${ICON.phone}<span>${h(t('lostPolice'))}</span></a></div>`; } },
+  _render() {
     if (!this.isOpen()) return; const st = State.get(); const msg = this.message(); const enc = encodeURIComponent(msg);
     const cl = L() === 'ar' ? 'ar' : 'en'; const other = cl === 'ar' ? 'en' : 'ar';   // the card a stranger reads is always English + Arabic
     const loc = this.state === 'ok' ? `<div class="lloc ok">${ICON.check}<div><b>${h(t('lostLocOk'))}</b>${this.pos.acc ? ` <span>(${h(t('lostAcc', { m: this.pos.acc }))})</span>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="${h(this.mapUrl())}">${h(t('lostMap'))}</a></div>`
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
     const people = st.contacts.slice(0, 3).map(c => {
-      const tel = h(c.phone.replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
+      const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
     }).join('');
@@ -184,8 +185,10 @@ document.addEventListener('click', e => { const c = $('#ecard'); if (c && c.clas
 
 /* ------------------------------------------------------------ put both on the emergency card and the Family screen */
 const _ecOpen = ECard.open;
+/** the emergency card must always open: if anything in the saved data is broken, show the call buttons at least */
+const ecFallback = () => { $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${h(t('eTitle'))}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${h(t('eCall'))}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${h(t('ePolice'))}</span></a></div>`; $('#ecard').classList.add('show'); };
 ECard.open = function () {
-  $('#ecard').classList.remove('qrfull'); _ecOpen.call(this);
+  $('#ecard').classList.remove('qrfull'); try { _ecOpen.call(this); } catch (e) { console.warn('emergency card', e); ecFallback(); }
   const calls = $('#ecardIn .row + p + .row') || $$('#ecardIn .row')[1];
   if (calls) calls.insertAdjacentHTML('afterend', `<div class="ecrow"><button class="btn" data-act="lost">${ICON.compass}<span>${h(t('lostBtn'))}</span></button><button class="btn" data-act="qr-open">${ICON.qr}<span>${h(t('qrBtn'))}</span></button></div>`);
 };

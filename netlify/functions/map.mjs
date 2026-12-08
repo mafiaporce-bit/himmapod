@@ -12,6 +12,7 @@
 // The site owner can remove a bad entry in Netlify → Data & Storage → Blobs → store "himmapod-map".
 // Uses the same optional settings as the agent: ALLOWED_ORIGIN, AGENT_ACCESS_CODE.
 import { createHash } from 'node:crypto';
+import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText } from '../lib/guard.mjs';
 
 const STORE = 'himmapod-map';
 const EMIRATES = { 'Abu Dhabi': 'abu-dhabi', 'Dubai': 'dubai', 'Sharjah': 'sharjah', 'Ajman': 'ajman', 'Umm Al Quwain': 'umm-al-quwain', 'Ras Al Khaimah': 'ras-al-khaimah', 'Fujairah': 'fujairah' };
@@ -22,20 +23,7 @@ const DEVICE = /^[a-z0-9]{8,40}$/;
 const MAX_REPORTS = 4000;             // per emirate
 const BOX = { latMin: 22.4, latMax: 26.4, lonMin: 51.4, lonMax: 56.7 };   // the UAE
 
-const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-function env(name) { try { if (typeof Netlify !== 'undefined' && Netlify.env) return Netlify.env.get(name) || ''; } catch (e) { } return (globalThis.process && process.env && process.env[name]) || ''; }
-const allowedList = () => env('ALLOWED_ORIGIN').split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean);
-function cors(req) {
-  const list = allowedList(); const origin = req.headers.get('origin') || '';
-  return { 'access-control-allow-origin': list.length ? (list.includes(origin) ? origin : list[0]) : (origin || '*'), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-access-code', 'access-control-max-age': '86400', 'vary': 'origin' };
-}
-const hits = new Map();
-function limited(req, bucket, max) {
-  const ip = req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-  const k = bucket + ip; const now = Date.now(); const list = (hits.get(k) || []).filter(t => now - t < 600_000); list.push(now); hits.set(k, list);
-  if (hits.size > 5000) hits.clear();
-  return list.length > max;
-}
+const cors = (req) => corsFor(req, 'GET, POST, OPTIONS');
 /** a place name or area that is safe to show to everyone: no links, no phone numbers, no e-mail, no markup */
 export function cleanText(v, max) {
   let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>{}\[\]\\|`^~$%*=_#"]/g, ' ');
@@ -63,25 +51,27 @@ async function buildList(store, slug) {
   }
   if (changed) { try { await store.set(idxKey, JSON.stringify({ entries })); } catch (e) { /* the cache is only a shortcut */ } }
   const places = new Map();
-  for (const [k, e] of Object.entries(entries)) {
+  // newest first, so one connection's latest answer is the one that counts
+  for (const [k, e] of Object.entries(entries).sort((a, b) => String((b[1].rep || {}).ts || '').localeCompare(String((a[1].rep || {}).ts || '')))) {
     const key = k.slice(prefix.length).split('/')[0]; const r = e.rep; if (!r) continue;
     let p = places.get(key); if (!p) { p = { key, name: r.name, area: r.area, lat: r.lat, lon: r.lon, n: 0, pod: [0, 0], entrance: [0, 0], lift: [0, 0], toilet: [0, 0], where: {}, updated: '' }; places.set(key, p); }
+    p.ips = p.ips || new Set(); if (r.ip) { if (p.ips.has(r.ip)) continue; p.ips.add(r.ip); }   // one vote per connection per place, however many phone ids it makes up
     p.n++; for (const f of ['pod', 'entrance', 'lift', 'toilet']) { if (r[f] === 'yes') p[f][0]++; else if (r[f] === 'no') p[f][1]++; }
     if (r.where) p.where[r.where] = (p.where[r.where] || 0) + 1;
-    if (r.ts > p.updated) { p.updated = r.ts; p.name = r.name; p.area = r.area; p.lat = r.lat; p.lon = r.lon; }
+    p.names = p.names || {}; const nk = r.name.toLowerCase(); const nn = (p.names[nk] = p.names[nk] || { n: 0, ts: r.ts, name: r.name, area: r.area, lat: r.lat, lon: r.lon }); nn.n++; if (r.ts < nn.ts) Object.assign(nn, { ts: r.ts, name: r.name, area: r.area, lat: r.lat, lon: r.lon });
+    if (r.ts > p.updated) p.updated = r.ts;
   }
-  return [...places.values()].map(p => ({ ...p, where: Object.entries(p.where).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '', updated: p.updated.slice(0, 10) })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).slice(0, 600);
+  return [...places.values()].map(p => { const best = Object.values(p.names).sort((a, b) => b.n - a.n || (a.ts < b.ts ? -1 : 1))[0]; delete p.names; delete p.ips; Object.assign(p, { name: best.name, area: best.area, lat: best.lat, lon: best.lon });
+    // families disagree when both answers have real support
+    p.disputed = ['pod', 'entrance', 'lift', 'toilet'].filter(f => { const [y, n] = p[f]; return y && n && Math.min(y, n) / (y + n) >= 1 / 3; }); return p; }).map(p => ({ ...p, where: Object.entries(p.where).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '', updated: p.updated.slice(0, 10) })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).slice(0, 600);
 }
 
 export default async (req) => {
   const c = cors(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
-  const allowed = allowedList(); const origin = req.headers.get('origin');
-  if (allowed.length && origin && !allowed.includes(origin)) return json(403, { ok: false, error: 'Origin not allowed' }, c);
-  const code = env('AGENT_ACCESS_CODE');
-  if (code && (req.headers.get('x-access-code') || '') !== code) return json(401, { ok: false, error: 'Access code required or wrong. Enter it in Family → AI agent.' }, c);
+  const denied = gate(req, c); if (denied) return denied;
   if (req.method !== 'GET' && req.method !== 'POST') return json(405, { ok: false, error: 'Use GET or POST' }, c);
-  if (limited(req, req.method, req.method === 'POST' ? 30 : 120)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
+  if (burst(req, 'map-' + req.method, req.method === 'POST' ? 30 : 120)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
 
   const url = new URL(req.url);
   let store;
@@ -110,8 +100,9 @@ export default async (req) => {
     if (Object.values(ans).every(v => v === 'unknown')) return json(400, { ok: false, error: 'Answer at least one question.' }, c);
     const where = String(body.where || ''); if (!WHERE.has(where)) return json(400, { ok: false, error: 'Bad answer' }, c);
     const mine = await store.getMetadata(blobKey);
+    if (mine === null) { const over = await daily(req, 'map-reports', num('MAP_DAILY_PER_IP', 20), num('MAP_DAILY_LIMIT', 0), c); if (over) return over; }
     if (mine === null) { const { blobs } = await store.list({ prefix: `r/${slug}/` }); if (blobs.length >= MAX_REPORTS) return json(507, { ok: false, error: 'The map is full for now.' }, c); }
-    const rep = { name, area, lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, ...ans, where: ans.pod === 'yes' ? where : '', ts: new Date().toISOString() };
+    const rep = { name, area, lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, ...ans, where: ans.pod === 'yes' ? where : '', ts: new Date().toISOString(), ip: hashText(clientIp(req), 'himmapod.map.ip').slice(0, 16) };   // ip: a one-way hash, never sent out
     await store.set(blobKey, JSON.stringify(rep));
     return json(200, { ok: true }, c);
   } catch (e) {

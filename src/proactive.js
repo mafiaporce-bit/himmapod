@@ -82,7 +82,7 @@ const Pro = {
   /* ---------- reminder at the right time ---------- */
   due() {
     const m = this.mem(); const now = nowMin(); const ts = Date.now();
-    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at || now >= at + 30) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ]; });
+    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
   },
   sayText(o) { const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title }); },
   show(o) {
@@ -91,16 +91,38 @@ const Pro = {
     const med = o.r.kind === 'medicine'; this.el.setAttribute('aria-label', t('nowTitle'));
     this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(t('nowTitle'))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
       <div class="nowacts"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button><button class="btn" data-act="now-later">${h(t('nowLater'))}</button><button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
-    this.el.classList.add('show'); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
+    this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
+    setTimeout(() => { const a = document.activeElement; if (this.cur === o && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
     if (this.cfg().speakOut && this.canSpeak()) setTimeout(() => { if (this.cur === o) this.say(this.sayText(o)); }, 450);
     if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${t('nowTitle')} · ${fmtTime(o.time)}`);
   },
-  hide() { this.cur = null; if (this.el) this.el.classList.remove('show'); },
+  hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
+  /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
+  blocked() { return (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
+  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.chime(); } this.paintChip(); },
+  paintChip() {
+    $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
+    const head = $('#board.show .bhead') || $('#cmap.show .cmhead'); if (!head) return;
+    head.insertAdjacentHTML('beforeend', `<button class="nowchip" data-act="now-peek" aria-label="${h(t('nowTitle'))}: ${h(o.r.title)}">${ICON.bell}<span dir="auto">${h(o.r.title)}</span></button>`);
+  },
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
-    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); }
-    if (this.cur) { const o = Sched.on(tk).find(x => x.occ === this.cur.occ); if (!o || o.status || nowMin() >= (toMin(o.time) ?? 0) + 30) this.hide(); }
-    if (S.nowCard && !this.cur) { const d = this.due(); if (d.length) this.show(d[0]); }
+    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); m.again = {}; }
+    if (this.cur) {
+      const o = Sched.on(tk).find(x => x.occ === this.cur.occ);
+      if (!o || o.status || (o.r.kind !== 'medicine' && nowMin() >= (toMin(o.time) ?? 0) + 60)) this.hide();   // medicine stays until it is answered
+      else if (document.visibilityState === 'visible') {                                                         // nobody answered: remind again every 10 minutes, 3 times
+        m.again = m.again || {}; const n = m.again[o.occ] || 0;
+        if (n < 3 && Date.now() - (m.said[o.occ] || 0) >= 10 * 60000) { m.again[o.occ] = n + 1; m.said[o.occ] = Date.now(); State.save(); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { } if (this.cfg().speakOut && this.canSpeak()) this.say(this.sayText(o)); }
+      }
+    }
+    // a card that is showing when the Talk board (or the map, I'm lost, the emergency card) opens moves to the bell in its header
+    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
+    if (S.nowCard && !this.cur) {
+      const w = this.waiting && !(State.get().status[this.waiting.occ]) && Sched.on(tk).some(x => x.occ === this.waiting.occ) ? this.waiting : null;
+      const o = w || this.due()[0];
+      if (o) { if (this.blocked()) this.defer(o); else this.show(o); } else if (this.waiting) { this.waiting = null; this.paintChip(); }
+    }
     if (this.briefDue() && UI.tab === 'today' && !$('#brief') && !UI.sheetOpen) UI.renderToday();
   },
   start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 15000); setTimeout(() => { this.tick(); this.autoSpeak(); }, 1200); },
@@ -111,6 +133,8 @@ Act['brief-open'] = () => { Pro.forced = true; UI.renderToday(); const b = $('#b
 Act['br-fix'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brFixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['br-visit'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brVisitMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['now-close'] = () => Pro.hide();
+Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; Pro.show(o); Pro.el.classList.add('over'); };
+if (typeof Board !== 'undefined') { const _bRender = Board.render; Board.render = function () { _bRender.apply(this, arguments); Pro.paintChip(); }; }
 Act['now-say'] = () => { if (Pro.cur) Pro.say(Pro.sayText(Pro.cur)); };
 Act['now-done'] = () => { const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
 Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o.occ] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };

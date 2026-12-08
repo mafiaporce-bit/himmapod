@@ -708,7 +708,7 @@ body.simple .hello .datepill.brpill{display:inline-flex!important}
 .bracts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .bracts .btn{min-height:52px}
 .bracts .btn.primary{background:#fff;color:#0F3FA8}
-#nowcard{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);z-index:39;display:none;justify-content:center;padding:0 12px;pointer-events:none}
+#nowcard{position:fixed;inset-inline:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);z-index:34;display:none;justify-content:center;padding:0 12px;pointer-events:none}
 #nowcard.show{display:flex;animation:nowin .3s ease-out}
 @keyframes nowin{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 #nowcard .in{pointer-events:auto;position:relative;width:100%;max-width:560px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);border-radius:24px;padding:16px;box-shadow:0 24px 50px -16px rgba(5,12,28,.55)}
@@ -772,6 +772,48 @@ body.simple .hello .datepill.brpill{display:inline-flex!important}
 .brnote{flex-wrap:wrap}
 .brief .brnote .btn{white-space:normal;max-width:100%}
 .brnote span{min-width:55%}
+
+/* ---------- locked phone: only the voice talk and the emergency card ---------- */
+#lockCover{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 20px calc(110px + env(safe-area-inset-bottom))}
+#lockCover[hidden]{display:none}
+#lockCover .in{max-width:420px;text-align:center}
+#lockCover .lkic{width:84px;height:84px;border-radius:26px;margin:0 auto 14px;display:grid;place-items:center;background:var(--grad);color:#fff}
+#lockCover .lkic svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#lockCover h1{font-family:var(--title);font-size:1.6rem}
+#lockCover p{color:var(--ink-2);margin:8px 0 18px}
+#lockCover .btn{min-height:56px;margin-top:10px}
+#lockCover .btn.sos{background:#B3123A;color:#fff;border-color:transparent}
+body.phone-locked #handsBar{z-index:65}
+.cmdisp{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#E8A400 18%,transparent);font-size:.9rem;font-weight:600}
+.cmdisp svg{width:18px;height:18px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
+#nowcard.over{z-index:45;bottom:calc(16px + env(safe-area-inset-bottom))}
+.nowchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:46%;padding:0 12px;border-radius:999px;background:#E8A400;color:#1b1400;font-weight:800;animation:nowin .3s ease-out}
+.nowchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowchip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
+/* the reminder card and the "I'm lost" header never push buttons off the screen (long words, biggest text) */
+.nowacts{display:flex;flex-wrap:wrap}
+.nowacts .btn{flex:1 1 8rem;min-width:0;white-space:normal}
+.nowacts [data-act=now-say]{flex:0 0 56px}
+#lost .lhead{flex-wrap:wrap}
+#lost h1{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
+#lost .lhead .btn{white-space:normal;max-width:100%}
+.lacts .btn{min-width:0;overflow-wrap:anywhere}
+.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(52px,3.3rem)),1fr))!important}
+/* tap targets of at least 44 px */
+.datepill.brpill{min-height:44px}
+.toggle{position:relative}
+.toggle::before{content:'';position:absolute;inset:-6px -4px}
+
+/* right-to-left carer language (Urdu): a sentence still in English keeps its full stop on the right side */
+html[dir=rtl]:not([lang=ar]) :is(p, li, label, small, .sub, .small, .alert > div, .lcalm, .cmwait, .gtext, .brnote span, .brlist li, .msg){unicode-bidi:plaintext}
+.lloc{flex-wrap:wrap}
+.lloc>div{min-width:8rem}
+#lost .lloc .btn{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.bhead{flex-wrap:wrap}
+.bhead h1{min-width:0;overflow-wrap:anywhere}
+/* the reminder card sits above the message box on the Ask screen, so typing and Send still work */
+body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 96px)}
+@media (min-width:900px){body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:110px}}
 
 </style>
 </head>
@@ -1239,7 +1281,7 @@ const Mic = {
 /* ------------------------------------------------------------ letter reader (OCR + dates) */
 const Reader = {
   worker: null,
-  loadScript() { return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = TESS_URL; s.onload = () => res(); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s); }); },
+  loadScript() { return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = TESS_URL; s.integrity = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F'; s.crossOrigin = 'anonymous'; s.onload = () => res(); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s); }); },
   async ocr(file, onProg) {
     await this.loadScript();
     if (!this.worker) this.worker = await Tesseract.createWorker('ara+eng', 1, { logger: m => { if (m && m.status === 'recognizing text' && onProg) onProg(Math.round((m.progress || 0) * 100)); } });
@@ -1415,7 +1457,7 @@ const UI = {
         ${this.item({ act: 'edit-medical', icon: ICON.heart, cls: 'renewal', title: t('medical'), sub: h([P.conditions, P.allergies && (t('allergies') + ': ' + P.allergies)].filter(Boolean).join(' · ') || t('medicalNote')), end: ICON.chev })}
       </div>
       <div class="sect"><h2>${t('contacts')}</h2><button class="link" data-act="add-contact">+ ${t('addContact')}</button></div>
-      ${st.contacts.length ? `<div class="list">${st.contacts.map(c => this.item({ act: 'edit-contact', id: c.id, icon: ICON.phone, title: c.name, sub: h([c.relation, c.phone].filter(Boolean).join(' · ')), end: `<a class="btn sm ok" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" aria-label="${h(t('phone'))} ${h(c.name)}" onclick="event.stopPropagation()">${ICON.phone}</a>` })).join('')}</div>` : ''}
+      ${st.contacts.length ? `<div class="list">${st.contacts.map(c => this.item({ act: 'edit-contact', id: c.id, icon: ICON.phone, title: c.name, sub: h([c.relation, c.phone].filter(Boolean).join(' · ')), end: `<a class="btn sm ok" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" aria-label="${h(t('phone'))} ${h(c.name)}" onclick="event.stopPropagation()">${ICON.phone}</a>` })).join('')}</div>` : ''}
       <div class="sect"><h2>${t('docs')}</h2><button class="link" data-act="read-letter">+ ${t('addDoc')}</button></div>
       ${st.docs.length ? `<div class="list">${st.docs.slice().sort((a, b) => b.created.localeCompare(a.created)).map(d => this.item({ act: 'open-doc', id: d.id, icon: ICON.doc, title: d.title, sub: h(fmtDate(d.created.slice(0, 10), { abs: true, year: true })) + (d.dates && d.dates.length ? ' · ' + d.dates.length + ' 📅' : ''), end: ICON.chev })).join('')}</div>` : `<div class="card flat empty">${ICON.doc}<b>${t('noDocs')}</b>${t('noDocsSub')}</div>`}
       <div class="sect"><h2>${t('settings')}</h2></div>
@@ -1597,7 +1639,8 @@ const Act = {
   'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
   'test-voice': () => Speech.toggle(t('voiceTest')),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
-  'export': () => { const blob = new Blob([JSON.stringify(State.get(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
+  'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice;   // codes stay on the phone: a backup file can be shared by mistake
+    const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
   'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
   'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); },
@@ -1627,7 +1670,7 @@ const ECard = {
     $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
       <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
       ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
-      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
       <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
     $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
   },
@@ -1700,7 +1743,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '3.0.0'; APP.build = 'all-in';
+APP.version = '3.1.0'; APP.build = 'reviewed';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -1838,9 +1881,9 @@ const Agent = {
     c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: b.expiry || undefined }));
     if (kind === 'plan') return c;
     const up = [];
-    for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
+    for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.kind === 'medicine' ? 'Medicine' : o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
     c.upcoming = up;
-    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
+    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
     c.places = st.places.slice(0, 25).map(p => ({ name: p.name, area: p.area || undefined, pod: p.pod, spots: p.spots || undefined, entrance: p.entrance, lift: p.lift, toilet: p.toilet, quiet: p.quiet || undefined }));
     c.contacts = st.contacts.slice(0, 8).map(x => ({ name: first(x.name), relation: x.relation || undefined }));
     c.docs = st.docs.slice(-6).map(x => ({ title: x.title, dates: (x.dates || []).slice(0, 4).map(y => y.key + (y.time ? ' ' + y.time : '')) }));
@@ -1924,7 +1967,12 @@ const Chat = {
   voice: false,
   push(m) { const st = State.get(); st.chat.push(m); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); },
   isEmergency(s) { return /\b(emergency|ambulance|998|not breathing|unconscious|choking)\b/i.test(s) || /(طوارئ|إسعاف|اسعاف|لا يتنفس|فاقد الوعي|يختنق)/.test(s); },
-  history() { return State.get().chat.slice(0, -1).slice(-8).map(m => ({ role: m.role === 'me' ? 'user' : 'assistant', text: m.text + ((m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : '') })); },
+  history() {
+    // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
+    const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
+    const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
+    return State.get().chat.slice(0, -1).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
+  },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
   local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
@@ -2148,7 +2196,7 @@ Act['agent-settings'] = () => {
 const GUIDE_LINKS = {
   // app: the Android app to open instead of the website (TAMM's Play Store id is abudhabi.tamm.live)
   tamm: { en: 'Open TAMM', ar: 'افتح تطبيق تم', url: 'https://www.tamm.abudhabi/', app: 'abudhabi.tamm.live' },
-  zho: { en: 'Open ZHO website', ar: 'افتح موقع زايد العليا', url: 'https://www.zho.gov.ae/' },
+  zho: { en: 'Open the Zayed Authority website', ar: 'افتح موقع هيئة زايد لأصحاب الهمم', url: 'https://www.zho.gov.ae/' },
   cda: { en: 'Open CDA website', ar: 'افتح موقع هيئة تنمية المجتمع', url: 'https://www.cda.gov.ae/' },
   moce: { en: 'Open the card service', ar: 'افتح خدمة البطاقة', url: 'https://moce.gov.ae/en/w/apply-for-a-new-pod-card' },
   salik: { en: 'Open Salik website', ar: 'افتح موقع سالك', url: 'https://www.salik.ae/en' },
@@ -2161,17 +2209,17 @@ const GUIDE_LINKS = {
 const GUIDES = {
   card: {
     'Abu Dhabi': {
-      who: { en: 'Zayed Higher Organization for People of Determination (ZHO), through TAMM', ar: 'مؤسسة زايد العليا لأصحاب الهمم، عبر منصة تم' },
+      who: { en: 'Zayed Authority for People of Determination (formerly Zayed Higher Organization, ZHO), through TAMM', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً)، عبر منصة تم' },
       docs: [{ en: 'Emirates ID', ar: 'الهوية الإماراتية' }, { en: 'Passport copy (for residents)', ar: 'نسخة جواز السفر (للمقيمين)' }, { en: 'Recent photo, white background', ar: 'صورة حديثة بخلفية بيضاء' }, { en: 'Medical or psychological report from a licensed UAE doctor', ar: 'تقرير طبي أو نفسي من طبيب مرخص في الإمارات' }],
       steps: [
         { en: 'Put the documents above on your phone as photos or PDFs, so they are ready to upload.', ar: 'صوّر المستندات أعلاه أو احفظها بصيغة PDF على هاتفك لتكون جاهزة للرفع.' },
         { en: 'Open TAMM (the app or the website) and sign in with UAE PASS.', ar: 'افتح "تم" (التطبيق أو الموقع) وسجّل الدخول عبر الهوية الرقمية UAE PASS.', link: 'tamm' },
-        { en: 'In the search box, type "People of Determination card" and choose the service from ZHO.', ar: 'في خانة البحث اكتب "بطاقة أصحاب الهمم" واختر الخدمة التابعة لمؤسسة زايد العليا.' },
+        { en: 'In the search box, type "People of Determination card" and choose the service from the Zayed Authority (it may still show as ZHO).', ar: 'في خانة البحث اكتب "بطاقة أصحاب الهمم" واختر الخدمة التابعة لهيئة زايد لأصحاب الهمم (قد تظهر باسم مؤسسة زايد العليا).' },
         { en: 'Fill in the form and upload the documents. Check the name and Emirates ID number before you send.', ar: 'املأ النموذج وارفع المستندات. تأكد من الاسم ورقم الهوية قبل الإرسال.' },
         { en: 'Write down the reference number. You will get an SMS about your request.', ar: 'اكتب رقم الطلب. ستصلك رسالة نصية بخصوص طلبك.' },
         { en: 'When it is approved, add the card\'s expiry date in Himmapod so we remind you to renew.', ar: 'عند الموافقة، أضف تاريخ انتهاء البطاقة في Himmapod لنذكّرك بالتجديد.' },
       ],
-      note: { en: 'Abu Dhabi now issues a unified card with the Ministry of Family. If TAMM shows a slightly different service name, choose the one from ZHO.', ar: 'تصدر أبوظبي الآن بطاقة موحدة مع وزارة الأسرة. إذا ظهر اسم مختلف قليلاً في "تم"، اختر خدمة مؤسسة زايد العليا.' },
+      note: { en: 'Abu Dhabi now issues a unified card with the Ministry of Family. If TAMM shows a slightly different service name, choose the one from the Zayed Authority (ZHO).', ar: 'تصدر أبوظبي الآن بطاقة موحدة مع وزارة الأسرة. إذا ظهر اسم مختلف قليلاً في "تم"، اختر خدمة هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا).' },
       help: ['zho'],
     },
     'Dubai': {
@@ -2203,8 +2251,8 @@ const GUIDES = {
   },
   parking: {
     'Abu Dhabi': {
-      who: { en: 'Zayed Higher Organization (ZHO), through TAMM', ar: 'مؤسسة زايد العليا، عبر منصة تم' },
-      docs: [{ en: 'Valid ZHO People of Determination card', ar: 'بطاقة أصحاب الهمم سارية من مؤسسة زايد العليا' }, { en: 'Proof of relationship, if the car is a relative\'s', ar: 'إثبات صلة القرابة إذا كانت السيارة لقريب' }, { en: 'For a temporary condition: a recent medical report from a licensed UAE provider', ar: 'للحالات المؤقتة: تقرير طبي حديث من جهة صحية مرخصة في الإمارات' }],
+      who: { en: 'Zayed Authority for People of Determination (formerly ZHO), through TAMM', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً)، عبر منصة تم' },
+      docs: [{ en: 'Valid People of Determination card (Zayed Authority / ZHO)', ar: 'بطاقة أصحاب الهمم سارية (هيئة زايد / مؤسسة زايد العليا)' }, { en: 'Proof of relationship, if the car is a relative\'s', ar: 'إثبات صلة القرابة إذا كانت السيارة لقريب' }, { en: 'For a temporary condition: a recent medical report from a licensed UAE provider', ar: 'للحالات المؤقتة: تقرير طبي حديث من جهة صحية مرخصة في الإمارات' }],
       steps: [
         { en: 'Open TAMM and sign in with UAE PASS.', ar: 'افتح "تم" وسجّل الدخول عبر UAE PASS.', link: 'tamm' },
         { en: 'Search for "parking permit for People of Determination".', ar: 'ابحث عن "تصريح موقف لأصحاب الهمم".' },
@@ -2435,7 +2483,7 @@ const KIND_EMOJI = { medicine: '💊', therapy: '🗣️', appointment: '🏥', 
 const Board = {
   el: null, view: 'talk', cat: 'needs', strip: [],
   cfg() { const st = State.get(); st.board = st.board || {}; const b = st.board; b.custom = b.custom || []; return b; },
-  lang() { return this.cfg().lang || L(); },
+  lang() { return this.cfg().lang || (L() === 'ar' ? 'ar' : 'en'); },   // the board's words are English or Arabic
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   word(it) { return it.label || (this.lang() === 'ar' ? it.ar[0] : it.en[0]); },
   phrase(it, cat) {
@@ -2639,14 +2687,15 @@ const Lost = {
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
     } catch (e) { this.state = 'fail'; this.render(); }
   },
-  render() {
+  render() { try { this._render(); } catch (e) { console.warn('lost screen', e); this.el.innerHTML = `<div class="in"><div class="lhead"><h1>${ICON.compass}<span>${h(t('lostTitle'))}</span></h1><button class="btn sm" data-act="lost-close">${h(t('lostOk'))}</button></div><p class="lcalm">${h(t('lostShow'))}</p><a class="btn block police" href="tel:999">${ICON.phone}<span>${h(t('lostPolice'))}</span></a></div>`; } },
+  _render() {
     if (!this.isOpen()) return; const st = State.get(); const msg = this.message(); const enc = encodeURIComponent(msg);
     const cl = L() === 'ar' ? 'ar' : 'en'; const other = cl === 'ar' ? 'en' : 'ar';   // the card a stranger reads is always English + Arabic
     const loc = this.state === 'ok' ? `<div class="lloc ok">${ICON.check}<div><b>${h(t('lostLocOk'))}</b>${this.pos.acc ? ` <span>(${h(t('lostAcc', { m: this.pos.acc }))})</span>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="${h(this.mapUrl())}">${h(t('lostMap'))}</a></div>`
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
     const people = st.contacts.slice(0, 3).map(c => {
-      const tel = h(c.phone.replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
+      const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
     }).join('');
@@ -2755,8 +2804,10 @@ document.addEventListener('click', e => { const c = $('#ecard'); if (c && c.clas
 
 /* ------------------------------------------------------------ put both on the emergency card and the Family screen */
 const _ecOpen = ECard.open;
+/** the emergency card must always open: if anything in the saved data is broken, show the call buttons at least */
+const ecFallback = () => { $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${h(t('eTitle'))}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${h(t('eCall'))}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${h(t('ePolice'))}</span></a></div>`; $('#ecard').classList.add('show'); };
 ECard.open = function () {
-  $('#ecard').classList.remove('qrfull'); _ecOpen.call(this);
+  $('#ecard').classList.remove('qrfull'); try { _ecOpen.call(this); } catch (e) { console.warn('emergency card', e); ecFallback(); }
   const calls = $('#ecardIn .row + p + .row') || $$('#ecardIn .row')[1];
   if (calls) calls.insertAdjacentHTML('afterend', `<div class="ecrow"><button class="btn" data-act="lost">${ICON.compass}<span>${h(t('lostBtn'))}</span></button><button class="btn" data-act="qr-open">${ICON.qr}<span>${h(t('qrBtn'))}</span></button></div>`);
 };
@@ -2855,7 +2906,7 @@ const Pro = {
   /* ---------- reminder at the right time ---------- */
   due() {
     const m = this.mem(); const now = nowMin(); const ts = Date.now();
-    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at || now >= at + 30) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ]; });
+    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
   },
   sayText(o) { const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title }); },
   show(o) {
@@ -2864,16 +2915,38 @@ const Pro = {
     const med = o.r.kind === 'medicine'; this.el.setAttribute('aria-label', t('nowTitle'));
     this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(t('nowTitle'))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
       <div class="nowacts"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button><button class="btn" data-act="now-later">${h(t('nowLater'))}</button><button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
-    this.el.classList.add('show'); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
+    this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
+    setTimeout(() => { const a = document.activeElement; if (this.cur === o && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
     if (this.cfg().speakOut && this.canSpeak()) setTimeout(() => { if (this.cur === o) this.say(this.sayText(o)); }, 450);
     if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${t('nowTitle')} · ${fmtTime(o.time)}`);
   },
-  hide() { this.cur = null; if (this.el) this.el.classList.remove('show'); },
+  hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
+  /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
+  blocked() { return (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
+  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.chime(); } this.paintChip(); },
+  paintChip() {
+    $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
+    const head = $('#board.show .bhead') || $('#cmap.show .cmhead'); if (!head) return;
+    head.insertAdjacentHTML('beforeend', `<button class="nowchip" data-act="now-peek" aria-label="${h(t('nowTitle'))}: ${h(o.r.title)}">${ICON.bell}<span dir="auto">${h(o.r.title)}</span></button>`);
+  },
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
-    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); }
-    if (this.cur) { const o = Sched.on(tk).find(x => x.occ === this.cur.occ); if (!o || o.status || nowMin() >= (toMin(o.time) ?? 0) + 30) this.hide(); }
-    if (S.nowCard && !this.cur) { const d = this.due(); if (d.length) this.show(d[0]); }
+    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); m.again = {}; }
+    if (this.cur) {
+      const o = Sched.on(tk).find(x => x.occ === this.cur.occ);
+      if (!o || o.status || (o.r.kind !== 'medicine' && nowMin() >= (toMin(o.time) ?? 0) + 60)) this.hide();   // medicine stays until it is answered
+      else if (document.visibilityState === 'visible') {                                                         // nobody answered: remind again every 10 minutes, 3 times
+        m.again = m.again || {}; const n = m.again[o.occ] || 0;
+        if (n < 3 && Date.now() - (m.said[o.occ] || 0) >= 10 * 60000) { m.again[o.occ] = n + 1; m.said[o.occ] = Date.now(); State.save(); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { } if (this.cfg().speakOut && this.canSpeak()) this.say(this.sayText(o)); }
+      }
+    }
+    // a card that is showing when the Talk board (or the map, I'm lost, the emergency card) opens moves to the bell in its header
+    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
+    if (S.nowCard && !this.cur) {
+      const w = this.waiting && !(State.get().status[this.waiting.occ]) && Sched.on(tk).some(x => x.occ === this.waiting.occ) ? this.waiting : null;
+      const o = w || this.due()[0];
+      if (o) { if (this.blocked()) this.defer(o); else this.show(o); } else if (this.waiting) { this.waiting = null; this.paintChip(); }
+    }
     if (this.briefDue() && UI.tab === 'today' && !$('#brief') && !UI.sheetOpen) UI.renderToday();
   },
   start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 15000); setTimeout(() => { this.tick(); this.autoSpeak(); }, 1200); },
@@ -2884,6 +2957,8 @@ Act['brief-open'] = () => { Pro.forced = true; UI.renderToday(); const b = $('#b
 Act['br-fix'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brFixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['br-visit'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brVisitMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['now-close'] = () => Pro.hide();
+Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; Pro.show(o); Pro.el.classList.add('over'); };
+if (typeof Board !== 'undefined') { const _bRender = Board.render; Board.render = function () { _bRender.apply(this, arguments); Pro.paintChip(); }; }
 Act['now-say'] = () => { if (Pro.cur) Pro.say(Pro.sayText(Pro.cur)); };
 Act['now-done'] = () => { const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
 Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o.occ] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };
@@ -2932,7 +3007,7 @@ Object.assign(STR.en, {
   famDevices: 'Phones on this plan', famSeen: 'last seen {date}', famSync: 'Sync now', famSynced: 'Up to date · {time}', famSyncing: 'Syncing…', famWaiting: 'Waiting for the internet. Changes are saved on this phone and will be sent later.',
   famLeave: 'Stop sharing on this phone', famLeaveQ: 'This phone will stop getting updates. The plan stays on this phone. Other phones keep sharing.', famDelete: 'Delete the shared copy for everyone', famDeleteQ: 'Sharing stops on every phone. Each phone keeps its own copy of the plan.',
   famReplaceT: 'Use the family plan on this phone?', famReplaceQ: "This phone's plan will be replaced by the family's plan. Export your data first if you need it (Family → My data).",
-  famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.',
+  famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.', famErrToken: 'The shared plan no longer matches this phone\'s family code. Stop sharing here, then join again with the current code.',
   famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Add the site address in Family → AI agent first.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
   obJoin: 'I have a family code', obJoinT: 'Join your family', obJoinL: 'Type the family code from the other phone. You get the same plan here.',
 });
@@ -2947,15 +3022,45 @@ Object.assign(STR.ar, {
   famDevices: 'الهواتف على هذه الخطة', famSeen: 'آخر ظهور {date}', famSync: 'مزامنة الآن', famSynced: 'محدّثة · {time}', famSyncing: 'جارٍ المزامنة…', famWaiting: 'بانتظار الإنترنت. التغييرات محفوظة على هذا الهاتف وستُرسل لاحقاً.',
   famLeave: 'أوقف المشاركة على هذا الهاتف', famLeaveQ: 'لن يستقبل هذا الهاتف التحديثات. تبقى الخطة على هذا الهاتف، وتستمر الهواتف الأخرى في المشاركة.', famDelete: 'احذف النسخة المشتركة للجميع', famDeleteQ: 'تتوقف المشاركة على كل الهواتف. يحتفظ كل هاتف بنسخته من الخطة.',
   famReplaceT: 'استخدام خطة العائلة على هذا الهاتف؟', famReplaceQ: 'ستُستبدل خطة هذا الهاتف بخطة العائلة. صدّر بياناتك أولاً إذا احتجت إليها (العائلة ← بياناتي).',
-  famBadCode: 'الرمز مكوّن من 12 حرفاً ورقماً. يرجى التحقق منه.', famNoFamily: 'لا توجد خطة عائلية لهذا الرمز. يرجى التحقق من الرمز.', famErrNet: 'تعذر الوصول إلى خدمة المشاركة. خطتك آمنة على هذا الهاتف.', famErrBig: 'الخطة كبيرة جداً للمشاركة. احذف بعض صور لوحة التحدث أو بعض الرسائل المحفوظة.', famErrCode: 'الخادم يحتاج رمز الدخول (العائلة ← الوكيل الذكي).', famErrLock: 'لم يستطع هذا الهاتف فتح خطة العائلة. يرجى التحقق من الرمز.',
+  famBadCode: 'الرمز مكوّن من 12 حرفاً ورقماً. يرجى التحقق منه.', famNoFamily: 'لا توجد خطة عائلية لهذا الرمز. يرجى التحقق من الرمز.', famErrNet: 'تعذر الوصول إلى خدمة المشاركة. خطتك آمنة على هذا الهاتف.', famErrBig: 'الخطة كبيرة جداً للمشاركة. احذف بعض صور لوحة التحدث أو بعض الرسائل المحفوظة.', famErrCode: 'الخادم يحتاج رمز الدخول (العائلة ← الوكيل الذكي).', famErrLock: 'لم يستطع هذا الهاتف فتح خطة العائلة. يرجى التحقق من الرمز.', famErrToken: 'لم تعد الخطة المشتركة تطابق رمز العائلة في هذا الهاتف. أوقف المشاركة هنا ثم انضم مجدداً بالرمز الحالي.',
   famNoCrypto: 'المشاركة تحتاج صفحة آمنة (https).', famNoAddr: 'أضف عنوان الموقع أولاً في العائلة ← الوكيل الذكي.', famGone: 'أوقف أحد أفراد العائلة المشاركة. خطتك ما زالت على هذا الهاتف.', famJoined: 'انضممت إلى خطة العائلة.', famStarted: 'المشاركة تعمل. أعطِ الرمز لعائلتك.', famLeft: 'توقفت المشاركة على هذا الهاتف.', famUpdated: 'تم تحديث خطة العائلة.',
   obJoin: 'لدي رمز العائلة', obJoinT: 'انضم إلى عائلتك', obJoinL: 'اكتب رمز العائلة من الهاتف الآخر لتحصل على نفس الخطة هنا.',
 });
 ICON.family = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.5-3.5 2.7-5 5.5-5s5 1.5 5.5 5M14.5 14.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.3 4.5 4.4"/></svg>';
 
+/* Everything that comes from another family phone is checked and rebuilt here, field by field, so a broken
+   or hostile copy can never break the app (for example the emergency card) on this phone. */
+const FamClean = {
+  obj: (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {},
+  arr: (v) => Array.isArray(v) ? v : [],
+  str: (v, n) => (typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '').slice(0, n),
+  int: (v, a, b) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : a; },
+  id: (v) => { const x = FamClean.str(v, 40); return /^[A-Za-z0-9_-]{1,40}$/.test(x) ? x : uid(); },
+  pick: (v, list, dflt) => list.includes(v) ? v : dflt,
+  tri: (v) => ['yes', 'no', 'unknown'].includes(v) ? v : 'unknown',
+  key: (v) => isKey(v) ? v : '',
+  time: (v) => isTime(v) ? v : '',
+  /** a map with safe keys only (no __proto__ and friends); fn returns the cleaned value or undefined to drop it */
+  map(o, fn) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= 2000 || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
+  list(v, fn, max) { const seen = new Set(); return this.arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, max).map(x => fn.call(this, x)).filter(x => x && !seen.has(x.id) && seen.add(x.id)); },
+  person(p) { p = this.obj(p); const S = this.str; return { name: S(p.name, 40), age: S(p.age, 3), needs: this.arr(p.needs).filter(n => NEEDS.includes(n)).slice(0, 8), emirate: this.pick(p.emirate, EMIRATES, 'Abu Dhabi'), conditions: S(p.conditions, 600), allergies: S(p.allergies, 400), meds: S(p.meds, 800), blood: S(p.blood, 8) }; },
+  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: S(c.phone, 30).replace(/[^\d+\s()-]/g, '') }; },
+  reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start) }; if (once && !o.date) return null; return o; },
+  benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500) }; },
+  place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30) }; },
+  doc(d) {
+    const S = this.str; const text = S(d.text, 20000); if (!text) return null; const ex = this.obj(d.explain); const L2 = (v, n) => this.arr(v).map(x => S(x, n)).filter(Boolean).slice(0, 10);
+    const explain = ex.summary ? { summary: S(ex.summary, 1500), todo: L2(ex.todo, 300), points: L2(ex.points, 300), dates: this.arr(ex.dates).map(x => this.obj(x)).filter(x => isKey(x.date)).slice(0, 10).map(x => ({ date: x.date, time: this.time(x.time), what: S(x.what, 120), kind: this.pick(x.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'appointment') })) } : null;
+    return { id: this.id(d.id), title: S(d.title, 80) || '—', text, dates: Reader.dates(text), created: /^\d{4}-\d{2}-\d{2}/.test(S(d.created, 40)) ? S(d.created, 40) : new Date().toISOString(), explain };
+  },
+  plan(p) { p = this.obj(p); const S = this.str; const items = this.arr(p.items).slice(0, 7).map(x => this.obj(x)).map(it => ({ key: BENEFIT_KEYS.includes(it.key) ? it.key : '', title: S(it.title, 90), why: S(it.why, 300), authority: S(it.authority, 180), steps: this.arr(it.steps).slice(0, 6).map(s => this.obj(s)).map(s => ({ text: S(s.text, 260), done: s.done === true })).filter(s => s.text), documents: this.arr(it.documents).map(x => S(x, 120)).filter(Boolean).slice(0, 8), verify: S(it.verify, 260) })).filter(it => it.title && it.steps.length); return items.length ? { ...(p.message ? { message: S(p.message, 600) } : {}), ...(p.created ? { created: S(p.created, 40) } : {}), items } : null; },
+  button(b) { const S = this.str; const img = S(b.img, 200000); const label = S(b.label, 30); if (!label) return null; return { id: this.id(b.id), label, say: S(b.say, 120), e: S(b.e, 8) || '⭐', img: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : '' }; },
+  pic(x) { const S = this.str; const o = { id: this.id(x.id), e: S(x.e, 8) || '⭐', time: this.time(x.time) }; if (x.label) o.label = S(x.label, 40); else { o.en = S(x.en, 40); o.ar = S(x.ar, 40); } if (!o.label && !o.en && !o.ar) return null; return o; },
+};
+
 const Fam = {
   SALT: 'himmapod.family.v1', ABC: 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', BASE_KEY: 'himma.sync.base', MAX: 1900000,
-  SPEC: { person: 'obj', contacts: 'list', reminders: 'list', benefits: 'list', places: 'list', docs: 'list', status: 'obj', moves: 'obj', guides: 'obj', plan: 'val', bcustom: 'list', broutine: 'list', bextras: 'obj', bdone: 'obj', bgirl: 'val', devices: 'obj' },
+  SPEC: { person: 'obj', contacts: 'list', reminders: 'list', benefits: 'list', places: 'list', docs: 'list', status: 'obj', moves: 'obj', guides: 'obj', plan: 'val', bcustom: 'list', broutine: 'list', bextras: 'days', bdone: 'daysets', bgirl: 'val', devices: 'obj' },
   busy: false, keyCache: {}, timer: null, poll: null, applying: false, pending: null,
   cfg() { const st = State.get(); st.sync = st.sync || {}; if (!st.sync.device) st.sync.device = uid(); return st.sync; },
   on() { const st = State.get(); return !!(st && st.sync && st.sync.code); },
@@ -2974,8 +3079,11 @@ const Fam = {
     const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(this.SALT), iterations: 150000, hash: 'SHA-256' }, raw, 512));
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
-    const room = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bits.slice(32))), x => x.toString(16).padStart(2, '0')).join('');
-    return (this.keyCache[code] = { key, room });
+    const hex = (b) => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+    const room = hex(await crypto.subtle.digest('SHA-256', bits.slice(32)));
+    // the write token: only phones that know the code can change or delete the family's copy (the server keeps just its hash)
+    const tk = new Uint8Array(33); tk[0] = 84; tk.set(bits.slice(32), 1); const token = hex(await crypto.subtle.digest('SHA-256', tk));
+    return (this.keyCache[code] = { key, room, token });
   },
   async seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return this.b64(out); },
   async open(key, data) { try { const u = this.unb64(data); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { throw this.err('lock'); } },
@@ -2988,21 +3096,26 @@ const Fam = {
     return JSON.parse(JSON.stringify({ person: st.person, contacts: st.contacts, reminders: st.reminders, benefits: st.benefits, places: st.places, docs: st.docs, status: st.status, moves: st.moves, guides: st.guides || {}, plan: st.plan || null, bcustom: b.custom || [], broutine: b.routine || [], bextras: recent(b.extras), bdone: recent(b.done), bgirl: !!b.girl, devices: this.cfg().devices || {} }));
   },
   apply(d) {
-    const st = State.get(); const def = defaultState(); const arr = (v) => Array.isArray(v) ? v : []; const obj = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    const st = State.get(); const C = FamClean; d = C.obj(d);
     this.applying = true;
     try {
-      st.person = { ...def.person, ...obj(d.person) }; if (!Array.isArray(st.person.needs)) st.person.needs = [];
-      st.contacts = arr(d.contacts); st.reminders = arr(d.reminders); st.benefits = arr(d.benefits); st.places = arr(d.places); st.docs = arr(d.docs);
-      st.status = obj(d.status); st.moves = obj(d.moves); st.guides = obj(d.guides); if (d.plan) st.plan = d.plan; else delete st.plan;
-      st.board = { ...(st.board || {}), custom: arr(d.bcustom), routine: arr(d.broutine), extras: { ...obj(d.bextras) }, done: { ...obj(d.bdone) }, girl: !!d.bgirl };
-      this.cfg().devices = obj(d.devices); State.save();
+      st.person = C.person(d.person);
+      st.contacts = C.list(d.contacts, C.contact, 30); st.reminders = C.list(d.reminders, C.reminder, 300); st.benefits = C.list(d.benefits, C.benefit, 40);
+      st.places = C.list(d.places, C.place, 200); st.docs = C.list(d.docs, C.doc, 60);
+      st.status = C.map(d.status, (k, v) => /\|\d{4}-\d{2}-\d{2}$/.test(k) && (v === 'done' || v === 'skipped') ? v : undefined);
+      st.moves = C.map(d.moves, (k, v) => { v = C.obj(v); return /\|\d{4}-\d{2}-\d{2}$/.test(k) && isKey(v.date) && isTime(v.time) ? { date: v.date, time: v.time } : undefined; });
+      st.guides = C.map(d.guides, (k, v) => { v = C.obj(v); return { step: C.int(v.step, 0, 50), have: C.arr(v.have).map(x => C.int(x, 0, 50)).slice(0, 20) }; });
+      const plan = C.plan(d.plan); if (plan) st.plan = plan; else delete st.plan;
+      st.board = { ...(st.board || {}), custom: C.list(d.bcustom, C.button, 40), routine: C.list(d.broutine, C.pic, 40), extras: C.map(d.bextras, (k, v) => isKey(k) ? C.list(v, C.pic, 40) : undefined), done: C.map(d.bdone, (k, v) => isKey(k) ? C.arr(v).map(x => C.str(x, 60)).filter(Boolean).slice(0, 100) : undefined), girl: d.bgirl === true };
+      this.cfg().devices = C.map(d.devices, (k, v) => { v = C.obj(v); return /^[a-z0-9]{4,40}$/i.test(k) ? { name: C.str(v.name, 30), last: isKey(v.last) ? v.last : '' } : undefined; }); State.save();
     } finally { this.applying = false; }
   },
   /** same text for the same content: object keys sorted, and lists of items sorted by id */
   canon(v) { const fix = (x) => { if (Array.isArray(x)) { const a = x.map(fix); return a.length && a.every(i => i && typeof i === 'object' && i.id) ? a.slice().sort((p, q) => String(p.id) < String(q.id) ? -1 : 1) : a; } if (x && typeof x === 'object') return Object.keys(x).sort().reduce((o, k) => { if (x[k] !== undefined) o[k] = fix(x[k]); return o; }, {}); return x; }; return JSON.stringify(fix(v)); },
   sig(v) { const s = this.canon(v === undefined ? null : v); let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b + c, 0x5bd1e995) ^ (b >>> 13); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); },
   /** what this phone last agreed with the family, kept as small fingerprints (not a second copy of the plan) */
-  sigs(d) { const o = {}; const sobj = (x) => { const r = {}; Object.keys(x || {}).forEach(k => { r[k] = this.sig(x[k]); }); return r; }; Object.keys(this.SPEC).forEach(k => { const kind = this.SPEC[k]; o[k] = kind === 'val' ? this.sig(d[k]) : kind === 'obj' ? sobj(d[k]) : (d[k] || []).reduce((m, it) => { m[it.id] = sobj(it); return m; }, {}); }); return o; },
+  sigs(d) { const o = {}; const sobj = (x) => { const r = {}; Object.keys(x || {}).forEach(k => { r[k] = this.sig(x[k]); }); return r; }; Object.keys(this.SPEC).forEach(k => { const kind = this.SPEC[k]; const lst = (a) => (a || []).reduce((m, it) => { if (it && it.id) m[it.id] = sobj(it); return m; }, {});
+    o[k] = kind === 'val' ? this.sig(d[k]) : kind === 'obj' ? sobj(d[k]) : kind === 'days' ? Object.fromEntries(Object.entries(d[k] || {}).map(([day, a]) => [day, lst(a)])) : kind === 'daysets' ? Object.fromEntries(Object.entries(d[k] || {}).map(([day, a]) => [day, (a || []).slice()])) : lst(d[k]); }); return o; },
   loadBase() { try { return JSON.parse(localStorage.getItem(this.BASE_KEY) || 'null') || {}; } catch (e) { return {}; } },
   saveBase(d) { try { localStorage.setItem(this.BASE_KEY, JSON.stringify(this.sigs(d))); } catch (e) { } },
 
@@ -3024,16 +3137,20 @@ const Fam = {
     r.forEach(it => { if (!lm.has(it.id) && (!bs[it.id] || changed(it, bs[it.id]))) out.push(it); });
     return out;
   },
-  merge(base, local, remote) { const out = {}; Object.keys(this.SPEC).forEach(k => { const kind = this.SPEC[k]; out[k] = kind === 'val' ? (base[k] !== undefined && this.sig(local[k]) === base[k] ? remote[k] : local[k]) : kind === 'obj' ? this.mObj(base[k], local[k], remote[k]) : this.mList(base[k], local[k], remote[k]); }); return out; },
+  merge(base, local, remote) { const out = {}; Object.keys(this.SPEC).forEach(k => { const kind = this.SPEC[k]; out[k] = kind === 'val' ? (base[k] !== undefined && this.sig(local[k]) === base[k] ? remote[k] : local[k]) : kind === 'obj' ? this.mObj(base[k], local[k], remote[k]) : kind === 'days' ? this.mDays(base[k], local[k], remote[k]) : kind === 'daysets' ? this.mSets(base[k], local[k], remote[k]) : this.mList(base[k], local[k], remote[k]); }); return out; },
+  /** a picture list per day: merged picture by picture, so two phones adding pictures on the same day keep both */
+  mDays(bs, l, r) { bs = bs || {}; l = l || {}; r = r || {}; const out = {}; new Set([...Object.keys(l), ...Object.keys(r)]).forEach(day => { const m = this.mList(bs[day], l[day], r[day]); if (m.length) out[day] = m; }); return out; },
+  /** a 'done' list per day: an id added on either phone stays; an id removed on one phone (and unchanged on the other) goes */
+  mSets(bs, l, r) { bs = bs || {}; l = l || {}; r = r || {}; const out = {}; new Set([...Object.keys(l), ...Object.keys(r)]).forEach(day => { const B = new Set(bs[day] || []), Ls = l[day] || [], Rs = r[day] || [], Ll = new Set(Ls), Rr = new Set(Rs); const keep = [...Ls.filter(x => Rr.has(x) || !B.has(x)), ...Rs.filter(x => !Ll.has(x) && !B.has(x))]; if (keep.length) out[day] = [...new Set(keep)]; }); return out; },
 
   /* ---------- talking to the server ---------- */
-  async api(method, room, rev, body) {
+  async api(method, room, rev, body, token) {
     const u = this.url() + (method === 'POST' ? '' : `?room=${room}${rev ? `&rev=${rev}` : ''}`); let r;
-    try { r = await Agent.fetchT(u, { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 25000); } catch (e) { throw this.err('net'); }
+    try { r = await Agent.fetchT(u, { method, headers: { ...Agent.headers(), ...(token ? { 'x-family-token': token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 25000); } catch (e) { throw this.err('net'); }
     let j = null; try { j = await r.json(); } catch (e) { }
     if (r.status === 404 && j && j.error === 'not_found') return { gone: true };
     if (r.status === 409 && j && j.conflict) return j;
-    if (r.status === 413) throw this.err('big'); if (r.status === 401) throw this.err('code');
+    if (r.status === 413) throw this.err('big'); if (r.status === 401) throw this.err('code'); if (r.status === 403 && j && j.error === 'bad_token') throw this.err('token');
     if (!r.ok || !j || !j.ok) throw this.err('net'); return j;
   },
   async sync(force) {
@@ -3053,7 +3170,7 @@ const Fam = {
         if (cm !== lc) this.apply(merged);
         if (!remote || cm !== this.canon(remote)) {
           const data = await this.seal(k.key, merged); if (data.length > this.MAX) throw this.err('big');
-          const out = await this.api('POST', k.room, 0, { room: k.room, base: res ? res.rev : null, data });
+          const out = await this.api('POST', k.room, 0, { room: k.room, base: res ? res.rev : null, data }, k.token);
           if (out.conflict) { this.pending = out; continue; }
           if (out.gone) { this.stopLocal('famGone'); return false; }
           c.rev = out.rev;
@@ -3077,14 +3194,15 @@ const Fam = {
     const remote = await this.open(k.key, res.data); const c = this.cfg();
     this.apply(remote); c.code = code; c.rev = res.rev; c.dirty = true; this.saveBase(remote); this.applying = true; State.saveNow(); this.applying = false; await this.sync(true);
   },
-  async removeAll() { const c = this.cfg(); const k = await this.derive(c.code); await this.api('DELETE', k.room, 0); this.stopLocal(); },
+  async removeAll() { const c = this.cfg(); const k = await this.derive(c.code); await this.api('DELETE', k.room, 0, null, k.token); this.stopLocal(); },
   hasLocal() { const st = State.get(); return !!(st.reminders.length || st.contacts.length || st.docs.length || st.places.length); },
-  msg(e) { return t({ badcode: 'famBadCode', nofamily: 'famNoFamily', big: 'famErrBig', code: 'famErrCode', lock: 'famErrLock' }[e && e.code || e] || 'famErrNet'); },
+  msg(e) { return t({ badcode: 'famBadCode', nofamily: 'famNoFamily', big: 'famErrBig', code: 'famErrCode', lock: 'famErrLock', token: 'famErrToken' }[e && e.code || e] || 'famErrNet'); },
   devices() { const c = this.cfg(); const min = addDays(todayKey(), -45); return Object.entries(c.devices || {}).filter(([, d]) => d && d.last >= min).map(([id, d]) => ({ id, name: P2.str(d.name, 30) || 'Himmapod', last: d.last, me: id === c.device })).sort((a, b) => (b.me - a.me) || (a.name < b.name ? -1 : 1)); },
   statusHTML() { const c = this.cfg(); const cls = this.busy ? 'info' : c.err ? 'warn' : 'ok'; const text = this.busy ? t('famSyncing') : c.err ? (c.err === 'net' ? t('famWaiting') : this.msg(c.err)) : t('famSynced', { time: c.last ? new Date(c.last).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' }) : '—' }); return `${cls === 'ok' ? ICON.check : ICON.info}<div>${h(text)}</div>`; },
   paint() { const el = $('#famSt'); if (el) { const c = this.cfg(); el.className = `alert ${this.busy ? 'info' : c.err ? 'warn' : 'ok'}`; el.innerHTML = this.statusHTML(); } const dv = $('#famDev'); if (dv) dv.innerHTML = this.devHTML(); },
   devHTML() { return this.devices().map(d => `<div class="kv"><span dir="auto">${h(d.name)}${d.me ? ` <i>(${h(t('famThis'))})</i>` : ''}</span><b>${h(d.last === todayKey() ? t('today') : t('famSeen', { date: fmtDate(d.last, { abs: true }) }))}</b></div>`).join(''); },
-  boot() { clearInterval(this.poll); this.poll = setInterval(() => { if (document.visibilityState === 'visible' && this.on()) this.sync(); }, 45000); if (this.on()) setTimeout(() => this.sync(), 1500); },
+  boot() { if (this.on()) { try { this.apply(this.pack()); } catch (e) { console.warn('clean shared copy', e); } }   // fixes a copy broken by an older version
+    clearInterval(this.poll); this.poll = setInterval(() => { if (document.visibilityState === 'visible' && this.on()) this.sync(); }, 45000); if (this.on()) setTimeout(() => this.sync(), 1500); },
 };
 
 /* every save may be a shared change */
@@ -3107,7 +3225,7 @@ Act['fam-open'] = () => {
     UI.sheet(t('famT'), `<p class="muted" style="margin-bottom:12px">${h(t('famLead'))}</p>${why ? `<div class="alert warn">${ICON.info}<div>${h(t(why))}</div></div>` : ''}
       ${nameField}
       <button class="btn block primary" id="famStart" style="min-height:56px" ${why ? 'disabled' : ''}>${ICON.family}<span>${t('famStart')}</span></button>
-      <div class="famjoin"><div class="field"><label for="famCodeIn">${t('famHave')}</label><input class="input code" id="famCodeIn" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="${h(t('famCodePh'))}"></div><button class="btn block" id="famJoin" ${why ? 'disabled' : ''}>${t('famJoin')}</button></div>
+      <div class="famjoin"><div class="field"><label for="famCodeIn">${t('famHave')}</label><input class="input code" id="famCodeIn" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${h(t('famCodePh'))}"></div><button class="btn block" id="famJoin" ${why ? 'disabled' : ''}>${t('famJoin')}</button></div>
       <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p>`, [{ label: t('close') }]);
     const busy = (b, key) => { b.disabled = true; b.dataset.old = b.innerHTML; b.textContent = t(key); }; const free = (b) => { b.disabled = false; b.innerHTML = b.dataset.old; };
     $('#famStart').addEventListener('click', async e => { const b = e.currentTarget; saveName(); busy(b, 'famStarting'); try { await Fam.start(); UI.toast(t('famStarted')); Act['fam-open'](); UI.render(); } catch (err) { free(b); UI.toast(Fam.msg(err), 5000); } });
@@ -3144,7 +3262,7 @@ Onboard.render = function () {
     const S = State.get().settings; const d = this.d;
     $('#obRoot').innerHTML = `<div class="dots"><i class="on"></i></div><div><h1>${t('obJoinT')}</h1><p class="lead">${t('obJoinL')}</p>
       <div class="field"><label for="obU">${t('yourName')}</label><input class="input" id="obU" value="${h(d.uname)}" dir="auto" autocomplete="given-name"></div>
-      <div class="field"><label for="obCode">${t('famCodeL')}</label><input class="input code" id="obCode" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="${h(t('famCodePh'))}"></div>
+      <div class="field"><label for="obCode">${t('famCodeL')}</label><input class="input code" id="obCode" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${h(t('famCodePh'))}"></div>
       <p class="privacy">${h(t('famPriv'))}</p></div><div class="foot"><button class="btn" data-act="ob-join-back">${t('back')}</button><button class="btn primary" data-act="ob-join-go">${t('famJoin')}</button></div>`;
     $('#obCode').addEventListener('input', e => { const v = Fam.pretty(e.target.value).slice(0, 14); if (v !== e.target.value) e.target.value = v; }); void S; return;
   }
@@ -3171,7 +3289,7 @@ Object.assign(STR.en, {
   cmPriv: 'Only the place and your answers are shared with everyone. No names, no phone numbers, nothing about your family.', cmConfirm: 'Families report what they saw. It can change, so please check on arrival.',
   cmHere: "I'm here now", cmSearch: 'Find it by name', cmSearchPh: 'e.g. Yas Mall', cmName: 'Name of the place', cmAreaL: 'Area', cmWhere: 'Where are the PoD bays?', where_entrance: 'Near the entrance', where_basement: 'Basement', where_outdoor: 'Outdoor', where_multistorey: 'Multi-storey', where_roof: 'Roof',
   cmSend: 'Share on the map', cmSent: 'Thank you. Your report is on the map.', cmMine: 'You checked this', cmEdit: 'Confirm or correct', cmRemove: 'Remove my report', cmRemoved: 'Your report was removed.', cmSaveMine: 'Save to my places', cmDir: 'Directions',
-  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.',
+  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.', cmNearOut: 'You seem to be outside the UAE, so the list stays in its usual order.', cmDisputed: 'Families disagree about: {what}. Please check on arrival.', cmPosNote: 'The place and its position (to about 10 m) are shared on the public map.',
 });
 Object.assign(STR.ar, {
   cmT: 'خريطة مواقف أصحاب الهمم المشتركة', cmLead: 'أماكن تحققت منها عائلات أخرى: مواقف أصحاب الهمم، المدخل، المصعد ودورة المياه.', cmOpen: 'افتح الخريطة المشتركة', cmAdd: 'أضف مكاناً تحققت منه',
@@ -3179,7 +3297,7 @@ Object.assign(STR.ar, {
   cmPriv: 'يُشارَك مع الجميع المكان وإجاباتك فقط. لا أسماء ولا أرقام هواتف ولا شيء عن عائلتك.', cmConfirm: 'العائلات تبلّغ بما رأته. قد يتغير ذلك، لذا يرجى التأكد عند الوصول.',
   cmHere: 'أنا هنا الآن', cmSearch: 'ابحث بالاسم', cmSearchPh: 'مثال: ياس مول', cmName: 'اسم المكان', cmAreaL: 'المنطقة', cmWhere: 'أين مواقف أصحاب الهمم؟', where_entrance: 'قرب المدخل', where_basement: 'القبو', where_outdoor: 'خارجية', where_multistorey: 'متعددة الطوابق', where_roof: 'السطح',
   cmSend: 'شارك على الخريطة', cmSent: 'شكراً لك. بلاغك على الخريطة.', cmMine: 'تحققتَ من هذا المكان', cmEdit: 'أكّد أو صحّح', cmRemove: 'احذف بلاغي', cmRemoved: 'تم حذف بلاغك.', cmSaveMine: 'احفظ في أماكني', cmDir: 'الاتجاهات',
-  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.',
+  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.', cmNearOut: 'يبدو أنك خارج الإمارات، لذلك تبقى القائمة بترتيبها المعتاد.', cmDisputed: 'العائلات مختلفة حول: {what}. يرجى التأكد عند الوصول.', cmPosNote: 'يُشارَك المكان وموقعه (بدقة نحو 10 أمتار) على الخريطة العامة.',
 });
 
 const CMap = {
@@ -3198,7 +3316,7 @@ const CMap = {
     try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); throw e; } return j;
   },
-  async load() { this.state = 'loading'; this.paint(); try { const j = await this.call('GET', null, this.em); this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { this.state = 'off'; } this.paint(); this.draw(); },
+  async load() { const em = this.em, id = this.loadId = (this.loadId || 0) + 1; this.state = 'loading'; this.places = []; this.paint(); try { const j = await this.call('GET', null, em); if (id !== this.loadId || em !== this.em) return;   /* a late answer for another emirate is ignored */ this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { if (id !== this.loadId) return; this.state = 'off'; } this.paint(); this.draw(); },
   open() {
     if (!this.el) { const d = document.createElement('div'); d.id = 'cmap'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
     const st = State.get(); if (!this.em) this.em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi';
@@ -3239,6 +3357,7 @@ const CMap = {
     return `<article class="cmcard ${this.sel === p.key ? 'sel' : ''}" id="cm-${h(p.key)}"><button class="cmname" data-act="cmap-pick" data-key="${h(p.key)}"><b dir="auto">${h(p.name)}</b><span dir="auto">${h([p.area, km != null ? t('cmKm', { km: km < 10 ? km.toFixed(1) : Math.round(km) }) : ''].filter(Boolean).join(' · '))}</span></button>
       <div class="acc-grid">${this.F.map(row).join('')}</div>
       ${p.where && this.verdict(p, 'pod') === 'yes' ? `<p class="small" style="margin-top:8px">${h(t('cmWhere'))} <b>${h(t('where_' + p.where))}</b></p>` : ''}
+      ${P2.arr(p.disputed).length ? `<p class="cmdisp">${ICON.info}<span>${h(t('cmDisputed', { what: P2.arr(p.disputed).filter(f => CMap.FL[f]).map(f => t(CMap.FL[f])).join(', ') }))}</span></p>` : ''}
       <p class="small cmmeta">${h(p.n === 1 ? t('cmFam1') : t('cmFamN', { n: p.n }))}${p.updated ? ' · ' + h(t('cmUpdated', { date: fmtDate(p.updated, { abs: true, year: true }) })) : ''}${mine ? ` · <b>${h(t('cmMine'))}</b>` : ''}</p>
       <div class="row wrap cmacts"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">${ICON.map}<span>${h(t('cmDir'))}</span></a><button class="btn sm" data-act="cmap-edit" data-key="${h(p.key)}">${h(t('cmEdit'))}</button><button class="btn sm" data-act="cmap-save" data-key="${h(p.key)}">${h(t('cmSaveMine'))}</button></div></article>`;
   },
@@ -3254,6 +3373,7 @@ const CMap = {
 
   /** add a place, or confirm / correct one that is already on the map */
   form(place) {
+    const em = this.em;   // the emirate the form was opened for, even if the list changes behind it
     const mine = place ? this.mine()[place.key] : null; let pos = place ? { lat: place.lat, lon: place.lon } : null; let key = place ? place.key : ''; const ans = { pod: 'unknown', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', where: '', ...(mine || {}) };
     const tri = (f) => `<div class="field"><span class="lbl">${h(t(this.FL[f]))}</span><div class="seg" data-f="${f}">${['yes', 'no', 'unknown'].map(x => `<button class="${ans[f] === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(place ? place.name : t('cmAdd'), `${place ? `<p class="muted" dir="auto">${h(place.area || '')}</p>` : `
@@ -3263,14 +3383,14 @@ const CMap = {
       <div class="field"><label for="cfName">${t('cmName')}</label><input class="input" id="cfName" dir="auto" maxlength="60"></div><div class="field"><label for="cfArea">${t('cmAreaL')}</label><input class="input" id="cfArea" dir="auto" maxlength="60"></div>`}
       ${this.F.map(tri).join('')}
       <div class="field" id="cfWhereBox" ${ans.pod === 'yes' ? '' : 'hidden'}><span class="lbl">${t('cmWhere')}</span><div class="chips" id="cfWhere">${this.WHERE.map(w => `<button class="chip ${ans.where === w ? 'on' : ''}" data-w="${w}">${h(t('where_' + w))}</button>`).join('')}</div></div>
-      <p class="privacy">${h(t('cmPriv'))}</p>`,
-      [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em: this.em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
+      <p class="privacy">${h(t('cmPriv'))} ${h(t('cmPosNote'))}</p>`,
+      [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
       { label: t('cmSend'), cls: 'primary', onClick: async () => {
         if (!pos) { UI.toast(t('cmNeedLoc')); return false; } if (!this.inUae(pos)) { UI.toast(t('cmNotUae')); return false; }
         const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; }
         if (this.F.every(f => ans[f] === 'unknown')) { UI.toast(t('cmNeedAns')); return false; }
         if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
-        try { await this.call('POST', { em: this.em, key, name, area, lat: pos.lat, lon: pos.lon, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
+        try { await this.call('POST', { em, key, name, area, lat: Math.round(pos.lat * 1e4) / 1e4, lon: Math.round(pos.lon * 1e4) / 1e4, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
         catch (e) { UI.toast(e.server ? e.message : t('cmOff'), 5000); return false; }
         this.mine()[key] = { ...ans }; State.save(); UI.toast(t('cmSent')); this.sel = key; this.load();
       } }]);
@@ -3296,7 +3416,7 @@ Act['cmap-add'] = () => CMap.form(null);
 Act['cmap-pick'] = (el) => CMap.pick(el.dataset.key);
 Act['cmap-edit'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (p) CMap.form(p); };
 Act['cmap-save'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (!p) return; const o = { name: p.name, area: p.area }; CMap.F.forEach(f => { o[f] = CMap.verdict(p, f); }); if (p.where && o.pod === 'yes') o.spots = t('where_' + p.where); Places.upsert(o); State.save(); UI.toast(t('placeSaved')); };
-Act['cmap-near'] = async () => { try { const p = await CMap.locate(); CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
+Act['cmap-near'] = async () => { try { const p = await CMap.locate(); if (!CMap.inUae(p)) { UI.toast(t('cmNearOut'), 5000); return; } CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
 
 /* Places tab: a card that opens the shared map */
 const _renderPlacesMap = UI.renderPlaces;
@@ -3336,7 +3456,7 @@ GUIDES.nol['Abu Dhabi'] = {
     { en: 'The permit lasts one year. Add the date in Himmapod so we remind you to renew.', ar: 'التصريح صالح لسنة واحدة. أضف التاريخ في Himmapod لنذكّرك بالتجديد.' },
     { en: 'Questions? Call Abu Dhabi Mobility on 800 850.', ar: 'لديك أسئلة؟ اتصل بأبوظبي للتنقل على 800850.', link: 'call800850' },
   ],
-  note: { en: 'All Abu Dhabi public buses can take wheelchairs.', ar: 'جميع الحافلات العامة في أبوظبي مهيأة للكراسي المتحركة.' },
+  note: { en: 'All Abu Dhabi public buses can take wheelchairs. The free permit does not cover intercity buses (for example Abu Dhabi to Dubai).', ar: 'جميع الحافلات العامة في أبوظبي مهيأة للكراسي المتحركة. لا يشمل التصريح المجاني الحافلات بين المدن (مثل أبوظبي إلى دبي).' },
   help: [],
 };
 
@@ -3354,13 +3474,13 @@ GUIDES.parking['Sharjah'] = {
   help: [],
 };
 GUIDES.parking['*'] = {
-  who: { en: 'The traffic police department in your emirate. The permit is free.', ar: 'إدارة المرور والترخيص في إمارتك. التصريح مجاني.' },
+  who: { en: 'The traffic police department in your emirate. The permit is free.', ar: 'إدارة المرور في إمارتك. التصريح مجاني.' },
   docs: [{ en: 'People of Determination card', ar: 'بطاقة أصحاب الهمم' }, { en: 'Car registration card (mulkiya)', ar: 'ملكية السيارة' }, { en: 'Emirates ID (asked for in Ajman and Umm Al Quwain)', ar: 'الهوية الإماراتية (تُطلب في عجمان وأم القيوين)' }, { en: 'Medical report (asked for in Ras Al Khaimah)', ar: 'تقرير طبي (يُطلب في رأس الخيمة)' }],
   steps: [
     { en: 'Put the documents above in a folder, or as photos on your phone.', ar: 'ضع المستندات أعلاه في ملف، أو صوّرها على هاتفك.' },
     { en: 'Go to a traffic police department in your emirate. Some police apps also offer this service, so ask first.', ar: 'اذهب إلى إدارة المرور في إمارتك. بعض تطبيقات الشرطة تقدم هذه الخدمة أيضاً، فاسأل أولاً.' },
     { en: 'Ask for the People of Determination parking permit and hand in the documents.', ar: 'اطلب تصريح مواقف أصحاب الهمم وقدّم المستندات.' },
-    { en: 'The permit is free. Put it where it can be seen in the car.', ar: 'التصريح مجاني. ضعه في مكان ظاهر في السيارة.' },
+    { en: 'The permit is free. Ask if it is a card to show in the car or a digital permit linked to your number plate.', ar: 'التصريح مجاني. اسأل إن كان بطاقة تُعرض في السيارة أو تصريحاً إلكترونياً مرتبطاً بلوحة سيارتك.' },
     { en: 'Ask how long it lasts, then add the date in Himmapod so we remind you to renew.', ar: 'اسأل عن مدة صلاحيته، ثم أضف التاريخ في Himmapod لنذكّرك بالتجديد.' },
   ],
   note: { en: 'What each emirate asks for can differ a little. If they ask for something else, that is normal.', ar: 'قد تختلف المتطلبات قليلاً بين الإمارات. إذا طلبوا شيئاً آخر فهذا طبيعي.' },
@@ -3369,16 +3489,16 @@ GUIDES.parking['*'] = {
 
 GUIDES.therapy = {
   'Abu Dhabi': {
-    who: { en: 'Zayed Higher Organization (ZHO) for centres. ADEK for therapy inside private and charter schools.', ar: 'مؤسسة زايد العليا للمراكز. دائرة التعليم والمعرفة للعلاج داخل المدارس الخاصة ومدارس الشراكات.' },
+    who: { en: 'Zayed Authority for People of Determination (formerly ZHO) for centres. ADEK for therapy inside private and charter schools.', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً) للمراكز. دائرة التعليم والمعرفة للعلاج داخل المدارس الخاصة ومدارس الشراكات.' },
     docs: [{ en: 'People of Determination card (apply for it first if you do not have it)', ar: 'بطاقة أصحاب الهمم (قدّم عليها أولاً إذا لم تكن لديك)' }, { en: 'Emirates ID', ar: 'الهوية الإماراتية' }, { en: 'Recent medical or psychological report', ar: 'تقرير طبي أو نفسي حديث' }],
     steps: [
       { en: 'Open TAMM and sign in with UAE PASS.', ar: 'افتح "تم" وسجّل الدخول عبر UAE PASS.', link: 'tamm' },
-      { en: 'Search for "Zayed Higher Organization" and look at its care and rehabilitation services. Choose the one that fits the person\'s age and needs.', ar: 'ابحث عن "مؤسسة زايد العليا" واطّلع على خدمات الرعاية والتأهيل. اختر ما يناسب عمر الشخص واحتياجاته.' },
-      { en: 'Not sure which service? Open the ZHO website and ask them. They will tell you the right centre.', ar: 'لست متأكداً من الخدمة؟ افتح موقع مؤسسة زايد العليا واسألهم، وسيرشدونك إلى المركز المناسب.', link: 'zho' },
+      { en: 'Search for "Zayed Authority" (or "ZHO") and look at its care and rehabilitation services. Choose the one that fits the person\'s age and needs.', ar: 'ابحث عن "هيئة زايد لأصحاب الهمم" (أو "مؤسسة زايد العليا") واطّلع على خدمات الرعاية والتأهيل. اختر ما يناسب عمر الشخص واحتياجاته.' },
+      { en: 'Not sure which service? Open the Zayed Authority website and ask them. They will tell you the right centre.', ar: 'لست متأكداً من الخدمة؟ افتح موقع هيئة زايد لأصحاب الهمم واسألهم، وسيرشدونك إلى المركز المناسب.', link: 'zho' },
       { en: 'Is the child in a private or charter school? Speech therapy, occupational therapy and psychotherapy can be given inside the school, during school hours. Ask the school\'s Head of Inclusion.', ar: 'هل الطفل في مدرسة خاصة أو مدرسة شراكات؟ يمكن تقديم علاج النطق والعلاج الوظيفي والعلاج النفسي داخل المدرسة خلال الدوام. اسأل رئيس قسم الدمج في المدرسة.', link: 'adekTherapy' },
       { en: 'When the sessions start, add them in Himmapod as therapy reminders.', ar: 'عند بدء الجلسات، أضفها في Himmapod كتذكيرات علاج.' },
     ],
-    note: { en: 'I could not confirm the exact service names on TAMM, so choose the one from ZHO that matches.', ar: 'لم أتمكن من تأكيد أسماء الخدمات بدقة في "تم"، لذا اختر الخدمة المناسبة التابعة لمؤسسة زايد العليا.' },
+    note: { en: 'I could not confirm the exact service names on TAMM, so choose the one from the Zayed Authority (ZHO) that matches.', ar: 'لم أتمكن من تأكيد أسماء الخدمات بدقة في "تم"، لذا اختر الخدمة المناسبة التابعة لهيئة زايد لأصحاب الهمم (مؤسسة زايد العليا).' },
     help: [],
   },
   '*': {
@@ -3405,11 +3525,11 @@ GUIDES.school = {
       { en: 'Know the rule. ADEK says a private school that has a free seat in the year group cannot refuse a student with additional learning needs. These students and their brothers and sisters get priority.', ar: 'اعرف القاعدة. تنص الدائرة على أن المدرسة الخاصة التي لديها مقعد شاغر في الصف لا يمكنها رفض طالب من ذوي الاحتياجات التعليمية الإضافية، ولهؤلاء الطلبة وإخوتهم الأولوية.', link: 'adek' },
       { en: 'Apply to the school and share the report, so the school can plan the right support.', ar: 'قدّم الطلب إلى المدرسة وشارك التقرير حتى تخطط المدرسة للدعم المناسب.' },
       { en: 'If the school says it cannot meet the child\'s needs, it must send a written notice to ADEK and to you within 7 days. ADEK can accept the notice or cancel it.', ar: 'إذا قالت المدرسة إنها لا تستطيع تلبية احتياجات الطفل، فعليها إرسال إشعار خطي إلى الدائرة وإليك خلال 7 أيام. وللدائرة أن تقبل الإشعار أو تلغيه.' },
-      { en: 'About extra fees: a school can ask for them only when the report shows needs beyond its own inclusion programme, and only with your written consent, renewed every year. Ask for the statement of how the fees are used.', ar: 'عن الرسوم الإضافية: لا تطلبها المدرسة إلا إذا أظهر التقرير احتياجات تتجاوز برنامج الدمج لديها، وبموافقتك الخطية التي تُجدَّد سنوياً. اطلب كشفاً يوضح كيفية صرف الرسوم.' },
+      { en: 'About extra fees: a school can ask for them only when the report shows needs beyond its own inclusion programme, and only with your agreement, renewed at least once a year. You get a statement each term of how the fees are used.', ar: 'عن الرسوم الإضافية: لا تطلبها المدرسة إلا إذا أظهر التقرير احتياجات تتجاوز برنامج الدمج لديها، وبموافقتك التي تُجدَّد مرة في السنة على الأقل. ويصلك كشف كل فصل دراسي يوضح كيفية صرف الرسوم.' },
       { en: 'Ask the school\'s Head of Inclusion about therapy inside the school and about the child\'s learning plan.', ar: 'اسأل رئيس قسم الدمج في المدرسة عن العلاج داخل المدرسة وعن خطة تعلّم الطفل.' },
       { en: 'Need help, or the school and you do not agree? Email ADEK\'s family support office. They guide families and mediate with schools.', ar: 'تحتاج مساعدة أو لم تتفق مع المدرسة؟ راسل مكتب دعم الأسر في الدائرة. يقدمون الإرشاد والوساطة مع المدارس.', link: 'adekMail' },
     ],
-    note: { en: 'News reports say the extra fees paid by parents are normally capped at half of the tuition fees. Ask ADEK to confirm for your school.', ar: 'تذكر التقارير الصحفية أن الرسوم الإضافية التي يدفعها أولياء الأمور لا تتجاوز عادةً نصف الرسوم الدراسية. اطلب من الدائرة التأكيد لمدرستك.' },
+    note: { en: 'ADEK\'s inclusion policy says extra fees paid by parents should not be more than half of the tuition fees (low-fee schools can ask for an exception). Ask ADEK if your school asks for more.', ar: 'تنص سياسة الدمج في الدائرة على ألا تتجاوز الرسوم الإضافية التي يدفعها أولياء الأمور نصف الرسوم الدراسية (ويمكن للمدارس منخفضة الرسوم طلب استثناء). اسأل الدائرة إذا طلبت مدرستك أكثر.' },
     help: [],
   },
   'Dubai': {
@@ -3592,6 +3712,64 @@ if (typeof Board !== 'undefined') {
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
 
+/* ================= nav.js ================= */
+/* Himmapod — the phone's Back button and keyboard for full-screen views (website).
+   The Talk board, the shared map, "I'm lost" and the emergency card each add a step to the browser history,
+   so Back closes them instead of leaving the app. Escape closes the Talk board too.
+   Focus moves into a view when it opens and back to the button that opened it when it closes.
+   (Inside the Android app, the app's own Back handling does this.) */
+const Overlays = (() => {
+  const views = {
+    board: { get: () => typeof Board !== 'undefined' ? Board : null, open: () => Board.isOpen(), el: () => Board.el },
+    cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
+    lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
+    ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
+  };
+  const stack = []; const openers = {}; let skip = 0, fromPop = false;
+  const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
+  const focusIn = (el) => setTimeout(() => { if (!el) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
+  Object.entries(views).forEach(([name, v]) => {
+    const obj = v.get(); if (!obj) return;
+    const _open = obj.open, _close = obj.close;
+    obj.open = function () {
+      const was = v.open(); const active = document.activeElement; const r = _open.apply(this, arguments);
+      if (!was && v.open()) {
+        openers[name] = active && active !== document.body ? { el: active, act: active.dataset && active.dataset.act } : null; focusIn(v.el());
+        if (useHistory()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
+      }
+      return r;
+    };
+    obj.close = function () {
+      const was = v.open(); const r = _close.apply(this, arguments);
+      if (was && !v.open()) {
+        const i = stack.lastIndexOf(name);
+        if (i >= 0) { stack.splice(i, 1); if (!fromPop && history.state && history.state.hpo === name) { skip++; history.back(); } }
+        const o = openers[name]; delete openers[name];
+        // the screen behind may have been drawn again, so find the same button again if needed
+        if (o) setTimeout(() => { let el = o.el && document.contains(o.el) && o.el.offsetParent !== null ? o.el : null; if (!el && o.act) el = $$(`[data-act="${o.act}"]`).find(x => x.offsetParent !== null) || null; if (el) try { el.focus({ preventScroll: true }); } catch (e) { } }, 60);
+      }
+      return r;
+    };
+  });
+  window.addEventListener('popstate', () => {
+    if (skip > 0) { skip--; return; }
+    const name = stack.pop(); if (!name) return; const v = views[name];
+    // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
+    if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
+    if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
+  // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || UI.sheetOpen) return;
+    const top = ['lost', 'ecard', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  return { stack };
+})();
+
 /* ================= ANDROID APP ================= */
 /* Himmapod inside the Android app (APK).
    Only runs when the page is opened by the Himmapod Android app, which adds window.HimmaAndroid.
@@ -3605,6 +3783,8 @@ Object.assign(STR.en, {
   sensL: 'How easily she wakes', sensLow: 'Low', sensNormal: 'Normal', sensHigh: 'High', sensHelp: 'Low: only "Hey Himma". High: also wakes on "Himma" in a noisy place.',
   overlayL: 'Let Himmapod open by voice', overlayHelp: 'Allows Himmapod to come to the front when you call her.', batteryL: 'Keep listening when the phone sleeps', batteryHelp: 'Stops the phone from switching the listener off to save battery.',
   allow: 'Allow', allowed: 'Allowed', lastHeard: 'Last heard', wakeTry: 'Now say "Hey Himma".', wakeReboot: 'After the phone restarts, open Himmapod once to start listening again.',
+  lockT: 'Phone is locked', lockL: 'While the phone is locked I only talk, and I make no changes. Unlock to see your plan, contacts, letters and family code.', lockBtn: 'Unlock to see more', lockNoChange: 'Unlock your phone first, then I can make that change.', lockSos: 'Emergency card',
+  noVoice: 'This phone has no {lang} voice, so I will speak in English. You can add it in Settings → Text-to-speech.', noListenLang: 'This phone cannot listen in this language yet. Try English or Arabic, or add the language in Settings → Google voice typing.',
   noArabicVoice: 'The Arabic voice is not installed on this phone. Add it in Settings → Text-to-speech.', micNeeded: 'Himmapod needs the microphone. Tap Allow when asked.', appVersion: 'App version',
 });
 Object.assign(STR.ar, {
@@ -3615,12 +3795,14 @@ Object.assign(STR.ar, {
   sensL: 'سهولة الاستيقاظ', sensLow: 'منخفضة', sensNormal: 'عادية', sensHigh: 'عالية', sensHelp: 'منخفضة: "هي همّة" فقط. عالية: تستيقظ أيضاً على "Himmapod" في مكان صاخب.',
   overlayL: 'السماح لـ Himmapod بالفتح بالصوت', overlayHelp: 'يسمح لـ Himmapod بالظهور عندما تناديها.', batteryL: 'الاستماع أثناء نوم الهاتف', batteryHelp: 'يمنع الهاتف من إيقاف أداة الاستماع لتوفير البطارية.',
   allow: 'سماح', allowed: 'مسموح', lastHeard: 'آخر ما سُمع', wakeTry: 'الآن قل "هي همّة".', wakeReboot: 'بعد إعادة تشغيل الهاتف، افتح Himmapod مرة واحدة ليبدأ الاستماع.',
+  lockT: 'الهاتف مقفل', lockL: 'عندما يكون الهاتف مقفلاً أتحدث فقط ولا أُجري أي تغيير. افتح القفل لرؤية خطتك وجهات الاتصال والرسائل ورمز العائلة.', lockBtn: 'افتح القفل لرؤية المزيد', lockNoChange: 'افتح قفل هاتفك أولاً، ثم أستطيع إجراء هذا التغيير.', lockSos: 'بطاقة الطوارئ',
+  noVoice: 'لا يوجد صوت بلغة {lang} على هذا الهاتف، لذلك سأتحدث بالإنجليزية. يمكنك إضافته من الإعدادات ← تحويل النص إلى كلام.', noListenLang: 'لا يستطيع هذا الهاتف الاستماع بهذه اللغة بعد. جرّب الإنجليزية أو العربية.',
   noArabicVoice: 'الصوت العربي غير مثبت على هذا الهاتف. أضفه من الإعدادات ← تحويل النص إلى كلام.', micNeeded: 'Himmapod تحتاج الميكروفون. اضغط سماح عند السؤال.', appVersion: 'إصدار التطبيق',
 });
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { } };
+window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -3646,6 +3828,8 @@ if (InApp) (() => {
   };
   let warnedAr = false;
   HimmaNative.onNoArabicVoice = () => { if (!warnedAr) { warnedAr = true; UI.toast(t('noArabicVoice'), 6000); } };
+  const warnedLang = {}; const LNAME = { ur: 'اردو (Urdu)', hi: 'हिन्दी (Hindi)', tl: 'Tagalog', ml: 'മലയാളം (Malayalam)' };
+  HimmaNative.onNoVoice = (lang) => { if (!warnedLang[lang]) { warnedLang[lang] = true; UI.toast(t('noVoice', { lang: LNAME[lang] || lang }), 7000); } };
 
   /* ---------- the phone's ears ---------- */
   Mic.ok = () => true;
@@ -3659,7 +3843,7 @@ if (InApp) (() => {
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
     const [, e] = micDone();
-    if (why === 'denied') UI.toast(t('micNeeded'), 5000); else if (why === 'unavailable') UI.toast(t('micNo'), 5000);
+    if (why === 'denied') UI.toast(t('micNeeded'), 5000); else if (why === 'unavailable') UI.toast(t('micNo'), 5000); else if (why === 'language') UI.toast(t('noListenLang'), 7000);
     if (e) e(why); else if (!Hands.on) Native.endConversation();
   };
 
@@ -3719,12 +3903,45 @@ if (InApp) (() => {
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking) { Object.keys(cbs).forEach(k => delete cbs[k]); try { Native.stopSpeaking(); } catch (e) { } Speech.speaking = false; } Hands.heard(text, true); } else Chat.ask(text); };
   const _renderAsk = UI.renderAsk; UI.renderAsk = function () { _renderAsk.call(this); Hands.paint(); };
 
-  HimmaNative.onWake = () => {
+  /* ---------- locked phone: voice only ----------
+     "Hey Himma" can open Himmapod over the lock screen. Then anyone nearby could see the plan, so while the phone
+     is locked only the voice talk and the emergency card (like Medical ID) can be used, and the agent makes no changes. */
+  const Lock = {
+    on: false, el: null,
+    set(on) {
+      this.on = !!on; document.body.classList.toggle('phone-locked', this.on);
+      if (!this.el) { const d = document.createElement('div'); d.id = 'lockCover'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
+      this.el.hidden = !this.on; if (!this.on) return;
+      if (UI.sheetOpen) UI.closeSheet();
+      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close();
+      if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
+      this.el.innerHTML = `<div class="in"><div class="lkic">${ICON.mic}</div><h1>${h(t('lockT'))}</h1><p>${h(t('lockL'))}</p>
+        <button class="btn block primary" data-act="lock-unlock">${h(t('lockBtn'))}</button>
+        <button class="btn block sos" data-act="open-ecard">${ICON.sos}<span>${h(t('lockSos'))}</span></button></div>`;
+    },
+  };
+  window.Lock = Lock;
+  // opened by voice from a cold start: cover straight after the first draw (same task, so nothing flashes)
+  const coverIfLocked = () => { try { if (State.get() && State.get().onboarded && Native.isLocked && Native.isLocked()) Lock.set(true); } catch (e) { } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', coverIfLocked); else coverIfLocked();
+  Act['lock-unlock'] = () => { try { Native.unlock(); } catch (e) { } };
+  HimmaNative.onUnlocked = () => { Lock.set(false); UI.render(); };
+  // while locked, the agent may answer and read the plan aloud, but nothing is changed
+  const _apply = Actions.apply;
+  Actions.apply = function (list) {
+    if (!Lock.on) return _apply.call(this, list);
+    const keep = P2.arr(list).filter(a => a && a.type === 'open' && a.what === 'emergency'); const out = _apply.call(this, keep);
+    if (P2.arr(list).length > keep.length) out.cards.push({ ok: false, text: t('lockNoChange') }); return out;
+  };
+  HimmaNative.onWake = (locked) => {
     if (!State.get().onboarded) return;
     if ($('#ecard').classList.contains('show')) ECard.close();
-    Hands.stop(); Hands.start();
+    let lk = locked === true; try { if (locked === undefined) lk = !!Native.isLocked(); } catch (e) { }
+    Lock.set(lk); Hands.stop(); Hands.start();
   };
   HimmaNative.back = () => {
+    if (Lock.on && $('#ecard').classList.contains('show')) { ECard.close(); return true; }
+    if (Lock.on) { if (Hands.on) Hands.stop(); return false; }
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
@@ -3735,7 +3952,8 @@ if (InApp) (() => {
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;
   };
-  HimmaNative.onResume = () => { if (UI.wakeSheet) UI.wakeSheet(); };
+  // Himmapod only comes to the front over a locked phone when it was woken by voice, so a locked resume always means voice-only
+  HimmaNative.onResume = (locked) => { if (locked === true && !Lock.on) Lock.set(true); else if (locked === false && Lock.on) { Lock.set(false); UI.render(); } if (UI.wakeSheet) UI.wakeSheet(); };
   HimmaNative.onPermissions = () => { if (UI.wakeSheet) UI.wakeSheet(); };
 
   /* ---------- Family → Voice wake-up ---------- */

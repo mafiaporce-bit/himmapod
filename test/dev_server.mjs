@@ -2,6 +2,8 @@
 // Usage: node test/dev_server.mjs <port>
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { fakeStore } from './fake_store.mjs';
+import { useLimitStore } from '../netlify/lib/guard.mjs';
+useLimitStore(fakeStore());
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const PORT = Number(process.argv[2] || 8790);
 const stores = { family: fakeStore(), map: fakeStore() }; const routes = {};
 const fam = await import('../netlify/functions/family.mjs'); fam.useStore(stores.family); routes['/api/family'] = fam.default;

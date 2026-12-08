@@ -17,6 +17,7 @@ try:
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.route(lambda u: u.startswith("https://"), lambda r: (sent.append(r.request.url), r.abort()))
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.clock.run_for(600)
+        p.clock.run_for(1500); assert "Daily medicine" in p.locator("#nowcard.show").inner_text(), "a medicine missed 1.5 hours ago still gets its card"; p.click("[data-act=now-close]")
         # --- briefing card
         assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 1
         txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 2 things today" in txt and "Speech therapy" in txt, txt

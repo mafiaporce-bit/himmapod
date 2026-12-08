@@ -46,7 +46,7 @@ try:
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.on("dialog", lambda d: (errors.append("dialog opened: " + d.message), d.dismiss()))
         p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", handle)
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
-        p.click("[data-act=ob-demo]"); p.wait_for_timeout(600)
+        p.click("[data-act=ob-demo]"); p.wait_for_timeout(600); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
         p.evaluate("(() => { const st = State.get(); st.reminders.push({ id: 'physio1', title: 'Physiotherapy', kind: 'therapy', time: '09:00', once: false, days: [0,1,2,3,4,5,6], date: '', who: 'Dad', notes: 'Sample Therapy Centre', active: true, start: '2026-12-01' }); State.saveNow(); UI.render(); })()"); p.wait_for_timeout(300)
         assert p.locator("#s-today [data-act=fix-missed]").count() == 1, "fix button on the missed therapy only (not on medicine)"
         shot(p, "01-today-fix")

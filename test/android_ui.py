@@ -33,7 +33,7 @@ try:
         p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         assert p.evaluate("document.documentElement.classList.contains('in-app')")
-        p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
+        p.click("[data-act=ob-demo]"); p.wait_for_timeout(500); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
         assert p.evaluate("Agent.urls()") == [], p.evaluate("Agent.urls()")   # no relative agent paths inside the app
         # --- wake-up: goes to Ask and listens right away, no spoken greeting
         clear(p); p.evaluate("HimmaNative.onWake()"); p.wait_for_timeout(300)

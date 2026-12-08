@@ -205,7 +205,7 @@ const Mic = {
 /* ------------------------------------------------------------ letter reader (OCR + dates) */
 const Reader = {
   worker: null,
-  loadScript() { return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = TESS_URL; s.onload = () => res(); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s); }); },
+  loadScript() { return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement('script'); s.src = TESS_URL; s.integrity = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F'; s.crossOrigin = 'anonymous'; s.onload = () => res(); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s); }); },
   async ocr(file, onProg) {
     await this.loadScript();
     if (!this.worker) this.worker = await Tesseract.createWorker('ara+eng', 1, { logger: m => { if (m && m.status === 'recognizing text' && onProg) onProg(Math.round((m.progress || 0) * 100)); } });
@@ -381,7 +381,7 @@ const UI = {
         ${this.item({ act: 'edit-medical', icon: ICON.heart, cls: 'renewal', title: t('medical'), sub: h([P.conditions, P.allergies && (t('allergies') + ': ' + P.allergies)].filter(Boolean).join(' · ') || t('medicalNote')), end: ICON.chev })}
       </div>
       <div class="sect"><h2>${t('contacts')}</h2><button class="link" data-act="add-contact">+ ${t('addContact')}</button></div>
-      ${st.contacts.length ? `<div class="list">${st.contacts.map(c => this.item({ act: 'edit-contact', id: c.id, icon: ICON.phone, title: c.name, sub: h([c.relation, c.phone].filter(Boolean).join(' · ')), end: `<a class="btn sm ok" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" aria-label="${h(t('phone'))} ${h(c.name)}" onclick="event.stopPropagation()">${ICON.phone}</a>` })).join('')}</div>` : ''}
+      ${st.contacts.length ? `<div class="list">${st.contacts.map(c => this.item({ act: 'edit-contact', id: c.id, icon: ICON.phone, title: c.name, sub: h([c.relation, c.phone].filter(Boolean).join(' · ')), end: `<a class="btn sm ok" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" aria-label="${h(t('phone'))} ${h(c.name)}" onclick="event.stopPropagation()">${ICON.phone}</a>` })).join('')}</div>` : ''}
       <div class="sect"><h2>${t('docs')}</h2><button class="link" data-act="read-letter">+ ${t('addDoc')}</button></div>
       ${st.docs.length ? `<div class="list">${st.docs.slice().sort((a, b) => b.created.localeCompare(a.created)).map(d => this.item({ act: 'open-doc', id: d.id, icon: ICON.doc, title: d.title, sub: h(fmtDate(d.created.slice(0, 10), { abs: true, year: true })) + (d.dates && d.dates.length ? ' · ' + d.dates.length + ' 📅' : ''), end: ICON.chev })).join('')}</div>` : `<div class="card flat empty">${ICON.doc}<b>${t('noDocs')}</b>${t('noDocsSub')}</div>`}
       <div class="sect"><h2>${t('settings')}</h2></div>
@@ -563,7 +563,8 @@ const Act = {
   'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
   'test-voice': () => Speech.toggle(t('voiceTest')),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
-  'export': () => { const blob = new Blob([JSON.stringify(State.get(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
+  'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice;   // codes stay on the phone: a backup file can be shared by mistake
+    const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
   'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
   'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); },
@@ -593,7 +594,7 @@ const ECard = {
     $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
       <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
       ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
-      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(c.phone.replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
       <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
     $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
   },

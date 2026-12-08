@@ -27,7 +27,7 @@ GUIDES.nol['Abu Dhabi'] = {
     { en: 'The permit lasts one year. Add the date in Himmapod so we remind you to renew.', ar: 'التصريح صالح لسنة واحدة. أضف التاريخ في Himmapod لنذكّرك بالتجديد.' },
     { en: 'Questions? Call Abu Dhabi Mobility on 800 850.', ar: 'لديك أسئلة؟ اتصل بأبوظبي للتنقل على 800850.', link: 'call800850' },
   ],
-  note: { en: 'All Abu Dhabi public buses can take wheelchairs.', ar: 'جميع الحافلات العامة في أبوظبي مهيأة للكراسي المتحركة.' },
+  note: { en: 'All Abu Dhabi public buses can take wheelchairs. The free permit does not cover intercity buses (for example Abu Dhabi to Dubai).', ar: 'جميع الحافلات العامة في أبوظبي مهيأة للكراسي المتحركة. لا يشمل التصريح المجاني الحافلات بين المدن (مثل أبوظبي إلى دبي).' },
   help: [],
 };
 
@@ -45,13 +45,13 @@ GUIDES.parking['Sharjah'] = {
   help: [],
 };
 GUIDES.parking['*'] = {
-  who: { en: 'The traffic police department in your emirate. The permit is free.', ar: 'إدارة المرور والترخيص في إمارتك. التصريح مجاني.' },
+  who: { en: 'The traffic police department in your emirate. The permit is free.', ar: 'إدارة المرور في إمارتك. التصريح مجاني.' },
   docs: [{ en: 'People of Determination card', ar: 'بطاقة أصحاب الهمم' }, { en: 'Car registration card (mulkiya)', ar: 'ملكية السيارة' }, { en: 'Emirates ID (asked for in Ajman and Umm Al Quwain)', ar: 'الهوية الإماراتية (تُطلب في عجمان وأم القيوين)' }, { en: 'Medical report (asked for in Ras Al Khaimah)', ar: 'تقرير طبي (يُطلب في رأس الخيمة)' }],
   steps: [
     { en: 'Put the documents above in a folder, or as photos on your phone.', ar: 'ضع المستندات أعلاه في ملف، أو صوّرها على هاتفك.' },
     { en: 'Go to a traffic police department in your emirate. Some police apps also offer this service, so ask first.', ar: 'اذهب إلى إدارة المرور في إمارتك. بعض تطبيقات الشرطة تقدم هذه الخدمة أيضاً، فاسأل أولاً.' },
     { en: 'Ask for the People of Determination parking permit and hand in the documents.', ar: 'اطلب تصريح مواقف أصحاب الهمم وقدّم المستندات.' },
-    { en: 'The permit is free. Put it where it can be seen in the car.', ar: 'التصريح مجاني. ضعه في مكان ظاهر في السيارة.' },
+    { en: 'The permit is free. Ask if it is a card to show in the car or a digital permit linked to your number plate.', ar: 'التصريح مجاني. اسأل إن كان بطاقة تُعرض في السيارة أو تصريحاً إلكترونياً مرتبطاً بلوحة سيارتك.' },
     { en: 'Ask how long it lasts, then add the date in Himmapod so we remind you to renew.', ar: 'اسأل عن مدة صلاحيته، ثم أضف التاريخ في Himmapod لنذكّرك بالتجديد.' },
   ],
   note: { en: 'What each emirate asks for can differ a little. If they ask for something else, that is normal.', ar: 'قد تختلف المتطلبات قليلاً بين الإمارات. إذا طلبوا شيئاً آخر فهذا طبيعي.' },
@@ -60,16 +60,16 @@ GUIDES.parking['*'] = {
 
 GUIDES.therapy = {
   'Abu Dhabi': {
-    who: { en: 'Zayed Higher Organization (ZHO) for centres. ADEK for therapy inside private and charter schools.', ar: 'مؤسسة زايد العليا للمراكز. دائرة التعليم والمعرفة للعلاج داخل المدارس الخاصة ومدارس الشراكات.' },
+    who: { en: 'Zayed Authority for People of Determination (formerly ZHO) for centres. ADEK for therapy inside private and charter schools.', ar: 'هيئة زايد لأصحاب الهمم (مؤسسة زايد العليا سابقاً) للمراكز. دائرة التعليم والمعرفة للعلاج داخل المدارس الخاصة ومدارس الشراكات.' },
     docs: [{ en: 'People of Determination card (apply for it first if you do not have it)', ar: 'بطاقة أصحاب الهمم (قدّم عليها أولاً إذا لم تكن لديك)' }, { en: 'Emirates ID', ar: 'الهوية الإماراتية' }, { en: 'Recent medical or psychological report', ar: 'تقرير طبي أو نفسي حديث' }],
     steps: [
       { en: 'Open TAMM and sign in with UAE PASS.', ar: 'افتح "تم" وسجّل الدخول عبر UAE PASS.', link: 'tamm' },
-      { en: 'Search for "Zayed Higher Organization" and look at its care and rehabilitation services. Choose the one that fits the person\'s age and needs.', ar: 'ابحث عن "مؤسسة زايد العليا" واطّلع على خدمات الرعاية والتأهيل. اختر ما يناسب عمر الشخص واحتياجاته.' },
-      { en: 'Not sure which service? Open the ZHO website and ask them. They will tell you the right centre.', ar: 'لست متأكداً من الخدمة؟ افتح موقع مؤسسة زايد العليا واسألهم، وسيرشدونك إلى المركز المناسب.', link: 'zho' },
+      { en: 'Search for "Zayed Authority" (or "ZHO") and look at its care and rehabilitation services. Choose the one that fits the person\'s age and needs.', ar: 'ابحث عن "هيئة زايد لأصحاب الهمم" (أو "مؤسسة زايد العليا") واطّلع على خدمات الرعاية والتأهيل. اختر ما يناسب عمر الشخص واحتياجاته.' },
+      { en: 'Not sure which service? Open the Zayed Authority website and ask them. They will tell you the right centre.', ar: 'لست متأكداً من الخدمة؟ افتح موقع هيئة زايد لأصحاب الهمم واسألهم، وسيرشدونك إلى المركز المناسب.', link: 'zho' },
       { en: 'Is the child in a private or charter school? Speech therapy, occupational therapy and psychotherapy can be given inside the school, during school hours. Ask the school\'s Head of Inclusion.', ar: 'هل الطفل في مدرسة خاصة أو مدرسة شراكات؟ يمكن تقديم علاج النطق والعلاج الوظيفي والعلاج النفسي داخل المدرسة خلال الدوام. اسأل رئيس قسم الدمج في المدرسة.', link: 'adekTherapy' },
       { en: 'When the sessions start, add them in Himmapod as therapy reminders.', ar: 'عند بدء الجلسات، أضفها في Himmapod كتذكيرات علاج.' },
     ],
-    note: { en: 'I could not confirm the exact service names on TAMM, so choose the one from ZHO that matches.', ar: 'لم أتمكن من تأكيد أسماء الخدمات بدقة في "تم"، لذا اختر الخدمة المناسبة التابعة لمؤسسة زايد العليا.' },
+    note: { en: 'I could not confirm the exact service names on TAMM, so choose the one from the Zayed Authority (ZHO) that matches.', ar: 'لم أتمكن من تأكيد أسماء الخدمات بدقة في "تم"، لذا اختر الخدمة المناسبة التابعة لهيئة زايد لأصحاب الهمم (مؤسسة زايد العليا).' },
     help: [],
   },
   '*': {
@@ -96,11 +96,11 @@ GUIDES.school = {
       { en: 'Know the rule. ADEK says a private school that has a free seat in the year group cannot refuse a student with additional learning needs. These students and their brothers and sisters get priority.', ar: 'اعرف القاعدة. تنص الدائرة على أن المدرسة الخاصة التي لديها مقعد شاغر في الصف لا يمكنها رفض طالب من ذوي الاحتياجات التعليمية الإضافية، ولهؤلاء الطلبة وإخوتهم الأولوية.', link: 'adek' },
       { en: 'Apply to the school and share the report, so the school can plan the right support.', ar: 'قدّم الطلب إلى المدرسة وشارك التقرير حتى تخطط المدرسة للدعم المناسب.' },
       { en: 'If the school says it cannot meet the child\'s needs, it must send a written notice to ADEK and to you within 7 days. ADEK can accept the notice or cancel it.', ar: 'إذا قالت المدرسة إنها لا تستطيع تلبية احتياجات الطفل، فعليها إرسال إشعار خطي إلى الدائرة وإليك خلال 7 أيام. وللدائرة أن تقبل الإشعار أو تلغيه.' },
-      { en: 'About extra fees: a school can ask for them only when the report shows needs beyond its own inclusion programme, and only with your written consent, renewed every year. Ask for the statement of how the fees are used.', ar: 'عن الرسوم الإضافية: لا تطلبها المدرسة إلا إذا أظهر التقرير احتياجات تتجاوز برنامج الدمج لديها، وبموافقتك الخطية التي تُجدَّد سنوياً. اطلب كشفاً يوضح كيفية صرف الرسوم.' },
+      { en: 'About extra fees: a school can ask for them only when the report shows needs beyond its own inclusion programme, and only with your agreement, renewed at least once a year. You get a statement each term of how the fees are used.', ar: 'عن الرسوم الإضافية: لا تطلبها المدرسة إلا إذا أظهر التقرير احتياجات تتجاوز برنامج الدمج لديها، وبموافقتك التي تُجدَّد مرة في السنة على الأقل. ويصلك كشف كل فصل دراسي يوضح كيفية صرف الرسوم.' },
       { en: 'Ask the school\'s Head of Inclusion about therapy inside the school and about the child\'s learning plan.', ar: 'اسأل رئيس قسم الدمج في المدرسة عن العلاج داخل المدرسة وعن خطة تعلّم الطفل.' },
       { en: 'Need help, or the school and you do not agree? Email ADEK\'s family support office. They guide families and mediate with schools.', ar: 'تحتاج مساعدة أو لم تتفق مع المدرسة؟ راسل مكتب دعم الأسر في الدائرة. يقدمون الإرشاد والوساطة مع المدارس.', link: 'adekMail' },
     ],
-    note: { en: 'News reports say the extra fees paid by parents are normally capped at half of the tuition fees. Ask ADEK to confirm for your school.', ar: 'تذكر التقارير الصحفية أن الرسوم الإضافية التي يدفعها أولياء الأمور لا تتجاوز عادةً نصف الرسوم الدراسية. اطلب من الدائرة التأكيد لمدرستك.' },
+    note: { en: 'ADEK\'s inclusion policy says extra fees paid by parents should not be more than half of the tuition fees (low-fee schools can ask for an exception). Ask ADEK if your school asks for more.', ar: 'تنص سياسة الدمج في الدائرة على ألا تتجاوز الرسوم الإضافية التي يدفعها أولياء الأمور نصف الرسوم الدراسية (ويمكن للمدارس منخفضة الرسوم طلب استثناء). اسأل الدائرة إذا طلبت مدرستك أكثر.' },
     help: [],
   },
   'Dubai': {

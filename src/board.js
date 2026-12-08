@@ -96,7 +96,7 @@ const KIND_EMOJI = { medicine: '💊', therapy: '🗣️', appointment: '🏥', 
 const Board = {
   el: null, view: 'talk', cat: 'needs', strip: [],
   cfg() { const st = State.get(); st.board = st.board || {}; const b = st.board; b.custom = b.custom || []; return b; },
-  lang() { return this.cfg().lang || L(); },
+  lang() { return this.cfg().lang || (L() === 'ar' ? 'ar' : 'en'); },   // the board's words are English or Arabic
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   word(it) { return it.label || (this.lang() === 'ar' ? it.ar[0] : it.en[0]); },
   phrase(it, cat) {

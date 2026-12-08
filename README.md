@@ -23,10 +23,14 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | Name | Needed? | What it does |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
-| `AGENT_ACCESS_CODE` | Recommended | A password for the agent. Families type it once in **Family → AI agent**. Stops strangers from spending your API credit. |
+| `AGENT_ACCESS_CODE` | **Yes (strongly)** | A password for the agent, family sharing and the map. Families type it once in **Family → AI agent**. Without it, only browser requests from your own site and the Android app are accepted, which a script can fake, so strangers could spend your API credit. |
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
 | `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-5`. |
+| `AI_DAILY_PER_IP` / `AI_DAILY_LIMIT` | Optional | AI requests per connection per day (default 150). A total per day is off unless you set `AI_DAILY_LIMIT` (a total lets a few people switch the AI off for everyone). Kept in Netlify Blobs. |
+| `MAP_DAILY_PER_IP` / `FAMILY_NEW_PER_IP` | Optional | New map reports (default 20) and new family plans (default 5) per connection per day. `FAMILY_MAX_ROOMS` is off unless set. |
+
+Also set a monthly spending limit on your Anthropic (and Google) key in their own consoles, as a last safety net.
 
 3. Deploy again, open the site, then **Family → AI agent → Test connection**.
 
@@ -64,6 +68,15 @@ To use the AI agent in the app, type your Netlify site address in **Family → A
 Turn the wake word on in **Family → Voice wake-up**. A small notification shows while it listens (Android requires it). After the phone restarts, open Himmapod once to start listening again.
 
 ## Safety and privacy
+
+Version 3.1 fixes what an independent review found (three helper agents, then a fresh re-test):
+- **Locked phone:** "Hey Himma" on a locked phone shows only the voice talk and the emergency card. The agent can answer out loud but makes no changes until the phone is unlocked. Android cloud backup and phone-to-phone copy are off.
+- **Server gate and daily limits** for the AI, family sharing and the map (see the table above).
+- **Family sharing write token:** the family code also makes a secret token; the server keeps only its hash and needs it to change or delete the shared copy. Everything that arrives from another phone is checked field by field.
+- **Shared map:** one vote per connection per place (its newest answer), the name most families used, disagreements shown, positions rounded to about 10 m, 20 new reports per connection per day.
+- **Medicine names are never sent to the AI** (medicine reminders are sent as just "Medicine").
+- **Backups** no longer contain the family code or the access code; Android cloud backup is off.
+- **Content-Security-Policy** in `netlify.toml`: scripts only from this site and jsdelivr.
 
 - **Consent first.** Nothing is sent until the person agrees once. It can be turned off in Family → AI agent.
 - **Sent:** first names, age, needs, emirate, reminder titles and times, benefits, saved places, and letters the person asks Himmapod to read.

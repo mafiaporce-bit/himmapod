@@ -12,7 +12,7 @@ errors = []; posted = []
 def store(): return json.loads(urllib.request.urlopen(BASE + "/__store?name=map").read().decode())
 def shot(p, n, full=False): p.screenshot(path=str(OUT / f"{SCHEME}-map-{n}.png"), full_page=full)
 def phone(b, name, leaflet=True):
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai", geolocation={"latitude": 24.48818, "longitude": 54.60845}, permissions=["geolocation"]); p = ctx.new_page()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai", geolocation={"latitude": 24.48818, "longitude": 54.60845}, permissions=["geolocation"], extra_http_headers={"x-nf-client-connection-ip": "10.9.9." + str(ord(name[0]))}); p = ctx.new_page()
     p.on("console", lambda m: errors.append(f"{name} console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
     p.on("pageerror", lambda e: errors.append(f"{name} pageerror: {e}"))
     def ext(r):
