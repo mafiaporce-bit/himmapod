@@ -37,6 +37,8 @@ css = (SRC / "style.css").read_text()
 js = f"const LOGO_FULL = '{FULL_URI}';\n" + (SRC / "i18n.js").read_text() + "\n" + (SRC / "app.js").read_text()
 p2 = SRC / "part2.js"
 if p2.exists(): js += "\n/* ================= PART 2 ================= */\n" + p2.read_text()
+gd = SRC / "guides.js"
+if gd.exists(): js += "\n/* ================= STEP-BY-STEP GUIDES ================= */\n" + gd.read_text()
 p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 ap = SRC / "android.js"

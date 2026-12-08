@@ -97,9 +97,22 @@ try:
         # --- benefits plan
         p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); p.click("[data-act=plan-build]"); p.wait_for_timeout(700)
         assert p.locator("#s-benefits .plan-item").count() == 2 and "upcoming" not in posts[-1]["context"], "plan uses the small context"; shot(p, "05-plan", True)
-        p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); p.locator("#sheetBody .step").first.click(); p.wait_for_timeout(200); shot(p, "06-plan-item")
-        assert state(p)["plan"]["items"][0]["steps"][0]["done"] is True; p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
-        assert next(x for x in state(p)["benefits"] if x["key"] == "school")["status"] == "applied" and "1 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
+        # plan item opens as a one-step-at-a-time guide (AI steps: no checked guide for "school")
+        p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); assert "before you start" in p.inner_text("#sheetBody").lower()
+        p.locator("#sheetBody [data-act=guide-have]").first.click(); p.wait_for_timeout(200)
+        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); assert "step 1 of 3" in p.inner_text("#sheetBody").lower()
+        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); assert "step 2 of 3" in p.inner_text("#sheetBody").lower(); shot(p, "06-plan-item")
+        close(p); p.wait_for_timeout(300); assert "1 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
+        p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); assert "step 2 of 3" in p.inner_text("#sheetBody").lower(), "resumes where it stopped"
+        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
+        assert "all steps done" in p.inner_text("#sheetBody").lower() and "please confirm" in p.inner_text("#sheetBody").lower()
+        p.click("[data-act=guide-remind]"); p.wait_for_timeout(200); assert any(r["title"].startswith("Check:") for r in state(p)["reminders"])
+        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
+        assert next(x for x in state(p)["benefits"] if x["key"] == "school")["status"] == "applied" and "3 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
+        # checked guide for the family's emirate (demo = Abu Dhabi): card -> ZHO via TAMM, with an Open TAMM button
+        p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(350); p.click("[data-act=guide-open]"); p.wait_for_timeout(350)
+        assert "ZHO" in p.inner_text("#sheetBody"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
+        assert p.locator("#sheetBody a.glink").get_attribute("href").startswith("https://www.tamm.abudhabi"); close(p)
         # --- letters: explain pasted text, add its date, save with the explanation
         p.click(".tab[data-tab=today]"); p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")
@@ -123,7 +136,7 @@ try:
         # --- Arabic
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); p.click(".tab[data-tab=ask]"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.dir") == "rtl"; shot(p, "10-ar-ask", True)
         p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); shot(p, "11-ar-plan", True); p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); shot(p, "12-ar-places", True)
-        p.reload(); p.wait_for_timeout(700); assert state(p)["plan"]["items"][0]["steps"][0]["done"] is True, "plan persists"
+        p.reload(); p.wait_for_timeout(700); assert state(p)["guides"]["ai:Inclusive education support"]["step"] == 4, "guide progress persists"
         b.close()
 finally:
     srv.terminate()
