@@ -8,6 +8,9 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | --- | --- |
 | `index.html` | The whole app in one file. |
 | `netlify/functions/agent.mjs` | The AI agent's server side. Keeps the API key off the phone. |
+| `netlify/functions/family.mjs` | Family sharing. Stores only locked (encrypted) data in Netlify Blobs. |
+| `netlify/functions/map.mjs` | The shared PoD parking map. Stores only places and yes/no answers in Netlify Blobs. |
+| `package.json` | Tells Netlify to install `@netlify/blobs` for the two functions above. |
 | `netlify.toml` | Netlify settings. |
 | `src/` | Source parts. Run `python3 build.py` to rebuild `index.html`. |
 | `test/` | Automatic tests (see below). |
@@ -26,6 +29,21 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-5`. |
 
 3. Deploy again, open the site, then **Family → AI agent → Test connection**.
+
+## What is new in version 3
+
+- **Talk board and My day in pictures.** Big picture buttons that speak (English and Arabic), and the day as "First, then" picture cards. Works offline.
+- **I'm lost.** A calm screen to show a safe adult, with call / WhatsApp / text buttons that carry the location. The app never sends anything by itself.
+- **Emergency QR code.** Made on the phone, works offline, and can be saved as a lock-screen picture. The family chooses whether medical details are inside.
+- **The agent speaks first.** A morning briefing with one-tap next steps, and a card plus voice when a reminder is due. A web page can only do this while it is open.
+- **Family sharing.** Phones join with a 12-character family code. The plan is encrypted on the phone (AES-GCM, key from the code with PBKDF2). The server never gets the code or the key, so it cannot read the plan. Two phones' changes are merged item by item.
+- **Shared PoD parking map.** Families report PoD parking, step-free entrance, lift and accessible toilet for a place. No free text, no names. The phone id is stored only as a hash. Map picture: OpenStreetMap through Leaflet, loaded only when the map is opened.
+- **More checked guides.** Free bus travel in Abu Dhabi (Hafilat), parking in Sharjah and the northern emirates, therapy centres, school inclusion in Abu Dhabi and Dubai.
+- **Languages for carers.** Urdu, Hindi, Tagalog and Malayalam for the main screens, the AI's answers and the voice. These were translated with AI help: ask a native speaker to check them before a public launch.
+
+### Netlify Blobs (family sharing and the map)
+
+Nothing to set up: Netlify creates the two stores (`himmapod-family`, `himmapod-map`) the first time they are used. To remove a bad map entry, open **Netlify → Data & Storage → Blobs → himmapod-map** and delete it. `AGENT_ACCESS_CODE` and `ALLOWED_ORIGIN` protect these two functions as well.
 
 ## How the agent works
 
@@ -55,7 +73,10 @@ Turn the wake word on in **Family → Voice wake-up**. A small notification show
 - **Honest limits.** Himmapod cannot book, pay or submit forms. It prepares, reminds and drafts; the family sends.
 - **Place data can be wrong.** "No data" is shown as "Not sure", never as "No", and every result says to confirm on arrival.
 - **Benefits are guidance only.** Rules differ by emirate and change. Always confirm with the issuing authority.
-- All data is stored on the phone (browser storage). There is no account and no database.
+- All data is stored on the phone (browser storage). There is no account.
+- **Family sharing is end-to-end encrypted.** Only phones that have the family code can read the shared plan.
+- **The shared map holds no personal data**: a place, its position and yes/no answers.
+- **Location** is asked for only when someone taps "I'm lost", "I'm here now" or "Near me". It is not saved and never sent to the AI.
 
 ## Tests
 
@@ -65,6 +86,13 @@ node test/agent.test.mjs          # the server function, with every outside serv
 python3 test/smoke.py light       # the app without the agent (basic mode)
 python3 test/agent_ui.py light    # the app talking to a mocked agent
 python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)
+python3 test/board_ui.py light    # talk board and picture schedule
+python3 test/safety_ui.py light   # I'm lost and the QR code (the code is decoded with OpenCV)
+python3 test/proactive_ui.py light# morning briefing and reminders at the right time
+python3 test/family_ui.py light   # two phones sharing through the real function on a pretend store
+python3 test/map_ui.py light      # the shared map through the real function on a pretend store
+python3 test/more_ui.py light     # new guides and the four carer languages
+npm test                          # the three server functions
 ```
 
 Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by **JPSums**

@@ -37,7 +37,7 @@ if (InApp) (() => {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
     this.run++; Object.keys(cbs).forEach(k => delete cbs[k]);
     const id = 's' + (++seq); cbs[id] = onDone || null; this.speaking = true; this.paint(); Hands.paint();
-    Native.speak(text, isArabicText(text) ? 'ar' : 'en', id);
+    Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
   };
   Speech.stop = function () {
     this.run++; const was = this.speaking; this.speaking = false; Object.keys(cbs).forEach(k => delete cbs[k]);
@@ -131,6 +131,10 @@ if (InApp) (() => {
   };
   HimmaNative.back = () => {
     if (Hands.on) { Hands.stop(); return true; }
+    if (UI.sheetOpen) { UI.closeSheet(); return true; }
+    if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
+    if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
+    if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
     if ($('#ecard').classList.contains('show')) { ECard.close(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
     if (UI.tab !== 'today') { UI.go('today'); return true; }

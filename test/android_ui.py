@@ -30,7 +30,7 @@ try:
         p = ctx.new_page()
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
-        p.route("https://**", lambda r: r.abort())
+        p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         assert p.evaluate("document.documentElement.classList.contains('in-app')")
         p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)

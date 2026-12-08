@@ -41,6 +41,11 @@ gd = SRC / "guides.js"
 if gd.exists(): js += "\n/* ================= STEP-BY-STEP GUIDES ================= */\n" + gd.read_text()
 p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
+vq = ROOT / "vendor" / "qrcode.min.js"
+if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
+for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "more.js", "langs.js"):
+    ef = SRC / extra
+    if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
 if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
 manifest = {"name": "Himma — Support for People of Determination", "short_name": "Himma", "start_url": "./", "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#0059C1",

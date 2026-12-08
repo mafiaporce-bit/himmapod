@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.webkit.GeolocationPermissions
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -31,6 +32,7 @@ class MainActivity : Activity() {
         const val START = "https://$HOST/assets/index.html"
         private const val REQ_FILE = 77
         private const val REQ_PERMS = 78
+        private const val REQ_GEO = 79
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -41,6 +43,8 @@ class MainActivity : Activity() {
     lateinit var web: WebView
     lateinit var voice: Voice
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var geoCb: GeolocationPermissions.Callback? = null
+    private var geoOrigin: String? = null
     private var pageReady = false
     private var pendingWake = false
 
@@ -87,6 +91,17 @@ class MainActivity : Activity() {
                 return try { startActivityForResult(params.createIntent(), REQ_FILE); true }
                 catch (_: Exception) { fileCb = null; false }
             }
+
+            /** "I'm lost": only Himmapod's own page may ask where the phone is. */
+            override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                if (origin == null || callback == null) return
+                if (Uri.parse(origin).host != HOST) { callback.invoke(origin, false, false); return }
+                val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (fine || coarse) { callback.invoke(origin, true, false); return }
+                geoCb = callback; geoOrigin = origin
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_GEO)
+            }
         }
         web.loadUrl(START)
         handleIntent(intent)
@@ -104,7 +119,11 @@ class MainActivity : Activity() {
             }
             return
         }
-        val i = if (u.scheme == "tel") Intent(Intent.ACTION_DIAL, u) else Intent(Intent.ACTION_VIEW, u)
+        val i = when (u.scheme) {
+            "tel" -> Intent(Intent.ACTION_DIAL, u)
+            "sms", "smsto", "mailto" -> Intent(Intent.ACTION_SENDTO, u)
+            else -> Intent(Intent.ACTION_VIEW, u)
+        }
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
     }
 
@@ -175,6 +194,11 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
+        if (requestCode == REQ_GEO) {
+            val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            geoCb?.invoke(geoOrigin, ok, false)
+            geoCb = null; geoOrigin = null
+        }
     }
 
     @Deprecated("Deprecated in Java")

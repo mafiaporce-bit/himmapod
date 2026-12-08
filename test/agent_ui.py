@@ -29,7 +29,7 @@ def handle(route):
     if task == "explain_letter":
         return send({"ok": True, "title": "Assessment letter", "summary": "The centre asks you to bring Omar for his yearly assessment.", "points": ["From the therapy centre"], "todo": ["Bring the PoD card"], "dates": [{"date": "2027-01-15", "time": "10:30", "what": "Yearly assessment", "kind": "appointment"}, {"date": "bad", "what": "x"}], "text": "Letter text read by the AI." if (b.get("image") or b.get("pdf")) else ""})
     if task == "benefits_plan":
-        return send({"ok": True, "message": "Here is what to do next.", "items": [{"key": "school", "title": "Inclusive education support", "why": "Extra help at school.", "authority": "Ask your school", "steps": ["Ask the school for the form", "Attach the report", "Follow up"], "documents": ["Emirates ID", "Medical report"], "verify": "Check eligibility first."}, {"key": "", "title": "Hafilat bus card", "why": "w", "authority": "a", "steps": ["One"], "documents": [], "verify": ""}]})
+        return send({"ok": True, "message": "Here is what to do next.", "items": [{"key": "priority", "title": "Priority access", "why": "Extra help at school.", "authority": "Ask your school", "steps": ["Ask the school for the form", "Attach the report", "Follow up"], "documents": ["Emirates ID", "Medical report"], "verify": "Check eligibility first."}, {"key": "", "title": "Hafilat bus card", "why": "w", "authority": "a", "steps": ["One"], "documents": [], "verify": ""}]})
     if task == "places": return send({"ok": True, "places": [PLACE, {"name": "Yas Park", "address": "Abu Dhabi", "pod": "weird", "entrance": None, "toilet": "no", "mapsUrl": "javascript:alert(1)", "source": "google"}]})
     send({"ok": False, "error": "Unknown task"}, 400)
 def shot(p, name, full=False): p.screenshot(path=str(OUT / f"{SCHEME}-p2-{name}.png"), full_page=full)
@@ -44,7 +44,7 @@ try:
         p = ctx.new_page(); p.clock.set_fixed_time(datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc))  # Monday 14:00 in Dubai
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.on("dialog", lambda d: (errors.append("dialog opened: " + d.message), d.dismiss()))
-        p.route("https://**", lambda r: r.abort()); p.route("**/api/agent", handle)
+        p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", handle)
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         p.click("[data-act=ob-demo]"); p.wait_for_timeout(600)
         p.evaluate("(() => { const st = State.get(); st.reminders.push({ id: 'physio1', title: 'Physiotherapy', kind: 'therapy', time: '09:00', once: false, days: [0,1,2,3,4,5,6], date: '', who: 'Dad', notes: 'Sample Therapy Centre', active: true, start: '2026-12-01' }); State.saveNow(); UI.render(); })()"); p.wait_for_timeout(300)
@@ -97,7 +97,7 @@ try:
         # --- benefits plan
         p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); p.click("[data-act=plan-build]"); p.wait_for_timeout(700)
         assert p.locator("#s-benefits .plan-item").count() == 2 and "upcoming" not in posts[-1]["context"], "plan uses the small context"; shot(p, "05-plan", True)
-        # plan item opens as a one-step-at-a-time guide (AI steps: no checked guide for "school")
+        # plan item opens as a one-step-at-a-time guide (AI steps: no checked guide for "priority")
         p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); assert "before you start" in p.inner_text("#sheetBody").lower()
         p.locator("#sheetBody [data-act=guide-have]").first.click(); p.wait_for_timeout(200)
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); assert "step 1 of 3" in p.inner_text("#sheetBody").lower()
@@ -108,9 +108,9 @@ try:
         assert "all steps done" in p.inner_text("#sheetBody").lower() and "please confirm" in p.inner_text("#sheetBody").lower()
         p.click("[data-act=guide-remind]"); p.wait_for_timeout(200); assert any(r["title"].startswith("Check:") for r in state(p)["reminders"])
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
-        assert next(x for x in state(p)["benefits"] if x["key"] == "school")["status"] == "applied" and "3 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
+        assert next(x for x in state(p)["benefits"] if x["key"] == "priority")["status"] == "applied" and "3 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
         # checked guide for the family's emirate (demo = Abu Dhabi): card -> ZHO via TAMM, with an Open TAMM button
-        p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(350); p.click("[data-act=guide-open]"); p.wait_for_timeout(350)
+        p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(350); p.click("#sheetBody [data-act=guide-open]"); p.wait_for_timeout(350)
         assert "ZHO" in p.inner_text("#sheetBody"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         hr = p.locator("#sheetBody a.glink").get_attribute("href")
         assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr
@@ -138,7 +138,7 @@ try:
         # --- Arabic
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); p.click(".tab[data-tab=ask]"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.dir") == "rtl"; shot(p, "10-ar-ask", True)
         p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); shot(p, "11-ar-plan", True); p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); shot(p, "12-ar-places", True)
-        p.reload(); p.wait_for_timeout(700); assert state(p)["guides"]["ai:Inclusive education support"]["step"] == 4, "guide progress persists"
+        p.reload(); p.wait_for_timeout(700); assert state(p)["guides"]["ai:Priority access"]["step"] == 4, "guide progress persists"
         b.close()
 finally:
     srv.terminate()

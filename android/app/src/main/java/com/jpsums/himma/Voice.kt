@@ -50,10 +50,19 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val t = tts ?: return
         if (!ready) { pending = Triple(text, lang, id); return }
         WakeWordService.current?.pause()   // so Himma does not hear herself say her name
-        val res = t.setLanguage(if (lang == "ar") Locale("ar") else Locale.US)
-        if (lang == "ar" && (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED)) {
-            act.js("HimmaNative.onNoArabicVoice()")
-            t.setLanguage(Locale.getDefault())
+        // English and Arabic, plus the carers' languages: Urdu, Hindi, Tagalog, Malayalam
+        val locale = when (lang) {
+            "ar" -> Locale("ar")
+            "ur" -> Locale("ur", "PK")
+            "hi" -> Locale("hi", "IN")
+            "tl" -> Locale("fil", "PH")
+            "ml" -> Locale("ml", "IN")
+            else -> Locale.US
+        }
+        val res = t.setLanguage(locale)
+        if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            if (lang == "ar") { act.js("HimmaNative.onNoArabicVoice()"); t.setLanguage(Locale.getDefault()) }
+            else t.setLanguage(Locale.US)   // no voice for that language on this phone
         }
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val parts = chunk(text.ifBlank { " " }, max)
@@ -93,7 +102,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val r = rec ?: SpeechRecognizer.createSpeechRecognizer(act).also { it.setRecognitionListener(listener); rec = it }
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (lang == "ar") "ar-AE" else "en-US")
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; else -> "en-US" })
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)

@@ -27,13 +27,17 @@ const dayDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
 const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const L = () => State.get().settings.lang || 'en';
-const loc = () => L() === 'ar' ? 'ar-AE' : 'en-AE';
+const LOCALES = { en: 'en-AE', ar: 'ar-AE', ur: 'ur-PK', hi: 'hi-IN', tl: 'fil-PH', ml: 'ml-IN' };   // ur, hi, tl, ml: languages for carers (see langs.js)
+const RTL_LANGS = { ar: 1, ur: 1 };
+const loc = () => LOCALES[L()] || 'en-AE';
 function t(key, vars) { const d = STR[L()] || STR.en; let s = d[key] ?? STR.en[key] ?? key; if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ''); return s; }
 function fmtTime(hhmm) { const m = toMin(hhmm); if (m == null) return ''; const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); try { return d.toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' }); } catch (e) { return hhmm; } }
 function fmtDate(k, opts = {}) { if (!isKey(k)) return ''; const tk = todayKey(); if (!opts.abs) { if (k === tk) return t('today'); if (k === addDays(tk, 1)) return t('tomorrow'); if (k === addDays(tk, -1)) return t('yesterday'); } try { return parseKey(k).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short', ...(opts.year ? { year: 'numeric' } : {}) }); } catch (e) { return k; } }
 function fmtDur(min) { min = Math.max(0, Math.round(min)); if (min < 60) return `${min} ${t('min')}`; const hh = Math.floor(min / 60), mm = min % 60; return mm ? `${hh} ${t('h')} ${mm} ${t('min')}` : `${hh} ${t('h')}`; }
 const hasArabic = (s) => /[؀-ۿ]/.test(s || '');
 const isArabicText = (s) => { const a = (String(s).match(/[؀-ۿ]/g) || []).length, l = (String(s).match(/[A-Za-z]/g) || []).length; return a > l; };
+/** which voice language fits a text: Hindi and Malayalam by their script, Urdu by its own letters, Tagalog by its common words */
+function speechTag(text) { const s = String(text || ''); if (/[\u0900-\u097F]/.test(s)) return 'hi-IN'; if (/[\u0D00-\u0D7F]/.test(s)) return 'ml-IN'; if (isArabicText(s)) return /[ٹڈڑںےھ]/.test(s) ? 'ur-PK' : 'ar-AE'; if (L() === 'tl') { const w = s.toLowerCase().match(/[a-zñ']+/g) || []; const n = w.filter(x => /^(ang|ng|mga|sa|na|ay|po|ito|hindi|para|kung|at|ko|mo|ni|si|may|wala|ngayon|oras)$/.test(x)).length; if (w.length && n / w.length >= 0.08) return 'fil-PH'; } return 'en-US'; }
 const greet = () => { const hr = new Date().getHours(); return hr < 12 ? t('goodMorning') : hr < 17 ? t('goodAfternoon') : t('goodEvening'); };
 
 const ICON = {
@@ -66,6 +70,9 @@ const ICON = {
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   parking: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10 17V8h3a2.6 2.6 0 0 1 0 5.2h-3"/></svg>',
   chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  board: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
+  pics: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>',
+  qr: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20h-2v-2"/></svg>',
 };
 const KIND_ICON = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: 'other' };
 const KIND_CLASS = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: '' };
@@ -151,8 +158,8 @@ const Speech = {
   async speak(text) {
     text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run; this.unlock();
     this.speaking = true; this.paint();
-    const st = State.get(); const arabic = isArabicText(text);
-    if (st.settings.voice === 'kokoro' && !arabic) {
+    const st = State.get(); const tag = speechTag(text);
+    if (st.settings.voice === 'kokoro' && tag === 'en-US') {
       try {
         if (!this.tts) UI.toast(t('voiceLoading'));
         const tts = await this.loadKokoro(); if (run !== this.run) return;
@@ -167,13 +174,13 @@ const Speech = {
         this.speaking = false; this.paint(); return;
       } catch (e) { if (run !== this.run) return; console.warn('Kokoro failed', e); UI.toast(t('voiceFallback')); }
     }
-    this.phone(text, arabic ? 'ar' : 'en', run);
+    this.phone(text, tag, run);
   },
   play(blob) { return new Promise(res => { const a = this.audio || (this.audio = $('#ttsAudio')); const url = URL.createObjectURL(blob); a.src = url; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(); }; a.play().catch(() => res()); }); },
   phone(text, lang, run) {
     if (!('speechSynthesis' in window)) { this.speaking = false; this.paint(); UI.toast(t('noVoice')); return; }
-    const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'ar' ? 'ar-AE' : 'en-US'; u.rate = State.get().settings.simple ? 0.9 : 1;
-    const vs = speechSynthesis.getVoices(); const v = vs.find(x => x.lang && x.lang.toLowerCase().startsWith(lang) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(x => x.lang && x.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v;
+    const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0]; const u = new SpeechSynthesisUtterance(text); u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1;
+    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits); if (v) u.voice = v;
     u.onend = u.onerror = () => { if (run === this.run) { this.speaking = false; this.paint(); } };
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   },
@@ -187,7 +194,7 @@ const Mic = {
   listen(onText, onEnd) {
     if (!this.ok()) { UI.toast(t('micNo')); return; }
     if (this.active && this.rec) { this.rec.stop(); return; }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR(); r.lang = L() === 'ar' ? 'ar-AE' : 'en-US'; r.interimResults = false; this.rec = r; this.active = true;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR(); r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US'); r.interimResults = false; this.rec = r; this.active = true;
     r.onresult = e => onText(Array.from(e.results).map(x => x[0].transcript).join(' '));
     r.onerror = e => { this.active = false; if (e.error === 'not-allowed') UI.toast(t('micDenied')); onEnd && onEnd(); };
     r.onend = () => { this.active = false; onEnd && onEnd(); };
@@ -258,7 +265,7 @@ const UI = {
   },
   applySettings() {
     const S = State.get().settings; const root = document.documentElement;
-    root.lang = S.lang; root.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+    root.lang = S.lang; root.dir = RTL_LANGS[S.lang] ? 'rtl' : 'ltr';
     root.style.setProperty('--fs', [15, 17, 19, 22][clamp(S.textSize, 0, 3)] + 'px');
     if (S.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
     if (S.contrast) root.setAttribute('data-contrast', 'high'); else root.removeAttribute('data-contrast');
@@ -302,7 +309,7 @@ const UI = {
       return `<div class="alert ${a.kind === 'expired' ? 'danger' : 'warn'}">${ICON.renewal}<div>${h(t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true, year: true }), n: a.n }))}${a.id ? `<div class="acts"><button class="btn" data-act="edit-benefit" data-id="${h(a.id)}">${t('edit')}</button></div>` : ''}</div></div>`;
     }).join('');
     const tile = (act, cls, icon, title, pill) => `<button class="tile ${cls}" data-act="${act}"><span class="ti">${icon}</span><span class="tl"><b>${h(title)}</b><span class="pl">${h(pill)}</span></span></button>`;
-    const tiles = `<div class="tiles">${tile('talk', 'talk', ICON.mic, t('tTalk'), t('tTalkS'))}${tile('read-letter', '', ICON.doc, t('qRead'), t('tReadS'))}${tile('go-places', '', ICON.parking, t('tPark'), t('tParkS'))}${tile('open-ecard', 'sos', ICON.sos, t('tSos'), t('tSosS'))}</div>`;
+    const tiles = `<div class="tiles">${tile('talk', 'talk', ICON.mic, t('tTalk'), t('tTalkS'))}${tile('read-letter', '', ICON.doc, t('qRead'), t('tReadS'))}${tile('open-board', 'board', ICON.board, t('tBoard'), t('tBoardS'))}${tile('open-pics', 'pics', ICON.pics, t('tPics'), t('tPicsS'))}${tile('go-places', '', ICON.parking, t('tPark'), t('tParkS'))}${tile('open-ecard', 'sos', ICON.sos, t('tSos'), t('tSosS'))}</div>`;
     // the day's plan (like "Recent transactions")
     const occs = Sched.on(this.day); const isToday = this.day === tk;
     const rows = occs.map(o => { const missed = Sched.isMissed(o); const done = o.status === 'done'; const tag = done ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : '';

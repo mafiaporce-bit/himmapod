@@ -1,0 +1,144 @@
+/* Himmapod — shared People of Determination parking map.
+   Families tell each other what they found at a place: PoD parking, step-free entrance, lift, accessible toilet.
+   Public and anonymous: only the place and yes/no answers are sent. No names, no phone numbers, no notes.
+   The map picture comes from OpenStreetMap (loaded only when the map is opened); the list works without it. */
+Object.assign(STR.en, {
+  cmT: 'Shared PoD parking map', cmLead: 'Places other families have checked: PoD parking, entrance, lift and toilet.', cmOpen: 'Open the shared map', cmAdd: 'Add a place I checked',
+  cmEmpty: 'No places yet in {em}. Be the first family to add one.', cmFam1: '1 family', cmFamN: '{n} families', cmOf: '{a} of {b} say yes', cmNoOne: 'not checked yet',
+  cmPriv: 'Only the place and your answers are shared with everyone. No names, no phone numbers, nothing about your family.', cmConfirm: 'Families report what they saw. It can change, so please check on arrival.',
+  cmHere: "I'm here now", cmSearch: 'Find it by name', cmSearchPh: 'e.g. Yas Mall', cmName: 'Name of the place', cmAreaL: 'Area', cmWhere: 'Where are the PoD bays?', where_entrance: 'Near the entrance', where_basement: 'Basement', where_outdoor: 'Outdoor', where_multistorey: 'Multi-storey', where_roof: 'Roof',
+  cmSend: 'Share on the map', cmSent: 'Thank you. Your report is on the map.', cmMine: 'You checked this', cmEdit: 'Confirm or correct', cmRemove: 'Remove my report', cmRemoved: 'Your report was removed.', cmSaveMine: 'Save to my places', cmDir: 'Directions',
+  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.',
+});
+Object.assign(STR.ar, {
+  cmT: 'خريطة مواقف أصحاب الهمم المشتركة', cmLead: 'أماكن تحققت منها عائلات أخرى: مواقف أصحاب الهمم، المدخل، المصعد ودورة المياه.', cmOpen: 'افتح الخريطة المشتركة', cmAdd: 'أضف مكاناً تحققت منه',
+  cmEmpty: 'لا توجد أماكن بعد في {em}. كن أول عائلة تضيف مكاناً.', cmFam1: 'عائلة واحدة', cmFamN: '{n} عائلات', cmOf: '{a} من {b} قالوا نعم', cmNoOne: 'لم يُتحقق منه بعد',
+  cmPriv: 'يُشارَك مع الجميع المكان وإجاباتك فقط. لا أسماء ولا أرقام هواتف ولا شيء عن عائلتك.', cmConfirm: 'العائلات تبلّغ بما رأته. قد يتغير ذلك، لذا يرجى التأكد عند الوصول.',
+  cmHere: 'أنا هنا الآن', cmSearch: 'ابحث بالاسم', cmSearchPh: 'مثال: ياس مول', cmName: 'اسم المكان', cmAreaL: 'المنطقة', cmWhere: 'أين مواقف أصحاب الهمم؟', where_entrance: 'قرب المدخل', where_basement: 'القبو', where_outdoor: 'خارجية', where_multistorey: 'متعددة الطوابق', where_roof: 'السطح',
+  cmSend: 'شارك على الخريطة', cmSent: 'شكراً لك. بلاغك على الخريطة.', cmMine: 'تحققتَ من هذا المكان', cmEdit: 'أكّد أو صحّح', cmRemove: 'احذف بلاغي', cmRemoved: 'تم حذف بلاغك.', cmSaveMine: 'احفظ في أماكني', cmDir: 'الاتجاهات',
+  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.',
+});
+
+const CMap = {
+  LEAFLET: { js: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', jsSri: 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH', css: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', cssSri: 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H' },
+  CENTER: { 'Abu Dhabi': [24.4539, 54.3773, 11], 'Dubai': [25.2048, 55.2708, 11], 'Sharjah': [25.3463, 55.4209, 12], 'Ajman': [25.4052, 55.5136, 12], 'Umm Al Quwain': [25.5647, 55.5552, 12], 'Ras Al Khaimah': [25.8007, 55.9762, 11], 'Fujairah': [25.1288, 56.3265, 12] },
+  WHERE: ['entrance', 'basement', 'outdoor', 'multistorey', 'roof'], F: ['pod', 'entrance', 'lift', 'toilet'], FL: { pod: 'podParking', entrance: 'entrance', lift: 'lift', toilet: 'toilet' },
+  el: null, em: null, places: [], state: 'idle', me: null, map: null, layer: null, lf: null, sel: '',
+  isOpen() { return !!(this.el && this.el.classList.contains('show')); },
+  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/map'; return window.HimmaAndroid ? '' : '/api/map'; },
+  device() { const st = State.get(); if (!/^[a-z0-9]{8,40}$/.test(st.mapDevice || '')) { st.mapDevice = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24).padEnd(8, 'x'); State.save(); } return st.mapDevice; },
+  mine() { const st = State.get(); st.mapMine = st.mapMine || {}; return st.mapMine; },
+  verdict(p, f) { const [y, n] = p[f] || [0, 0]; return y > n ? 'yes' : n > y ? 'no' : 'unknown'; },
+  dist(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dl = r(b.lat - a.lat), dn = r(b.lon - a.lon); const h1 = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h1)); },
+  async call(method, body, em) {
+    const base = this.url(); if (!base) throw new Error('off'); let r;
+    try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
+    let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); throw e; } return j;
+  },
+  async load() { this.state = 'loading'; this.paint(); try { const j = await this.call('GET', null, this.em); this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { this.state = 'off'; } this.paint(); this.draw(); },
+  open() {
+    if (!this.el) { const d = document.createElement('div'); d.id = 'cmap'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
+    const st = State.get(); if (!this.em) this.em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi';
+    this.el.setAttribute('aria-label', t('cmT')); this.el.classList.add('show'); document.body.classList.add('board-open'); Speech.stop();
+    this.el.innerHTML = `<div class="cmhead"><button class="iconbtn" data-act="cmap-close" aria-label="${h(t('close'))}">✕</button><h1>${h(t('cmT'))}</h1></div>
+      <div class="cmbar"><select class="input" id="cmEm" aria-label="${h(t('emirate'))}">${EMIRATES.map(e => `<option value="${e}" ${e === this.em ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select><button class="btn" data-act="cmap-near">${ICON.compass || ''}<span>${h(t('cmNearMe'))}</span></button></div>
+      <div id="cmMap" class="cmmap" role="img" aria-label="${h(t('cmT'))}"><p class="cmwait">${h(t('cmLoading'))}</p></div>
+      <button class="btn block primary cmadd" data-act="cmap-add">${ICON.plus}<span>${h(t('cmAdd'))}</span></button>
+      <div id="cmList" aria-live="polite"></div><p class="privacy" style="margin-top:14px">${h(t('cmConfirm'))}<br><br>${h(t('cmPriv'))}</p>`;
+    $('#cmEm').addEventListener('change', e => { this.em = e.target.value; this.me = null; this.sel = ''; this.load(); });
+    this.map = null; this.layer = null; this.load(); this.leaflet().then(() => this.draw()).catch(() => { const m = $('#cmMap'); if (m && !this.map) m.innerHTML = `<p class="cmwait">${h(t('cmNoMap'))}</p>`; });
+  },
+  close() { if (!this.el) return; if (this.map) { try { this.map.remove(); } catch (e) { } this.map = null; this.layer = null; } this.el.classList.remove('show'); this.el.innerHTML = ''; document.body.classList.remove('board-open'); UI.render(); },
+  /** the map picture: loaded from the CDN only when the map is opened, with an integrity check */
+  leaflet() {
+    if (window.L && window.L.map) return Promise.resolve();   // note: the app's own L() is the language helper, so Leaflet is always window.L here if (this.lf) return this.lf;
+    this.lf = new Promise((res, rej) => {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = this.LEAFLET.css; css.integrity = this.LEAFLET.cssSri; css.crossOrigin = 'anonymous'; document.head.appendChild(css);
+      const s = document.createElement('script'); s.src = this.LEAFLET.js; s.integrity = this.LEAFLET.jsSri; s.crossOrigin = 'anonymous'; s.onload = () => res(); s.onerror = () => { this.lf = null; s.remove(); css.remove(); rej(new Error('leaflet')); }; document.head.appendChild(s);
+    });
+    return this.lf;
+  },
+  draw() {
+    const LF = window.L; if (!this.isOpen() || !(LF && LF.map) || !$('#cmMap')) return; const c = this.CENTER[this.em] || this.CENTER['Abu Dhabi'];
+    try {
+      if (!this.map) { $('#cmMap').innerHTML = ''; this.map = LF.map('cmMap', { zoomControl: true, attributionControl: true }).setView([c[0], c[1]], c[2]); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(this.map); try { this.map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>'); } catch (e) { } this.layer = LF.layerGroup().addTo(this.map); }
+      this.layer.clearLayers(); const col = { yes: '#0B8A5B', no: '#C0183E', unknown: '#6B7A99' };
+      this.places.forEach(p => { const v = this.verdict(p, 'pod'); LF.circleMarker([p.lat, p.lon], { radius: 11, color: '#fff', weight: 3, fillColor: col[v], fillOpacity: 1 }).addTo(this.layer).on('click', () => this.pick(p.key)).bindTooltip(p.name); });
+      if (this.me) LF.circleMarker([this.me.lat, this.me.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#1B5BE0', fillOpacity: 1 }).addTo(this.layer);
+      if (this.me) this.map.setView([this.me.lat, this.me.lon], 13); else if (this.places.length) this.map.fitBounds(LF.latLngBounds(this.places.map(p => [p.lat, p.lon])).pad(0.25), { maxZoom: 14 }); else this.map.setView([c[0], c[1]], c[2]);
+      setTimeout(() => { try { this.map && this.map.invalidateSize(); } catch (e) { } }, 200);
+    } catch (e) { console.warn('map draw', e); }
+  },
+  pick(key) { this.sel = key; this.paint(); const el = document.getElementById('cm-' + key); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const p = this.places.find(x => x.key === key); if (p && this.map) { try { this.map.setView([p.lat, p.lon], Math.max(this.map.getZoom(), 15)); } catch (e) { } } },
+  card(p) {
+    const mine = this.mine()[p.key]; const row = (f) => { const [y, n] = p[f] || [0, 0]; const v = this.verdict(p, f); return `<div class="acc ${v === 'yes' ? 'yes' : v === 'no' ? 'no' : ''}"><i></i><span>${h(t(this.FL[f]))}: <b>${h(t(v))}</b>${y + n ? ` <small>${h(t('cmOf', { a: y, b: y + n }))}</small>` : ''}</span></div>`; };
+    const km = this.me ? this.dist(this.me, p) : null;
+    return `<article class="cmcard ${this.sel === p.key ? 'sel' : ''}" id="cm-${h(p.key)}"><button class="cmname" data-act="cmap-pick" data-key="${h(p.key)}"><b dir="auto">${h(p.name)}</b><span dir="auto">${h([p.area, km != null ? t('cmKm', { km: km < 10 ? km.toFixed(1) : Math.round(km) }) : ''].filter(Boolean).join(' · '))}</span></button>
+      <div class="acc-grid">${this.F.map(row).join('')}</div>
+      ${p.where && this.verdict(p, 'pod') === 'yes' ? `<p class="small" style="margin-top:8px">${h(t('cmWhere'))} <b>${h(t('where_' + p.where))}</b></p>` : ''}
+      <p class="small cmmeta">${h(p.n === 1 ? t('cmFam1') : t('cmFamN', { n: p.n }))}${p.updated ? ' · ' + h(t('cmUpdated', { date: fmtDate(p.updated, { abs: true, year: true }) })) : ''}${mine ? ` · <b>${h(t('cmMine'))}</b>` : ''}</p>
+      <div class="row wrap cmacts"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">${ICON.map}<span>${h(t('cmDir'))}</span></a><button class="btn sm" data-act="cmap-edit" data-key="${h(p.key)}">${h(t('cmEdit'))}</button><button class="btn sm" data-act="cmap-save" data-key="${h(p.key)}">${h(t('cmSaveMine'))}</button></div></article>`;
+  },
+  paint() {
+    const el = $('#cmList'); if (!el) return;
+    if (this.state === 'loading') { el.innerHTML = `<div class="row" role="status" style="margin-top:14px"><span class="spin"></span><span>${h(t('cmLoading'))}</span></div>`; return; }
+    if (this.state === 'off') { el.innerHTML = `<div class="alert warn" style="margin-top:14px">${ICON.info}<div>${h(t(this.url() ? 'cmOff' : 'famNoAddr'))}<div class="acts"><button class="btn" data-act="cmap-reload">${h(t('lostTry'))}</button></div></div></div>`; return; }
+    const list = this.me ? this.places.slice().sort((a, b) => this.dist(this.me, a) - this.dist(this.me, b)) : this.places;
+    el.innerHTML = list.length ? list.map(p => this.card(p)).join('') : `<div class="card flat empty" style="margin-top:14px">${ICON.parking}<b>${h(t('cmEmpty', { em: emName(this.em) }))}</b></div>`;
+  },
+  locate() { return new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('geo')); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), () => rej(new Error('geo')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }); }); },
+  inUae(p) { return p.lat >= 22.4 && p.lat <= 26.4 && p.lon >= 51.4 && p.lon <= 56.7; },
+
+  /** add a place, or confirm / correct one that is already on the map */
+  form(place) {
+    const mine = place ? this.mine()[place.key] : null; let pos = place ? { lat: place.lat, lon: place.lon } : null; let key = place ? place.key : ''; const ans = { pod: 'unknown', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', where: '', ...(mine || {}) };
+    const tri = (f) => `<div class="field"><span class="lbl">${h(t(this.FL[f]))}</span><div class="seg" data-f="${f}">${['yes', 'no', 'unknown'].map(x => `<button class="${ans[f] === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
+    UI.sheet(place ? place.name : t('cmAdd'), `${place ? `<p class="muted" dir="auto">${h(place.area || '')}</p>` : `
+      <div class="grid2"><button class="btn" id="cfHere">${ICON.compass || ''}<span>${t('cmHere')}</span></button><button class="btn" id="cfFind">${ICON.search || ''}<span>${t('cmSearch')}</span></button></div>
+      <div id="cfSearch" hidden><div class="searchbar" style="margin-top:10px"><input class="input" id="cfQ" dir="auto" enterkeyhint="search" placeholder="${h(t('cmSearchPh'))}"><button class="btn primary" id="cfGo">${t('search')}</button></div><div id="cfRes"></div></div>
+      <p class="small" id="cfPos" role="status" style="margin:10px 0"></p><div id="cfNear"></div>
+      <div class="field"><label for="cfName">${t('cmName')}</label><input class="input" id="cfName" dir="auto" maxlength="60"></div><div class="field"><label for="cfArea">${t('cmAreaL')}</label><input class="input" id="cfArea" dir="auto" maxlength="60"></div>`}
+      ${this.F.map(tri).join('')}
+      <div class="field" id="cfWhereBox" ${ans.pod === 'yes' ? '' : 'hidden'}><span class="lbl">${t('cmWhere')}</span><div class="chips" id="cfWhere">${this.WHERE.map(w => `<button class="chip ${ans.where === w ? 'on' : ''}" data-w="${w}">${h(t('where_' + w))}</button>`).join('')}</div></div>
+      <p class="privacy">${h(t('cmPriv'))}</p>`,
+      [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em: this.em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
+      { label: t('cmSend'), cls: 'primary', onClick: async () => {
+        if (!pos) { UI.toast(t('cmNeedLoc')); return false; } if (!this.inUae(pos)) { UI.toast(t('cmNotUae')); return false; }
+        const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; }
+        if (this.F.every(f => ans[f] === 'unknown')) { UI.toast(t('cmNeedAns')); return false; }
+        if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
+        try { await this.call('POST', { em: this.em, key, name, area, lat: pos.lat, lon: pos.lon, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
+        catch (e) { UI.toast(e.server ? e.message : t('cmOff'), 5000); return false; }
+        this.mine()[key] = { ...ans }; State.save(); UI.toast(t('cmSent')); this.sel = key; this.load();
+      } }]);
+    $$('#sheetBody .seg[data-f]').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ans[seg.dataset.f] = b.dataset.v; $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); $('#cfWhereBox').hidden = ans.pod !== 'yes'; }));
+    $('#cfWhere').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ans.where = ans.where === b.dataset.w ? '' : b.dataset.w; $$('#cfWhere .chip').forEach(x => x.classList.toggle('on', x.dataset.w === ans.where)); });
+    if (place) return;
+    const setPos = (p, name, area) => {
+      pos = p; key = ''; $('#cfPos').innerHTML = `${ICON.check} ${h(t('cmLocOk'))}`; if (name) $('#cfName').value = name.slice(0, 60); if (area) $('#cfArea').value = area.slice(0, 60);
+      const near = this.places.map(x => ({ x, d: this.dist(p, x) })).filter(o => o.d <= 0.3).sort((a, b) => a.d - b.d).slice(0, 3);
+      $('#cfNear').innerHTML = near.length ? `<span class="lbl">${t('cmNear')}</span><div class="chips" style="margin-bottom:12px">${near.map(o => `<button class="chip" data-k="${h(o.x.key)}">${h(o.x.name)} · ${Math.round(o.d * 1000)} m</button>`).join('')}</div>` : '';
+      $$('#cfNear .chip').forEach(b => b.addEventListener('click', () => { const pl = this.places.find(x => x.key === b.dataset.k); if (pl) { UI.closeSheet(); setTimeout(() => this.form(pl), 260); } }));
+    };
+    $('#cfHere').addEventListener('click', async () => { $('#cfPos').textContent = t('cmLocBusy'); try { const p = await this.locate(); if (!this.inUae(p)) { $('#cfPos').textContent = t('cmNotUae'); return; } setPos(p); } catch (e) { $('#cfPos').textContent = t('cmLocFail'); } });
+    $('#cfFind').addEventListener('click', () => { $('#cfSearch').hidden = false; $('#cfQ').focus(); });
+    const go = async () => { const q = P2.str($('#cfQ').value, 120); if (!q) return; $('#cfRes').innerHTML = `<p class="small" style="margin-top:8px">${t('searching')}</p>`; try { const r = await Agent.call({ task: 'places', query: `${q}, ${this.em}`, context: { lang: L() } }, 30000); const res = P2.arr(r.places).slice(0, 5).map(Places.clean).filter(x => x.name && x.lat != null && x.lng != null); $('#cfRes').innerHTML = res.length ? `<div class="list" style="margin-top:8px">${res.map((x, i) => `<button class="item" data-i="${i}"><div class="txt"><b dir="auto">${h(x.name)}</b><span class="sub" dir="auto">${h(x.address.slice(0, 90))}</span></div></button>`).join('')}</div>` : `<p class="small" style="margin-top:8px">${t('noResults')}</p>`; $$('#cfRes .item').forEach(b => b.addEventListener('click', () => { const x = res[+b.dataset.i]; setPos({ lat: x.lat, lon: x.lng }, x.name, Places.area(x)); $('#cfSearch').hidden = true; })); } catch (e) { $('#cfRes').innerHTML = `<p class="small" style="margin-top:8px">${h(t('searchNeedAgent'))}</p>`; } };
+    $('#cfGo').addEventListener('click', go); $('#cfQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  },
+};
+Act['cmap-open'] = () => CMap.open();
+Act['cmap-close'] = () => CMap.close();
+Act['cmap-reload'] = () => CMap.load();
+Act['cmap-add'] = () => CMap.form(null);
+Act['cmap-pick'] = (el) => CMap.pick(el.dataset.key);
+Act['cmap-edit'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (p) CMap.form(p); };
+Act['cmap-save'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (!p) return; const o = { name: p.name, area: p.area }; CMap.F.forEach(f => { o[f] = CMap.verdict(p, f); }); if (p.where && o.pod === 'yes') o.spots = t('where_' + p.where); Places.upsert(o); State.save(); UI.toast(t('placeSaved')); };
+Act['cmap-near'] = async () => { try { const p = await CMap.locate(); CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
+
+/* Places tab: a card that opens the shared map */
+const _renderPlacesMap = UI.renderPlaces;
+UI.renderPlaces = function () {
+  _renderPlacesMap.call(this); const hello = $('#s-places .hello'); if (!hello) return;
+  hello.insertAdjacentHTML('afterend', `<button class="cmopen" data-act="cmap-open"><span class="ti">${ICON.parking}</span><span class="tl"><b>${h(t('cmT'))}</b><span>${h(t('cmLead'))}</span></span>${ICON.chev}</button>`);
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && CMap.isOpen() && !UI.sheetOpen) CMap.close(); });
