@@ -32,6 +32,30 @@ export function cleanText(v, max) {
 }
 const hashDevice = (d) => createHash('sha256').update('himmapod.map.v1:' + d).digest('hex').slice(0, 20);
 
+/* ---------- short Google Maps links (maps.app.goo.gl/…) ----------
+   The phone cannot follow these itself (another website), so the server follows the redirects, ONLY on Google's
+   own addresses, and returns the full link with the position in it. Nothing about the person is sent. */
+const GOOGLE_HOST = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|(www\.|maps\.|consent\.)?google\.(com|ae|co\.uk))$/i;
+const START = /^https:\/\/(maps\.app\.goo\.gl\/[A-Za-z0-9_-]{4,40}|goo\.gl\/maps\/[A-Za-z0-9_-]{4,40}|g\.co\/kgs\/[A-Za-z0-9_-]{4,40})\/?(\?[A-Za-z0-9_=&.-]{0,100})?$/;
+const HAS_POS = /!3d-?\d+\.\d+!4d-?\d+\.\d+|@-?\d+\.\d+,-?\d+\.\d+|[?&](q|query|ll|center)=-?\d+\.\d+,/;
+let fetchOverride = null;
+export function useFetch(f) { fetchOverride = f; }
+export async function resolveMapsLink(start) {
+  if (!START.test(start)) return '';
+  const f = fetchOverride || fetch; let url = start;
+  for (let hop = 0; hop < 6; hop++) {
+    let u; try { u = new URL(url); } catch (e) { return ''; }
+    if (u.protocol !== 'https:' || !GOOGLE_HOST.test(u.hostname)) return '';
+    if (/^consent\./i.test(u.hostname) && u.searchParams.get('continue')) { url = u.searchParams.get('continue'); continue; }   // the cookie page in front of Maps
+    if (hop > 0 && (HAS_POS.test(url) || /\/maps(\/|\?|$)/.test(u.pathname + u.search) && u.searchParams.get('q'))) return url;
+    let r; try { r = await f(url, { method: 'GET', redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Himmapod', 'accept-language': 'en' }, signal: AbortSignal.timeout(8000) }); } catch (e) { return hop > 0 ? url : ''; }
+    const loc = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).toString(); continue; }
+    return hop > 0 ? url : '';
+  }
+  return HAS_POS.test(url) ? url : '';
+}
+
 let storeOverride = null;
 export function useStore(s) { storeOverride = s; }
 async function getMapStore() {
@@ -87,6 +111,11 @@ export default async (req) => {
 
     let body;
     try { const raw = await req.text(); if (raw.length > 2000) return json(413, { ok: false, error: 'Request too large' }, c); body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }
+    if (body.resolve !== undefined) {   // a short Google Maps link shared from the Google Maps app
+      { const over = await daily(req, 'map-resolve', num('MAP_RESOLVE_PER_IP', 60), 0, c); if (over) return over; }
+      const url = await resolveMapsLink(String(body.resolve || ''));
+      return url ? json(200, { ok: true, url }, c) : json(400, { ok: false, error: 'That is not a Google Maps link I can read.' }, c);
+    }
     const slug = EMIRATES[String(body.em || '')]; const key = String(body.key || ''); const device = String(body.device || '');
     if (!slug) return json(400, { ok: false, error: 'Unknown emirate' }, c);
     if (!KEY.test(key) || !DEVICE.test(device)) return json(400, { ok: false, error: 'Bad place or phone id' }, c);

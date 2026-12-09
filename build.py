@@ -48,9 +48,12 @@ for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mo
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
 if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
-manifest = {"name": "Himma — Support for People of Determination", "short_name": "Himma", "start_url": "./", "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#0059C1",
+manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
+            "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#0059C1",
             "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}]}
-mf = "data:application/manifest+json," + urllib.parse.quote(json.dumps(manifest, separators=(",", ":")))
+# a real file (not a data: link), so "Share → Himmapod" from Google Maps works once the site is added to the home screen
+(ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, separators=(",", ":")))
+mf = "manifest.webmanifest"
 html = f"""<!doctype html>
 <html lang="en" dir="ltr">
 <head>

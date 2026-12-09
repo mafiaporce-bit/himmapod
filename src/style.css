@@ -798,3 +798,15 @@ html[dir=rtl]:not([lang=ar]) :is(p, li, label, small, .sub, .small, .alert > div
 /* the reminder card sits above the message box on the Ask screen, so typing and Send still work */
 body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 96px)}
 @media (min-width:900px){body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:110px}}
+
+.gmbox{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2)}
+.gmbox>b{display:block;margin-bottom:4px}
+.gmbox p{margin:0 0 10px}
+.gmbox .searchbar .input{min-width:0}
+#cfPos{display:flex;align-items:center;gap:6px;font-weight:600}
+#cfPos svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ok,#0B8A5B);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* long words with the biggest text: the briefing buttons wrap, and tab names shrink instead of widening the page */
+.bracts{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.bracts .btn{white-space:normal;min-width:0}
+.tab{min-width:0}
+.tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

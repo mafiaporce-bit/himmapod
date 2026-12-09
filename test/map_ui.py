@@ -55,8 +55,28 @@ try:
         B.click("[data-act=cmap-edit]"); B.wait_for_timeout(350); assert B.locator("#sheetBody .seg[data-f=lift] .on").get_attribute("data-v") == "yes"; B.click("#sheetFoot .btn.danger"); B.wait_for_timeout(1200)
         assert "1 family" in B.locator("#cmList .cmcard").inner_text() and B.evaluate("Object.keys(State.get().mapMine).length") == 0
         B.keyboard.press("Escape"); B.wait_for_timeout(200); assert B.locator("#cmap.show").count() == 0
+        # Google Maps: paste a full link, a shared short link, or share straight into Himmapod
+        B.evaluate("CMap.open()"); B.wait_for_timeout(800); B.click("[data-act=cmap-add]"); B.wait_for_timeout(350)
+        href = B.get_attribute("#cfGm", "href"); assert href.startswith("https://www.google.com/maps/search/?api=1&query=") and "Abu%20Dhabi" in href, href
+        B.fill("#cfName", "Mashreq"); B.dispatch_event("#cfGm", "click") if False else None
+        B.fill("#cfLink", "https://www.google.com/maps/place/Al+Wahda+Mall/@24.4705,54.3720,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x2!8m2!3d24.47055!4d54.37229"); B.press("#cfLink", "Enter"); B.wait_for_timeout(500)
+        assert "Found it on Google Maps" in B.locator("#cfPos").inner_text() and B.input_value("#cfName") == "Al Wahda Mall", B.input_value("#cfName"); shot(B, "05-gmaps-link")
+        B.fill("#cfLink", "Mashreq Bank - Khalifa Street\nhttps://maps.app.goo.gl/Test1234"); B.press("#cfLink", "Enter"); B.wait_for_timeout(1200)
+        assert "Found it on Google Maps" in B.locator("#cfPos").inner_text() and B.input_value("#cfName") == "Mashreq Bank - Khalifa Street"
+        B.click("#sheetBody .seg[data-f=pod] [data-v=yes]"); B.click("#sheetFoot .btn.primary"); B.wait_for_timeout(1200)
+        assert "Mashreq Bank" in B.locator("#cmList").inner_text(); st = store(); assert any('"lat": 24.487' in v.replace('"lat":', '"lat": ') or '"lat":24.487' in v for k, v in st if k.startswith("r/abu-dhabi/")), "position from the link, rounded"
+        # a link with no position falls back to a name search
+        B.click("[data-act=cmap-add]"); B.wait_for_timeout(350); B.fill("#cfLink", "https://maps.app.goo.gl/NoPos123"); B.press("#cfLink", "Enter"); B.wait_for_timeout(1500)
+        assert B.input_value("#cfQ").startswith("Mashreq Bank Khalifa Street") and not B.locator("#cfSearch").is_hidden(); B.evaluate("UI.closeSheet()"); B.wait_for_timeout(300)
+        # junk is refused politely
+        B.click("[data-act=cmap-add]"); B.wait_for_timeout(350); B.fill("#cfLink", "hello"); B.press("#cfLink", "Enter"); B.wait_for_timeout(400); assert "could not read" in B.locator("#cfPos").inner_text(); B.evaluate("UI.closeSheet()"); B.wait_for_timeout(300)
+        B.evaluate("CMap.close()")
+        # Share → Himmapod: the installed website gets ?share_text=…, the Android app calls HimmaNative.onShared(…)
+        B.goto(BASE + "/index.html?share_text=" + __import__('urllib.parse').parse.quote("Mashreq Bank\nhttps://www.google.com/maps/place/Mashreq/@24.48,54.37,17z/data=!3d24.48702!4d54.37011")); B.wait_for_timeout(2000)
+        assert B.evaluate("CMap.isOpen()") and B.evaluate("UI.sheetOpen") and "Found it on Google Maps" in B.locator("#cfPos").inner_text() and "share_text" not in B.url
+        B.evaluate("UI.closeSheet(); CMap.close()"); B.wait_for_timeout(300)
         # the map picture cannot load: the list still works
-        C = phone(b, "C", leaflet=False); C.evaluate("CMap.open()"); C.wait_for_timeout(1500); assert C.locator("#cmList .cmcard").count() == 1 and "could not load" in C.locator("#cmMap").inner_text(); shot(C, "03-no-picture")
+        C = phone(b, "C", leaflet=False); C.evaluate("CMap.open()"); C.wait_for_timeout(1500); assert C.locator("#cmList .cmcard").count() >= 1 and "could not load" in C.locator("#cmMap").inner_text(); shot(C, "03-no-picture")
         # Arabic
         C.evaluate("CMap.close(); State.get().settings.lang='ar'; UI.applySettings(); UI.render(); CMap.open()"); C.wait_for_timeout(1200); assert "خريطة" in C.locator("#cmap h1").inner_text() and "عائلة واحدة" in C.locator("#cmList").inner_text(); shot(C, "04-ar")
         b.close()

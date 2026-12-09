@@ -42,6 +42,7 @@ Also set a monthly spending limit on your Anthropic (and Google) key in their ow
 - **The agent speaks first.** A morning briefing with one-tap next steps, and a card plus voice when a reminder is due. A web page can only do this while it is open.
 - **Family sharing.** Phones join with a 12-character family code. The plan is encrypted on the phone (AES-GCM, key from the code with PBKDF2). The server never gets the code or the key, so it cannot read the plan. Two phones' changes are merged item by item.
 - **Shared PoD parking map.** Families report PoD parking, step-free entrance, lift and accessible toilet for a place. No free text, no names. The phone id is stored only as a hash. Map picture: OpenStreetMap through Leaflet, loaded only when the map is opened.
+  Add a place with **I'm here now**, **Find it by name**, or **Google Maps**: open Google Maps, tap the place, Share → Copy link, and paste it back (short `maps.app.goo.gl` links are opened by the map function, only on Google's own addresses). **Share → Himmapod** from Google Maps works in the Android app (next APK build) and in the website once it is added to the home screen (`manifest.webmanifest` share target).
 - **More checked guides.** Free bus travel in Abu Dhabi (Hafilat), parking in Sharjah and the northern emirates, therapy centres, school inclusion in Abu Dhabi and Dubai.
 - **Languages for carers.** Urdu, Hindi, Tagalog and Malayalam for the main screens, the AI's answers and the voice. These were translated with AI help: ask a native speaker to check them before a public launch.
 

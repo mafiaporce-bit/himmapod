@@ -2,6 +2,7 @@ package com.jpsums.himma
 
 import android.Manifest
 import android.app.Activity
+import org.json.JSONObject
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
@@ -49,6 +50,7 @@ class MainActivity : Activity() {
     private var permsAsking = false     // a permission dialog is open: a second request now would be cancelled by Android
     private var geoWaiting = false
     private var geoRetry = 0
+    private var pendingShare: String? = null
     private var pageReady = false
     private var pendingWake = false
 
@@ -86,6 +88,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 pageReady = true
                 if (pendingWake) { pendingWake = false; js("HimmaNative.onWake(${phoneLocked()})") }
+                pendingShare?.let { pendingShare = null; js("HimmaNative.onShared(${JSONObject.quote(it)})") }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -158,7 +161,14 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(i: Intent?) {
-        if (i == null || !i.getBooleanExtra("wake", false)) return
+        if (i == null) return
+        if (i.action == Intent.ACTION_SEND) {   // shared from Google Maps (or any app): a place for the map
+            val text = listOfNotNull(i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT)).joinToString("\n").take(2000)
+            i.action = Intent.ACTION_MAIN
+            if (text.isNotBlank()) { if (pageReady) js("HimmaNative.onShared(${JSONObject.quote(text)})") else pendingShare = text }
+            return
+        }
+        if (!i.getBooleanExtra("wake", false)) return
         i.removeExtra("wake")
         onWake()
     }

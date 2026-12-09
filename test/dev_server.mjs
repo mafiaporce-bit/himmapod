@@ -7,7 +7,9 @@ useLimitStore(fakeStore());
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const PORT = Number(process.argv[2] || 8790);
 const stores = { family: fakeStore(), map: fakeStore() }; const routes = {};
 const fam = await import('../netlify/functions/family.mjs'); fam.useStore(stores.family); routes['/api/family'] = fam.default;
-if (fs.existsSync(path.join(ROOT, 'netlify/functions/map.mjs'))) { const mp = await import('../netlify/functions/map.mjs'); mp.useStore(stores.map); routes['/api/map'] = mp.default; }
+if (fs.existsSync(path.join(ROOT, 'netlify/functions/map.mjs'))) { const mp = await import('../netlify/functions/map.mjs'); mp.useStore(stores.map); routes['/api/map'] = mp.default;
+  // pretend Google: maps.app.goo.gl/Test1234 redirects to a full place link (the test machine has no internet)
+  if (mp.useFetch) mp.useFetch(async (url) => { const to = { 'https://maps.app.goo.gl/Test1234': 'https://www.google.com/maps/place/Mashreq+Bank/@24.4870,54.3700,17z/data=!4m6!3m5!8m2!3d24.48702!4d54.37011', 'https://maps.app.goo.gl/NoPos123': 'https://maps.google.com/maps?q=Mashreq+Bank+Khalifa+Street&ftid=0x1' }[url]; return { status: to ? 302 : 200, headers: { get: (k) => k === 'location' ? to || null : null } }; }); }
 let down = false;
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);

@@ -29,7 +29,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { } };
+window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -153,6 +153,7 @@ if (InApp) (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', coverIfLocked); else coverIfLocked();
   Act['lock-unlock'] = () => { try { Native.unlock(); } catch (e) { } };
   HimmaNative.onUnlocked = () => { Lock.set(false); UI.render(); };
+  HimmaNative.onShared = (text) => { if (Lock.on) return; if (typeof CMap !== 'undefined') CMap.shared(text); };   // Google Maps → Share → Himmapod
   // while locked, the agent may answer and read the plan aloud, but nothing is changed
   const _apply = Actions.apply;
   Actions.apply = function (list) {

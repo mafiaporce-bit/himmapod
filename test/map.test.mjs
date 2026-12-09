@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { useLimitStore } from '../netlify/lib/guard.mjs';
 import { fakeStore as _limitFake } from './fake_store.mjs';
 useLimitStore(_limitFake());
-import handler, { useStore, cleanText } from '../netlify/functions/map.mjs';
+import handler, { useStore, cleanText, useFetch, resolveMapsLink } from '../netlify/functions/map.mjs';
 import { fakeStore } from './fake_store.mjs';
 const store = fakeStore(); useStore(store); const U = 'https://x.test/api/map';
 const call = async (method, url, body, headers = {}) => { const r = await handler(new Request(url, { method, headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', 'x-nf-client-connection-ip': body && body.device ? 'home-' + body.device : '1.2.3.4', ...headers }, body: body ? JSON.stringify(body) : undefined })); let j = null; try { j = await r.json(); } catch (e) { } return { s: r.status, j, h: r.headers }; };
@@ -39,5 +39,18 @@ assert.equal(lastNew.s, 429); ok('new reports per connection per day are capped'
 r = await handler(new Request(U, { method: 'POST', body: JSON.stringify(rep({ device: 'plainscript01' })) })); assert.equal(r.status, 403); r = await handler(new Request(`${U}?em=Dubai`)); assert.equal(r.status, 200); ok('plain scripts cannot post without an access code; the public list stays readable');
 await call('POST', U, rep({ em: 'Dubai', key: 'p-252000-552700', name: 'Dubai Mall', lat: 25.1972, lon: 55.2796, device: 'faker1000', pod: 'yes', entrance: 'yes', toilet: 'yes' }), { 'x-nf-client-connection-ip': '5.5.5.5' });
 dm = (await call('GET', `${U}?em=Dubai`)).j.places[0]; assert.ok(!dm.disputed.includes('pod') && dm.pod[1] === 0, JSON.stringify(dm)); ok("a connection's newest answer is the one that counts");
+// short Google Maps links: followed only on Google's own addresses
+const hops = { 'https://maps.app.goo.gl/AbCd1234': 'https://www.google.com/maps/place/Mashreq+Bank/@24.4870,54.3700,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d24.48702!4d54.37011',
+  'https://maps.app.goo.gl/Cons3nt1': 'https://consent.google.com/ml?continue=https://www.google.com/maps/place/X/@24.5,54.4,17z',
+  'https://maps.app.goo.gl/Ev1lhop1': 'https://evil.example/steal', 'https://maps.app.goo.gl/QOnly123': 'https://maps.google.com/maps?q=Mashreq+Bank+Khalifa+Street&ftid=0x1' };
+const seen = []; useFetch(async (url) => { seen.push(url); const to = hops[url]; return { status: to ? 302 : 200, headers: { get: (k) => k === 'location' ? to || null : null } }; });
+assert.ok((await resolveMapsLink('https://maps.app.goo.gl/AbCd1234')).includes('!3d24.48702!4d54.37011'));
+assert.ok((await resolveMapsLink('https://maps.app.goo.gl/Cons3nt1')).includes('@24.5,54.4'));
+assert.equal(await resolveMapsLink('https://maps.app.goo.gl/Ev1lhop1'), ''); assert.ok(!seen.includes('https://evil.example/steal'));
+assert.ok((await resolveMapsLink('https://maps.app.goo.gl/QOnly123')).includes('q=Mashreq'));
+for (const bad of ['https://evil.example/x', 'http://maps.app.goo.gl/AbCd1234', 'https://maps.app.goo.gl.evil.com/AbCd', 'https://maps.app.goo.gl/../../x', 'file:///etc/passwd']) assert.equal(await resolveMapsLink(bad), '', bad);
+ok('short Google Maps links are followed only on Google addresses');
+r = await call('POST', U, { resolve: 'https://maps.app.goo.gl/AbCd1234' }); assert.equal(r.s, 200); assert.ok(r.j.url.includes('!3d24.48702')); r = await call('POST', U, { resolve: 'https://evil.example/x' }); assert.equal(r.s, 400); ok('the map function resolves a shared link');
+useFetch(null);
 let last; for (let i = 0; i < 32; i++) last = await call('POST', U, rep({ device: 'devicez' + String(1000 + i) }), { 'x-nf-client-connection-ip': '7.7.7.7' }); assert.equal(last.s, 429); ok('rate limit on reports');
 console.log(`\nAll ${n} shared-map checks passed.`);

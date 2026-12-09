@@ -8,7 +8,7 @@ Object.assign(STR.en, {
   cmPriv: 'Only the place and your answers are shared with everyone. No names, no phone numbers, nothing about your family.', cmConfirm: 'Families report what they saw. It can change, so please check on arrival.',
   cmHere: "I'm here now", cmSearch: 'Find it by name', cmSearchPh: 'e.g. Yas Mall', cmName: 'Name of the place', cmAreaL: 'Area', cmWhere: 'Where are the PoD bays?', where_entrance: 'Near the entrance', where_basement: 'Basement', where_outdoor: 'Outdoor', where_multistorey: 'Multi-storey', where_roof: 'Roof',
   cmSend: 'Share on the map', cmSent: 'Thank you. Your report is on the map.', cmMine: 'You checked this', cmEdit: 'Confirm or correct', cmRemove: 'Remove my report', cmRemoved: 'Your report was removed.', cmSaveMine: 'Save to my places', cmDir: 'Directions',
-  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.', cmNearOut: 'You seem to be outside the UAE, so the list stays in its usual order.', cmDisputed: 'Families disagree about: {what}. Please check on arrival.', cmPosNote: 'The place and its position (to about 10 m) are shared on the public map.',
+  cmNear: 'Is it one of these?', cmNeedLoc: 'First choose where the place is.', cmNeedAns: 'Answer at least one question.', cmLocOk: 'Position set', cmLocBusy: 'Finding where you are…', cmLocFail: 'I could not find the position. Try "Find it by name".', cmOff: 'The shared map needs the internet. Please try again.', cmUpdated: 'checked {date}', cmNoMap: 'The map picture could not load. The list still works.', cmKm: '{km} km', cmNearMe: 'Near me', cmLoading: 'Loading the map…', cmNotUae: 'The place must be in the UAE.', cmNearOut: 'You seem to be outside the UAE, so the list stays in its usual order.', cmDisputed: 'Families disagree about: {what}. Please check on arrival.', cmPosNote: 'The place and its position (to about 10 m) are shared on the public map.', cmGm: 'Use Google Maps', cmGmOpen: 'Open Google Maps', cmGmSteps: 'In Google Maps, tap the place, then Share → Copy link. Come back and paste it here.', cmGmShare: 'Or tap Share → Himmapod in Google Maps.', cmLinkPh: 'Paste the Google Maps link here', cmLinkUse: 'Use link', cmPaste: 'Paste', cmLinkBusy: 'Reading the link…', cmLinkOk: 'Found it on Google Maps', cmLinkBad: 'I could not read a place from that. Copy the link again from Google Maps → Share.', cmLinkSearch: 'The link has no exact position, so I searched for the name. Pick the right one:',
 });
 Object.assign(STR.ar, {
   cmT: 'خريطة مواقف أصحاب الهمم المشتركة', cmLead: 'أماكن تحققت منها عائلات أخرى: مواقف أصحاب الهمم، المدخل، المصعد ودورة المياه.', cmOpen: 'افتح الخريطة المشتركة', cmAdd: 'أضف مكاناً تحققت منه',
@@ -16,7 +16,7 @@ Object.assign(STR.ar, {
   cmPriv: 'يُشارَك مع الجميع المكان وإجاباتك فقط. لا أسماء ولا أرقام هواتف ولا شيء عن عائلتك.', cmConfirm: 'العائلات تبلّغ بما رأته. قد يتغير ذلك، لذا يرجى التأكد عند الوصول.',
   cmHere: 'أنا هنا الآن', cmSearch: 'ابحث بالاسم', cmSearchPh: 'مثال: ياس مول', cmName: 'اسم المكان', cmAreaL: 'المنطقة', cmWhere: 'أين مواقف أصحاب الهمم؟', where_entrance: 'قرب المدخل', where_basement: 'القبو', where_outdoor: 'خارجية', where_multistorey: 'متعددة الطوابق', where_roof: 'السطح',
   cmSend: 'شارك على الخريطة', cmSent: 'شكراً لك. بلاغك على الخريطة.', cmMine: 'تحققتَ من هذا المكان', cmEdit: 'أكّد أو صحّح', cmRemove: 'احذف بلاغي', cmRemoved: 'تم حذف بلاغك.', cmSaveMine: 'احفظ في أماكني', cmDir: 'الاتجاهات',
-  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.', cmNearOut: 'يبدو أنك خارج الإمارات، لذلك تبقى القائمة بترتيبها المعتاد.', cmDisputed: 'العائلات مختلفة حول: {what}. يرجى التأكد عند الوصول.', cmPosNote: 'يُشارَك المكان وموقعه (بدقة نحو 10 أمتار) على الخريطة العامة.',
+  cmNear: 'هل هو أحد هذه الأماكن؟', cmNeedLoc: 'اختر أولاً موقع المكان.', cmNeedAns: 'أجب عن سؤال واحد على الأقل.', cmLocOk: 'تم تحديد الموقع', cmLocBusy: 'جارٍ تحديد مكانك…', cmLocFail: 'لم أستطع تحديد الموقع. جرّب "ابحث بالاسم".', cmOff: 'الخريطة المشتركة تحتاج الإنترنت. حاول مرة أخرى.', cmUpdated: 'تم التحقق {date}', cmNoMap: 'تعذر تحميل صورة الخريطة. القائمة ما زالت تعمل.', cmKm: '{km} كم', cmNearMe: 'بالقرب مني', cmLoading: 'جارٍ تحميل الخريطة…', cmNotUae: 'يجب أن يكون المكان في الإمارات.', cmNearOut: 'يبدو أنك خارج الإمارات، لذلك تبقى القائمة بترتيبها المعتاد.', cmDisputed: 'العائلات مختلفة حول: {what}. يرجى التأكد عند الوصول.', cmPosNote: 'يُشارَك المكان وموقعه (بدقة نحو 10 أمتار) على الخريطة العامة.', cmGm: 'استخدم خرائط Google', cmGmOpen: 'افتح خرائط Google', cmGmSteps: 'في خرائط Google اضغط على المكان، ثم مشاركة ← نسخ الرابط. ارجع والصق الرابط هنا.', cmGmShare: 'أو اضغط مشاركة ← Himmapod في خرائط Google.', cmLinkPh: 'الصق رابط خرائط Google هنا', cmLinkUse: 'استخدم الرابط', cmPaste: 'لصق', cmLinkBusy: 'جارٍ قراءة الرابط…', cmLinkOk: 'تم العثور عليه في خرائط Google', cmLinkBad: 'لم أستطع قراءة مكان من ذلك. انسخ الرابط مرة أخرى من خرائط Google ← مشاركة.', cmLinkSearch: 'لا يحتوي الرابط على موقع دقيق، لذلك بحثت بالاسم. اختر المكان الصحيح:',
 });
 
 const CMap = {
@@ -91,12 +91,15 @@ const CMap = {
   inUae(p) { return p.lat >= 22.4 && p.lat <= 26.4 && p.lon >= 51.4 && p.lon <= 56.7; },
 
   /** add a place, or confirm / correct one that is already on the map */
-  form(place) {
+  form(place, opts = {}) {
     const em = this.em;   // the emirate the form was opened for, even if the list changes behind it
     const mine = place ? this.mine()[place.key] : null; let pos = place ? { lat: place.lat, lon: place.lon } : null; let key = place ? place.key : ''; const ans = { pod: 'unknown', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', where: '', ...(mine || {}) };
     const tri = (f) => `<div class="field"><span class="lbl">${h(t(this.FL[f]))}</span><div class="seg" data-f="${f}">${['yes', 'no', 'unknown'].map(x => `<button class="${ans[f] === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(place ? place.name : t('cmAdd'), `${place ? `<p class="muted" dir="auto">${h(place.area || '')}</p>` : `
       <div class="grid2"><button class="btn" id="cfHere">${ICON.compass || ''}<span>${t('cmHere')}</span></button><button class="btn" id="cfFind">${ICON.search || ''}<span>${t('cmSearch')}</span></button></div>
+      <div class="gmbox"><b>${h(t('cmGm'))}</b><p class="small">${h(t('cmGmSteps'))} ${h(t('cmGmShare'))}</p>
+        <a class="btn block" id="cfGm" target="_blank" rel="noopener" href="${h(this.gmUrl(''))}">${ICON.map}<span>${h(t('cmGmOpen'))}</span></a>
+        <div class="searchbar" style="margin-top:8px"><input class="input" id="cfLink" dir="ltr" inputmode="url" autocomplete="off" placeholder="${h(t('cmLinkPh'))}" aria-label="${h(t('cmLinkPh'))}"><button class="btn primary" id="cfUse">${h(navigator.clipboard && navigator.clipboard.readText ? t('cmPaste') : t('cmLinkUse'))}</button></div></div>
       <div id="cfSearch" hidden><div class="searchbar" style="margin-top:10px"><input class="input" id="cfQ" dir="auto" enterkeyhint="search" placeholder="${h(t('cmSearchPh'))}"><button class="btn primary" id="cfGo">${t('search')}</button></div><div id="cfRes"></div></div>
       <p class="small" id="cfPos" role="status" style="margin:10px 0"></p><div id="cfNear"></div>
       <div class="field"><label for="cfName">${t('cmName')}</label><input class="input" id="cfName" dir="auto" maxlength="60"></div><div class="field"><label for="cfArea">${t('cmAreaL')}</label><input class="input" id="cfArea" dir="auto" maxlength="60"></div>`}
@@ -126,6 +129,58 @@ const CMap = {
     $('#cfFind').addEventListener('click', () => { $('#cfSearch').hidden = false; $('#cfQ').focus(); });
     const go = async () => { const q = P2.str($('#cfQ').value, 120); if (!q) return; $('#cfRes').innerHTML = `<p class="small" style="margin-top:8px">${t('searching')}</p>`; try { const r = await Agent.call({ task: 'places', query: `${q}, ${this.em}`, context: { lang: L() } }, 30000); const res = P2.arr(r.places).slice(0, 5).map(Places.clean).filter(x => x.name && x.lat != null && x.lng != null); $('#cfRes').innerHTML = res.length ? `<div class="list" style="margin-top:8px">${res.map((x, i) => `<button class="item" data-i="${i}"><div class="txt"><b dir="auto">${h(x.name)}</b><span class="sub" dir="auto">${h(x.address.slice(0, 90))}</span></div></button>`).join('')}</div>` : `<p class="small" style="margin-top:8px">${t('noResults')}</p>`; $$('#cfRes .item').forEach(b => b.addEventListener('click', () => { const x = res[+b.dataset.i]; setPos({ lat: x.lat, lon: x.lng }, x.name, Places.area(x)); $('#cfSearch').hidden = true; })); } catch (e) { $('#cfRes').innerHTML = `<p class="small" style="margin-top:8px">${h(t('searchNeedAgent'))}</p>`; } };
     $('#cfGo').addEventListener('click', go); $('#cfQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    // ---- Google Maps: open it, then paste (or share) the place's link back here
+    $('#cfGm').addEventListener('click', () => { $('#cfGm').href = this.gmUrl(($('#cfQ').value || $('#cfName').value || '').trim()); });
+    const useLink = async (text) => {
+      text = String(text || '').trim(); if (!text) return; $('#cfLink').value = text.slice(0, 500); $('#cfPos').textContent = t('cmLinkBusy');
+      const r = await this.fromShared(text);
+      if (r.pos) { if (!this.inUae(r.pos)) { $('#cfPos').textContent = t('cmNotUae'); return; } setPos(r.pos, r.name, r.area); $('#cfPos').innerHTML = `${ICON.check} ${h(t('cmLinkOk'))}`; return; }
+      if (r.query) { $('#cfSearch').hidden = false; $('#cfQ').value = r.query.slice(0, 120); if (r.name) $('#cfName').value = r.name.slice(0, 60); $('#cfPos').textContent = t('cmLinkSearch'); go(); return; }
+      $('#cfPos').textContent = t('cmLinkBad');
+    };
+    $('#cfUse').addEventListener('click', async () => { let v = $('#cfLink').value.trim(); if (!v && navigator.clipboard && navigator.clipboard.readText) { try { v = await navigator.clipboard.readText(); } catch (e) { $('#cfLink').focus(); return; } } if (v) useLink(v); else $('#cfLink').focus(); });
+    $('#cfLink').addEventListener('paste', e => { const v = (e.clipboardData && e.clipboardData.getData('text')) || ''; if (v) { e.preventDefault(); useLink(v); } });
+    $('#cfLink').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); useLink($('#cfLink').value); } });
+    $('#cfLink').addEventListener('input', () => { $('#cfUse').textContent = $('#cfLink').value.trim() ? t('cmLinkUse') : (navigator.clipboard && navigator.clipboard.readText ? t('cmPaste') : t('cmLinkUse')); });
+    if (opts.shared) useLink(opts.shared);
+  },
+  /** a Google Maps search for the name in this emirate (opens the Google Maps app on a phone) */
+  gmUrl(q) { return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((q || 'People of Determination parking') + ' ' + emName(this.em || 'Abu Dhabi')).trim())}`; },
+  /** reads what Google Maps shares: "Name\nAddress\nhttps://maps.app.goo.gl/…" or a full maps link */
+  parseShared(text) {
+    const s = String(text || '').slice(0, 2000); const urls = s.match(/https?:\/\/[^\s<>"']+/g) || [];
+    const lines = s.replace(/https?:\/\/[^\s<>"']+/g, '\n').split(/\n+/).map(x => x.trim().replace(/[\s:·|-]+$/, '')).filter(Boolean);   // the link can be on its own line or after the name
+    let name = lines[0] || '', area = lines[1] || '';
+    if (lines.length === 1 && name.includes(',')) { const parts = name.split(','); name = parts[0]; area = parts.slice(1).join(',').trim(); }
+    const out = { name: name.replace(/\s+/g, ' ').slice(0, 60), area: area.replace(/\s+/g, ' ').slice(0, 60), pos: null, query: '', short: '' };
+    const num = (a, b) => { const lat = parseFloat(a), lon = parseFloat(b); return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null; };
+    for (const raw of urls) {
+      let u = raw; try { u = decodeURIComponent(raw); } catch (e) { }
+      const m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|center|destination|daddr)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (m) out.pos = num(m[1], m[2]);
+      const pl = u.match(/\/maps\/place\/([^/@?]+)/); if (pl && !out.name) out.name = pl[1].replace(/\+/g, ' ').slice(0, 60);
+      const q = u.match(/[?&](?:q|query)=([^&]+)/); if (q && !/^-?\d+\.\d+\s*,/.test(q[1])) out.query = q[1].replace(/\+/g, ' ').slice(0, 120);
+      if (!out.pos && /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)\//i.test(raw)) out.short = raw;
+      if (out.pos) break;
+    }
+    if (!out.pos && !urls.length) { const m = s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/); if (m) out.pos = num(m[1], m[2]); }
+    if (!out.pos && !out.query && !out.short && out.name && urls.length) out.query = [out.name, out.area].filter(Boolean).join(', ');
+    return out;
+  },
+  /** like parseShared, and short links (maps.app.goo.gl) are opened by Himmapod's own server to find the place */
+  async fromShared(text) {
+    let r = this.parseShared(text);
+    if (!r.pos && r.short) {
+      try { const j = await this.call('POST', { resolve: r.short }); const r2 = this.parseShared(`${j.url || ''}`); r = { ...r, pos: r2.pos, query: r.query || r2.query, name: r.name || r2.name }; } catch (e) { }
+      if (!r.pos && !r.query && r.name) r.query = [r.name, r.area].filter(Boolean).join(', ');
+    }
+    return r;
+  },
+  /** from Google Maps Share → Himmapod (Android app) or the installed website's share sheet */
+  shared(text) {
+    if (!State.get() || !State.get().onboarded || !String(text || '').trim()) return;
+    if (UI.sheetOpen) UI.closeSheet(); UI.go('places'); if (!this.isOpen()) this.open();
+    setTimeout(() => this.form(null, { shared: String(text).slice(0, 2000) }), 300);
   },
 };
 Act['cmap-open'] = () => CMap.open();
@@ -144,3 +199,12 @@ UI.renderPlaces = function () {
   hello.insertAdjacentHTML('afterend', `<button class="cmopen" data-act="cmap-open"><span class="ti">${ICON.parking}</span><span class="tl"><b>${h(t('cmT'))}</b><span>${h(t('cmLead'))}</span></span>${ICON.chev}</button>`);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && CMap.isOpen() && !UI.sheetOpen) CMap.close(); });
+
+/* Shared from Google Maps into the installed website (Web Share Target, see manifest.webmanifest): ?share_text=…&share_url=… */
+(() => {
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const text = [q.get('share_title'), q.get('share_text'), q.get('share_url')].filter(Boolean).join('\n'); if (!text) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) { }
+  const go = () => setTimeout(() => CMap.shared(text), 400);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
