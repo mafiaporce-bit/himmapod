@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '3.2.0'; APP.build = 'google-maps';
+APP.version = '3.3.0'; APP.build = 'calm-today';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -301,7 +301,7 @@ UI.renderAsk = function () {
 const _renderToday = UI.renderToday;
 UI.renderToday = function () {
   _renderToday.call(this);
-  if (Agent.status === 'online') $$('#s-today .alert [data-act=occ-move]').forEach(b => b.insertAdjacentHTML('afterend', `<button class="btn" data-act="fix-missed" data-occ="${h(b.dataset.occ)}">✨ ${h(t('fixIt'))}</button>`));
+  if (Agent.status === 'online' && UI.day === todayKey()) { const m = Sched.on(todayKey()).find(o => o.r.kind !== 'medicine' && Sched.isMissed(o)); const add = $('#plan [data-act=new-reminder]'); if (m && add) add.insertAdjacentHTML('beforebegin', `<button class="btn block fixbtn" data-act="fix-missed" data-occ="${h(m.occ)}">✨ ${h(t('fixIt'))}</button>`); }
 };
 Act['fix-missed'] = (el) => { const o = Rem.find(el.dataset.occ, todayKey()); if (o) Chat.ask(t('fixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 

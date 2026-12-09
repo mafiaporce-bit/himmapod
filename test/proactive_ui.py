@@ -19,12 +19,12 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.clock.run_for(600)
         p.clock.run_for(1500); assert "Daily medicine" in p.locator("#nowcard.show").inner_text(), "a medicine missed 1.5 hours ago still gets its card"; p.click("[data-act=now-close]")
         # --- briefing card
-        assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 1
-        txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 2 things today" in txt and "Speech therapy" in txt, txt
-        assert "expires in 40 days" in txt and p.locator("#brief [data-act=guide-open]").count() == 1, txt
-        assert "Daily medicine" in txt and "follow the doctor" in txt and p.locator("#brief .brnote.warn").count() >= 2; shot(p, "00-brief", True)
-        p.click("[data-act=brief-listen]"); s = said(p)[-1]; assert s.startswith("Good afternoon, Mariam. Today is Monday") and "Speech therapy" in s, s
-        p.click("#brief [data-act=guide-open]"); p.clock.run_for(400); assert p.locator("#sheet.show").count() == 1; p.evaluate("UI.closeSheet()"); p.clock.run_for(300)
+        # short card (each thing shows once, in the plan); the spoken briefing still has everything
+        assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 0, "no second Briefing button while the card shows"
+        txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 2 things today" in txt and "missed: see the plan below" in txt, txt
+        assert "Speech therapy" not in txt and p.locator("#brief .brnote").count() == 0, "the card does not repeat the list"
+        assert p.locator("#s-today .alert.danger").count() == 0 and p.locator("#plan .tag.missed").count() >= 1 and "follow the doctor" in p.locator("#plan .mednote").inner_text(); shot(p, "00-brief", True)
+        p.click("[data-act=brief-listen]"); s = said(p)[-1]; assert s.startswith("Good afternoon, Mariam. Today is Monday") and "Speech therapy" in s and "expires in 40 days" in s and "Daily medicine" in s, s
         p.click("[data-act=brief-ok]"); p.clock.run_for(200); assert p.locator("#brief").count() == 0
         p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and len(said(p)) >= 2; p.click("[data-act=brief-ok]")
         # --- the reminder card at the right time: speech therapy at 2:45 PM

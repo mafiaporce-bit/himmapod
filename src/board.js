@@ -2,7 +2,7 @@
    Talk board: big picture buttons that speak for a child or adult who can't speak (English and Arabic).
    My day in pictures: the day as picture cards, with a big "First → Then".
    Everything here works offline and stays on the phone. Pictures are emoji, so nothing is downloaded. */
-Object.assign(STR.en, {
+Object.assign(STR.en, { pShort: 'My day',
   tBoard: 'Talk board', tBoardS: 'Tap to speak', tPics: 'My day in pictures', tPicsS: 'First, then',
   bTitle: 'Talk board', bSpeak: 'Speak', bClear: 'Clear', bBack: 'Delete last', bEmpty: 'Tap a picture. I will say it out loud.', bAdd: 'Add my own', bEdit: 'Edit', bMine: 'Mine',
   bcat_core: 'Quick', bcat_needs: 'I need', bcat_feel: 'I feel', bcat_hurt: 'It hurts', bcat_food: 'Food', bcat_play: 'I want to', bcat_people: 'People', bcat_talk: 'Words',
@@ -10,7 +10,7 @@ Object.assign(STR.en, {
   bSet: 'Board settings', bLang: 'Board language', bVoice: 'Arabic words for', bBoy: 'A boy', bGirl: 'A girl', bBig: 'Bigger buttons', bBigSub: 'Two buttons in a row',
   pTitle: 'My day in pictures', pFirst: 'First', pThen: 'Then', pDone: 'Done', pAll: 'All done! Great job!', pNone: 'No pictures yet. Tap "Add a picture" to build the day.', pAdd: 'Add a picture', pToday: 'Today', pEvery: 'Every day', pEverySub: 'Shows every day, like a routine', pTime: 'Time (optional)', pPick: 'Choose a picture', pOwn: 'Or type your own', pLater: 'Later today', pSayFirst: 'First {a}. Then {b}.', pSayOnly: 'Now: {a}.', pManage: 'Edit pictures', pNothingThen: 'Then you are finished',
 });
-Object.assign(STR.ar, {
+Object.assign(STR.ar, { pShort: 'يومي',
   tBoard: 'لوحة التحدث', tBoardS: 'اضغط لتتكلم', tPics: 'يومي بالصور', tPicsS: 'أولاً، ثم',
   bTitle: 'لوحة التحدث', bSpeak: 'انطق', bClear: 'مسح', bBack: 'حذف الأخير', bEmpty: 'اضغط على صورة وسأنطقها بصوت عالٍ.', bAdd: 'أضف زراً خاصاً', bEdit: 'تعديل', bMine: 'خاصتي',
   bcat_core: 'سريع', bcat_needs: 'أحتاج', bcat_feel: 'أشعر', bcat_hurt: 'يؤلمني', bcat_food: 'طعام', bcat_play: 'أريد أن', bcat_people: 'أشخاص', bcat_talk: 'كلمات',
@@ -123,8 +123,8 @@ const Board = {
   items(cat) { return cat === 'mine' ? this.cfg().custom : BOARD[cat] || []; },
   talkHTML() {
     const b = this.cfg(); const cats = [...(b.custom.length ? ['mine'] : []), ...BOARD_CATS]; if (!cats.includes(this.cat)) this.cat = cats[0];
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><h1>${h(this.bt('bTitle'))}</h1><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-view" data-v="pics" aria-label="${h(this.bt('pTitle'))}">🖼️</button><button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button><button class="iconbtn" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${ICON.gear}</button></div>
+    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="false" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
+        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button><button class="iconbtn" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${ICON.gear}</button></div>
       <div class="bstrip" aria-live="polite"><div class="words" id="bWords">${this.stripHTML()}</div><button class="iconbtn" data-act="board-back" aria-label="${h(this.bt('bBack'))}">⌫</button><button class="bspeak" data-act="board-speak">${ICON.speak}<span>${h(this.bt('bSpeak'))}</span></button></div>
       <div class="bcore">${BOARD.core.map((it, i) => this.btn(it, 'core', i)).join('')}</div>
       <div class="bcats" role="tablist">${cats.map(c => `<button class="bcat ${c === this.cat ? 'on' : ''}" role="tab" aria-selected="${c === this.cat}" data-act="board-cat" data-c="${c}"><span aria-hidden="true">${BOARD_CAT_ICON[c]}</span>${h(c === 'mine' ? this.bt('bMine') : this.bt('bcat_' + c))}</button>`).join('')}</div>
@@ -152,8 +152,8 @@ const Board = {
   picsHTML() {
     const items = this.day(); const todo = items.filter(x => !x.done); const first = todo[0], then = todo[1];
     const card = (x, cls, lbl) => x ? `<button class="pcardx ${cls}" data-act="pic-say" data-id="${h(x.id)}"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">${h(x.e)}</span><b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}</button>` : `<div class="pcardx ${cls} none"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">🏁</span><b>${h(this.bt('pNothingThen'))}</b></div>`;
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><h1>${h(this.bt('pTitle'))}</h1><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-view" data-v="talk" aria-label="${h(this.bt('bTitle'))}">💬</button><button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button></div>
+    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="false" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
+        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button></div>
       ${!items.length ? `<div class="pempty"><span aria-hidden="true">🖼️</span><p>${h(this.bt('pNone'))}</p></div>`
         : !todo.length ? `<div class="pempty win"><span aria-hidden="true">🎉</span><p>${h(this.bt('pAll'))}</p></div>`
           : `<div class="pft">${card(first, 'first', this.bt('pFirst'))}<span class="arrow" aria-hidden="true">${this.lang() === 'ar' ? '←' : '→'}</span>${card(then, 'then', this.bt('pThen'))}</div>

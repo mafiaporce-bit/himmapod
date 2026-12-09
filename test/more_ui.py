@@ -34,7 +34,7 @@ try:
         for lang, (tab, direction, hello, ecard, voice) in want.items():
             p.evaluate(f"Act['set-lang']({{ dataset: {{ v: '{lang}' }} }}); UI.go('today')"); p.wait_for_timeout(300)
             assert p.locator(".tab[data-tab=today]").inner_text().strip().startswith(tab), (lang, p.locator(".tab[data-tab=today]").inner_text()); assert p.evaluate("document.documentElement.dir") == direction
-            brief = p.locator("#brief").inner_text(); assert hello in brief, (lang, brief[:120]); assert "Speech therapy" in brief, "reminder titles stay as typed"
+            brief = p.locator("#brief").inner_text(); assert hello in brief, (lang, brief[:120]); assert "Speech therapy" in p.locator("#plan").inner_text(), "reminder titles stay as typed"
             p.click("[data-act=brief-listen]"); said = p.evaluate("window.__said")[-1]; assert said.startswith(voice + "|"), (lang, said[:60])
             p.evaluate("ECard.open()"); p.wait_for_timeout(200); assert ecard in p.locator("#ecard h1").inner_text(); assert p.locator("#ecard a[href='tel:998']").count() == 1
             p.click("#ecard [data-act=lost]"); p.wait_for_timeout(500); card = p.locator("#lost .lcard").inner_text(); assert "I am lost" in card and "أنا تائه" in card, "the card a stranger reads stays English + Arabic"

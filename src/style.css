@@ -782,7 +782,7 @@ body.phone-locked #handsBar{z-index:65}
 #lost h1{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
 #lost .lhead .btn{white-space:normal;max-width:100%}
 .lacts .btn{min-width:0;overflow-wrap:anywhere}
-.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(52px,3.3rem)),1fr))!important}
+.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(48px,2.9rem)),1fr))!important}
 /* tap targets of at least 44 px */
 .datepill.brpill{min-height:44px}
 .toggle{position:relative}
@@ -806,7 +806,21 @@ body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) +
 #cfPos{display:flex;align-items:center;gap:6px;font-weight:600}
 #cfPos svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ok,#0B8A5B);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* long words with the biggest text: the briefing buttons wrap, and tab names shrink instead of widening the page */
-.bracts{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.bracts{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
 .bracts .btn{white-space:normal;min-width:0}
 .tab{min-width:0}
 .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- calmer Today screen (v3.3) ---------- */
+#s-today .tiles{grid-template-columns:1fr 1fr}
+@media (min-width:1280px){#s-today .tiles{grid-template-columns:repeat(4,1fr)}}
+.mednote{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--danger-ink,#B3123A) 9%,transparent);font-size:.92rem}
+.mednote svg{width:18px;height:18px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
+.fixbtn{margin-top:12px}
+.brief .brcount{font-size:1.02rem}
+/* Talk board: Talk | My day switch */
+.bseg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--surface-2);min-width:0;flex:1 1 auto;max-width:520px}
+.bseg button{flex:1;min-height:44px;border-radius:12px;font-weight:800;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.bseg button.on{background:var(--accent);color:#fff}
+.bhead .sp{flex:0 0 0}
+.bhead .bseg{order:9;flex:1 1 100%;max-width:none;margin-top:4px}

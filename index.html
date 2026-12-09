@@ -798,7 +798,7 @@ body.phone-locked #handsBar{z-index:65}
 #lost h1{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
 #lost .lhead .btn{white-space:normal;max-width:100%}
 .lacts .btn{min-width:0;overflow-wrap:anywhere}
-.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(52px,3.3rem)),1fr))!important}
+.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(48px,2.9rem)),1fr))!important}
 /* tap targets of at least 44 px */
 .datepill.brpill{min-height:44px}
 .toggle{position:relative}
@@ -822,10 +822,24 @@ body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) +
 #cfPos{display:flex;align-items:center;gap:6px;font-weight:600}
 #cfPos svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ok,#0B8A5B);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* long words with the biggest text: the briefing buttons wrap, and tab names shrink instead of widening the page */
-.bracts{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.bracts{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
 .bracts .btn{white-space:normal;min-width:0}
 .tab{min-width:0}
 .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- calmer Today screen (v3.3) ---------- */
+#s-today .tiles{grid-template-columns:1fr 1fr}
+@media (min-width:1280px){#s-today .tiles{grid-template-columns:repeat(4,1fr)}}
+.mednote{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--danger-ink,#B3123A) 9%,transparent);font-size:.92rem}
+.mednote svg{width:18px;height:18px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
+.fixbtn{margin-top:12px}
+.brief .brcount{font-size:1.02rem}
+/* Talk board: Talk | My day switch */
+.bseg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--surface-2);min-width:0;flex:1 1 auto;max-width:520px}
+.bseg button{flex:1;min-height:44px;border-radius:12px;font-weight:800;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.bseg button.on{background:var(--accent);color:#fff}
+.bhead .sp{flex:0 0 0}
+.bhead .bseg{order:9;flex:1 1 100%;max-width:none;margin-top:4px}
 
 </style>
 </head>
@@ -1391,13 +1405,14 @@ const UI = {
     const next = Sched.next();
     const wave = '<svg class="wave" viewBox="0 0 120 46" aria-hidden="true"><path d="M2 34 12 22 20 30 30 12 40 26 50 18 60 32 70 8 80 24 90 16 100 28 110 10 118 20"/></svg>';
     const hero = next ? (() => { const mins = (toMin(next.time) ?? 0) - nowMin(); return `<div class="hero">${wave}<div class="lbl">${t('next')} · ${h(t('kind_' + next.r.kind))}</div><div class="big">${h(next.r.title)}</div><div class="sub">${fmtTime(next.time)} · ${mins <= 0 ? t('now') : h(t('inTime', { t: fmtDur(mins) }))}${next.r.who ? ' · ' + h(next.r.who) : ''}</div><div class="acts"><button class="btn primary" data-act="occ-done" data-occ="${h(next.occ)}">${ICON.check}<span>${t('markDone')}</span></button><button class="btn" data-act="speak-next" data-speak data-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button></div></div>`; })()
-      : `<div class="hero">${wave}<div class="lbl">${t('today')}</div><div class="big">${t('nothingNext')}</div><div class="sub">${t('nothingNextSub')}</div><div class="acts"><button class="btn primary" data-act="new-reminder">${ICON.plus}<span>${t('qRemind')}</span></button></div></div>`;
-    const alerts = Sched.alerts().slice(0, 4).map(a => {
+      : '';   // nothing coming up: no big empty card (the plan below has "Add reminder")
+    // missed items show once, in Today's plan; only renewals get a box here
+    const alerts = Sched.alerts().filter(a => a.kind !== 'missed').slice(0, 3).map(a => {
       if (a.kind === 'missed') { const med = a.o.r.kind === 'medicine'; return `<div class="alert danger" role="alert">${ICON.warn}<div><div>${h(t(med ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }))}</div>${med ? `<div class="small" style="color:inherit;margin-top:4px">${h(t('missedMedHelp'))}</div>` : ''}<div class="acts"><button class="btn" data-act="occ-done" data-occ="${h(a.o.occ)}">${ICON.check}<span>${med ? t('takeNow') : t('markDone')}</span></button>${med ? `<button class="btn" data-act="occ-skip" data-occ="${h(a.o.occ)}">${t('skip')}</button>` : `<button class="btn" data-act="occ-move" data-occ="${h(a.o.occ)}">${t('reschedule')}</button>`}</div></div></div>`; }
       return `<div class="alert ${a.kind === 'expired' ? 'danger' : 'warn'}">${ICON.renewal}<div>${h(t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true, year: true }), n: a.n }))}${a.id ? `<div class="acts"><button class="btn" data-act="edit-benefit" data-id="${h(a.id)}">${t('edit')}</button></div>` : ''}</div></div>`;
     }).join('');
     const tile = (act, cls, icon, title, pill) => `<button class="tile ${cls}" data-act="${act}"><span class="ti">${icon}</span><span class="tl"><b>${h(title)}</b><span class="pl">${h(pill)}</span></span></button>`;
-    const tiles = `<div class="tiles">${tile('talk', 'talk', ICON.mic, t('tTalk'), t('tTalkS'))}${tile('read-letter', '', ICON.doc, t('qRead'), t('tReadS'))}${tile('open-board', 'board', ICON.board, t('tBoard'), t('tBoardS'))}${tile('open-pics', 'pics', ICON.pics, t('tPics'), t('tPicsS'))}${tile('go-places', '', ICON.parking, t('tPark'), t('tParkS'))}${tile('open-ecard', 'sos', ICON.sos, t('tSos'), t('tSosS'))}</div>`;
+    const tiles = `<div class="tiles">${tile('talk', 'talk', ICON.mic, t('tTalk'), t('tTalkS'))}${tile('open-board', 'board', ICON.board, t('tBoard'), t('tBoardS'))}${tile('read-letter', '', ICON.doc, t('qRead'), t('tReadS'))}${tile('open-ecard', 'sos', ICON.sos, t('tSos'), t('tSosS'))}</div>`;   // four big buttons; pictures are inside the Talk board, parking is in Places
     // the day's plan (like "Recent transactions")
     const occs = Sched.on(this.day); const isToday = this.day === tk;
     const rows = occs.map(o => { const missed = Sched.isMissed(o); const done = o.status === 'done'; const tag = done ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : '';
@@ -1405,6 +1420,7 @@ const UI = {
     const allDone = isToday && occs.length && occs.every(o => o.status === 'done' || o.status === 'skipped');
     const plan = `<section class="card plancard" id="plan" aria-label="${h(isToday ? t('planTitleToday') : fmtDate(this.day))}"><div class="card-head"><h2>${ICON.appointment}<span>${h(isToday ? t('planTitleToday') : fmtDate(this.day))}</span></h2><div class="nav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div></div>
       ${allDone ? `<div class="alert ok">${ICON.check}<div>${h(t('allDoneToday'))}</div></div>` : ''}
+      ${isToday && occs.some(o => o.r.kind === 'medicine' && Sched.isMissed(o)) ? `<p class="mednote">${ICON.info}<span>${h(t('missedMedHelp'))}</span></p>` : ''}
       ${occs.length ? `<div class="list flatlist">${rows}</div>` : `<div class="empty">${ICON.appointment.replace('<svg', '<svg aria-hidden="true"')}<b>${t('emptyDay')}</b>${t('emptyDaySub')}</div>`}
       <button class="btn block" data-act="new-reminder" data-date="${h(this.day)}" style="margin-top:12px">${ICON.plus}<span>${t('qRemind')}</span></button></section>`;
     // progress ring (like "Expense categories")
@@ -1755,7 +1771,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '3.2.0'; APP.build = 'google-maps';
+APP.version = '3.3.0'; APP.build = 'calm-today';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -2054,7 +2070,7 @@ UI.renderAsk = function () {
 const _renderToday = UI.renderToday;
 UI.renderToday = function () {
   _renderToday.call(this);
-  if (Agent.status === 'online') $$('#s-today .alert [data-act=occ-move]').forEach(b => b.insertAdjacentHTML('afterend', `<button class="btn" data-act="fix-missed" data-occ="${h(b.dataset.occ)}">✨ ${h(t('fixIt'))}</button>`));
+  if (Agent.status === 'online' && UI.day === todayKey()) { const m = Sched.on(todayKey()).find(o => o.r.kind !== 'medicine' && Sched.isMissed(o)); const add = $('#plan [data-act=new-reminder]'); if (m && add) add.insertAdjacentHTML('beforebegin', `<button class="btn block fixbtn" data-act="fix-missed" data-occ="${h(m.occ)}">✨ ${h(t('fixIt'))}</button>`); }
 };
 Act['fix-missed'] = (el) => { const o = Rem.find(el.dataset.occ, todayKey()); if (o) Chat.ask(t('fixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 
@@ -2401,7 +2417,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    Talk board: big picture buttons that speak for a child or adult who can't speak (English and Arabic).
    My day in pictures: the day as picture cards, with a big "First → Then".
    Everything here works offline and stays on the phone. Pictures are emoji, so nothing is downloaded. */
-Object.assign(STR.en, {
+Object.assign(STR.en, { pShort: 'My day',
   tBoard: 'Talk board', tBoardS: 'Tap to speak', tPics: 'My day in pictures', tPicsS: 'First, then',
   bTitle: 'Talk board', bSpeak: 'Speak', bClear: 'Clear', bBack: 'Delete last', bEmpty: 'Tap a picture. I will say it out loud.', bAdd: 'Add my own', bEdit: 'Edit', bMine: 'Mine',
   bcat_core: 'Quick', bcat_needs: 'I need', bcat_feel: 'I feel', bcat_hurt: 'It hurts', bcat_food: 'Food', bcat_play: 'I want to', bcat_people: 'People', bcat_talk: 'Words',
@@ -2409,7 +2425,7 @@ Object.assign(STR.en, {
   bSet: 'Board settings', bLang: 'Board language', bVoice: 'Arabic words for', bBoy: 'A boy', bGirl: 'A girl', bBig: 'Bigger buttons', bBigSub: 'Two buttons in a row',
   pTitle: 'My day in pictures', pFirst: 'First', pThen: 'Then', pDone: 'Done', pAll: 'All done! Great job!', pNone: 'No pictures yet. Tap "Add a picture" to build the day.', pAdd: 'Add a picture', pToday: 'Today', pEvery: 'Every day', pEverySub: 'Shows every day, like a routine', pTime: 'Time (optional)', pPick: 'Choose a picture', pOwn: 'Or type your own', pLater: 'Later today', pSayFirst: 'First {a}. Then {b}.', pSayOnly: 'Now: {a}.', pManage: 'Edit pictures', pNothingThen: 'Then you are finished',
 });
-Object.assign(STR.ar, {
+Object.assign(STR.ar, { pShort: 'يومي',
   tBoard: 'لوحة التحدث', tBoardS: 'اضغط لتتكلم', tPics: 'يومي بالصور', tPicsS: 'أولاً، ثم',
   bTitle: 'لوحة التحدث', bSpeak: 'انطق', bClear: 'مسح', bBack: 'حذف الأخير', bEmpty: 'اضغط على صورة وسأنطقها بصوت عالٍ.', bAdd: 'أضف زراً خاصاً', bEdit: 'تعديل', bMine: 'خاصتي',
   bcat_core: 'سريع', bcat_needs: 'أحتاج', bcat_feel: 'أشعر', bcat_hurt: 'يؤلمني', bcat_food: 'طعام', bcat_play: 'أريد أن', bcat_people: 'أشخاص', bcat_talk: 'كلمات',
@@ -2522,8 +2538,8 @@ const Board = {
   items(cat) { return cat === 'mine' ? this.cfg().custom : BOARD[cat] || []; },
   talkHTML() {
     const b = this.cfg(); const cats = [...(b.custom.length ? ['mine'] : []), ...BOARD_CATS]; if (!cats.includes(this.cat)) this.cat = cats[0];
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><h1>${h(this.bt('bTitle'))}</h1><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-view" data-v="pics" aria-label="${h(this.bt('pTitle'))}">🖼️</button><button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button><button class="iconbtn" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${ICON.gear}</button></div>
+    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="false" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
+        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button><button class="iconbtn" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${ICON.gear}</button></div>
       <div class="bstrip" aria-live="polite"><div class="words" id="bWords">${this.stripHTML()}</div><button class="iconbtn" data-act="board-back" aria-label="${h(this.bt('bBack'))}">⌫</button><button class="bspeak" data-act="board-speak">${ICON.speak}<span>${h(this.bt('bSpeak'))}</span></button></div>
       <div class="bcore">${BOARD.core.map((it, i) => this.btn(it, 'core', i)).join('')}</div>
       <div class="bcats" role="tablist">${cats.map(c => `<button class="bcat ${c === this.cat ? 'on' : ''}" role="tab" aria-selected="${c === this.cat}" data-act="board-cat" data-c="${c}"><span aria-hidden="true">${BOARD_CAT_ICON[c]}</span>${h(c === 'mine' ? this.bt('bMine') : this.bt('bcat_' + c))}</button>`).join('')}</div>
@@ -2551,8 +2567,8 @@ const Board = {
   picsHTML() {
     const items = this.day(); const todo = items.filter(x => !x.done); const first = todo[0], then = todo[1];
     const card = (x, cls, lbl) => x ? `<button class="pcardx ${cls}" data-act="pic-say" data-id="${h(x.id)}"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">${h(x.e)}</span><b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}</button>` : `<div class="pcardx ${cls} none"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">🏁</span><b>${h(this.bt('pNothingThen'))}</b></div>`;
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><h1>${h(this.bt('pTitle'))}</h1><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-view" data-v="talk" aria-label="${h(this.bt('bTitle'))}">💬</button><button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button></div>
+    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="false" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
+        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button></div>
       ${!items.length ? `<div class="pempty"><span aria-hidden="true">🖼️</span><p>${h(this.bt('pNone'))}</p></div>`
         : !todo.length ? `<div class="pempty win"><span aria-hidden="true">🎉</span><p>${h(this.bt('pAll'))}</p></div>`
           : `<div class="pft">${card(first, 'first', this.bt('pFirst'))}<span class="arrow" aria-hidden="true">${this.lang() === 'ar' ? '←' : '→'}</span>${card(then, 'then', this.bt('pThen'))}</div>
@@ -2840,7 +2856,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && Lost.isOpe
    Both are built on this phone from the saved plan. Nothing is sent anywhere to make them.
    Limit, said honestly in the settings: a web page can only do this while Himmapod is open. */
 Object.assign(STR.en, {
-  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing',
+  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing', brMissed1: '1 was missed: see the plan below.', brMissedN: '{n} were missed: see the plan below.',
   brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'Today is {date}.',
   brCount1: '{who} has 1 thing today.', brCountN: '{who} has {n} things today.', brCount1You: 'You have 1 thing today.', brCountNYou: 'You have {n} things today.', brNone: 'Nothing is planned today.', brAllDone: 'Everything for today is done. Well done!',
   brLeft1: '1 thing is still to do.', brLeftN: '{n} things are still to do.', brAt: '{time}, {title}', brMore: 'and {n} more',
@@ -2854,7 +2870,7 @@ Object.assign(STR.en, {
   proNote: 'This works while Himmapod is open on the screen. A web page cannot wake a locked phone. Keep phone alarms for medicine.', proTry: 'Hear the briefing now',
 });
 Object.assign(STR.ar, {
-  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص',
+  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص', brMissed1: 'فات أمر واحد: انظر الخطة بالأسفل.', brMissedN: 'فاتت {n} أمور: انظر الخطة بالأسفل.',
   brHello: '{greet} يا {name}.', brHelloNo: '{greet}.', brDate: 'اليوم {date}.',
   brCount1: 'لدى {who} أمر واحد اليوم.', brCountN: 'لدى {who} {n} أمور اليوم.', brCount1You: 'لديك أمر واحد اليوم.', brCountNYou: 'لديك {n} أمور اليوم.', brNone: 'لا يوجد شيء مخطط لليوم.', brAllDone: 'أُنجز كل شيء لليوم. أحسنت!',
   brLeft1: 'بقي أمر واحد.', brLeftN: 'بقي {n} أمور.', brAt: '{time}، {title}', brMore: 'و{n} أخرى',
@@ -2905,11 +2921,9 @@ const Pro = {
   briefDue() { const S = this.cfg(); return !!(S.brief && State.get().onboarded && this.mem().briefDay !== todayKey() && nowMin() >= (toMin(S.briefTime) ?? 420)); },
   briefHTML() {
     const b = this.build(); const btn = (x) => x ? `<button class="btn sm" data-act="${x.act}"${x.occ ? ` data-occ="${h(x.occ)}"` : ''}${x.day ? ` data-day="${h(x.day)}"` : ''}${x.key ? ` data-key="${h(x.key)}"` : ''}${x.id ? ` data-id="${h(x.id)}"` : ''}>${h(x.label)}</button>` : '';
-    const items = b.lines.filter(l => l.item); const rest = b.lines.filter(l => !l.item && !l.head).slice(1);
+    void btn;
     return `<section class="brief" id="brief" aria-label="${h(t('brTitle'))}"><div class="brhead"><span class="bric">${ICON.bell}</span><div><b>${h(t('brTitle'))}</b><p dir="auto">${h(b.lines[0].text)}</p></div></div>
-      <p class="brcount" dir="auto">${h((b.lines[1] || {}).text || '')}</p>
-      ${items.length ? `<ul class="brlist">${items.map(l => `<li dir="auto">${h(l.text)}</li>`).join('')}</ul>` : ''}
-      ${rest.map(l => `<div class="brnote ${l.warn ? 'warn' : ''}"><span dir="auto">${h(l.text)}</span>${btn(l.btn)}</div>`).join('')}
+      <p class="brcount" dir="auto">${h((b.lines[1] || {}).text || '')}${(() => { const n = Sched.on(todayKey()).filter(o => Sched.isMissed(o)).length + Sched.on(addDays(todayKey(), -1)).filter(o => !o.status).length; return n ? ' ' + h(t(n === 1 ? 'brMissed1' : 'brMissedN', { n })) : ''; })()}</p>
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
@@ -2979,8 +2993,9 @@ Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o
 const _renderTodayPro = UI.renderToday;
 UI.renderToday = function () {
   _renderTodayPro.call(this); const hello = $('#s-today .hello'); if (!hello) return;
-  if (Pro.cfg().brief) { const pill = $('#s-today .datepill'); const b = `<button class="datepill brpill" data-act="brief-open">${ICON.bell}${h(t('brOpen'))}</button>`; if (pill) pill.insertAdjacentHTML('afterend', b); else hello.insertAdjacentHTML('beforeend', b); }
-  if (Pro.forced || Pro.briefDue()) hello.insertAdjacentHTML('afterend', Pro.briefHTML());
+  const showing = Pro.forced || Pro.briefDue();
+  if (Pro.cfg().brief && !showing) { const pill = $('#s-today .datepill'); const b = `<button class="datepill brpill" data-act="brief-open">${ICON.bell}${h(t('brOpen'))}</button>`; if (pill) pill.insertAdjacentHTML('afterend', b); else hello.insertAdjacentHTML('beforeend', b); }
+  if (showing) hello.insertAdjacentHTML('afterend', Pro.briefHTML());
 };
 
 /* Family: settings */
@@ -3666,7 +3681,7 @@ STR.tl = {
   lostBtn: 'Naliligaw ako', lostTitle: 'Naliligaw ako', lostCalm: 'Huminahon. Manatili kung nasaan ka. Ipakita ang screen na ito sa isang mapagkakatiwalaang nakatatanda.', lostShow: 'Ipakita ang screen na ito sa isang mapagkakatiwalaang nakatatanda: pulis, security guard o staff ng tindahan.',
   lostSay: 'Sabihin para sa akin', lostFamily: 'Tawagan ang pamilya ko', lostLoc: 'Hinahanap kung nasaan ka…', lostLocOk: 'Nakita ang lokasyon', lostLocFail: 'Hindi ko makita ang lokasyon. Ipapadala ang mensahe nang wala ito.', lostTry: 'Subukan ulit', lostMap: 'Buksan ang mapa',
   lostMsg: 'Naliligaw ako at kailangan ko ng tulong.', lostMsgHere: 'Nandito ako: {url}', lostMsgSent: 'Ipinadala gamit ang Himmapod, {time}.', lostCall: 'Tawagan', lostWa: 'WhatsApp', lostSms: 'Text', lostPolice: 'Tumawag sa 999 (Pulis)', lostOk: 'Okay na ako', lostTap: 'Pindutin ang button, tapos pindutin ang Send.',
-  brTitle: 'Briefing ngayong araw', brListen: 'Pakinggan', brOk: 'Sige, salamat', brOpen: 'Briefing', brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'Ngayon ay {date}.',
+  brTitle: 'Briefing ngayong araw', brListen: 'Pakinggan', brOk: 'Sige, salamat', brOpen: 'Briefing', brMissed1: '1 ang nalampasan: tingnan ang plano sa ibaba.', brMissedN: '{n} ang nalampasan: tingnan ang plano sa ibaba.', brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'Ngayon ay {date}.',
   brCount1: 'May 1 gawain si {who} ngayong araw.', brCountN: 'May {n} gawain si {who} ngayong araw.', brCount1You: 'May 1 gawain ka ngayong araw.', brCountNYou: 'May {n} gawain ka ngayong araw.', brNone: 'Walang nakaplano ngayong araw.', brAllDone: 'Tapos na ang lahat para sa araw na ito. Magaling!',
   brLeft1: '1 pa ang natitira.', brLeftN: '{n} pa ang natitira.', brAt: '{time}, {title}', brMore: 'at {n} pa', brMissedY: 'Kahapon, nalampasan ang {title}.', brMissedT: 'Kanina, hindi namarkahang tapos ang {title} ({time}).', brMedNote: 'Para sa nalampasang gamot, sundin ang payo ng doktor o pharmacist.',
   brRenew: 'Mag-e-expire ang {title} sa loob ng {n} araw.', brRenewToday: 'Mag-e-expire ang {title} ngayong araw.', brRenewPast: 'Nag-expire na ang {title}.', brTomorrow: 'Bukas: {title}, {time}.', brFix: 'Ayusin', brMove: 'Ilipat', brHow: 'Ipakita kung paano', brVisit: 'Planuhin ang lakad', brEdit: 'Buksan',
@@ -3698,7 +3713,7 @@ STR.hi = {
   lostBtn: 'मैं खो गया हूँ', lostTitle: 'मैं खो गया हूँ', lostCalm: 'शांत रहें। जहाँ हैं वहीं रुकें। यह स्क्रीन किसी भरोसेमंद बड़े को दिखाएँ।', lostShow: 'यह स्क्रीन किसी भरोसेमंद बड़े को दिखाएँ: पुलिस, सिक्योरिटी गार्ड या दुकान का स्टाफ़।',
   lostSay: 'मेरी ओर से बोलें', lostFamily: 'मेरे परिवार को कॉल करें', lostLoc: 'आपकी जगह खोजी जा रही है…', lostLocOk: 'लोकेशन मिल गई', lostLocFail: 'लोकेशन नहीं मिल सकी। संदेश इसके बिना जाएगा।', lostTry: 'फिर कोशिश करें', lostMap: 'नक्शा खोलें',
   lostMsg: 'मैं खो गया हूँ और मुझे मदद चाहिए।', lostMsgHere: 'मैं यहाँ हूँ: {url}', lostMsgSent: 'Himmapod से भेजा गया, {time}।', lostCall: 'कॉल', lostWa: 'WhatsApp', lostSms: 'मैसेज', lostPolice: '999 पर कॉल करें (पुलिस)', lostOk: 'अब मैं ठीक हूँ', lostTap: 'बटन दबाएँ, फिर Send दबाएँ।',
-  brTitle: 'आज की जानकारी', brListen: 'सुनें', brOk: 'ठीक है, धन्यवाद', brOpen: 'जानकारी', brHello: '{greet}, {name}।', brHelloNo: '{greet}।', brDate: 'आज {date} है।',
+  brTitle: 'आज की जानकारी', brListen: 'सुनें', brOk: 'ठीक है, धन्यवाद', brOpen: 'जानकारी', brMissed1: '1 छूट गया: नीचे योजना देखें।', brMissedN: '{n} छूट गए: नीचे योजना देखें।', brHello: '{greet}, {name}।', brHelloNo: '{greet}।', brDate: 'आज {date} है।',
   brCount1: 'आज {who} का 1 काम है।', brCountN: 'आज {who} के {n} काम हैं।', brCount1You: 'आज आपका 1 काम है।', brCountNYou: 'आज आपके {n} काम हैं।', brNone: 'आज कुछ तय नहीं है।', brAllDone: 'आज का सब काम पूरा हो गया। शाबाश!',
   brLeft1: '1 काम बाकी है।', brLeftN: '{n} काम बाकी हैं।', brAt: '{time}, {title}', brMore: 'और {n}', brMissedY: 'बीते कल {title} छूट गया।', brMissedT: 'आज पहले, {time} का {title} पूरा चिह्नित नहीं हुआ।', brMedNote: 'छूटी हुई दवा के लिए डॉक्टर या फार्मासिस्ट की सलाह मानें।',
   brRenew: '{title} की अवधि {n} दिन में समाप्त होगी।', brRenewToday: '{title} की अवधि आज समाप्त हो रही है।', brRenewPast: '{title} की अवधि समाप्त हो चुकी है।', brTomorrow: 'आने वाले कल: {title}, {time}।', brFix: 'ठीक करें', brMove: 'समय बदलें', brHow: 'तरीका दिखाएँ', brVisit: 'जाने की योजना बनाएँ', brEdit: 'खोलें',
@@ -3730,7 +3745,7 @@ STR.ur = {
   lostBtn: 'میں کھو گیا ہوں', lostTitle: 'میں کھو گیا ہوں', lostCalm: 'پرسکون رہیں۔ جہاں ہیں وہیں رکیں۔ یہ اسکرین کسی قابلِ اعتماد بڑے کو دکھائیں۔', lostShow: 'یہ اسکرین کسی قابلِ اعتماد بڑے کو دکھائیں: پولیس، سیکیورٹی گارڈ یا دکان کا عملہ۔',
   lostSay: 'میری طرف سے بولیں', lostFamily: 'میرے خاندان کو کال کریں', lostLoc: 'آپ کی جگہ تلاش کی جا رہی ہے…', lostLocOk: 'لوکیشن مل گئی', lostLocFail: 'لوکیشن نہیں مل سکی۔ پیغام اس کے بغیر جائے گا۔', lostTry: 'دوبارہ کوشش کریں', lostMap: 'نقشہ کھولیں',
   lostMsg: 'میں کھو گیا ہوں اور مجھے مدد چاہیے۔', lostMsgHere: 'میں یہاں ہوں: {url}', lostMsgSent: 'Himmapod سے بھیجا گیا، {time}۔', lostCall: 'کال', lostWa: 'واٹس ایپ', lostSms: 'پیغام', lostPolice: '999 پر کال کریں (پولیس)', lostOk: 'اب میں ٹھیک ہوں', lostTap: 'بٹن دبائیں، پھر Send دبائیں۔',
-  brTitle: 'آج کا خلاصہ', brListen: 'سنیں', brOk: 'ٹھیک ہے، شکریہ', brOpen: 'خلاصہ', brHello: '{greet}، {name}۔', brHelloNo: '{greet}۔', brDate: 'آج {date} ہے۔',
+  brTitle: 'آج کا خلاصہ', brListen: 'سنیں', brOk: 'ٹھیک ہے، شکریہ', brOpen: 'خلاصہ', brMissed1: '1 رہ گیا: نیچے منصوبہ دیکھیں۔', brMissedN: '{n} رہ گئے: نیچے منصوبہ دیکھیں۔', brHello: '{greet}، {name}۔', brHelloNo: '{greet}۔', brDate: 'آج {date} ہے۔',
   brCount1: 'آج {who} کا 1 کام ہے۔', brCountN: 'آج {who} کے {n} کام ہیں۔', brCount1You: 'آج آپ کا 1 کام ہے۔', brCountNYou: 'آج آپ کے {n} کام ہیں۔', brNone: 'آج کچھ طے نہیں ہے۔', brAllDone: 'آج کا سب کام مکمل ہو گیا۔ شاباش!',
   brLeft1: '1 کام باقی ہے۔', brLeftN: '{n} کام باقی ہیں۔', brAt: '{time}، {title}', brMore: 'اور {n}', brMissedY: 'گزشتہ کل {title} رہ گیا۔', brMissedT: 'آج پہلے، {time} کا {title} مکمل نشان زد نہیں ہوا۔', brMedNote: 'رہ جانے والی دوا کے لیے ڈاکٹر یا فارماسسٹ کے مشورے پر عمل کریں۔',
   brRenew: '{title} کی میعاد {n} دن میں ختم ہوگی۔', brRenewToday: '{title} کی میعاد آج ختم ہو رہی ہے۔', brRenewPast: '{title} کی میعاد ختم ہو چکی ہے۔', brTomorrow: 'آنے والے کل: {title}، {time}۔', brFix: 'ٹھیک کریں', brMove: 'وقت بدلیں', brHow: 'طریقہ دکھائیں', brVisit: 'جانے کا منصوبہ بنائیں', brEdit: 'کھولیں',
@@ -3762,7 +3777,7 @@ STR.ml = {
   lostBtn: 'എനിക്ക് വഴി തെറ്റി', lostTitle: 'എനിക്ക് വഴി തെറ്റി', lostCalm: 'ശാന്തമായിരിക്കൂ. നിൽക്കുന്നിടത്തുതന്നെ നിൽക്കൂ. വിശ്വസിക്കാവുന്ന ഒരു മുതിർന്നയാളെ ഈ സ്ക്രീൻ കാണിക്കൂ.', lostShow: 'വിശ്വസിക്കാവുന്ന ഒരു മുതിർന്നയാളെ ഈ സ്ക്രീൻ കാണിക്കൂ: പോലീസ്, സെക്യൂരിറ്റി ഗാർഡ് അല്ലെങ്കിൽ കടയിലെ ജീവനക്കാർ.',
   lostSay: 'എനിക്കുവേണ്ടി പറയൂ', lostFamily: 'എന്റെ കുടുംബത്തെ വിളിക്കൂ', lostLoc: 'നിങ്ങൾ എവിടെയാണെന്ന് കണ്ടെത്തുന്നു…', lostLocOk: 'ലൊക്കേഷൻ കിട്ടി', lostLocFail: 'ലൊക്കേഷൻ കണ്ടെത്താനായില്ല. അതില്ലാതെ സന്ദേശം പോകും.', lostTry: 'വീണ്ടും ശ്രമിക്കൂ', lostMap: 'മാപ്പ് തുറക്കൂ',
   lostMsg: 'എനിക്ക് വഴി തെറ്റി, എനിക്ക് സഹായം വേണം.', lostMsgHere: 'ഞാൻ ഇവിടെയാണ്: {url}', lostMsgSent: 'Himmapod വഴി അയച്ചത്, {time}.', lostCall: 'വിളിക്കൂ', lostWa: 'WhatsApp', lostSms: 'സന്ദേശം', lostPolice: '999-ൽ വിളിക്കൂ (പോലീസ്)', lostOk: 'എനിക്ക് ഇപ്പോൾ കുഴപ്പമില്ല', lostTap: 'ബട്ടൺ അമർത്തൂ, പിന്നെ Send അമർത്തൂ.',
-  brTitle: 'ഇന്നത്തെ വിവരം', brListen: 'കേൾക്കൂ', brOk: 'ശരി, നന്ദി', brOpen: 'വിവരം', brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'ഇന്ന് {date}.',
+  brTitle: 'ഇന്നത്തെ വിവരം', brListen: 'കേൾക്കൂ', brOk: 'ശരി, നന്ദി', brOpen: 'വിവരം', brMissed1: '1 എണ്ണം വിട്ടുപോയി: താഴെയുള്ള പ്ലാൻ കാണൂ.', brMissedN: '{n} എണ്ണം വിട്ടുപോയി: താഴെയുള്ള പ്ലാൻ കാണൂ.', brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'ഇന്ന് {date}.',
   brCount1: 'ഇന്ന് {who}-ന് 1 കാര്യമുണ്ട്.', brCountN: 'ഇന്ന് {who}-ന് {n} കാര്യങ്ങളുണ്ട്.', brCount1You: 'ഇന്ന് നിങ്ങൾക്ക് 1 കാര്യമുണ്ട്.', brCountNYou: 'ഇന്ന് നിങ്ങൾക്ക് {n} കാര്യങ്ങളുണ്ട്.', brNone: 'ഇന്ന് ഒന്നും നിശ്ചയിച്ചിട്ടില്ല.', brAllDone: 'ഇന്നത്തെ എല്ലാം കഴിഞ്ഞു. നന്നായി!',
   brLeft1: '1 കാര്യം ബാക്കിയുണ്ട്.', brLeftN: '{n} കാര്യങ്ങൾ ബാക്കിയുണ്ട്.', brAt: '{time}, {title}', brMore: 'കൂടാതെ {n} എണ്ണം', brMissedY: 'ഇന്നലെ {title} വിട്ടുപോയി.', brMissedT: 'ഇന്ന് നേരത്തെ, {time}-ലെ {title} കഴിഞ്ഞതായി അടയാളപ്പെടുത്തിയിട്ടില്ല.', brMedNote: 'വിട്ടുപോയ മരുന്നിന് ഡോക്ടറുടെയോ ഫാർമസിസ്റ്റിന്റെയോ നിർദേശം പാലിക്കൂ.',
   brRenew: '{title} {n} ദിവസത്തിനുള്ളിൽ കാലഹരണപ്പെടും.', brRenewToday: '{title} ഇന്ന് കാലഹരണപ്പെടും.', brRenewPast: '{title} കാലഹരണപ്പെട്ടു.', brTomorrow: 'നാളെ: {title}, {time}.', brFix: 'ശരിയാക്കൂ', brMove: 'സമയം മാറ്റൂ', brHow: 'എങ്ങനെയെന്ന് കാണിക്കൂ', brVisit: 'യാത്ര പ്ലാൻ ചെയ്യൂ', brEdit: 'തുറക്കൂ',

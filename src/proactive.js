@@ -4,7 +4,7 @@
    Both are built on this phone from the saved plan. Nothing is sent anywhere to make them.
    Limit, said honestly in the settings: a web page can only do this while Himmapod is open. */
 Object.assign(STR.en, {
-  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing',
+  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing', brMissed1: '1 was missed: see the plan below.', brMissedN: '{n} were missed: see the plan below.',
   brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'Today is {date}.',
   brCount1: '{who} has 1 thing today.', brCountN: '{who} has {n} things today.', brCount1You: 'You have 1 thing today.', brCountNYou: 'You have {n} things today.', brNone: 'Nothing is planned today.', brAllDone: 'Everything for today is done. Well done!',
   brLeft1: '1 thing is still to do.', brLeftN: '{n} things are still to do.', brAt: '{time}, {title}', brMore: 'and {n} more',
@@ -18,7 +18,7 @@ Object.assign(STR.en, {
   proNote: 'This works while Himmapod is open on the screen. A web page cannot wake a locked phone. Keep phone alarms for medicine.', proTry: 'Hear the briefing now',
 });
 Object.assign(STR.ar, {
-  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص',
+  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص', brMissed1: 'فات أمر واحد: انظر الخطة بالأسفل.', brMissedN: 'فاتت {n} أمور: انظر الخطة بالأسفل.',
   brHello: '{greet} يا {name}.', brHelloNo: '{greet}.', brDate: 'اليوم {date}.',
   brCount1: 'لدى {who} أمر واحد اليوم.', brCountN: 'لدى {who} {n} أمور اليوم.', brCount1You: 'لديك أمر واحد اليوم.', brCountNYou: 'لديك {n} أمور اليوم.', brNone: 'لا يوجد شيء مخطط لليوم.', brAllDone: 'أُنجز كل شيء لليوم. أحسنت!',
   brLeft1: 'بقي أمر واحد.', brLeftN: 'بقي {n} أمور.', brAt: '{time}، {title}', brMore: 'و{n} أخرى',
@@ -69,11 +69,9 @@ const Pro = {
   briefDue() { const S = this.cfg(); return !!(S.brief && State.get().onboarded && this.mem().briefDay !== todayKey() && nowMin() >= (toMin(S.briefTime) ?? 420)); },
   briefHTML() {
     const b = this.build(); const btn = (x) => x ? `<button class="btn sm" data-act="${x.act}"${x.occ ? ` data-occ="${h(x.occ)}"` : ''}${x.day ? ` data-day="${h(x.day)}"` : ''}${x.key ? ` data-key="${h(x.key)}"` : ''}${x.id ? ` data-id="${h(x.id)}"` : ''}>${h(x.label)}</button>` : '';
-    const items = b.lines.filter(l => l.item); const rest = b.lines.filter(l => !l.item && !l.head).slice(1);
+    void btn;
     return `<section class="brief" id="brief" aria-label="${h(t('brTitle'))}"><div class="brhead"><span class="bric">${ICON.bell}</span><div><b>${h(t('brTitle'))}</b><p dir="auto">${h(b.lines[0].text)}</p></div></div>
-      <p class="brcount" dir="auto">${h((b.lines[1] || {}).text || '')}</p>
-      ${items.length ? `<ul class="brlist">${items.map(l => `<li dir="auto">${h(l.text)}</li>`).join('')}</ul>` : ''}
-      ${rest.map(l => `<div class="brnote ${l.warn ? 'warn' : ''}"><span dir="auto">${h(l.text)}</span>${btn(l.btn)}</div>`).join('')}
+      <p class="brcount" dir="auto">${h((b.lines[1] || {}).text || '')}${(() => { const n = Sched.on(todayKey()).filter(o => Sched.isMissed(o)).length + Sched.on(addDays(todayKey(), -1)).filter(o => !o.status).length; return n ? ' ' + h(t(n === 1 ? 'brMissed1' : 'brMissedN', { n })) : ''; })()}</p>
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
@@ -143,8 +141,9 @@ Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o
 const _renderTodayPro = UI.renderToday;
 UI.renderToday = function () {
   _renderTodayPro.call(this); const hello = $('#s-today .hello'); if (!hello) return;
-  if (Pro.cfg().brief) { const pill = $('#s-today .datepill'); const b = `<button class="datepill brpill" data-act="brief-open">${ICON.bell}${h(t('brOpen'))}</button>`; if (pill) pill.insertAdjacentHTML('afterend', b); else hello.insertAdjacentHTML('beforeend', b); }
-  if (Pro.forced || Pro.briefDue()) hello.insertAdjacentHTML('afterend', Pro.briefHTML());
+  const showing = Pro.forced || Pro.briefDue();
+  if (Pro.cfg().brief && !showing) { const pill = $('#s-today .datepill'); const b = `<button class="datepill brpill" data-act="brief-open">${ICON.bell}${h(t('brOpen'))}</button>`; if (pill) pill.insertAdjacentHTML('afterend', b); else hello.insertAdjacentHTML('beforeend', b); }
+  if (showing) hello.insertAdjacentHTML('afterend', Pro.briefHTML());
 };
 
 /* Family: settings */

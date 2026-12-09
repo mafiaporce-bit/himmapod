@@ -17,7 +17,7 @@ try:
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
-        assert p.locator("#s-today .tiles .tile").count() == 6; shot(p, "00-today")
+        assert p.locator("#s-today .tiles .tile").count() == 4; shot(p, "00-today")
         # --- talk board
         p.click("#s-today .tiles [data-act=open-board]"); p.wait_for_timeout(300); assert p.locator("#board.show").count() == 1
         p.click("#board .bgrid .bb >> nth=0"); p.wait_for_timeout(100); assert said(p)[-1] == "I need the toilet|en-US", said(p)
@@ -52,7 +52,7 @@ try:
         p.locator("#board .prow.done").first.click(); p.wait_for_timeout(200); assert p.locator("#board .pempty.win").count() == 0, "tap again to undo"
         p.click("[data-act=pic-manage]"); p.wait_for_timeout(350); p.click("[data-act=pic-del]"); p.wait_for_timeout(350); assert p.evaluate("State.get().board.routine.length") == 0
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); p.click("[data-act=board-close]"); p.wait_for_timeout(200); assert p.locator("#board.show").count() == 0
-        p.reload(); p.wait_for_timeout(600); p.click("#s-today .tiles [data-act=open-pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
+        p.reload(); p.wait_for_timeout(600); assert p.locator("#s-today .tiles .tile").count() == 4; p.click("#s-today .tiles [data-act=open-board]"); p.wait_for_timeout(200); p.click("#board .bseg [data-v=pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
         b.close()
 finally:
     srv.terminate()
