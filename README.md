@@ -34,6 +34,15 @@ Also set a monthly spending limit on your Anthropic (and Google) key in their ow
 
 3. Deploy again, open the site, then **Family → AI agent → Test connection**.
 
+## What is new in version 3.5: Himmapod works as a real agent
+
+- **Give Himmapod a job** (Ask tab). The family gives a goal, for example "this letter changes the therapy days, set everything up". The agent works in steps: it **looks** (reads the plan, finds free times, checks benefits, searches places, checks the shared parking map, opens the checked guides), **acts** (adds reminders, saves places, drafts messages), **checks** each result and tries another way if something is refused, and ends with what only a person can do.
+- **Approval rules.** Small changes happen at once with **Undo everything from this job**. Moving or stopping a reminder and changing a benefit always wait for **Yes, do it / No**. It never adds, moves or stops medicine, never pays, books or sends a message by itself.
+- **What I did and why.** Every step is shown with the agent's reason. The family sees exactly what changed.
+- **Daily check-in.** Once a day, when Himmapod is opened, the agent checks the coming week by itself (clashes, missed sessions, renewals, open to-dos) and suggests fixes on Today. Every change is asked first. It can be switched off in Family → AI agent.
+- **Private by design.** The phone runs every tool on its own data; `/api/agent` (task `mission`) only asks Claude for the next step, one model call per request, so nothing about the family is stored on the server and no request runs into the time limit. Medicine names, phone numbers and the emergency card's medical details are never sent.
+- **Demo mission for judges.** In demo mode, "Give Himmapod a job" has a 🎬 **Demo mission** with a sample therapy-centre letter.
+
 ## What is new in version 3
 
 - **Talk board and My day in pictures.** Big picture buttons that speak (English and Arabic), and the day as "First, then" picture cards. Works offline.
@@ -106,6 +115,7 @@ python3 test/proactive_ui.py light# morning briefing and reminders at the right 
 python3 test/family_ui.py light   # two phones sharing through the real function on a pretend store
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
+python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)
 npm test                          # the three server functions
 ```
 

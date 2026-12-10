@@ -289,10 +289,10 @@ footer.credit{text-align:center;font-size:.72rem;color:var(--ink-3);padding:6px 
 .msg .card-act{white-space:normal;line-height:1.35}
 .msg .card-act svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .msg .card-act.skip{background:var(--warn-bg);color:var(--warn-ink)}
-.msg .draft{white-space:normal;margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
-.msg .draft .to{font-size:.78rem;font-weight:700;color:var(--ink-3);padding:8px 12px 0;text-transform:uppercase;letter-spacing:.04em}
-.msg .draft .tx{padding:6px 12px 10px;white-space:pre-wrap;font-size:.95rem}
-.msg .draft .acts{margin:0;padding:0 8px 8px}
+.msg .draft,#msView .draft{white-space:normal;margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.msg .draft .to,#msView .draft .to{font-size:.78rem;font-weight:700;color:var(--ink-3);padding:8px 12px 0;text-transform:uppercase;letter-spacing:.04em}
+.msg .draft .tx,#msView .draft .tx{padding:6px 12px 10px;white-space:pre-wrap;font-size:.95rem}
+.msg .draft .acts,#msView .draft .acts{margin:0;padding:0 8px 8px}
 .msg .q{white-space:normal;margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .msg .q .chip{white-space:normal;text-align:start;height:auto;min-height:44px;padding:8px 14px;line-height:1.3}
 .pcard{white-space:normal;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
@@ -828,3 +828,29 @@ body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) +
 .bseg button.on{background:var(--accent);color:#fff}
 .bhead .sp{flex:0 0 0}
 .bhead .bseg{order:9;flex:1 1 100%;max-width:none;margin-top:4px}
+/* ---------- missions: "Give Himmapod a job" ---------- */
+.msstrip{margin:0 0 12px}
+.msbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:14px 16px;border-radius:18px;background:var(--grad);color:#fff;box-shadow:var(--shadow);min-height:64px}
+.msbtn .ic{font-size:1.5rem;line-height:1}.msbtn .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.msbtn .tx b{font-size:1.02rem}.msbtn .tx span{font-size:.84rem;opacity:.92}
+:root[data-contrast="high"] .msbtn{background:var(--accent);color:var(--accent-ink);border:2px solid var(--line)}
+.msrecent{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.msrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:start;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:48px}
+.msrow b{font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.msrow .tag{flex:none}
+.msgoal{padding:12px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:10px}.msgoal p{margin:4px 0 0;white-space:pre-line;line-height:1.45}
+.msstat{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;font-weight:600;margin-bottom:10px;background:var(--surface-2);color:var(--ink-2)}
+.msstat svg,.msask .btn svg,.msacts svg,.mswait svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.msstat.run{background:var(--info-bg);color:var(--info-ink)}.msstat.wait{background:var(--warn-bg);color:var(--warn-ink)}.msstat.ok{background:var(--ok-bg);color:var(--ok-ink)}.msstat.err{background:var(--danger-bg);color:var(--danger-ink)}
+.msask{padding:14px;border-radius:16px;border:2px solid var(--accent);background:var(--accent-soft);margin:0 0 12px}
+.msask p{margin:6px 0 0;font-weight:600;line-height:1.4}.msask .why{font-weight:400;color:var(--ink-2);font-size:.9rem}.msask .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.msask .acts .btn{flex:1 1 130px}
+.msdone{padding:12px 14px;border-radius:14px;background:var(--ok-bg);color:var(--ok-ink);line-height:1.45;margin-bottom:10px}.msdone .small{display:block;margin-top:6px;color:inherit}
+.mslog{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mslog li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.mslog .mi{flex:none;width:24px;text-align:center;line-height:1.4}.mslog .mt{display:flex;flex-direction:column;gap:2px;min-width:0}.mslog .mt b{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.mslog .why,.msrow .why{font-size:.85rem;color:var(--ink-2);line-height:1.35}
+.mslog li.k-no{background:var(--danger-bg)}.mslog li.k-no b{color:var(--danger-ink)}.mslog li.k-act{background:var(--ok-bg)}.mslog li.k-act b{color:var(--ok-ink)}.mslog li.k-done{background:var(--info-bg)}
+.msacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mshow{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);font-size:.9rem}.mshow ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mscheck{border:2px solid var(--accent-soft)}.mscheck p{margin:6px 0 4px;line-height:1.45}.mscheck .msask{margin-top:10px}
+.mshead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mswait{width:100%;text-align:start}
+.mscheck .link{font-weight:700;color:var(--accent);min-height:44px;display:inline-flex;align-items:center;margin-top:2px}
+.mscheck .iconbtn{width:40px;height:40px}
