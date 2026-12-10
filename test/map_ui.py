@@ -41,6 +41,16 @@ try:
         body = json.loads(posted[-1]); assert set(body) == {"em", "key", "name", "area", "lat", "lon", "device", "pod", "entrance", "lift", "toilet", "where"}, body
         st = A.evaluate("State.get()"); blob = json.dumps(store())
         for secret in [st["person"]["name"], st["user"]["name"], st["contacts"][0]["phone"], body["device"]]: assert secret not in blob, f"map holds: {secret}"
+        if LEAF:
+            # tap the map: a pin drops there, "Add a place here" opens the form with that spot already set
+            assert A.locator("#cmTip").is_visible()
+            A.locator("#cmMap path.leaflet-interactive").first.click(); A.wait_for_timeout(300); assert A.locator(".cmpin").count() == 0, "tapping a place marker picks it, no pin"
+            A.locator("#cmMap").click(position={"x": 300, "y": 90}); A.wait_for_timeout(400); assert A.locator(".cmpin").count() == 1 and A.locator(".cmpop .btn").is_visible(); shot(A, "02b-pin")
+            tap = A.evaluate("CMap.tap"); A.click(".cmpop .btn"); A.wait_for_timeout(400)
+            assert A.locator("#sheet.show").count() == 1 and "Spot set from the map" in A.locator("#cfPos").inner_text(); shot(A, "02c-pinform")
+            A.fill("#cfName", "Tap test"); A.click("#sheetBody .seg[data-f=lift] [data-v=yes]"); n = len(posted); A.click("#sheetFoot .btn.primary"); A.wait_for_timeout(1200)
+            sent = json.loads(posted[n]); assert abs(sent["lat"] - round(tap["lat"], 4)) < 1e-9 and abs(sent["lon"] - round(tap["lon"], 4)) < 1e-9, (sent, tap)
+            assert A.locator("#cmList .cmcard").count() == 2; A.click("#cmList .cmcard:has-text('Tap test') [data-act=cmap-edit]"); A.wait_for_timeout(350); A.click("#sheetFoot .btn.danger"); A.wait_for_timeout(1200); assert A.locator("#cmList .cmcard").count() == 1
         # a second family, standing at the same place, is offered the existing place and corrects one answer
         B = phone(b, "B"); B.evaluate("CMap.open()"); B.wait_for_timeout(1200); assert B.locator("#cmList .cmcard").count() == 1 and "You checked this" not in B.locator("#cmList").inner_text()
         B.click("[data-act=cmap-add]"); B.wait_for_timeout(350); B.click("#cfHere"); B.wait_for_timeout(600); assert "Yas Mall" in B.locator("#cfNear").inner_text(); B.click("#cfNear .chip"); B.wait_for_timeout(600)
