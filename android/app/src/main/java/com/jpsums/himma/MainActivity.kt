@@ -44,6 +44,7 @@ class MainActivity : Activity() {
 
     lateinit var web: WebView
     lateinit var voice: Voice
+    @Volatile private var gone = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var geoCb: GeolocationPermissions.Callback? = null
     private var geoOrigin: String? = null
@@ -56,6 +57,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Crash.install(this)
         instance = WeakReference(this)
         voice = Voice(this)
         web = WebView(this)
@@ -151,7 +153,7 @@ class MainActivity : Activity() {
     }
 
     fun js(code: String) {
-        runOnUiThread { if (pageReady) web.evaluateJavascript("try{$code}catch(e){}", null) }
+        runOnUiThread { if (pageReady && !gone) try { web.evaluateJavascript("try{$code}catch(e){}", null) } catch (_: Throwable) { } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -182,6 +184,15 @@ class MainActivity : Activity() {
             try { getSystemService(NotificationManager::class.java).cancel(WakeWordService.ALERT_ID) } catch (_: Exception) { }
             if (pageReady) js("HimmaNative.onWake(${phoneLocked()})") else pendingWake = true
         }
+    }
+
+    /** Hands the page to Android's print screen; the page's print layout shows only the report. Nothing is sent anywhere. */
+    fun printPage(title: String) {
+        try {
+            val name = title.take(60).ifBlank { "Himmapod" }
+            val pm = getSystemService(android.print.PrintManager::class.java)
+            pm.print(name, web.createPrintDocumentAdapter(name), android.print.PrintAttributes.Builder().build())
+        } catch (_: Exception) { }
     }
 
     fun phoneLocked(): Boolean = try { getSystemService(KeyguardManager::class.java).isKeyguardLocked } catch (_: Exception) { false }
@@ -276,6 +287,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        gone = true
         voice.destroy()
         if (instance?.get() === this) instance = null
         web.destroy()

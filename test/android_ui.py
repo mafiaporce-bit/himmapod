@@ -17,6 +17,8 @@ window.HimmaAndroid = {
   wakeSet: (on) => { window.__calls.push(['wakeSet', on]); window.__wake.wanted = on; window.__wake.running = on; window.__wake.listening = on; },
   wakeSens: (v) => { window.__calls.push(['wakeSens', v]); window.__wake.sens = v; },
   wakeStatus: () => JSON.stringify(window.__wake), canOverlay: () => false, batteryOk: () => true, micAllowed: () => true, version: () => '2.1.7',
+  crashReport: () => JSON.stringify({ app: '2.1.7', android: '15', device: 'samsung SM-S928B', exits: [{ at: Date.now() - 3600e3, reason: 'native crash', code: 5, bad: true, detail: 'signal 11 (SIGSEGV) in libvosk.so' }, { at: Date.now() - 7200e3, reason: 'closed by the user', code: 10, bad: false, detail: '' }], java: '', notes: [{ at: Date.now() - 3500e3, text: 'wake listener failed: IOException' }] }),
+  crashSeen: () => window.__seen || 0, crashClear: () => { window.__calls.push(['crashClear']); window.__seen = Date.now(); },
 };
 """
 errors = []
@@ -89,7 +91,11 @@ try:
         p.click("#wkSens [data-v=low]"); p.wait_for_timeout(200); assert last(p, "wakeSens") == ["wakeSens", "low"]
         p.click("#wkOverlay"); assert calls(p, "openOverlay"); assert p.locator("#wkBattery").count() == 0
         p.screenshot(path=str(OUT / f"{SCHEME}-and-03-wake-settings.png"), full_page=False)
-        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(300)
+        # --- why it closed by itself: only real crashes are listed, the report can be copied and cleared
+        p.click("#wkCrash"); p.wait_for_timeout(400); txt = p.inner_text("#sheetBody")
+        assert "native crash" in txt and "SIGSEGV" in txt and "closed by the user" not in txt and "wake listener failed" in txt, txt
+        p.screenshot(path=str(OUT / f"{SCHEME}-and-04-crash.png"), full_page=False)
+        p.click("#sheetFoot .btn:not(.primary)"); p.wait_for_timeout(300); assert calls(p, "crashClear")
         # --- agent address: a plain site address gets /api/agent added
         p.evaluate("State.get().settings.agentUrl = 'https://himma.example/'; Agent.reset()"); assert p.evaluate("Agent.urls()") == ["https://himma.example/api/agent"]
         b.close()

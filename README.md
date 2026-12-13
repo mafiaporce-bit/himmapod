@@ -34,6 +34,20 @@ Also set a monthly spending limit on your Anthropic (and Google) key in their ow
 
 3. Deploy again, open the site, then **Family → AI agent → Test connection**.
 
+## Family Support
+
+An optional toolkit for parents and carers of children with autism, ADHD or other support needs: **Family** tab → **Family Support**.
+It is on for everyone. On a phone it can be hidden by opening the site once with `?fs=0`; `?fs=1` shows it again.
+
+- **Children:** an optional nickname and an age group only (no legal name, diagnosis, birth date or photo). Each child's records are kept apart; switching is always labelled "For: …".
+- **Picture routines:** editable School morning, After school and Bedtime; add, rename, reorder (↑ ↓), choose a picture, optional timer. **Child View** shows one big step with Now and Next, and Done, Skip and Break. Optional stars for trying (never taken away; breaks are always fine).
+- **Activities:** 12 original, low-risk activities at home (movement, hand skills, sensory, daily living, focus, playing together) with what you need, steps, "stay close" notes, a simpler version and a timer. Any activity can be skipped. Not therapy.
+- **Notes and mood:** what happened before, what you noticed, what happened afterward, what helped; date and time; a separate mood check-in; edit, delete, filter by dates. No judging labels.
+- **Sensory and goals:** likes, avoids and not tried yet for sound, light, touch, movement, taste and smell, places and crowds; "What helps"; everyday goals with dated notes (no scores).
+- **Appointment report:** choose dates and parts, preview, then **Save as PDF or print** (browser print; in the Android app, Android's print screen). The nickname and age group are left out unless switched on. The report says it holds a caregiver's observations, not a clinical assessment.
+- **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
+- **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
+
 ## What is new in version 3.5: Himmapod works as a real agent
 
 - **Give Himmapod a job** (Ask tab). The family gives a goal, for example "this letter changes the therapy days, set everything up". The agent works in steps: it **looks** (reads the plan, finds free times, checks benefits, searches places, checks the shared parking map, opens the checked guides), **acts** (adds reminders, saves places, drafts messages), **checks** each result and tries another way if something is refused, and ends with what only a person can do.
@@ -115,6 +129,7 @@ python3 test/proactive_ui.py light# morning briefing and reminders at the right 
 python3 test/family_ui.py light   # two phones sharing through the real function on a pretend store
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
+python3 test/fs_ui.py light       # Family Support (made-up data only)
 python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)
 npm test                          # the three server functions
 ```

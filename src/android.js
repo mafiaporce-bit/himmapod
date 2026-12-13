@@ -6,6 +6,7 @@ Object.assign(STR.en, {
   hfAgain: "Sorry, I didn't catch that. Please say it again.", hfBye: 'Okay. Say "Hey Himma" when you need me.', hfDraft: 'I wrote a message for you. It is on the screen.',
   hfChoices: 'You can say: {list}.', hfOr: 'or', hfListening: 'Listening… tap to stop', hfSpeaking: 'Speaking… tap to stop', hfThinking: 'Working on it…', hfNoAgent: 'I am in basic mode, so I can only do simple things.',
   wakeTitle: 'Voice wake-up', wakeSub: 'Say "Hey Himma" to start, even with the screen off', wakeOn: 'Listen for "Hey Himma"', wakeOnSub: 'Runs on this phone only. Nothing is recorded or sent.',
+  crT: 'If Himmapod closed by itself', crToast: 'Himmapod closed unexpectedly last time.', crSee: 'See why', crNone: 'Himmapod has not closed by itself recently.', crLead: 'This shows why Android closed Himmapod. It has only technical facts (no plan, no names, nothing you said) and stays on this phone. Copy it and send it to the developer if you want help.', crCopy: 'Copy the report', crClear: 'Clear', crCleared: 'Cleared.', crJava: 'Last error inside the app', crNotes: 'Notes', crWhen: '{date} {time}',
   wsOff: 'Off', wsReady: 'Listening for "Hey Himma"', wsStarting: 'Starting…', wsNone: 'Needs a one-time download (about 40 MB).', wsDownloading: 'Downloading the listener… {p}%', wsUnpacking: 'Getting the listener ready…', wsFailed: 'The download failed. Check the internet and try again.',
   sensL: 'How easily she wakes', sensLow: 'Low', sensNormal: 'Normal', sensHigh: 'High', sensHelp: 'Low: only "Hey Himma". High: also wakes on "Himma" in a noisy place.',
   overlayL: 'Let Himmapod open by voice', overlayHelp: 'Allows Himmapod to come to the front when you call her.', batteryL: 'Keep listening when the phone sleeps', batteryHelp: 'Stops the phone from switching the listener off to save battery.',
@@ -18,6 +19,7 @@ Object.assign(STR.ar, {
   hfAgain: 'عذراً، لم أسمعك جيداً. قلها مرة أخرى من فضلك.', hfBye: 'حسناً. قل "هي همّة" عندما تحتاجني.', hfDraft: 'كتبت لك رسالة. هي على الشاشة.',
   hfChoices: 'يمكنك أن تقول: {list}.', hfOr: 'أو', hfListening: 'أستمع… اضغط للإيقاف', hfSpeaking: 'أتحدث… اضغط للإيقاف', hfThinking: 'أعمل على طلبك…', hfNoAgent: 'أنا في الوضع الأساسي، لذلك أستطيع القيام بأشياء بسيطة فقط.',
   wakeTitle: 'التشغيل بالصوت', wakeSub: 'قل "هي همّة" للبدء، حتى والشاشة مطفأة', wakeOn: 'الاستماع إلى "هي همّة"', wakeOnSub: 'يعمل على هذا الهاتف فقط. لا يُسجَّل أو يُرسَل أي شيء.',
+  crT: 'إذا أُغلق همّة من تلقاء نفسه', crToast: 'أُغلق همّة بشكل غير متوقع في المرة السابقة.', crSee: 'اعرف السبب', crNone: 'لم يُغلق همّة من تلقاء نفسه مؤخراً.', crLead: 'يوضح هذا سبب إغلاق أندرويد لهمّة. يحتوي على معلومات تقنية فقط (لا خطة ولا أسماء ولا ما قلته) ويبقى على هذا الهاتف. انسخه وأرسله للمطوّر إذا أردت المساعدة.', crCopy: 'انسخ التقرير', crClear: 'مسح', crCleared: 'تم المسح.', crJava: 'آخر خطأ داخل التطبيق', crNotes: 'ملاحظات', crWhen: '{date} {time}',
   wsOff: 'متوقف', wsReady: 'أستمع إلى "هي همّة"', wsStarting: 'جارٍ البدء…', wsNone: 'يحتاج تنزيلاً لمرة واحدة (حوالي 40 ميغابايت).', wsDownloading: 'جارٍ تنزيل أداة الاستماع… {p}%', wsUnpacking: 'جارٍ تجهيز أداة الاستماع…', wsFailed: 'فشل التنزيل. تحقق من الإنترنت وحاول مرة أخرى.',
   sensL: 'سهولة الاستيقاظ', sensLow: 'منخفضة', sensNormal: 'عادية', sensHigh: 'عالية', sensHelp: 'منخفضة: "هي همّة" فقط. عالية: تستيقظ أيضاً على "Himmapod" في مكان صاخب.',
   overlayL: 'السماح لـ Himmapod بالفتح بالصوت', overlayHelp: 'يسمح لـ Himmapod بالظهور عندما تناديها.', batteryL: 'الاستماع أثناء نوم الهاتف', batteryHelp: 'يمنع الهاتف من إيقاف أداة الاستماع لتوفير البطارية.',
@@ -172,6 +174,7 @@ if (InApp) (() => {
     if (Lock.on) { if (Hands.on) Hands.stop(); return false; }
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
+    if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
@@ -195,6 +198,22 @@ if (InApp) (() => {
     if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'wake-settings', icon: ICON.mic, title: t('wakeTitle'), sub: h(stateText(s)), end: ICON.chev }));
     const about = $('#s-family [data-act=about] .sub'); if (about) about.textContent = `v${APP.version} · ${t('appVersion')} ${Native.version()}`;
   };
+  /* ---------- why Himmapod closed by itself (Android's own record; technical facts only) ---------- */
+  const crashRep = () => { try { return JSON.parse(Native.crashReport()); } catch (e) { return null; } };
+  const badSince = (r) => { let seen = 0; try { seen = Native.crashSeen(); } catch (e) { } return r ? P2.arr(r.exits).filter(x => x.bad && x.at > seen) : []; };
+  const when = (ms) => { const d = new Date(ms); return t('crWhen', { date: fmtDate(dkey(d), { abs: true }), time: fmtTime(`${pad(d.getHours())}:${pad(d.getMinutes())}`) }); };
+  Act['crash-report'] = () => {
+    const r = crashRep() || {}; const exits = P2.arr(r.exits).filter(x => x.bad); const notes = P2.arr(r.notes);
+    const text = [`Himmapod ${APP.version} / app ${r.app || '?'} / Android ${r.android || '?'} / ${r.device || '?'}`, ...P2.arr(r.exits).map(x => `${new Date(x.at).toISOString()} ${x.reason}${x.detail ? ': ' + x.detail : ''}`), r.java ? '--- last error ---\n' + r.java : '', ...notes.map(n => `${new Date(n.at).toISOString()} note: ${n.text}`)].filter(Boolean).join('\n');
+    UI.sheet(t('crT'), `<p class="muted">${h(t('crLead'))}</p>
+      ${exits.length ? `<ol class="mslog" style="margin-top:12px">${exits.map(x => `<li class="k-no"><span class="mi" aria-hidden="true">⚠️</span><span class="mt"><b>${h(when(x.at))} · ${h(x.reason)}</b>${x.detail ? `<span class="why" dir="ltr">${h(x.detail)}</span>` : ''}</span></li>`).join('')}</ol>` : `<div class="alert ok" style="margin-top:12px">${ICON.check}<div>${h(t('crNone'))}</div></div>`}
+      ${r.java ? `<span class="lbl" style="margin-top:12px;display:block">${h(t('crJava'))}</span><pre class="crpre" dir="ltr">${h(r.java)}</pre>` : ''}
+      ${notes.length ? `<span class="lbl" style="margin-top:12px;display:block">${h(t('crNotes'))}</span><pre class="crpre" dir="ltr">${h(notes.map(n => `${when(n.at)} ${n.text}`).join('\n'))}</pre>` : ''}`,
+      [{ label: t('crClear'), onClick: () => { try { Native.crashClear(); } catch (e) { } UI.toast(t('crCleared')); } }, { label: t('crCopy'), cls: 'primary', onClick: () => { P2.copy(text); return false; } }]);
+  };
+  // once per start: tell the family if Android closed Himmapod by itself since they last looked
+  setTimeout(() => { try { if (!State.get() || !State.get().onboarded || typeof Native.crashReport !== 'function') return; if (badSince(crashRep()).length) UI.toast(t('crToast'), 8000, { label: t('crSee'), fn: () => Act['crash-report']() }); } catch (e) { } }, 4000);
+
   let poll = null;
   Act['wake-settings'] = () => {
     const sw = (id, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b><span class="sub">${h(sub)}</span></div><button class="toggle ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}"></button></div>`;
@@ -203,7 +222,7 @@ if (InApp) (() => {
       const s = status(); const body = $('#sheetBody'); if (!body || !UI.sheetOpen || !$('#wkOn')) { clearInterval(poll); poll = null; UI.wakeSheet = null; return; }
       $('#wkState').className = `alert ${s.wanted && s.listening ? 'ok' : s.state === 'failed' ? 'warn' : 'info'}`;
       $('#wkState').innerHTML = `${s.wanted && s.listening ? ICON.check : ICON.info}<div><b>${h(stateText(s))}</b>${s.wanted && s.listening ? `<div class="small" style="color:inherit">${h(t('wakeTry'))}</div>` : ''}</div>`;
-      $('#wkHeard').textContent = s.heard ? `${t('lastHeard')}: "${s.heard}"` : '';
+      $('#wkHeard').textContent = [s.heard ? `${t('lastHeard')}: "${s.heard}"` : '', s.wanted && s.error && !s.listening ? s.error : ''].filter(Boolean).join(' · ');
       $('#wkOn').classList.toggle('on', !!s.wanted); $('#wkOn').setAttribute('aria-checked', !!s.wanted);
       $$('#wkSens button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.sens || 'normal')));
     };
@@ -214,7 +233,9 @@ if (InApp) (() => {
       ${perm('wkOverlay', Native.canOverlay(), t('overlayL'), t('overlayHelp'))}
       ${perm('wkBattery', Native.batteryOk(), t('batteryL'), t('batteryHelp'))}
       <p class="privacy" style="margin-top:12px">${h(t('wakeOnSub'))} ${h(t('wakeReboot'))}</p>
-      <p class="small" id="wkHeard" style="margin-top:8px"></p>`, [{ label: t('close'), cls: 'primary' }]);
+      <p class="small" id="wkHeard" style="margin-top:8px"></p>
+      ${typeof Native.crashReport === 'function' ? `<button class="btn block" id="wkCrash" style="margin-top:12px">${ICON.info}<span>${h(t('crT'))}</span></button>` : ''}`, [{ label: t('close'), cls: 'primary' }]);
+    const cr = $('#wkCrash'); if (cr) cr.addEventListener('click', () => Act['crash-report']());
     $('#wkOn').addEventListener('click', () => { const on = !$('#wkOn').classList.contains('on'); Native.wakeSet(on); if (on && !Native.micAllowed()) UI.toast(t('micNeeded'), 5000); setTimeout(draw, 300); });
     $$('#wkSens button').forEach(b => b.addEventListener('click', () => { Native.wakeSens(b.dataset.v); draw(); }));
     const ov = $('#wkOverlay'); if (ov) ov.addEventListener('click', () => Native.openOverlaySettings());

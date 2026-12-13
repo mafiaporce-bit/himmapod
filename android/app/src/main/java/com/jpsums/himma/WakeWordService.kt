@@ -25,6 +25,8 @@ import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 import kotlin.concurrent.thread
 
@@ -60,7 +62,19 @@ class WakeWordService : Service() {
 
         fun modelDir(c: Context) = File(c.filesDir, "vosk-model")
         fun zipFile(c: Context) = File(c.getExternalFilesDir("models"), "vosk.zip")
-        fun modelReady(c: Context) = File(modelDir(c), "am/final.mdl").exists()
+        private const val READY_MARK = "himma.ok"
+        private val NEEDED = listOf("am/final.mdl", "conf/mfcc.conf", "conf/model.conf", "graph/HCLr.fst", "graph/Gr.fst", "ivector/final.ie", "ivector/final.dubm")
+        /** Ready only when the unpack really finished. A half-unpacked model (app closed while unpacking) can crash the app when loaded. */
+        fun modelReady(c: Context): Boolean {
+            val dir = modelDir(c)
+            if (File(dir, READY_MARK).exists()) return true
+            if (unpacking) return false
+            // older installs have no mark: accept them only if every needed file is there
+            if (NEEDED.all { File(dir, it).let { f -> f.isFile && f.length() > 0 } }) { try { File(dir, READY_MARK).writeText("ok") } catch (_: Exception) { }; return true }
+            return false
+        }
+        /** A model that fails to load is thrown away and downloaded again. */
+        fun discard(c: Context) { try { modelDir(c).deleteRecursively() } catch (_: Exception) { }; MainActivity.prefs(c).edit().remove(PREF_DL).apply() }
 
         /** For the settings screen in the page: download progress, running, what it last heard. */
         fun status(c: Context): String {
@@ -119,7 +133,7 @@ class WakeWordService : Service() {
             unpacking = true
             thread {
                 try {
-                    val out = modelDir(c); out.deleteRecursively(); out.mkdirs()
+                    val out = File(c.filesDir, "vosk-model.tmp"); out.deleteRecursively(); out.mkdirs()
                     ZipInputStream(zipFile(c).inputStream().buffered()).use { zip ->
                         var e = zip.nextEntry
                         while (e != null) {
@@ -132,6 +146,9 @@ class WakeWordService : Service() {
                             e = zip.nextEntry
                         }
                     }
+                    File(out, READY_MARK).writeText("ok")
+                    val dir = modelDir(c); dir.deleteRecursively()
+                    if (!out.renameTo(dir)) throw java.io.IOException("could not move the model into place")
                     zipFile(c).delete()
                     MainActivity.prefs(c).edit().remove(PREF_DL).apply()
                     lastError = ""
@@ -148,7 +165,13 @@ class WakeWordService : Service() {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var model: Model? = null
+    // Every touch of the listening engine (load, build, close) happens on this ONE thread, in order.
+    // Before, a model could be closed while another thread was still building a listener from it,
+    // which crashes the whole app (native code). Now that cannot overlap.
+    private val engine: ExecutorService = Executors.newSingleThreadExecutor()
+    @Volatile private var destroyed = false
+    @Volatile private var starting = false
+    @Volatile private var model: Model? = null
     private var speech: SpeechService? = null
     private var recog: Recognizer? = null
     @Volatile private var paused = false
@@ -162,6 +185,7 @@ class WakeWordService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Crash.install(this)
         current = this
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null)
@@ -195,7 +219,7 @@ class WakeWordService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(NOTIF_ID, n)
-        } catch (e: Exception) { lastError = "Couldn't start: ${e.message}"; stopSelf(); return START_NOT_STICKY }
+        } catch (e: Exception) { lastError = "Couldn't start: ${e.message}"; Crash.note(this, "wake start refused: ${e.javaClass.simpleName}"); stopSelf(); return START_NOT_STICKY }
         if (wakeLock == null) {
             wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "himma:wake").apply { setReferenceCounted(false); acquire() }
         }
@@ -232,31 +256,48 @@ class WakeWordService : Service() {
         Regex("^(?:(?:hey|hi|okay|hello) )?(?:" + wakeNames.joinToString("|") { Regex.escape(it) } + ")$")
 
     private fun startListening() {
-        if (speech != null || paused) return
+        if (destroyed || speech != null || paused || starting) return
         if (!modelReady(this)) { lastError = "Not downloaded yet"; return }
-        thread {
-            try {
-                if (model == null) model = Model(modelDir(this).absolutePath)
-                val rec = Recognizer(model!!, 16000.0f, grammarFor(model!!))
-                try { rec.setWords(true) } catch (_: Throwable) { }   // gives a confidence score per word
-                main.post {
-                    if (paused || speech != null) { rec.close(); return@post }
-                    try {
-                        val s = SpeechService(rec, 16000.0f)
-                        s.startListening(listener)
-                        speech = s; recog = rec
-                        lastError = ""
-                    } catch (e: Exception) { lastError = "Mic busy: ${e.message}"; rec.close(); main.postDelayed({ startListening() }, 5000) }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { lastError = "Microphone not allowed"; return }
+        starting = true
+        try {
+            engine.execute {
+                try {
+                    if (destroyed) { starting = false; return@execute }
+                    val m = model ?: Model(modelDir(this).absolutePath).also { model = it }
+                    val rec = Recognizer(m, 16000.0f, grammarFor(m))
+                    try { rec.setWords(true) } catch (_: Throwable) { }   // gives a confidence score per word
+                    main.post {
+                        starting = false
+                        if (destroyed || paused || speech != null) { closeLater(rec); return@post }
+                        try {
+                            val s = SpeechService(rec, 16000.0f)
+                            s.startListening(listener)
+                            speech = s; recog = rec
+                            lastError = ""
+                        } catch (e: Throwable) { lastError = "Mic busy: ${e.message}"; closeLater(rec); if (!destroyed) main.postDelayed({ startListening() }, 5000) }
+                    }
+                } catch (e: Throwable) {
+                    starting = false; lastError = "Listener error: ${e.message}"
+                    Crash.note(this, "wake listener failed: ${e.javaClass.simpleName}")
+                    if (model == null) { discard(this); lastError = "The listener files were damaged. Turn Hey Himma off and on to download them again." }
                 }
-            } catch (e: Throwable) { lastError = "Listener error: ${e.message}" }
-        }
+            }
+        } catch (e: Throwable) { starting = false }   // the engine thread is already shut down
+    }
+
+    /** Closes a listener on the engine thread, after anything still using it. */
+    private fun closeLater(r: Recognizer?) {
+        if (r == null) return
+        try { engine.execute { try { r.close() } catch (_: Throwable) { } } }
+        catch (_: Throwable) { try { r.close() } catch (_: Throwable) { } }   // engine already shut down: nothing else uses it now
     }
 
     private val listener = object : RecognitionListener {
         override fun onPartialResult(hypothesis: String?) { check(hypothesis, "partial") }
         override fun onResult(hypothesis: String?) { check(hypothesis, "text") }
         override fun onFinalResult(hypothesis: String?) {}
-        override fun onError(exception: Exception?) { lastError = exception?.message ?: "error"; stopEngine(); main.postDelayed({ startListening() }, 1500) }
+        override fun onError(exception: Exception?) { lastError = exception?.message ?: "error"; stopEngine(); if (!destroyed) main.postDelayed({ startListening() }, 1500) }
         override fun onTimeout() {}
     }
 
@@ -344,15 +385,17 @@ class WakeWordService : Service() {
         }, 45000)
     }
 
+    /** Stops the microphone now (main thread). stop() waits for the listening thread to end; then the listener is closed safely. */
     private fun stopEngine() {
         val s = speech; speech = null
         val r = recog; recog = null
-        try { s?.stop() } catch (_: Exception) { }
-        try { s?.shutdown() } catch (_: Exception) { }
-        try { r?.close() } catch (_: Exception) { }
+        try { s?.stop() } catch (_: Throwable) { }
+        try { s?.shutdown() } catch (_: Throwable) { }
+        closeLater(r)
     }
 
-    fun pause() { paused = true; main.post { stopEngine() } }
+    /** Free the microphone. Done at once when possible, so the talk or the voice never fights the listener for the mic. */
+    fun pause() { paused = true; if (Looper.myLooper() == Looper.getMainLooper()) stopEngine() else main.post { stopEngine() } }
     fun resume() {
         main.post {
             if (!paused || MainActivity.talking) return@post
@@ -361,13 +404,15 @@ class WakeWordService : Service() {
         }
     }
     /** Sensitivity changed: rebuild the listener with the new rules. */
-    fun restart() { main.post { stopEngine(); if (!paused) main.postDelayed({ startListening() }, 300) } }
+    fun restart() { main.post { stopEngine(); if (!paused && !destroyed) main.postDelayed({ startListening() }, 300) } }
 
     override fun onDestroy() {
+        destroyed = true
         main.removeCallbacksAndMessages(null)
         stopEngine()
-        try { model?.close() } catch (_: Exception) { }
-        model = null
+        // close the model on the engine thread, after any listener that is still being built or closed
+        try { engine.execute { try { model?.close() } catch (_: Throwable) { }; model = null } } catch (_: Throwable) { }
+        try { engine.shutdown() } catch (_: Throwable) { }
         try { wakeLock?.release() } catch (_: Exception) { }
         if (current === this) current = null
         super.onDestroy()

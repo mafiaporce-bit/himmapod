@@ -38,5 +38,11 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun isLocked(): Boolean = a.phoneLocked()
     /** Ask Android to unlock (PIN, fingerprint or face). The page is told when it worked. */
     @JavascriptInterface fun unlock() { a.runOnUiThread { a.askUnlock() } }
+    /** Why Himmapod closed by itself last time (technical facts only, stays on the phone). */
+    @JavascriptInterface fun crashReport(): String = Crash.report(a)
+    @JavascriptInterface fun crashClear() { Crash.clear(a) }
+    @JavascriptInterface fun crashSeen(): Long = MainActivity.prefs(a).getLong("crash_seen", 0L)
+    /** Family Support report: Android's own print screen (choose "Save as PDF"). Only the report is printed (print layout). */
+    @JavascriptInterface fun printPage(title: String) { a.runOnUiThread { a.printPage(title) } }
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }

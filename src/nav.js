@@ -9,6 +9,7 @@ const Overlays = (() => {
     cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
     lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
     ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
+    fs: { get: () => typeof FS !== 'undefined' ? FS : null, open: () => FS.isOpen(), el: () => FS.el },
   };
   const stack = []; const openers = {}; let skip = 0, fromPop = false;
   const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
@@ -41,13 +42,15 @@ const Overlays = (() => {
     const name = stack.pop(); if (!name) return; const v = views[name];
     // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
     if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
+    // Family Support has screens inside it: Back goes up one screen, and only closes it from its dashboard
+    if (name === 'fs' && v && v.get() && v.open() && FS.view !== 'home' && FS.cur()) { FS.back(); if (FS.isOpen()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
     if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
   // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || UI.sheetOpen) return;
-    const top = ['lost', 'ecard', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = ['lost', 'ecard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
