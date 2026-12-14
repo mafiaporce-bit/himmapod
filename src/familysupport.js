@@ -14,7 +14,7 @@
 
 const FS_STR = {
   en: {
-    title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
+    openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
     privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
     noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
     saveFail: 'Could not save on this phone.',
@@ -73,7 +73,7 @@ const FS_STR = {
     rLikes: 'Likes', rAvoids: 'Avoids', rNotTried: 'Not tried yet',
   },
   ar: {
-    title: 'دعم الأسرة', entrySub: 'روتين وأنشطة وملاحظات لطفلك. تُحفظ على هذا الهاتف فقط.',
+    openFs: 'افتح دعم الأسرة', title: 'دعم الأسرة', entrySub: 'روتين وأنشطة وملاحظات لطفلك. تُحفظ على هذا الهاتف فقط.',
     privacy: 'يُحفظ دعم الأسرة على هذا الهاتف فقط، داخل هذا التطبيق. لا يُشارك مع أفراد العائلة، ولا يُرسل إلى المساعد الذكي، وليس ضمن ملف النسخ الاحتياطي لهمّة. إذا مُسحت بيانات المتصفح على الهاتف فسيُحذف، ولا يُنسخ احتياطياً تلقائياً.',
     noStore: 'لا يستطيع هذا المتصفح حفظ دعم الأسرة (وضع التصفح الخاص؟). ما تضيفه الآن سيضيع عند إغلاق التطبيق.',
     saveFail: 'تعذّر الحفظ على هذا الهاتف.',
@@ -248,7 +248,8 @@ const FS = {
   enabled() { try { return localStorage.getItem('himma.fs') !== 'off'; } catch (e) { return true; } },
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   cur() { return this.profiles.find(p => p.id === this.pid) || null; },
-  label(p, i) { return (p && p.nick) || ft('child', { n: (i != null ? i : this.profiles.indexOf(p)) + 1 }); },
+  /** a child without a nickname keeps the number it was given ("Child 2" stays Child 2 after Child 1 is deleted) */
+  label(p, i) { return (p && p.nick) || ft('child', { n: (p && p.num) || (i != null ? i : this.profiles.indexOf(p)) + 1 }); },
   async load() {
     await FSDB.open(); if (this.loaded) return;
     try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
@@ -258,7 +259,8 @@ const FS = {
   async save(p) { p = p || this.cur(); if (!p) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
   setActive(id) { this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
   newProfile(nick, age) {
-    const p = { id: uid(), nick: P2.str(nick, 30), age: FS_AGES.includes(age) ? age : 'na', stars: true, created: new Date().toISOString(), routines: [], runs: [], notes: [], moods: [], sensory: {}, helps: '', goals: [], acts: [] };
+    const num = this.profiles.reduce((n, x, i) => Math.max(n, x.num || i + 1), 0) + 1;
+    const p = { id: uid(), num, nick: P2.str(nick, 30), age: FS_AGES.includes(age) ? age : 'na', stars: true, created: new Date().toISOString(), routines: [], runs: [], notes: [], moods: [], sensory: {}, helps: '', goals: [], acts: [] };
     FS_TEMPLATES.forEach(tp => p.routines.push(this.fromTemplate(tp)));
     return p;
   },
@@ -276,7 +278,7 @@ const FS = {
   },
   close() { if (!this.el) return; this.stopTimer(); this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; },
   go(view, arg) {
-    this.stopTimer(); if (view !== 'report') document.body.classList.remove('fs-print');
+    this.stopTimer(); if (view !== 'child') this.fromToday = false; if (view !== 'report') document.body.classList.remove('fs-print');
     if (!this.cur() && !['profiles', 'profile-new'].includes(view)) view = 'profiles';
     this.view = view; this.arg = arg; this.render(); this.el.scrollTop = 0;
     setTimeout(() => { const f = this.el.querySelector('[data-focus]') || this.el.querySelector('h1'); if (f) { if (!f.hasAttribute('tabindex') && f.tagName === 'H1') f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { } } }, 30);
@@ -419,7 +421,7 @@ const FS = {
     this.cv = { rid: r.id, run: run.id, i: 0, pause: false, end: false, left: null, ticking: false };
     this.go('child');
   },
-  endChild() { this.cv = null; this.go('home'); },
+  endChild() { this.cv = null; if (this.fromToday) { this.fromToday = false; this.close(); return; } this.go('home'); },   // started from Today: back to Today
   cvRun() { const p = this.cur(); return p && this.cv ? p.runs.find(x => x.id === this.cv.run) : null; },
   childHTML() {
     const p = this.cur(); const c = this.cv; const r = c && p.routines.find(x => x.id === c.rid); if (!r) return this.homeHTML();
@@ -628,7 +630,20 @@ const FS = {
   },
 };
 
+/* ---------- on Today: a small card with today's routine (read from this phone only) ---------- */
+FS.todayHTML = function () {
+  if (!this.enabled()) return '';
+  if (!this.loaded) { this.load().then(() => { const c = $('#fsToday'); if (c) c.outerHTML = this.todayHTML(); }); return '<div id="fsToday"></div>'; }
+  const p = this.cur(); const head = `<div class="fstc-h"><span class="fsbig" aria-hidden="true">🧩</span><div class="tx"><b>${h(ft('title'))}</b><span class="small">${h(p ? ft('forChild', { name: this.label(p) }) : ft('entrySub'))}</span></div></div>`;
+  if (!p) return `<section id="fsToday" class="card fstc" aria-label="${h(ft('title'))}">${head}<button class="btn block" data-act="fs-open">${h(ft('openFs'))}</button></section>`;
+  const r = this.todayRoutine(p); const run = r ? this.runToday(p, r) : null; const doneN = run ? run.steps.filter(x => x.s === 'done').length : 0;
+  return `<section id="fsToday" class="card fstc" aria-label="${h(ft('title'))}">${head}
+    ${r ? `<div class="fsrt"><span class="fsbig" aria-hidden="true">${h(r.icon || '⭐')}</span><div><span class="lbl">${h(ft('todayRoutine'))}</span><b dir="auto">${h(this.rName(r))}</b><span class="small">${h(run ? ft('stepsDone', { done: doneN, all: r.steps.length }) : ft('notStarted'))}</span></div></div>` : ''}
+    <div class="fsrow">${r ? `<button class="btn primary" data-act="fs-today-child" data-id="${h(r.id)}">▶ ${h(ft('childView'))}</button>` : ''}<button class="btn" data-act="fs-open">${h(ft('openFs'))}</button></div></section>`;
+};
+
 /* ---------- actions ---------- */
+Act['fs-today-child'] = async (el) => { const id = el.dataset.id; await FS.open(); if (FS.cur() && FS.cur().routines.some(r => r.id === id)) { FS.startChild(id); FS.fromToday = true; } };
 Act['fs-open'] = () => FS.open();
 Act['fs-back'] = () => FS.back();
 Act['fs-go'] = (el) => FS.go(el.dataset.v, el.dataset.id);
@@ -661,6 +676,10 @@ Act['fs-goal-log'] = (el) => FS.goalLogSheet(el.dataset.id);
     _renderFamily.apply(this, arguments); if (!FS.enabled()) return;
     const first = $('#s-family .list'); if (first) first.insertAdjacentHTML('beforebegin', `<div class="list fsentry">${this.item({ act: 'fs-open', icon: '<span class="fsemoji" aria-hidden="true">🧩</span>', cls: 'fsic', title: ft('title'), sub: h(ft('entrySub')), end: ICON.chev })}</div>`);
   };
+  const _renderToday = UI.renderToday;
+  UI.renderToday = function () { _renderToday.apply(this, arguments); const tiles = $('#s-today .tiles'); if (tiles) tiles.insertAdjacentHTML('afterend', FS.todayHTML()); };
+  // coming back from Family Support: Today shows the new progress
+  const _close = FS.close; FS.close = function () { _close.apply(this, arguments); const c = $('#fsToday'); if (c) c.outerHTML = FS.todayHTML(); };
   window.addEventListener('afterprint', () => document.body.classList.remove('fs-print'));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.isOpen() && !UI.sheetOpen) { e.preventDefault(); FS.back(); } });
 })();

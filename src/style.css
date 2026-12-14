@@ -956,3 +956,6 @@ body.fs-open{overflow:hidden}
   body.fs-print #fsReport h2{break-after:avoid}
   @page{margin:16mm 14mm}
 }
+#fsToday.fstc{margin:12px 0}
+.fstc-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}.fstc-h .tx{display:flex;flex-direction:column;min-width:0}.fstc-h .tx b{font-size:1.05rem}
+.fstc .fsrt{margin:4px 0 12px}.fstc .fsrt .lbl{display:block;margin:0}
