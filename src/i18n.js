@@ -2,7 +2,7 @@
 /* ===== Himmapod — English / Arabic strings ===== */
 const STR = {
   en: {
-    appName: 'Himmapod', tagline: 'Where Determination Meets Support.',
+    appName: 'Himmapod', tagline: 'Where Determination Meets Support.', tagline2: 'No one is broken. Everyone is determined.',
     hiName: 'Hi {name},', hiThere: 'Hi there,', dayOf: "{name}'s day", yourDay: 'Your day',
     tTalk: 'Talk to Himmapod', tTalkS: 'Tap and speak', tReadS: 'Photo or PDF', tPark: 'Find parking', tParkS: 'PoD parking', tSos: 'Emergency', tSosS: 'Card and 998',
     ringTitle: 'Today', doneOf: '{a} of {b} done', doneWord: 'done', weekTitle: 'Last 7 days', wPlanned: 'Planned', wDone: 'Done', wMissed: 'Missed',
@@ -103,7 +103,7 @@ const STR = {
     voiceTest: 'Hello, I am Himmapod. I will remind you about therapy and medicines, and read your letters aloud.',
   },
   ar: {
-    appName: 'Himmapod', tagline: 'حيث تلتقي العزيمة بالدعم.',
+    appName: 'Himmapod', tagline: 'حيث تلتقي العزيمة بالدعم.', tagline2: 'لا أحد مكسور. كلنا أصحاب همّة.',
     hiName: 'مرحباً {name}،', hiThere: 'مرحباً،', dayOf: 'يوم {name}', yourDay: 'يومك',
     tTalk: 'تحدث مع Himmapod', tTalkS: 'اضغط وتكلم', tReadS: 'صورة أو PDF', tPark: 'ابحث عن موقف', tParkS: 'مواقف أصحاب الهمم', tSos: 'طوارئ', tSosS: 'البطاقة و998',
     ringTitle: 'اليوم', doneOf: '{a} من {b} منجز', doneWord: 'منجز', weekTitle: 'آخر 7 أيام', wPlanned: 'مخطط', wDone: 'منجز', wMissed: 'فائت',

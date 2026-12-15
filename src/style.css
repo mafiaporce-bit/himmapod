@@ -540,6 +540,12 @@ body.simple .choice{min-height:64px;font-size:1.15rem;flex-basis:100%}
 .brand small{font-style:italic;color:var(--ink-3);font-weight:600;letter-spacing:.01em}
 @media (max-width:520px){.topbar .brand small{display:block;font-size:.62rem;line-height:1.2;max-width:150px;white-space:normal}}
 .side-brand small{font-style:italic;font-size:.72rem;margin-top:3px}
+/* second slogan: a quiet green line under the first */
+:root{--slogan-green:#047A66}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--slogan-green:#3FD8B5}}
+:root[data-theme="dark"]{--slogan-green:#3FD8B5}
+.brand small.tag2,.side-brand small.tag2{display:block;color:var(--slogan-green);font-weight:700}
+.side-brand small.tag2{margin-top:2px}
 
 /* ===== step-by-step guide ===== */
 .gdots{display:flex;gap:6px;margin:2px 0 14px}
@@ -959,3 +965,4 @@ body.fs-open{overflow:hidden}
 #fsToday.fstc{margin:12px 0}
 .fstc-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}.fstc-h .tx{display:flex;flex-direction:column;min-width:0}.fstc-h .tx b{font-size:1.05rem}
 .fstc .fsrt{margin:4px 0 12px}.fstc .fsrt .lbl{display:block;margin:0}
+[dir=rtl] .brand small,[dir=rtl] .side-brand small{font-style:normal}
