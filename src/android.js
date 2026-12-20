@@ -174,6 +174,7 @@ if (InApp) (() => {
     if (Lock.on) { if (Hands.on) Hands.stop(); return false; }
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
+    if (typeof Tour !== 'undefined' && Tour.isOpen()) { Tour.end(); return true; }
     if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
