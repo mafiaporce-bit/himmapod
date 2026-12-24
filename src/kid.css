@@ -1,0 +1,46 @@
+/* ---------- the child: every joint is its own group, moved only by these rules ---------- */
+.kid{overflow:visible;display:block}
+.kd-lid{transform:scaleY(0);transform-origin:0 -16px}
+.kd-lid,.kd-lash,.kd-look{animation-duration:5.200s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.kd-lid{animation-name:kdLid}.kd-lash{animation-name:kdLash}.kd-look{animation-name:kdLook;animation-duration:7.800s}
+.kd-body{animation:kdBreath 3.200s ease-in-out infinite}
+.kd-head{transform-origin:4px -116px;animation:kdHead 6.400s ease-in-out infinite}
+.kd-arm.af{transform:rotate(7deg);animation:kdArmA 3.200s ease-in-out infinite}
+.kd-arm.ab{transform:rotate(-12deg);animation:kdHello 9s ease-in-out infinite 1.200s}
+.kd-w .kd-arm.af{transform:rotate(-8deg);animation:none}.kd-w .kd-arm.ab{animation-name:kdHello}
+@keyframes kdLid{0%,93%,100%{transform:scaleY(0)}95.500%,97%{transform:scaleY(1)}}
+@keyframes kdLash{0%,93%,100%{transform:none}95.500%,97%{transform:translateY(-4px) scaleY(-.600)}}
+@keyframes kdLook{0%,38%,72%,100%{transform:none}42%,56%{transform:translate(1.800px,-1px)}60%,68%{transform:translate(-3px,.5px)}}
+@keyframes kdBreath{50%{transform:translateY(-2px)}}
+@keyframes kdHead{0%,100%{transform:rotate(-1.200deg)}50%{transform:rotate(2deg)}}
+@keyframes kdArmA{50%{transform:rotate(11deg)}}
+@keyframes kdHello{0%,4%,34%,100%{transform:rotate(-12deg)}9%,17%,25%{transform:rotate(-152deg)}13%,21%,29%{transform:rotate(-122deg)}}
+/* walking to the next sign */
+.go .kd-body{animation:kdStep .27s ease-in-out infinite alternate}
+.go .kd-leg.la{animation:kdLeg .54s ease-in-out infinite alternate}.go .kd-leg.lb{animation:kdLeg .54s ease-in-out infinite alternate-reverse}
+.go .kd-leg.la .kd-shin{animation:kdShin 1.080s ease-in-out infinite}.go .kd-leg.lb .kd-shin{animation:kdShin 1.080s ease-in-out infinite -.54s}
+.go .kd-arm.af{animation:kdSwing .54s ease-in-out infinite alternate-reverse}.go .kd-arm.ab{animation:kdSwing .54s ease-in-out infinite alternate}
+.go .kd-w .kd-body{animation:kdBreath .7s ease-in-out infinite}.go .kd-w .kd-arm.af{animation:kdPush .7s ease-in-out infinite}.go .kd-w .kd-arm.ab{animation:kdPush .7s ease-in-out infinite}
+.go .kd-wheel{animation:kdRoll 1s linear infinite}
+@keyframes kdStep{from{transform:translateY(1px)}to{transform:translateY(-6px)}}
+@keyframes kdLeg{from{transform:rotate(-30deg)}to{transform:rotate(28deg)}}
+@keyframes kdShin{0%,45%,100%{transform:rotate(3deg)}72%{transform:rotate(52deg)}}
+@keyframes kdSwing{from{transform:rotate(-34deg)}to{transform:rotate(36deg)}}
+@keyframes kdPush{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-52deg)}}
+@keyframes kdRoll{to{transform:rotate(360deg)}}
+/* hooray: a task is done */
+.yay .kd{animation:kdJump .46s cubic-bezier(.3,0,.4,1) infinite alternate}
+.yay .kd-w{animation-name:kdJumpS}
+.yay .kd-shadow{animation:kdShade .46s cubic-bezier(.3,0,.4,1) infinite alternate}
+.yay .kd-arm.af,.yay .kd-w .kd-arm.af{animation:kdUpA .23s ease-in-out infinite alternate}.yay .kd-arm.ab{animation:kdUpB .23s ease-in-out infinite alternate}
+.yay .kd-lid{animation:none;transform:none}.yay .kd-lash{animation:none;transform:translateY(8px)}
+.yay .kd-brow{transform:translateY(-3px)}
+.yay .kd-w .kd-shadow{animation:none}
+@keyframes kdJump{to{transform:translateY(-30px)}}
+@keyframes kdJumpS{to{transform:translateY(-6px)}}
+@keyframes kdShade{to{transform:translateY(30px)}}
+@keyframes kdUpA{from{transform:rotate(118deg)}to{transform:rotate(142deg)}}
+@keyframes kdUpB{from{transform:rotate(-116deg)}to{transform:rotate(-140deg)}}
+:root[data-phase="night"] .kid,.kid.dim{filter:brightness(.93) saturate(.95)}
+body.still .kid *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.kid *{animation:none!important}}

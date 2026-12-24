@@ -13,6 +13,8 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `package.json` | Tells Netlify to install `@netlify/blobs` for the two functions above. |
 | `netlify.toml` | Netlify settings. |
 | `src/` | Source parts. Run `python3 build.py` to rebuild `index.html`. |
+| `src/scene.js`, `src/kid.js`, `src/look.css` | The Living day look: the drawn UAE scene, the animated child, and the colours. |
+| `vendor/fonts/` | Readex Pro lettering (open licence, built into the page). |
 | `test/` | Automatic tests (see below). |
 
 ## Put it online (Netlify)
@@ -130,6 +132,7 @@ python3 test/family_ui.py light   # two phones sharing through the real function
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
 python3 test/fs_ui.py light       # Family Support (made-up data only)
+python3 test/scene_ui.py light    # the Living day look: road, walk, four skies, boy/girl, wheelchair
 python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)
 npm test                          # the three server functions
 ```

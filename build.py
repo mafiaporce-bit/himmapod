@@ -34,6 +34,11 @@ LOGO = f'<img class="mark" src="{MARK_URI}" alt="" aria-hidden="true">'
 FULL_URI = data_uri(fit(FULL, 420, 420))
 body = (SRC / "body.html").read_text().replace("<!--LOGO-->", LOGO)
 css = (SRC / "style.css").read_text()
+# Readex Pro (SIL Open Font License, vendor/fonts/OFL.txt): built in, so the letters are right offline and in the Android app
+for sub, rng in (("arabic", "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC"), ("latin", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")):
+    f64 = base64.b64encode((ROOT / "vendor" / "fonts" / f"readex-pro-{sub}-wght-normal.woff2").read_bytes()).decode()
+    css += f'\n@font-face{{font-family:"Readex Pro";font-style:normal;font-weight:160 700;font-display:swap;src:url(data:font/woff2;base64,{f64}) format("woff2");unicode-range:{rng}}}'
+css += "\n" + (SRC / "look.css").read_text() + "\n" + (SRC / "kid.css").read_text()
 js = f"const LOGO_FULL = '{FULL_URI}';\n" + (SRC / "i18n.js").read_text() + "\n" + (SRC / "app.js").read_text()
 p2 = SRC / "part2.js"
 if p2.exists(): js += "\n/* ================= PART 2 ================= */\n" + p2.read_text()
@@ -43,7 +48,7 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "nav.js"):
+for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "nav.js", "kid.js", "scene.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
@@ -62,8 +67,6 @@ html = f"""<!doctype html>
 <title>Himmapod — Support for People of Determination</title>
 <meta name="description" content="Himma helps People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and benefits.">
 <meta name="theme-color" content="#EEF3FC">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Himma">
 <link rel="manifest" href="{mf}">
