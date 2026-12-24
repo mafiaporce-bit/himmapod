@@ -6,6 +6,12 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# the tester form at a short address
+[[redirects]]
+  from = "/feedback"
+  to = "/feedback.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

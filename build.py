@@ -38,6 +38,7 @@ css = (SRC / "style.css").read_text()
 for sub, rng in (("arabic", "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC"), ("latin", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")):
     f64 = base64.b64encode((ROOT / "vendor" / "fonts" / f"readex-pro-{sub}-wght-normal.woff2").read_bytes()).decode()
     css += f'\n@font-face{{font-family:"Readex Pro";font-style:normal;font-weight:160 700;font-display:swap;src:url(data:font/woff2;base64,{f64}) format("woff2");unicode-range:{rng}}}'
+FONT_CSS = css[css.index('\n@font-face{font-family:"Readex Pro"'):]
 css += "\n" + (SRC / "look.css").read_text() + "\n" + (SRC / "kid.css").read_text()
 js = f"const LOGO_FULL = '{FULL_URI}';\n" + (SRC / "i18n.js").read_text() + "\n" + (SRC / "app.js").read_text()
 p2 = SRC / "part2.js"
@@ -85,3 +86,8 @@ html = f"""<!doctype html>
 </html>
 """
 (ROOT / "index.html").write_text(html); print("index.html", len(html), "bytes")
+
+# the tester form (its own small page, same letters and the same child)
+fb = (SRC / "feedback.html").read_text()
+for a, b in (("<!--ICON-->", MARK_URI), ("/*FONT*/", FONT_CSS), ("/*KIDCSS*/", (SRC / "kid.css").read_text()), ("/*KIDJS*/", (SRC / "kid.js").read_text())): fb = fb.replace(a, b)
+(ROOT / "feedback.html").write_text(fb); print("feedback.html", len(fb), "bytes")

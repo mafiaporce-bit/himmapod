@@ -10,6 +10,8 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `netlify/functions/agent.mjs` | The AI agent's server side. Keeps the API key off the phone. |
 | `netlify/functions/family.mjs` | Family sharing. Stores only locked (encrypted) data in Netlify Blobs. |
 | `netlify/functions/map.mjs` | The shared PoD parking map. Stores only places and yes/no answers in Netlify Blobs. |
+| `feedback.html` | The tester form (`/feedback`) and the owner's private list (`/feedback#results`). Built from `src/feedback.html`. |
+| `netlify/functions/feedback.mjs` | Saves the testers' answers in Netlify Blobs. No names, phone numbers or IP addresses. |
 | `package.json` | Tells Netlify to install `@netlify/blobs` for the two functions above. |
 | `netlify.toml` | Netlify settings. |
 | `src/` | Source parts. Run `python3 build.py` to rebuild `index.html`. |
@@ -25,6 +27,7 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | Name | Needed? | What it does |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
+| `FEEDBACK_CODE` | For the tester form | Your secret code (10 characters or more) to open the testers' answers at `/feedback#results`. Without it nobody can read them. |
 | `AGENT_ACCESS_CODE` | **Yes (strongly)** | A password for the agent, family sharing and the map. Families type it once in **Family → AI agent**. Without it, only browser requests from your own site and the Android app are accepted, which a script can fake, so strangers could spend your API credit. |
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
@@ -132,6 +135,7 @@ python3 test/family_ui.py light   # two phones sharing through the real function
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
 python3 test/fs_ui.py light       # Family Support (made-up data only)
+python3 test/feedback_ui.py light # the tester form and the private list
 python3 test/scene_ui.py light    # the Living day look: road, walk, four skies, boy/girl, wheelchair
 python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)
 npm test                          # the three server functions
