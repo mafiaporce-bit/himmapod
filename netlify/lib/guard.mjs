@@ -77,3 +77,8 @@ export async function daily(req, name, perIp, total, c) {
   return null;
 }
 export const num = (name, dflt) => { const v = parseInt(env(name), 10); return Number.isFinite(v) && v > 0 ? v : dflt; };
+/** Counts an amount (e.g. letters spoken) for today. false when it would go over the limit. Unlike daily(), it says no when the counter cannot be read, because it protects a paid plan. */
+export async function spend(name, amount, max) {
+  try { const store = await getLimitStore(); const key = `${name}/${new Date().toISOString().slice(0, 10)}`; const cur = (await store.get(key, { type: 'json' })) || { n: 0 }; const n = (cur.n || 0) + amount; if (n > max) return false; await store.set(key, JSON.stringify({ n })); return true; }
+  catch (e) { console.warn('limit store unavailable', e && e.message); return false; }
+}

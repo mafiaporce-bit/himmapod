@@ -75,7 +75,7 @@ const Lost = {
     const loc = this.state === 'ok' ? `<div class="lloc ok">${ICON.check}<div><b>${h(t('lostLocOk'))}</b>${this.pos.acc ? ` <span>(${h(t('lostAcc', { m: this.pos.acc }))})</span>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="${h(this.mapUrl())}">${h(t('lostMap'))}</a></div>`
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
-    const people = st.contacts.slice(0, 3).map(c => {
+    const people = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => {
       const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
@@ -125,7 +125,7 @@ const QR = {
       if (P.meds) lines.push(`Medicines: ${cut(P.meds, 200)}`);
       if (P.blood) lines.push(`Blood type: ${cut(P.blood, 8)}`);
     }
-    st.contacts.slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
+    st.contacts.filter(c => c.em !== false).slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
     return lines.join('\n');
   },
   ready() { const st = State.get(); return !!(st.person.name || st.contacts.length); },

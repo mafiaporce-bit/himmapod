@@ -39,6 +39,8 @@ const Pro = {
   mem() { const st = State.get(); st.pro = st.pro || {}; const m = st.pro; m.said = m.said || {}; m.snooze = m.snooze || {}; return m; },
   first(n) { return P2.str(n, 60).split(/\s+/)[0].slice(0, 30); },
   canSpeak() { return !!(window.HimmaAndroid || !navigator.userActivation || navigator.userActivation.hasBeenActive); },
+  /** the briefing may use the natural voice (medicine names are taken out first); reminders always use the phone's own voice */
+  sayBrief(tapped) { const s = this.build().speech; if (State.get().settings.naturalVoice === false || (!tapped && State.get().settings.naturalVoice !== true) || !Natural.adult()) return this.say(s); Natural.ready().then(on => { if (on) Speech.nice(s, null, tapped); else this.say(s); }); },
   say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
   chime() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); const now = ac.currentTime; [[660, 0], [880, .16]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.25, now + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + .32); o.connect(g).connect(ac.destination); o.start(now + d); o.stop(now + d + .34); }); } catch (e) { } },
 
@@ -75,7 +77,7 @@ const Pro = {
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
-  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.say(this.build().speech); },
+  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.sayBrief(); },
 
   /* ---------- reminder at the right time ---------- */
   due() {
@@ -125,7 +127,7 @@ const Pro = {
   },
   start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 15000); setTimeout(() => { this.tick(); this.autoSpeak(); }, 1200); },
 };
-Act['brief-listen'] = () => { Pro.mem().briefSpoken = todayKey(); State.save(); Pro.say(Pro.build().speech); };
+Act['brief-listen'] = () => { Pro.mem().briefSpoken = todayKey(); State.save(); Pro.sayBrief(true); };
 Act['brief-ok'] = () => { Pro.mem().briefDay = todayKey(); Pro.forced = false; State.save(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); UI.renderToday(); };
 Act['brief-open'] = () => { Pro.forced = true; UI.renderToday(); const b = $('#brief'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); Act['brief-listen'](); };
 Act['br-fix'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brFixMsg', { title: o.r.title, time: fmtTime(o.time) })); };

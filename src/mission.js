@@ -275,7 +275,7 @@ const Mission = {
     const log = m.log.length ? `<ol class="mslog">${m.log.map(e => `<li class="k-${e.k}"><span class="mi" aria-hidden="true">${this.ICONS[e.k] || '•'}</span><span class="mt"><b dir="auto">${h(e.text)}</b>${e.why ? `<span class="why" dir="auto">${h(e.why)}</span>` : ''}</span></li>`).join('')}</ol>` : `<p class="small">${h(t('msNoSteps'))}</p>`;
     const f = m.final;
     const todo = f && f.todo.length ? `<div class="sect"><h2>${h(t('msTodoT'))}</h2></div><div class="steps">${f.todo.map((x, j) => `<button class="step ${x.done ? 'done' : ''}" role="checkbox" aria-checked="${!!x.done}" data-act="ms-todo" data-id="${h(m.id)}" data-j="${j}"><i class="box">✓</i><span dir="auto">${h(x.text)}</span></button>`).join('')}</div>` : '';
-    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => { const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null; return `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="ms-copy" data-id="${h(m.id)}" data-j="${j}">${t('copy')}</button></div></div>`; }).join('')}` : '';
+    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => { const c = Msg.find(d.to); return `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="ms-copy" data-id="${h(m.id)}" data-j="${j}">${t('copy')}</button></div></div>`; }).join('')}` : '';
     const acts = [];
     if (m.status === 'running' || m.status === 'waiting') acts.push(`<button class="btn sm" data-act="ms-stop" data-id="${h(m.id)}">${h(t('msStop'))}</button>`);
     if (f && f.message) acts.push(`<button class="btn sm" data-act="ms-speak" data-id="${h(m.id)}">${ICON.speak}<span>${h(t('msListen'))}</span></button>`);
@@ -342,7 +342,7 @@ Act['ms-yes'] = (el) => Mission.answer(el.dataset.id, true);
 Act['ms-no'] = (el) => Mission.answer(el.dataset.id, false);
 Act['ms-stop'] = (el) => Mission.stop(el.dataset.id);
 Act['ms-undo'] = (el) => Mission.undo(el.dataset.id);
-Act['ms-speak'] = (el) => { const m = Mission.get(el.dataset.id); if (m && m.final) Speech.toggle([m.final.message, ...m.final.todo.map(x => x.text)].join('. ')); };
+Act['ms-speak'] = (el) => { const m = Mission.get(el.dataset.id); if (m && m.final) Speech.niceToggle([m.final.message, ...m.final.todo.map(x => x.text)].join('. ')); };
 Act['ms-copy'] = (el) => { const m = Mission.get(el.dataset.id); const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['ms-todo'] = (el) => { const m = Mission.get(el.dataset.id); const x = m && m.final && m.final.todo[+el.dataset.j]; if (!x) return; x.done = !x.done; Mission.save(); Mission.paint(m.id); };
 Act['ms-choice'] = (el) => { const text = el.dataset.text; if (!text) return; UI.closeSheet(); setTimeout(() => Chat.ask(text), 280); };

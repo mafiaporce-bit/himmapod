@@ -11,6 +11,7 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `netlify/functions/family.mjs` | Family sharing. Stores only locked (encrypted) data in Netlify Blobs. |
 | `netlify/functions/map.mjs` | The shared PoD parking map. Stores only places and yes/no answers in Netlify Blobs. |
 | `feedback.html` | The tester form (`/feedback`) and the owner's private list (`/feedback#results`). Built from `src/feedback.html`. |
+| `netlify/functions/voice.mjs`, `src/natural.js` | The natural voice for the adult assistant. Children's screens, letters, medicine and the emergency card always use the phone's own voice. |
 | `netlify/functions/feedback.mjs` | Saves the testers' answers in Netlify Blobs. No names, phone numbers or IP addresses. |
 | `package.json` | Tells Netlify to install `@netlify/blobs` for the two functions above. |
 | `netlify.toml` | Netlify settings. |
@@ -27,11 +28,14 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | Name | Needed? | What it does |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
+| `ELEVENLABS_API_KEY` | For the natural voice | Your ElevenLabs key (Text to Speech only, with a monthly credit limit). Without it the phone's own voice is used. ElevenLabs asks for its written approval before an app for people under 18 uses it. |
+| `ELEVENLABS_VOICE_EN`, `ELEVENLABS_VOICE_AR` | Optional | Voice ids. Default: Eryn (English), Lushe (Arabic). |
+| `VOICE_CHARS_PER_DAY` | Optional | Letters the natural voice may speak per day, for everyone together. Default 12000. |
 | `FEEDBACK_CODE` | For the tester form | Your secret code (10 characters or more) to open the testers' answers at `/feedback#results`. Without it nobody can read them. |
 | `AGENT_ACCESS_CODE` | **Yes (strongly)** | A password for the agent, family sharing and the map. Families type it once in **Family → AI agent**. Without it, only browser requests from your own site and the Android app are accepted, which a script can fake, so strangers could spend your API credit. |
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
-| `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-5`. |
+| `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-6`. |
 | `AI_DAILY_PER_IP` / `AI_DAILY_LIMIT` | Optional | AI requests per connection per day (default 150). A total per day is off unless you set `AI_DAILY_LIMIT` (a total lets a few people switch the AI off for everyone). Kept in Netlify Blobs. |
 | `MAP_DAILY_PER_IP` / `FAMILY_NEW_PER_IP` | Optional | New map reports (default 20) and new family plans (default 5) per connection per day. `FAMILY_MAX_ROOMS` is off unless set. |
 
@@ -65,7 +69,9 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 ## What is new in version 3
 
 - **Talk board and My day in pictures.** Big picture buttons that speak (English and Arabic), and the day as "First, then" picture cards. Works offline.
-- **I'm lost.** A calm screen to show a safe adult, with call / WhatsApp / text buttons that carry the location. The app never sends anything by itself.
+- **Messages and people by voice** (`src/messages.js`). "Send a message to my mum" → what to say → Himmapod reads it back with the name → only a clear yes opens WhatsApp with the message ready. "Save my sister's number" works the same way. This runs on the phone: the words, names and numbers are not sent to the AI, and only the phone's own voice reads them. Himmapod says nothing on a locked phone.
+- **SMS after a yes** (Android app only, off until someone switches it on). `Sms.kt` sends one message after the read-back and the yes, with its own limits (5 in 5 minutes, full numbers only, never on a locked phone). The app can't read messages. On newer Android versions a sideloaded app may need Settings → Apps → Himmapod → ⋮ → Allow restricted settings first.
+- **I'm lost.** A calm screen to show a safe adult, with call / WhatsApp / text buttons that carry the location. This screen never sends anything by itself.
 - **Emergency QR code.** Made on the phone, works offline, and can be saved as a lock-screen picture. The family chooses whether medical details are inside.
 - **The agent speaks first.** A morning briefing with one-tap next steps, and a card plus voice when a reminder is due. A web page can only do this while it is open.
 - **Family sharing.** Phones join with a 12-character family code. The plan is encrypted on the phone (AES-GCM, key from the code with PBKDF2). The server never gets the code or the key, so it cannot read the plan. Two phones' changes are merged item by item.
@@ -135,6 +141,7 @@ python3 test/family_ui.py light   # two phones sharing through the real function
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
 python3 test/fs_ui.py light       # Family Support (made-up data only)
+python3 test/natural_ui.py light  # the natural voice and what must stay on the phone
 python3 test/feedback_ui.py light # the tester form and the private list
 python3 test/scene_ui.py light    # the Living day look: road, walk, four skies, boy/girl, wheelchair
 python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)

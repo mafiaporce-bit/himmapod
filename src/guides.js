@@ -174,7 +174,7 @@ const Guide = {
     if (i === 0) return [t('gStart') + '.', g.who, g.docs.length ? t('gNeed') + ': ' + g.docs.join(', ') + '.' : ''].filter(Boolean).join(' ');
     if (i <= n) return `${t('gStepOf', { a: i, b: n })}. ${g.steps[i - 1].text}`; return t('gFinish') + '. ' + t('gFinishL'); },
 };
-Act['guide-speak'] = () => Speech.toggle(Guide.speakText());
+Act['guide-speak'] = () => Speech.niceToggle(Guide.speakText());
 Act['guide-have'] = (el) => { const g = Guide.cur; if (!g) return; const p = Guide.prog(g.id); const k = +el.dataset.k; p.have = p.have.includes(k) ? p.have.filter(x => x !== k) : [...p.have, k]; State.save(); Guide.open(g); };
 Act['guide-remind'] = (el) => { const g = Guide.cur; if (!g) return; const d = addDays(todayKey(), 7); State.get().reminders.push({ id: uid(), title: (L() === 'ar' ? 'تابع: ' : 'Check: ') + g.title.slice(0, 70), kind: 'renewal', time: '10:00', once: true, date: d, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); el.disabled = true; UI.toast(`${t('gReminded')}: ${fmtDate(d, { abs: true })}`); };
 // the AI plan opens as a walk-through (checked guide when there is one for this emirate)

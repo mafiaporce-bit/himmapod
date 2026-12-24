@@ -11,7 +11,7 @@ PLACE = {"name": "Yas Mall", "address": "Yas Island, Abu Dhabi, United Arab Emir
 def handle(route):
     rq = route.request
     def send(o, status=200): route.fulfill(status=status, content_type="application/json", body=json.dumps(o))
-    if rq.method == "GET": return send({"ok": True, "service": "himma-agent", "hasKey": True, "model": "claude-sonnet-5-5", "places": "osm"})
+    if rq.method == "GET": return send({"ok": True, "service": "himma-agent", "hasKey": True, "model": "claude-sonnet-5-6", "places": "osm"})
     b = rq.post_data_json; posts.append(b)
     if mode["fail"]: return send({"ok": False, "error": "The AI service is busy. Try again in a moment."}, mode["fail"])
     task = b.get("task")

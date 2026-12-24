@@ -9,6 +9,8 @@ import android.webkit.JavascriptInterface
 /** What the Himma page can ask the phone to do (window.HimmaAndroid in JavaScript). */
 class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun speak(text: String, lang: String, id: String) { a.runOnUiThread { a.voice.speak(text.take(20000), lang, id) } }
+    /** The page plays the natural voice itself: stop listening for "Hey Himma" meanwhile (endConversation starts it again). */
+    @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause() } }
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
     @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
@@ -44,5 +46,9 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun crashSeen(): Long = MainActivity.prefs(a).getLong("crash_seen", 0L)
     /** Family Support report: Android's own print screen (choose "Save as PDF"). Only the report is printed (print layout). */
     @JavascriptInterface fun printPage(title: String) { a.runOnUiThread { a.printPage(title) } }
+    /** SMS after a spoken yes: can this phone send ("ok", "ask" or "none"), ask for the permission, send one message. */
+    @JavascriptInterface fun smsState(): String = a.sms.state()
+    @JavascriptInterface fun askSms() { a.runOnUiThread { a.askSms() } }
+    @JavascriptInterface fun sendSms(number: String, text: String, id: String) { a.runOnUiThread { a.sms.send(number, text, id) } }
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }

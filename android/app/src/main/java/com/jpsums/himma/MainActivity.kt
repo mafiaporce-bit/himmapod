@@ -35,6 +35,7 @@ class MainActivity : Activity() {
         private const val REQ_FILE = 77
         private const val REQ_PERMS = 78
         private const val REQ_GEO = 79
+        private const val REQ_SMS = 80
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
 
     lateinit var web: WebView
     lateinit var voice: Voice
+    lateinit var sms: Sms
     @Volatile private var gone = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var geoCb: GeolocationPermissions.Callback? = null
@@ -60,6 +62,7 @@ class MainActivity : Activity() {
         Crash.install(this)
         instance = WeakReference(this)
         voice = Voice(this)
+        sms = Sms(this)
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#EEF3FC"))
         setContentView(web)
@@ -238,6 +241,13 @@ class MainActivity : Activity() {
         if (missing.isNotEmpty()) { permsAsking = true; requestPermissions(missing.toTypedArray(), REQ_PERMS) }
     }
 
+    /** Only when the person or family switched "Send SMS by voice" on. The page is told the answer. */
+    fun askSms() {
+        if (sms.state() != "ask") { js("HimmaNative.onSmsPermission(${sms.state() == "ok"})"); return }
+        permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.SEND_SMS), REQ_SMS)
+    }
+
     private fun askFirstPermissions() {
         if (prefs(this).getBoolean("asked", false)) return
         prefs(this).edit().putBoolean("asked", true).apply()
@@ -248,6 +258,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         permsAsking = false
         if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
+        if (requestCode == REQ_SMS) js("HimmaNative.onSmsPermission(${sms.state() == "ok"})")
         if (requestCode == REQ_GEO) {
             val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
             val origin = geoOrigin

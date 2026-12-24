@@ -2126,8 +2126,8 @@ const Act = {
   'add-contact': () => Act._contactForm(null),
   'edit-contact': (el) => { const c = State.get().contacts.find(x => x.id === el.dataset.id); if (c) Act._contactForm(c); },
   _contactForm(c) { const st = State.get(); const isNew = !c; const v = c || { name: '', phone: '', relation: '' };
-    UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim(); if (!name || !phone) { UI.toast(t('needTitle')); return false; } const o = { name: name.slice(0, 40), phone: phone.slice(0, 20), relation: $('#cRel').value.trim().slice(0, 30) }; if (isNew) st.contacts.push({ id: uid(), ...o }); else Object.assign(c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+    UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div><div class="switch"><div class="t"><b>${h(t('mgEm'))}</b></div><button class="toggle ${v.em !== false ? 'on' : ''}" id="cEm" type="button" role="switch" aria-checked="${v.em !== false}" aria-label="${h(t('mgEm'))}" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"></button></div>`,
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim(); if (!name || !phone) { UI.toast(t('needTitle')); return false; } const o = { name: name.slice(0, 40), phone: phone.slice(0, 20), relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else Object.assign(c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   /* settings */
   'text-size': (el) => { const S = State.get().settings; S.textSize = clamp(S.textSize + +el.dataset.d, 0, 3); State.save(); UI.applySettings(); UI.render(); },
   'set-theme': (el) => { State.get().settings.theme = el.dataset.v; State.save(); UI.applySettings(); UI.render(); },
@@ -2135,7 +2135,7 @@ const Act = {
   'tog-simple': () => { const S = State.get().settings; S.simple = !S.simple; State.save(); UI.applySettings(); UI.render(); },
   'tog-notify': async () => { const S = State.get().settings; if (!S.notify) { const ok = await Notify.enable(); S.notify = ok; if (!ok) UI.toast('Notifications were not allowed'); } else S.notify = false; State.save(); Notify.schedule(); UI.render(); },
   'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
-  'test-voice': () => Speech.toggle(t('voiceTest')),
+  'test-voice': () => Speech.niceToggle(t('voiceTest')),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
   'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice;   // codes stay on the phone: a backup file can be shared by mistake
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
@@ -2168,7 +2168,7 @@ const ECard = {
     $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
       <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
       ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
-      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.length ? st.contacts.map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.some(c => c.em !== false) ? st.contacts.filter(c => c.em !== false).map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
       <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
     $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
   },
@@ -2241,7 +2241,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.0.0'; APP.build = 'living-day';
+APP.version = '4.1.0'; APP.build = 'natural-voice';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -2318,7 +2318,7 @@ const P2 = {
   wait: (ms) => new Promise(r => setTimeout(r, ms)),
   b64: (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('read failed')); r.readAsDataURL(file); }),
   async copy(text) { try { await navigator.clipboard.writeText(text); } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) { } ta.remove(); } UI.toast(t('copied')); },
-  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
+  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (/^09\d{9}$/.test(d)) d = '63' + d.slice(1); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
 };
 
 /* ------------------------------------------------------------ agent client */
@@ -2469,7 +2469,7 @@ const Chat = {
     // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
     const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
-    return State.get().chat.slice(0, -1).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
+    return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
   },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
@@ -2480,15 +2480,16 @@ const Chat = {
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
     (m.drafts || []).forEach((d, j) => {
-      const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null;
-      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}</div></div>`;
+      const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);
+      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div>${d.wait ? '</div>' : `<div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}${d.id && c ? `<a class="btn sm" href="sms:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(d.text)}">${t('lostSms')}</a>` : ''}</div></div>`}`;
     });
+    if (m.tail) x += `<div style="margin-top:10px">${h(m.tail)}</div>`;
     // tap answers: only under the newest message, so old questions can't be answered by mistake
     if (m.choices && m.choices.length && i === st.chat.length - 1 && !Agent.busy) x += `<div class="choices" role="group" aria-label="${h(t('tapAnswer'))}">${m.choices.map((c, k) => `<button class="choice ${k === 0 ? 'first' : ''}" data-act="choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`;
     const acts = [];
     if (m.undoId && st.undo && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
-    if (m.ai) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
+    if (m.ai || m.local) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
@@ -2496,7 +2497,7 @@ const Chat = {
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
-Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.toggle(m.text); };
+Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.niceToggle(m.text); };
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
@@ -2518,7 +2519,7 @@ Act['send'] = async () => {
     if (out.changed) { const id = uid(); st.undo = { id, snap }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
-    if (voice) setTimeout(() => Speech.speak(msg.text), 200);
+    if (voice) setTimeout(() => Speech.nice(msg.text), 200);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
@@ -2528,7 +2529,7 @@ Act['send'] = async () => {
 UI.renderAsk = function () {
   const st = State.get(); const s = Agent.status;
   const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
-  $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
+  $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5', 'mgSugg'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
   $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>${st.chat.length ? '' : `<div class="talkhero"><p>${h(t('speakHero'))}</p><button class="bigmic ${Mic.active ? 'on' : ''}" id="bigMic" data-act="mic" aria-label="${h(t('tTalkS'))}">${ICON.mic}</button><small>${h(t('speakHint'))}</small></div>`}<div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
@@ -2863,7 +2864,7 @@ const Guide = {
     if (i === 0) return [t('gStart') + '.', g.who, g.docs.length ? t('gNeed') + ': ' + g.docs.join(', ') + '.' : ''].filter(Boolean).join(' ');
     if (i <= n) return `${t('gStepOf', { a: i, b: n })}. ${g.steps[i - 1].text}`; return t('gFinish') + '. ' + t('gFinishL'); },
 };
-Act['guide-speak'] = () => Speech.toggle(Guide.speakText());
+Act['guide-speak'] = () => Speech.niceToggle(Guide.speakText());
 Act['guide-have'] = (el) => { const g = Guide.cur; if (!g) return; const p = Guide.prog(g.id); const k = +el.dataset.k; p.have = p.have.includes(k) ? p.have.filter(x => x !== k) : [...p.have, k]; State.save(); Guide.open(g); };
 Act['guide-remind'] = (el) => { const g = Guide.cur; if (!g) return; const d = addDays(todayKey(), 7); State.get().reminders.push({ id: uid(), title: (L() === 'ar' ? 'تابع: ' : 'Check: ') + g.title.slice(0, 70), kind: 'renewal', time: '10:00', once: true, date: d, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); el.disabled = true; UI.toast(`${t('gReminded')}: ${fmtDate(d, { abs: true })}`); };
 // the AI plan opens as a walk-through (checked guide when there is one for this emirate)
@@ -3192,7 +3193,7 @@ const Lost = {
     const loc = this.state === 'ok' ? `<div class="lloc ok">${ICON.check}<div><b>${h(t('lostLocOk'))}</b>${this.pos.acc ? ` <span>(${h(t('lostAcc', { m: this.pos.acc }))})</span>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="${h(this.mapUrl())}">${h(t('lostMap'))}</a></div>`
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
-    const people = st.contacts.slice(0, 3).map(c => {
+    const people = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => {
       const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
@@ -3242,7 +3243,7 @@ const QR = {
       if (P.meds) lines.push(`Medicines: ${cut(P.meds, 200)}`);
       if (P.blood) lines.push(`Blood type: ${cut(P.blood, 8)}`);
     }
-    st.contacts.slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
+    st.contacts.filter(c => c.em !== false).slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
     return lines.join('\n');
   },
   ready() { const st = State.get(); return !!(st.person.name || st.contacts.length); },
@@ -3361,6 +3362,8 @@ const Pro = {
   mem() { const st = State.get(); st.pro = st.pro || {}; const m = st.pro; m.said = m.said || {}; m.snooze = m.snooze || {}; return m; },
   first(n) { return P2.str(n, 60).split(/\s+/)[0].slice(0, 30); },
   canSpeak() { return !!(window.HimmaAndroid || !navigator.userActivation || navigator.userActivation.hasBeenActive); },
+  /** the briefing may use the natural voice (medicine names are taken out first); reminders always use the phone's own voice */
+  sayBrief(tapped) { const s = this.build().speech; if (State.get().settings.naturalVoice === false || (!tapped && State.get().settings.naturalVoice !== true) || !Natural.adult()) return this.say(s); Natural.ready().then(on => { if (on) Speech.nice(s, null, tapped); else this.say(s); }); },
   say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
   chime() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); const now = ac.currentTime; [[660, 0], [880, .16]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.25, now + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + .32); o.connect(g).connect(ac.destination); o.start(now + d); o.stop(now + d + .34); }); } catch (e) { } },
 
@@ -3397,7 +3400,7 @@ const Pro = {
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
-  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.say(this.build().speech); },
+  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.sayBrief(); },
 
   /* ---------- reminder at the right time ---------- */
   due() {
@@ -3447,7 +3450,7 @@ const Pro = {
   },
   start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 15000); setTimeout(() => { this.tick(); this.autoSpeak(); }, 1200); },
 };
-Act['brief-listen'] = () => { Pro.mem().briefSpoken = todayKey(); State.save(); Pro.say(Pro.build().speech); };
+Act['brief-listen'] = () => { Pro.mem().briefSpoken = todayKey(); State.save(); Pro.sayBrief(true); };
 Act['brief-ok'] = () => { Pro.mem().briefDay = todayKey(); Pro.forced = false; State.save(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); UI.renderToday(); };
 Act['brief-open'] = () => { Pro.forced = true; UI.renderToday(); const b = $('#brief'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); Act['brief-listen'](); };
 Act['br-fix'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brFixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
@@ -3541,7 +3544,7 @@ const FamClean = {
   map(o, fn) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= 2000 || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
   list(v, fn, max) { const seen = new Set(); return this.arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, max).map(x => fn.call(this, x)).filter(x => x && !seen.has(x.id) && seen.add(x.id)); },
   person(p) { p = this.obj(p); const S = this.str; return { name: S(p.name, 40), age: S(p.age, 3), needs: this.arr(p.needs).filter(n => NEEDS.includes(n)).slice(0, 8), emirate: this.pick(p.emirate, EMIRATES, 'Abu Dhabi'), conditions: S(p.conditions, 600), allergies: S(p.allergies, 400), meds: S(p.meds, 800), blood: S(p.blood, 8) }; },
-  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: S(c.phone, 30).replace(/[^\d+\s()-]/g, '') }; },
+  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: S(c.phone, 30).replace(/[^\d+\s()-]/g, ''), ...(c.em === false ? { em: false } : {}) }; },
   reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start) }; if (once && !o.date) return null; return o; },
   benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500) }; },
   place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30) }; },
@@ -4278,7 +4281,7 @@ const Mission = {
     const log = m.log.length ? `<ol class="mslog">${m.log.map(e => `<li class="k-${e.k}"><span class="mi" aria-hidden="true">${this.ICONS[e.k] || '•'}</span><span class="mt"><b dir="auto">${h(e.text)}</b>${e.why ? `<span class="why" dir="auto">${h(e.why)}</span>` : ''}</span></li>`).join('')}</ol>` : `<p class="small">${h(t('msNoSteps'))}</p>`;
     const f = m.final;
     const todo = f && f.todo.length ? `<div class="sect"><h2>${h(t('msTodoT'))}</h2></div><div class="steps">${f.todo.map((x, j) => `<button class="step ${x.done ? 'done' : ''}" role="checkbox" aria-checked="${!!x.done}" data-act="ms-todo" data-id="${h(m.id)}" data-j="${j}"><i class="box">✓</i><span dir="auto">${h(x.text)}</span></button>`).join('')}</div>` : '';
-    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => { const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null; return `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="ms-copy" data-id="${h(m.id)}" data-j="${j}">${t('copy')}</button></div></div>`; }).join('')}` : '';
+    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => { const c = Msg.find(d.to); return `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="ms-copy" data-id="${h(m.id)}" data-j="${j}">${t('copy')}</button></div></div>`; }).join('')}` : '';
     const acts = [];
     if (m.status === 'running' || m.status === 'waiting') acts.push(`<button class="btn sm" data-act="ms-stop" data-id="${h(m.id)}">${h(t('msStop'))}</button>`);
     if (f && f.message) acts.push(`<button class="btn sm" data-act="ms-speak" data-id="${h(m.id)}">${ICON.speak}<span>${h(t('msListen'))}</span></button>`);
@@ -4345,7 +4348,7 @@ Act['ms-yes'] = (el) => Mission.answer(el.dataset.id, true);
 Act['ms-no'] = (el) => Mission.answer(el.dataset.id, false);
 Act['ms-stop'] = (el) => Mission.stop(el.dataset.id);
 Act['ms-undo'] = (el) => Mission.undo(el.dataset.id);
-Act['ms-speak'] = (el) => { const m = Mission.get(el.dataset.id); if (m && m.final) Speech.toggle([m.final.message, ...m.final.todo.map(x => x.text)].join('. ')); };
+Act['ms-speak'] = (el) => { const m = Mission.get(el.dataset.id); if (m && m.final) Speech.niceToggle([m.final.message, ...m.final.todo.map(x => x.text)].join('. ')); };
 Act['ms-copy'] = (el) => { const m = Mission.get(el.dataset.id); const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['ms-todo'] = (el) => { const m = Mission.get(el.dataset.id); const x = m && m.final && m.final.todo[+el.dataset.j]; if (!x) return; x.done = !x.done; Mission.save(); Mission.paint(m.id); };
 Act['ms-choice'] = (el) => { const text = el.dataset.text; if (!text) return; UI.closeSheet(); setTimeout(() => Chat.ask(text), 280); };
@@ -5741,6 +5744,282 @@ Act['kid-look'] = (el) => { State.get().settings.kid = el.dataset.v; State.save(
   const school = add(ar ? 'المدرسة' : 'School', nm - 170, ''); add(ar ? 'اللعب في الحديقة' : 'Play in the park', nm + Math.round(left * .55), ar ? 'الأب' : 'Dad'); add(ar ? 'وقت القصة' : 'Story time', nm + left, ar ? 'الأم' : 'Mum');
   const o = Sched.on(tk).find(x => x.r.id === school); if (o) Sched.setStatus(o.occ, 'done'); State.save(); }; }
 
+/* ================= messages.js ================= */
+/* Himmapod — messages and contacts by voice.
+   "Send a message to my mum" → who → what → Himmapod reads it back with the name → "yes" → WhatsApp opens with it ready.
+   "Save my sister's number" → name → number → read back → "yes" → saved.
+   All of this happens on the phone: these words, names and numbers are marked `local`, are never sent to the AI,
+   and are always read by the phone's own voice. Nothing is opened or saved without a clear yes. */
+Object.assign(STR.en, {
+  contacts: 'People to call and message', addContact: 'Add person', mgSugg: 'Send a message', mgEm: 'Show on the emergency card',
+  mgWho: 'Who is the message for?', mgWhich: 'Which one?', mgWhat: 'What do you want to say to {who}?', mgReview: 'Your message to {who}:', mgAsk: 'Shall I send it to {who}?',
+  mgYes: 'Yes, send it', mgNo: 'No', mgRepeat: 'Read it again', mgChange: 'Okay, not sent. What would you like to change?', mgText: 'The words', mgOther: 'The person',
+  mgOpen: 'Opening WhatsApp for {who}. Your message is ready there. Press Send in WhatsApp.', mgCancel: 'Okay. Nothing was sent.', mgSay: 'I did not understand. Please say yes, no, or read it again.',
+  mgNoNum: 'I don\'t have a number for {who} yet. Shall I save it now?', mgSaveYes: 'Yes, save it', mgNew: 'Who is it? For example, say: my sister Sara.', mgName: 'What is the name?', mgSkip: 'No name',
+  mgNum: 'What is the phone number for {who}? Say all the numbers slowly.', mgBad: 'That number does not look right. A mobile number in the UAE has 10 numbers and starts with 0 5. For another country, start with plus and the country code. Please say it again.',
+  mgNumOk: '{who}. The number is {num}. Is it right?', mgAgain: 'No, say it again', mgOld: 'This will change the old number.', mgSaved: 'Saved: {who}.', mgTip: 'Now you can say: send a message to {who}.', mgNotSaved: 'Okay. Nothing was saved.',
+});
+Object.assign(STR.ar, {
+  contacts: 'أشخاص للاتصال والمراسلة', addContact: 'إضافة شخص', mgSugg: 'أرسل رسالة', mgEm: 'إظهاره في بطاقة الطوارئ',
+  mgWho: 'لمن الرسالة؟', mgWhich: 'أي واحد؟', mgWhat: 'ماذا تريد أن تقول إلى {who}؟', mgReview: 'رسالتك إلى {who}:', mgAsk: 'هل أرسلها إلى {who}؟',
+  mgYes: 'نعم، أرسلها', mgNo: 'لا', mgRepeat: 'اقرأها مرة أخرى', mgChange: 'حسناً، لم تُرسل. ماذا تريد أن تغيّر؟', mgText: 'الكلام', mgOther: 'الشخص',
+  mgOpen: 'أفتح واتساب إلى {who}. رسالتك جاهزة هناك. اضغط إرسال في واتساب.', mgCancel: 'حسناً. لم يُرسل أي شيء.', mgSay: 'لم أفهم. قل من فضلك نعم، أو لا، أو اقرأها مرة أخرى.',
+  mgNoNum: 'ليس لدي رقم {who} بعد. هل أحفظه الآن؟', mgSaveYes: 'نعم، احفظه', mgNew: 'من هو؟ قل مثلاً: أختي سارة.', mgName: 'ما الاسم؟', mgSkip: 'بدون اسم',
+  mgNum: 'ما رقم هاتف {who}؟ قل كل الأرقام ببطء.', mgBad: 'هذا الرقم لا يبدو صحيحاً. رقم الجوال في الإمارات من 10 أرقام ويبدأ بـ 0 5. لدولة أخرى ابدأ بزائد ثم رمز الدولة. قله مرة أخرى من فضلك.',
+  mgNumOk: '{who}. الرقم هو {num}. هل هو صحيح؟', mgAgain: 'لا، سأعيده', mgOld: 'سيتغيّر الرقم القديم.', mgSaved: 'تم الحفظ: {who}.', mgTip: 'يمكنك الآن أن تقول: أرسل رسالة إلى {who}.', mgNotSaved: 'حسناً. لم يُحفظ أي شيء.',
+});
+{ const add = (l, o) => Object.assign(STR[l], o);
+  add('tl', { mgSugg: 'Magpadala ng mensahe', mgWho: 'Para kanino ang mensahe?', mgWhich: 'Sino sa kanila?', mgWhat: 'Ano ang gusto mong sabihin kay {who}?', mgReview: 'Ang mensahe mo kay {who}:', mgAsk: 'Ipadala ko ba ito kay {who}?', mgYes: 'Oo, ipadala', mgNo: 'Hindi', mgRepeat: 'Basahin ulit', mgChange: 'Sige, hindi ipinadala. Ano ang gusto mong baguhin?', mgText: 'Ang sasabihin', mgOther: 'Ang tao', mgOpen: 'Binubuksan ang WhatsApp para kay {who}. Handa na roon ang mensahe mo. Pindutin ang Send sa WhatsApp.', mgCancel: 'Sige. Walang ipinadala.', mgSay: 'Hindi ko naintindihan. Sabihin ang oo, hindi, o basahin ulit.', mgNoNum: 'Wala pa akong numero ni {who}. I-save ko na ba ngayon?', mgSaveYes: 'Oo, i-save', mgNew: 'Sino siya? Halimbawa: Sara.', mgName: 'Ano ang pangalan?', mgSkip: 'Walang pangalan', mgNum: 'Ano ang numero ng telepono ni {who}? Sabihin nang dahan-dahan ang lahat ng numero.', mgBad: 'Parang hindi tama ang numero. Ang mobile sa UAE ay may 10 numero at nagsisimula sa 0 5. Para sa ibang bansa, magsimula sa plus at country code. Pakiulit.', mgNumOk: '{who}. Ang numero ay {num}. Tama ba?', mgAgain: 'Hindi, uulitin ko', mgOld: 'Papalitan nito ang lumang numero.', mgSaved: 'Na-save: {who}.', mgTip: 'Puwede ka nang magpadala ng mensahe kay {who}.', mgNotSaved: 'Sige. Walang na-save.' });
+  add('hi', { mgSugg: 'संदेश भेजें', mgWho: 'संदेश किसके लिए है?', mgWhich: 'इनमें से कौन?', mgWhat: '{who} से आप क्या कहना चाहते हैं?', mgReview: '{who} के लिए आपका संदेश:', mgAsk: 'क्या मैं इसे {who} को भेजूँ?', mgYes: 'हाँ, भेजें', mgNo: 'नहीं', mgRepeat: 'फिर से पढ़ें', mgChange: 'ठीक है, नहीं भेजा। आप क्या बदलना चाहते हैं?', mgText: 'संदेश के शब्द', mgOther: 'व्यक्ति', mgOpen: '{who} के लिए WhatsApp खोल रहा हूँ। आपका संदेश वहाँ तैयार है। WhatsApp में Send दबाएँ।', mgCancel: 'ठीक है। कुछ नहीं भेजा गया।', mgSay: 'मैं समझ नहीं पाया। कृपया हाँ, नहीं, या फिर से पढ़ें कहें।', mgNoNum: 'मेरे पास अभी {who} का नंबर नहीं है। क्या मैं इसे अभी सेव करूँ?', mgSaveYes: 'हाँ, सेव करें', mgNew: 'यह कौन है? जैसे: सारा।', mgName: 'नाम क्या है?', mgSkip: 'कोई नाम नहीं', mgNum: '{who} का फ़ोन नंबर क्या है? सारे अंक धीरे-धीरे बोलें।', mgBad: 'यह नंबर सही नहीं लगता। UAE के मोबाइल नंबर में 10 अंक होते हैं और यह 0 5 से शुरू होता है। दूसरे देश के लिए प्लस और देश के कोड से शुरू करें। कृपया फिर से बोलें।', mgNumOk: '{who}। नंबर है {num}। क्या यह सही है?', mgAgain: 'नहीं, फिर से बोलूँगा', mgOld: 'इससे पुराना नंबर बदल जाएगा।', mgSaved: 'सेव हो गया: {who}।', mgTip: 'अब आप {who} को संदेश भेज सकते हैं।', mgNotSaved: 'ठीक है। कुछ सेव नहीं किया गया।' });
+  add('ur', { mgSugg: 'پیغام بھیجیں', mgWho: 'پیغام کس کے لیے ہے؟', mgWhich: 'ان میں سے کون؟', mgWhat: 'آپ {who} سے کیا کہنا چاہتے ہیں؟', mgReview: '{who} کے لیے آپ کا پیغام:', mgAsk: 'کیا میں اسے {who} کو بھیج دوں؟', mgYes: 'ہاں، بھیجیں', mgNo: 'نہیں', mgRepeat: 'دوبارہ پڑھیں', mgChange: 'ٹھیک ہے، نہیں بھیجا۔ آپ کیا بدلنا چاہتے ہیں؟', mgText: 'پیغام کے الفاظ', mgOther: 'شخص', mgOpen: '{who} کے لیے WhatsApp کھول رہا ہوں۔ آپ کا پیغام وہاں تیار ہے۔ WhatsApp میں Send دبائیں۔', mgCancel: 'ٹھیک ہے۔ کچھ نہیں بھیجا گیا۔', mgSay: 'میں سمجھ نہیں سکا۔ براہ کرم ہاں، نہیں، یا دوبارہ پڑھیں کہیں۔', mgNoNum: 'میرے پاس ابھی {who} کا نمبر نہیں ہے۔ کیا میں اسے ابھی محفوظ کروں؟', mgSaveYes: 'ہاں، محفوظ کریں', mgNew: 'یہ کون ہے؟ مثلاً: سارہ۔', mgName: 'نام کیا ہے؟', mgSkip: 'کوئی نام نہیں', mgNum: '{who} کا فون نمبر کیا ہے؟ تمام ہندسے آہستہ آہستہ بولیں۔', mgBad: 'یہ نمبر درست نہیں لگتا۔ UAE کے موبائل نمبر میں 10 ہندسے ہوتے ہیں اور یہ 0 5 سے شروع ہوتا ہے۔ دوسرے ملک کے لیے پلس اور ملک کے کوڈ سے شروع کریں۔ براہ کرم دوبارہ بولیں۔', mgNumOk: '{who}۔ نمبر ہے {num}۔ کیا یہ درست ہے؟', mgAgain: 'نہیں، دوبارہ بولوں گا', mgOld: 'اس سے پرانا نمبر بدل جائے گا۔', mgSaved: 'محفوظ ہو گیا: {who}۔', mgTip: 'اب آپ {who} کو پیغام بھیج سکتے ہیں۔', mgNotSaved: 'ٹھیک ہے۔ کچھ محفوظ نہیں کیا گیا۔' });
+  add('ml', { mgSugg: 'സന്ദേശം അയയ്ക്കൂ', mgWho: 'സന്ദേശം ആർക്കാണ്?', mgWhich: 'ഇവരിൽ ആർ?', mgWhat: '{who}-നോട് എന്താണ് പറയേണ്ടത്?', mgReview: '{who}-നുള്ള നിങ്ങളുടെ സന്ദേശം:', mgAsk: 'ഇത് {who}-ന് അയയ്ക്കട്ടെ?', mgYes: 'അതെ, അയയ്ക്കൂ', mgNo: 'വേണ്ട', mgRepeat: 'വീണ്ടും വായിക്കൂ', mgChange: 'ശരി, അയച്ചിട്ടില്ല. എന്താണ് മാറ്റേണ്ടത്?', mgText: 'വാക്കുകൾ', mgOther: 'വ്യക്തി', mgOpen: '{who}-നായി WhatsApp തുറക്കുന്നു. സന്ദേശം അവിടെ തയ്യാറാണ്. WhatsApp-ൽ Send അമർത്തൂ.', mgCancel: 'ശരി. ഒന്നും അയച്ചിട്ടില്ല.', mgSay: 'മനസ്സിലായില്ല. അതെ, വേണ്ട, അല്ലെങ്കിൽ വീണ്ടും വായിക്കൂ എന്ന് പറയൂ.', mgNoNum: '{who}-ന്റെ നമ്പർ ഇതുവരെ എന്റെ പക്കലില്ല. ഇപ്പോൾ സേവ് ചെയ്യട്ടെ?', mgSaveYes: 'അതെ, സേവ് ചെയ്യൂ', mgNew: 'ആരാണ്? ഉദാഹരണം: സാറ.', mgName: 'പേര് എന്താണ്?', mgSkip: 'പേരില്ല', mgNum: '{who}-ന്റെ ഫോൺ നമ്പർ എന്താണ്? എല്ലാ അക്കങ്ങളും പതുക്കെ പറയൂ.', mgBad: 'ഈ നമ്പർ ശരിയല്ലെന്ന് തോന്നുന്നു. UAE മൊബൈൽ നമ്പറിന് 10 അക്കങ്ങളുണ്ട്, 0 5-ൽ തുടങ്ങും. മറ്റൊരു രാജ്യത്തിന് പ്ലസും രാജ്യത്തിന്റെ കോഡും ആദ്യം പറയൂ. വീണ്ടും പറയൂ.', mgNumOk: '{who}. നമ്പർ {num}. ഇത് ശരിയാണോ?', mgAgain: 'അല്ല, വീണ്ടും പറയാം', mgOld: 'ഇത് പഴയ നമ്പർ മാറ്റും.', mgSaved: 'സേവ് ചെയ്തു: {who}.', mgTip: 'ഇനി {who}-ന് സന്ദേശം അയയ്ക്കാം.', mgNotSaved: 'ശരി. ഒന്നും സേവ് ചെയ്തിട്ടില്ല.' });
+}
+
+Object.assign(STR.en, {"mgSmsAsk": "Shall I send it to {who} by SMS now?", "mgSmsParts": "It is long, so it counts as {n} SMS.", "mgSmsOffer": "In WhatsApp you must press Send yourself. I can also send a normal SMS by myself, after you say yes. Your phone company may charge for each SMS. Do you want to use SMS?", "mgSmsUse": "Yes, use SMS", "mgSmsWa": "No, WhatsApp", "mgSmsAllow": "Please press Allow on the screen.", "mgSending": "Sending the SMS to {who}.", "mgSent": "Done. Your phone sent the SMS to {who}.", "mgSmsFail": "The SMS was not sent. Shall I open WhatsApp for {who} instead?", "mgSmsWait": "I can't tell if the SMS went out. Please check your messages before you send it again.", "mgSmsNoPerm": "The phone does not let me send SMS, so I will use WhatsApp.", "mgSmsT": "Send SMS by voice", "mgSmsL": "After a yes, Himmapod sends the SMS by itself. The phone company may charge for each SMS.", "mgSmsHelp": "Android did not allow it. Open the phone's Settings → Apps → Himmapod. Tap ⋮ → Allow restricted settings, if you see it. Then Permissions → SMS → Allow."});
+Object.assign(STR.ar, {"mgSmsAsk": "هل أرسلها إلى {who} برسالة SMS الآن؟", "mgSmsParts": "الرسالة طويلة، لذلك تُحسب {n} رسائل SMS.", "mgSmsOffer": "في واتساب يجب أن تضغط إرسال بنفسك. أستطيع أيضاً إرسال رسالة SMS عادية بنفسي بعد أن تقول نعم. قد تحسب شركة الاتصالات رسوماً على كل رسالة. هل تريد استخدام SMS؟", "mgSmsUse": "نعم، استخدم SMS", "mgSmsWa": "لا، واتساب", "mgSmsAllow": "اضغط سماح على الشاشة من فضلك.", "mgSending": "أرسل رسالة SMS إلى {who}.", "mgSent": "تم. أرسل هاتفك رسالة SMS إلى {who}.", "mgSmsFail": "لم تُرسل رسالة SMS. هل أفتح واتساب إلى {who} بدلاً من ذلك؟", "mgSmsWait": "لا أستطيع التأكد من خروج الرسالة. تحقق من رسائلك قبل إرسالها مرة أخرى.", "mgSmsNoPerm": "الهاتف لا يسمح لي بإرسال SMS، لذلك سأستخدم واتساب.", "mgSmsT": "إرسال SMS بالصوت", "mgSmsL": "بعد كلمة نعم يرسل Himmapod رسالة SMS بنفسه. قد تحسب شركة الاتصالات رسوماً على كل رسالة.", "mgSmsHelp": "لم يسمح أندرويد بذلك. افتح إعدادات الهاتف ← التطبيقات ← Himmapod. اضغط ⋮ ثم السماح بالإعدادات المقيدة إن ظهرت، ثم الأذونات ← SMS ← سماح."});
+Object.assign(STR.tl, {"mgSmsAsk": "Ipadala ko na ba ito kay {who} sa SMS ngayon?", "mgSmsParts": "Mahaba ito, kaya katumbas ng {n} SMS.", "mgSmsOffer": "Sa WhatsApp, ikaw mismo ang pipindot ng Send. Kaya ko ring magpadala ng karaniwang SMS pagkatapos mong magsabi ng oo. Maaaring may bayad ang bawat SMS. Gusto mo bang gumamit ng SMS?", "mgSmsUse": "Oo, SMS", "mgSmsWa": "Hindi, WhatsApp", "mgSmsAllow": "Pakipindot ang Allow sa screen.", "mgSending": "Ipinapadala ang SMS kay {who}.", "mgSent": "Tapos na. Naipadala ng telepono ang SMS kay {who}.", "mgSmsFail": "Hindi naipadala ang SMS. Bubuksan ko ba ang WhatsApp para kay {who}?", "mgSmsWait": "Hindi ko matiyak kung naipadala ang SMS. Tingnan muna ang mga mensahe mo bago magpadala ulit.", "mgSmsNoPerm": "Hindi ako pinapayagan ng telepono na magpadala ng SMS, kaya WhatsApp ang gagamitin ko."});
+Object.assign(STR.hi, {"mgSmsAsk": "क्या मैं इसे अभी SMS से {who} को भेजूँ?", "mgSmsParts": "यह लंबा है, इसलिए {n} SMS गिने जाएँगे।", "mgSmsOffer": "WhatsApp में आपको खुद Send दबाना होता है। आपके हाँ कहने के बाद मैं खुद सामान्य SMS भी भेज सकता हूँ। हर SMS का शुल्क लग सकता है। क्या आप SMS इस्तेमाल करना चाहते हैं?", "mgSmsUse": "हाँ, SMS", "mgSmsWa": "नहीं, WhatsApp", "mgSmsAllow": "कृपया स्क्रीन पर Allow दबाएँ।", "mgSending": "{who} को SMS भेज रहा हूँ।", "mgSent": "हो गया। आपके फ़ोन ने {who} को SMS भेज दिया।", "mgSmsFail": "SMS नहीं भेजा गया। क्या मैं {who} के लिए WhatsApp खोलूँ?", "mgSmsWait": "मुझे पक्का नहीं कि SMS गया या नहीं। दोबारा भेजने से पहले अपने संदेश देखें।", "mgSmsNoPerm": "फ़ोन मुझे SMS भेजने नहीं देता, इसलिए मैं WhatsApp इस्तेमाल करूँगा।"});
+Object.assign(STR.ur, {"mgSmsAsk": "کیا میں اسے ابھی SMS سے {who} کو بھیج دوں؟", "mgSmsParts": "یہ لمبا ہے، اس لیے {n} SMS شمار ہوں گے۔", "mgSmsOffer": "WhatsApp میں آپ کو خود Send دبانا ہوتا ہے۔ آپ کے ہاں کہنے کے بعد میں خود عام SMS بھی بھیج سکتا ہوں۔ ہر SMS پر پیسے لگ سکتے ہیں۔ کیا آپ SMS استعمال کرنا چاہتے ہیں؟", "mgSmsUse": "ہاں، SMS", "mgSmsWa": "نہیں، WhatsApp", "mgSmsAllow": "براہ کرم اسکرین پر Allow دبائیں۔", "mgSending": "{who} کو SMS بھیج رہا ہوں۔", "mgSent": "ہو گیا۔ آپ کے فون نے {who} کو SMS بھیج دیا۔", "mgSmsFail": "SMS نہیں گیا۔ کیا میں {who} کے لیے WhatsApp کھولوں؟", "mgSmsWait": "مجھے یقین نہیں کہ SMS گیا یا نہیں۔ دوبارہ بھیجنے سے پہلے اپنے پیغامات دیکھیں۔", "mgSmsNoPerm": "فون مجھے SMS بھیجنے نہیں دیتا، اس لیے میں WhatsApp استعمال کروں گا۔"});
+Object.assign(STR.ml, {"mgSmsAsk": "ഇത് ഇപ്പോൾ SMS ആയി {who}-ന് അയയ്ക്കട്ടെ?", "mgSmsParts": "ഇത് നീളമുള്ളതാണ്, അതിനാൽ {n} SMS ആയി കണക്കാക്കും.", "mgSmsOffer": "WhatsApp-ൽ നിങ്ങൾ തന്നെ Send അമർത്തണം. നിങ്ങൾ അതെ എന്ന് പറഞ്ഞാൽ എനിക്ക് സ്വയം സാധാരണ SMS അയയ്ക്കാനും കഴിയും. ഓരോ SMS-നും പണം ഈടാക്കിയേക്കാം. SMS ഉപയോഗിക്കണോ?", "mgSmsUse": "അതെ, SMS", "mgSmsWa": "വേണ്ട, WhatsApp", "mgSmsAllow": "സ്ക്രീനിൽ Allow അമർത്തൂ.", "mgSending": "{who}-ന് SMS അയയ്ക്കുന്നു.", "mgSent": "കഴിഞ്ഞു. നിങ്ങളുടെ ഫോൺ {who}-ന് SMS അയച്ചു.", "mgSmsFail": "SMS അയച്ചില്ല. പകരം {who}-നായി WhatsApp തുറക്കട്ടെ?", "mgSmsWait": "SMS പോയോ എന്ന് ഉറപ്പില്ല. വീണ്ടും അയയ്ക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ സന്ദേശങ്ങൾ നോക്കൂ.", "mgSmsNoPerm": "SMS അയയ്ക്കാൻ ഫോൺ അനുവദിക്കുന്നില്ല, അതിനാൽ ഞാൻ WhatsApp ഉപയോഗിക്കും."});
+
+const Msg = {
+  cur: null,
+  /* ---- SMS that the Android app sends by itself after a yes (off until someone switches it on) ---- */
+  smsState() { try { return Native && Native.smsState ? Native.smsState() : 'none'; } catch (e) { return 'none'; } },
+  smsOn() { return State.get().settings.smsSend === true && this.smsState() === 'ok'; },
+  /** how many SMS the phone company counts: 160 plain letters or 70 other letters (Arabic, emoji) in one */
+  parts(s) { const plain = /^[\x20-\x5F\x61-\x7E\n£¥èéùìòÇØøÅåÆæßÉÄÖÑÜ§¿äöñüà]*$/.test(s) && !/[\[\]\\^{|}~`]/.test(s); const [one, more] = plain ? [160, 153] : [70, 67]; return s.length <= one ? 1 : Math.ceil(s.length / more); },
+  smsPermission() { return new Promise(res => { let done = false; const f = (ok) => { if (!done) { done = true; res(!!ok); } }; HimmaNative.onSmsPermission = f; setTimeout(() => f(this.smsState() === 'ok'), 60000); try { Native.askSms(); } catch (e) { f(false); } }); },
+  /** 'sent', 'failed' or 'unknown' (no answer from the phone in 40 seconds: never sent again by itself) */
+  smsGo(o) { return new Promise(res => { const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); const tm = setTimeout(() => { HimmaNative.onSms = () => { }; res('unknown'); }, 40000); HimmaNative.onSms = (i, ok) => { if (i !== id) return; clearTimeout(tm); HimmaNative.onSms = () => { }; res(ok ? 'sent' : 'failed'); }; try { Native.sendSms(o.num, o.text, id); } catch (e) { clearTimeout(tm); res('failed'); } }); },
+  /** the part of an answer that needs the phone: the permission question, or sending. Returns what Himmapod says next. */
+  async after(r) {
+    if (r.smsAsk) { const ok = await this.smsPermission(); const S = State.get().settings; S.smsSend = ok; State.save(); if (!this.live()) return null; return ok ? this.review() : this.wa(t('mgSmsNoPerm')); }
+    if (r.sms) { const x = await this.smsGo(r.sms); const who = r.sms.who; if (x === 'sent') return { text: t('mgSent', { who }) }; if (x === 'unknown') return { text: t('mgSmsWait') };
+      this.cur = { id: r.sms.id, text: r.sms.text, at: Date.now() }; return this.ask('wa', { text: t('mgSmsFail', { who }), choices: [t('sendWa'), t('cancel')] }); }
+    return null;
+  },
+  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: who, id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
+  // family words people really say. `f` = close family or friend: Himmapod offers to save the number when it is missing
+  KIN: [
+    ['mother', 'Mother', 'الأم', 1, "mother|mom|mum|mommy|mummy|mama", 'أمي|امي|ماما|والدتي|الوالدة|الأم|الام|أم'],
+    ['father', 'Father', 'الأب', 1, "father|dad|daddy|papa|baba", 'أبي|ابي|أبوي|ابوي|بابا|والدي|الوالد|الأب|الاب|أب'],
+    ['sister', 'Sister', 'الأخت', 1, "sister|sis", 'أختي|اختي|الأخت|الاخت|أخت'],
+    ['brother', 'Brother', 'الأخ', 1, "brother|bro", 'أخي|اخي|أخوي|اخوي|الأخ|الاخ|أخ'],
+    ['wife', 'Wife', 'الزوجة', 1, "wife", 'زوجتي|الزوجة'], ['husband', 'Husband', 'الزوج', 1, "husband", 'زوجي|الزوج'],
+    ['daughter', 'Daughter', 'الابنة', 1, "daughter", 'ابنتي|إبنتي|بنتي|الابنة'], ['son', 'Son', 'الابن', 1, "son", 'ابني|إبني|ولدي|الابن'],
+    ['grandmother', 'Grandmother', 'الجدة', 1, "grandmother|grandma|granny|grandmom", 'جدتي|الجدة'], ['grandfather', 'Grandfather', 'الجد', 1, "grandfather|grandpa|granddad", 'جدي|الجد'],
+    ['aunt', 'Aunt', 'العمة / الخالة', 1, "aunt|auntie|aunty", 'عمتي|خالتي'], ['uncle', 'Uncle', 'العم / الخال', 1, "uncle", 'عمي|خالي'],
+    ['cousin', 'Cousin', 'ابن العم', 1, "cousin", 'ابن عمي|بنت عمي'], ['friend', 'Friend', 'صديق', 1, "friend", 'صديقي|صديقتي|صديق'],
+    ['carer', 'Carer', 'مقدم الرعاية', 0, "carer|caregiver|helper|nanny", 'المربية|المساعدة'], ['driver', 'Driver', 'السائق', 0, "driver", 'السائق'],
+    ['teacher', 'Teacher', 'المعلم', 0, "teacher", 'المعلمة|المعلم|معلمتي|معلمي'], ['coach', 'Coach', 'المدرب', 0, "coach|trainer", 'المدربة|المدرب|مدربي'],
+    ['doctor', 'Doctor', 'الطبيب', 0, "doctor", 'الدكتورة|الدكتور|الطبيبة|الطبيب'], ['therapist', 'Therapist', 'المعالج', 0, "therapist", 'المعالجة|المعالج'],
+  ],
+  rx(k) { return this._rx || (this._rx = {}), this._rx[k[0]] || (this._rx[k[0]] = { at: new RegExp(`^(?:my |the |our )?(?:${k[4]}|${k[5]})(?![\\p{L}\\p{N}])`, 'iu'), any: new RegExp(`(?<![\\p{L}\\p{N}])(?:${k[4]}|${k[5]})(?![\\p{L}\\p{N}])`, 'iu') }); },
+  bare(c) { return String(c.name || '').replace(/\s*[([].*?[)\]]\s*/g, ' ').trim() || String(c.name || '').trim(); },
+  rel(c) { if (c.relation) return String(c.relation).trim(); const m = /[([](.+?)[)\]]/.exec(c.name || ''); return m ? m[1].trim() : ''; },
+  who(c) { const n = this.bare(c), r = this.rel(c); return r && r.toLowerCase() !== n.toLowerCase() ? `${n} (${r})` : n; },
+  kinOf(c) { const s = `${this.rel(c)} ${this.rel(c) ? '' : c.name}`; const k = this.KIN.find(x => this.rx(x).any.test(s)); return k ? k[0] : ''; },
+  callable(c) { return !!c && P2.wa(c.phone).length >= 8; },
+  kinName(key) { const k = this.KIN.find(x => x[0] === key); return k ? k[L() === 'ar' ? 2 : 1] : ''; },
+  esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); },
+  /** who is meant at the start of a text: {list: contacts, kin, rest} or null */
+  match(text) {
+    const s = String(text || '').trim(); const st = State.get(); const low = s.replace(/^(?:my|the|our)\s+/i, '');
+    const names = (from, pool) => { let best = null; pool.forEach(c => { const b = this.bare(c); [b, b.split(/\s+/)[0]].forEach(n => { if (n.length < 2) return; const m = new RegExp(`^${this.esc(n)}(?![\\p{L}\\p{N}])`, 'iu').exec(from); if (!m) return; if (!best || m[0].length > best.len) best = { len: m[0].length, list: [c] }; else if (m[0].length === best.len && !best.list.includes(c)) best.list.push(c); }); }); return best; };
+    const both = /^(?:my |the |our )?(?:parents|mom and dad|mum and dad|family)(?![\p{L}])/iu.exec(s) || /^(?:والديّ|والدي وأمي|أهلي|اهلي|عائلتي)(?![\p{L}])/u.exec(s);
+    if (both) { const fam = /family|أهلي|اهلي|عائلتي/i.test(both[0]); const l = st.contacts.filter(c => { const k = this.kinOf(c); return k && (fam ? this.KIN.find(x => x[0] === k)[3] : k === 'mother' || k === 'father'); }); return { list: l, kin: '', word: both[0], rest: s.slice(both[0].length) }; }
+    for (const k of this.KIN) {
+      const m = this.rx(k).at.exec(s); if (!m) continue; let list = st.contacts.filter(c => this.kinOf(c) === k[0]); let rest = s.slice(m[0].length); const lead = rest.length - rest.trimStart().length;
+      const nm = names(rest.trimStart(), list); if (nm) { list = nm.list; rest = rest.trimStart().slice(nm.len); } else rest = rest.slice(lead);
+      // "my mum or my dad", "my mum and dad": one message at a time, so ask which one
+      const more = /^(?:,|or|and|أو|و)\s*(.+)$/iu.exec(rest); if (more) { const b = this.KIN.find(x => x[0] !== k[0] && this.rx(x).at.test(more[1])); if (b) { const r2 = more[1].slice(this.rx(b).at.exec(more[1])[0].length); return { list: [...list, ...st.contacts.filter(c => this.kinOf(c) === b[0])], kin: k[0], rest: r2 }; } }
+      return { list, kin: k[0], rest };
+    }
+    const nm = names(low, st.contacts); return nm ? { list: nm.list, kin: '', rest: low.slice(nm.len) } : null;
+  },
+  /** the contact an AI draft is for ("Ahmed", "Dad", "Ahmed (father)") — only when it is certain */
+  find(to) { const m = to ? this.match(to) : null; const l = m ? m.list : []; return l.length === 1 ? l[0] : null; },
+  words(rest) {
+    let s = String(rest || '').trim().replace(/^[,:;.-]+\s*/, '');
+    s = s.replace(/^(?:a |the )?(?:message|text|whatsapp)(?: message)?(?![\p{L}])\s*/iu, '').replace(/^(?:on|by|via|through|in) whats ?app(?![\p{L}])\s*/iu, '');
+    s = s.replace(/^(?:and )?(?:saying|that says|which says|to say|say|tell (?:her|him|them)|telling (?:her|him|them)|that|with the words|وقل لها|وقل له|قل لها|قل له|تقول|يقول|أنني|انني|بأنني|أني|اني|بأن|أن|ان)(?![\p{L}])[\s,:]*/iu, '').replace(/^that\s+/i, '');
+    s = s.replace(/^["“'«]+|["”'»]+$/g, '').trim(); if (/^(?:please|now|for me|من فضلك|الآن)?[.!?]*$/iu.test(s)) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  },
+  LEAD: /^(?:(?:hey |hi |ok |okay )?(?:himmapod|himma|hima)[\s,]+)?(?:(?:please|can you|could you|would you|will you|i want to|i'd like to|i would like to|i want you to|i need to|help me|help me to|من فضلك|لو سمحت|ممكن|هل يمكنك أن|هل يمكنك|أريد أن|اريد ان|أبغى|ابغى|ابي)[\s,]+)*/iu,
+  /** "send a message to my mum saying …" → {who, text}, or null when it is something else (then the AI answers as usual) */
+  parseSend(text) {
+    const s = String(text || '').trim().replace(this.LEAD, ''); let m, r;
+    const MSGW = '(?:an?|the|my|this)?\\s*(?:new |quick |short |whats ?app |text |voice )*(?:message|text|whats ?app|sms|msg)';
+    if (new RegExp(`^(?:send|write|make)\\s+${MSGW}[\\s.!?]*$`, 'iu').test(s) || /^(?:send|write) (?:someone|somebody) a message[\s.!?]*$/i.test(s) || /^(?:أرسل|ارسل|أرسلي|ابعث|اكتب)\s+رسالة[\s.!?؟]*$/u.test(s)) return { who: null, text: '' };
+    if ((m = new RegExp(`^(?:send|write|make)\\s+${MSGW}\\s+(?:to|for)\\s+(.+)$`, 'isu').exec(s))) {
+      r = this.match(m[1]); if (r) return { who: r, text: this.words(r.rest) };
+      // someone who is not saved: only a plain name, "send a message to Ali"
+      const n = /^([\p{L}'’-]{2,20}(?: [\p{L}'’-]{2,20})?)(?:\s+(?:saying|that says|to say)\s+(.+))?[\s.!?]*$/isu.exec(m[1]); if (n && !/^(?:the|my|our|a|an|this|all|every|everyone|them|him|her|me|someone|somebody|school|centre|center|clinic|hospital)\b/i.test(n[1])) return { who: { list: [], kin: '', name: n[1] }, text: this.words(n[2] || '') };
+      return null;
+    }
+    if ((m = /^(?:text|message|whats ?app)\s+(.+)$/isu.exec(s)) && (r = this.match(m[1]))) return { who: r, text: this.words(r.rest) };
+    if ((m = /^send\s+(.+)$/isu.exec(s)) && (r = this.match(m[1])) && /^\s*(?:an?|the)?\s*(?:message|text|whats ?app)(?![\p{L}])/iu.test(r.rest)) return { who: r, text: this.words(r.rest) };
+    if ((m = /^(?:tell|أخبر|اخبر|أخبري)\s+(.+)$/isu.exec(s)) && (r = this.match(m[1]))) { const w = this.words(r.rest); if (w && !/^(?:about|عن)\s/iu.test(w)) return { who: r, text: w }; return null; }
+    if ((m = /^(?:أرسل|ارسل|أرسلي|ترسل|ابعث|تبعث|اكتب|تكتب)\s+(?:رسالة\s+)?(?:إلى|الى|ل)\s*(.+)$/su.exec(s)) && (r = this.match(m[1]))) return { who: r, text: this.words(r.rest) };
+    return null;
+  },
+  /** "save my sister's number", "add a contact", "save Sara 050 123 4567" */
+  parseSave(text) {
+    let s = String(text || '').trim().replace(this.LEAD, ''); if (!/^(?:save|add|store|keep|أضف|اضف|احفظ|سجل|سجّل|خزن)(?![\p{L}])/iu.test(s)) return null;
+    if (/remind|parking|place|\bcard\b|salik|appointment|therapy|session|medicine|تذكير|موقف|موعد|دواء/i.test(s)) return null;
+    s = s.replace(/^\S+\s*/, ''); const num = (/[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.exec(s) || [''])[0];
+    if (!num && !/(?:contacts?|numbers?|phone|جهة اتصال|رقم|هاتف|جوال)(?![\p{L}])/iu.test(s)) return null;
+    s = s.replace(num, ' ').replace(/['’]s(?![\p{L}])/giu, ' ').replace(/(?<![\p{L}])(?:contacts?|numbers?|phone|mobile|new|as|to|for|of|a|an|the|my|our|person|with|is|in|جهة|اتصال|جهات|رقم|هاتف|جوال|جديدة|جديد|إلى|الى)(?![\p{L}])/giu, ' ');
+    return { ...this.person(s), num };
+  },
+  person(s) {
+    s = String(s || '').replace(/[,:.!?؟،]/g, ' ').replace(/^\s*(?:it'?s|this is|he is|she is|her name is|his name is|the name is|my name is|اسمها|اسمه|هو|هي)\s+/iu, '').replace(/(?<![\p{L}])(?:my|our|the|is|called|named|اسمها|اسمه)(?![\p{L}])/giu, ' ');
+    const k = this.KIN.find(x => this.rx(x).any.test(s)); if (k) s = s.replace(this.rx(k).any, ' ');
+    const name = s.replace(/[^\p{L}\p{M}'’ -]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).replace(/(^|\s)(\p{Ll})/gu, (a, b, c) => b + c.toUpperCase());
+    return { kin: k ? k[0] : '', name };
+  },
+  DIG: { zero: 0, oh: 0, o: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, 'صفر': 0, 'واحد': 1, 'اثنين': 2, 'اثنان': 2, 'ثلاثة': 3, 'أربعة': 4, 'اربعة': 4, 'خمسة': 5, 'ستة': 6, 'سبعة': 7, 'ثمانية': 8, 'تسعة': 9 },
+  digits(text) {
+    const s = String(text || '').toLowerCase().replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x6F0).replace(/\bplus\b|زائد/g, '+'); let out = '', rep = 1;
+    (s.match(/\+|\d+|[\p{L}]+/gu) || []).forEach(w => { if (w === 'double') { rep = 2; return; } if (w === 'triple') { rep = 3; return; } const d = /^\d+$/.test(w) ? w : w === '+' ? (out ? '' : '+') : w in this.DIG ? String(this.DIG[w]) : ''; if (d) out += rep > 1 && d.length === 1 ? d.repeat(rep) : d; rep = 1; }); return out;
+  },
+  /** the number as it is saved, or '' when it can't be right */
+  phone(raw) {
+    let d = this.digits(raw); if (d.startsWith('00')) d = '+' + d.slice(2);
+    if (d.startsWith('+')) return /^\+[1-9]\d{7,14}$/.test(d) && !(d.startsWith('+971') && !/^\+971(5\d{8}|[234679]\d{7})$/.test(d)) ? d : '';
+    if (/^9715\d{8}$/.test(d)) return '+' + d; if (/^5\d{8}$/.test(d)) return '0' + d; if (/^09\d{9}$/.test(d)) return '+63' + d.slice(1);   // a Philippine mobile
+    return /^05\d{8}$/.test(d) || /^0[234679]\d{7}$/.test(d) ? d : '';
+  },
+  spoken(p) { const plus = p.startsWith('+'); const d = p.replace(/\D/g, ''); const g = plus ? d.replace(/^(\d{1,3}?)(?=(?:\d{3})+\d?$)/, '$1 ') : `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`; return (plus ? '+ ' : '') + g.trim().split(/\s+/).map(x => x.split('').join(' ')).join(', '); },
+  norm(s) { return String(s || '').toLowerCase().replace(/[.,!?؟،।"“”]/g, ' ').replace(/\s+/g, ' ').trim(); },
+  is(text, key) { return this.norm(text) === this.norm(t(key)); },
+  YES: /^(?:(?:yes|yeah|yep|yup|ok|okay|sure|correct|right|confirm|نعم|ايوه|أيوه|اي|أي|تمام|صحيح|موافق|oo|opo|sige|हाँ|हां|जी|जी हाँ|ہاں|جی|جی ہاں|അതെ|ശരി)(?: (?:please|yes|ok|okay|send|send it|send it please|save|save it|it is|it's right|that's right|that is right|correct|أرسلها|ارسلها|أرسل|احفظه))?|send|send it|send it now|please send it|please send|go ahead|do it|that's right|that is right|it's right|save it|save|أرسلها|ارسلها|أرسل|احفظه)$/u,
+  NO: /^(?:no|nope|no no|not|don't|do not|don't send|don't send it|do not send it|no don't send it|wrong|that's wrong|not right|no it's wrong|change|change it|لا|لا ترسل|لا ترسلها|خطأ|غلط|hindi|huwag|नहीं|नही|نہیں|വേണ്ട|അല്ല|ഇല്ല)$/u,
+  STOP: /^(?:cancel|cancel it|stop|never ?mind|forget it|cancel the message|إلغاء|الغاء|الغِ|توقف|خلاص|انسى|انس)$/u,
+  AGAIN: /^(?:again|repeat|repeat it|read it|read again|read it again|say it again|read it to me|read the message|what does it say|مرة أخرى|مرة ثانية|أعد|اعد|اقرأها|اقرأ|كررها)$/u,
+  yes(x) { const s = this.norm(x); return this.is(x, 'mgYes') || this.is(x, 'mgSaveYes') || this.is(x, 'yes') || this.YES.test(s); },
+  no(x) { return this.is(x, 'mgNo') || this.is(x, 'mgAgain') || this.NO.test(this.norm(x)); },
+  stop(x) { return this.is(x, 'cancel') || this.STOP.test(this.norm(x)); },
+  live() { if (this.cur && Date.now() - this.cur.at > 600000) this.cur = null; return this.cur; },
+
+  /* ---- each step returns what Himmapod says: { text, say, choices, drafts, open } ---- */
+  ask(step, out) { this.cur = { ...(this.cur || {}), step, at: Date.now(), miss: 0 }; return out; },
+  end(text) { this.cur = null; return { text }; },
+  contact() { return State.get().contacts.find(c => c.id === (this.cur && this.cur.id)); },
+  start(text) {
+    const send = this.parseSend(text); const save = send ? null : this.parseSave(text); if (!send && !save) return null;
+    if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));   // a locked phone never reads out or uses the family's contacts
+    if (save) { this.cur = { save: { kin: save.kin, name: save.name, phone: '' }, at: Date.now() }; if (save.num) this.cur.save.phone = this.phone(save.num); return this.saveNext(); }
+    if (send.who && !send.who.list.length && send.who.kin && !this.KIN.find(k => k[0] === send.who.kin)[3]) return null;   // "message the coach" with nobody saved: the AI can still write it
+    this.cur = { text: P2.str(send.text, 1000), at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
+  },
+  askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; return this.ask('who', { text: t(key), choices: l.length > 1 || !list ? [...l.map(c => this.who(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
+  pick(r) {
+    const ok = r.list.filter(c => this.callable(c)); if (ok.length > 1) return this.askWho('mgWhich', ok);
+    if (ok.length === 1) { this.cur.id = ok[0].id; return this.cur.text ? this.review() : this.ask('what', { text: t('mgWhat', { who: this.who(ok[0]) }) }); }
+    const c = r.list[0]; this.cur.save = { kin: r.kin || (c ? this.kinOf(c) : ''), name: c ? this.bare(c) : this.person(r.name || '').name, phone: '', id: c ? c.id : '' };
+    if (!this.cur.save.kin && !this.cur.save.name) return this.askWho();
+    return this.ask('nonum', { text: t('mgNoNum', { who: this.label(this.cur.save) }), choices: [t('mgSaveYes'), t('mgNo')] });
+  },
+  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: who, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
+  label(s) { const k = this.kinName(s.kin); return s.name && k && s.name.toLowerCase() !== k.toLowerCase() ? `${s.name} (${k})` : s.name || k; },
+  saveNext() {
+    const s = this.cur.save; if (!s.name && !s.kin) return this.ask('sname', { text: t('mgNew') });
+    if (!s.name && !s.noName) return this.ask('sname', { text: t('mgName'), choices: [t('mgSkip'), t('cancel')] });
+    if (!s.phone) return this.ask('snum', { text: t('mgNum', { who: this.label(s) }) });
+    const old = this.same(s); const p = { who: this.label(s) }; const tail = old && P2.wa(old.phone) && P2.wa(old.phone) !== P2.wa(s.phone) ? ' ' + t('mgOld') : '';
+    return this.ask('sok', { text: t('mgNumOk', { ...p, num: s.phone }) + tail, say: t('mgNumOk', { ...p, num: this.spoken(s.phone) }) + tail, choices: [t('mgSaveYes'), t('mgAgain'), t('cancel')] });
+  },
+  same(s) { const n = (s.name || this.kinName(s.kin)).toLowerCase(); return State.get().contacts.find(c => (s.id && c.id === s.id) || (this.bare(c).toLowerCase() === n && (!s.kin || !this.kinOf(c) || this.kinOf(c) === s.kin))); },
+  store() {
+    const st = State.get(), s = this.cur.save; let c = this.same(s);
+    if (c) c.phone = s.phone; else { c = { id: uid(), name: (s.name || this.kinName(s.kin)).slice(0, 40), phone: s.phone, relation: this.kinName(s.kin), em: false }; st.contacts.push(c); }   // the family decides who is on the emergency card
+    State.save(); return c;
+  },
+  step(text) {
+    const c = this.cur; const again = (key) => { if (c.miss++) { this.cur = null; return null; } return { text: t(key), choices: c.step === 'wa' ? [t('sendWa'), t('cancel')] : c.step === 'review' ? [t('mgYes'), t('mgNo'), t('mgRepeat')] : [t('mgSaveYes'), t('mgNo')] }; };
+    if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));
+    if (this.stop(text)) return this.end(t(c.save && !c.text ? 'mgNotSaved' : 'mgCancel'));
+    if (c.step === 'who') {
+      const pool = State.get().contacts; const hit = pool.find(x => this.norm(this.who(x)) === this.norm(text)); if (hit) return this.pick({ list: [hit] });
+      let r = this.match(String(text).replace(/^(?:to|for|it's for|it is for|send it to|إلى|الى)\s+/iu, '')); if (r && c.list) { const l = r.list.filter(x => c.list.includes(x.id)); if (l.length) r = { ...r, list: l }; } if (r) return this.pick(r);
+      const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
+      if (c.miss++) { this.cur = null; return null; } return this.askWho();
+    }
+    if (c.step === 'what') { c.text = P2.str(this.words(text) || String(text).trim(), 1000); return this.review(); }
+    if (c.step === 'review') {
+      if (this.is(text, 'sendWa') || /^(?:(?:yes |use |by |on |open )*whats ?app|واتساب|واتس ?اب)$/iu.test(this.norm(text))) return this.wa();
+      if (this.yes(text)) {
+        const p = this.contact(); if (!p) return this.askWho();
+        if (c.sms && this.smsOn()) { const who = this.who(p); const o = { num: '+' + P2.wa(p.phone), text: c.text, who, id: p.id }; this.cur = null; return { text: t('mgSending', { who }), sms: o }; }
+        // talking hands-free in the Android app: once, offer the way that needs no pressing
+        if (window.Hands && window.Hands.on && State.get().settings.smsSend === undefined && this.smsState() !== 'none' && Natural.adult()) return this.ask('offer', { text: t('mgSmsOffer'), choices: [t('mgSmsUse'), t('mgSmsWa')] });
+        return this.wa();
+      }
+      if (this.is(text, 'mgRepeat') || this.AGAIN.test(this.norm(text))) return this.review();
+      if (this.no(text)) return this.ask('change', { text: t('mgChange'), choices: [t('mgText'), t('mgOther'), t('cancel')] });
+      const m = /^(?:no[, ]+)?(?:change it to|say|write|غيّرها إلى|غيرها الى|قل)\s+(.+)$/isu.exec(text); if (m) { c.text = P2.str(this.words(m[1]), 1000); return this.review(); }
+      return again('mgSay');
+    }
+    if (c.step === 'offer') {
+      if (this.is(text, 'mgSmsUse') || this.yes(text) || /^(?:use )?(?:sms|text message)$/i.test(this.norm(text))) { if (this.smsState() === 'ok') { State.get().settings.smsSend = true; State.save(); return this.review(); } return { text: t('mgSmsAllow'), smsAsk: true }; }
+      if (this.is(text, 'mgSmsWa') || this.no(text) || /whats ?app|واتس/i.test(text)) { State.get().settings.smsSend = false; State.save(); return this.wa(); }
+      if (c.miss++) return this.wa(); return { text: t('mgSmsOffer'), choices: [t('mgSmsUse'), t('mgSmsWa')] };
+    }
+    if (c.step === 'wa') { if (this.yes(text) || /whats ?app|واتس/i.test(text)) return this.wa(); if (this.no(text)) return this.end(t('mgCancel')); return again('mgSay'); }
+    if (c.step === 'change') {
+      if (this.is(text, 'mgText') || /word|message|text|كلام|رسالة|نص/i.test(text)) { const p = this.contact(); return this.ask('what', { text: t('mgWhat', { who: p ? this.who(p) : '' }) }); }
+      if (this.is(text, 'mgOther') || /person|someone|other|شخص/i.test(text)) return this.askWho();
+      const r = this.match(text); if (r) return this.pick(r); if (this.no(text) || c.miss++) return this.end(t('mgCancel'));
+      return { text: t('mgChange'), choices: [t('mgText'), t('mgOther'), t('cancel')] };
+    }
+    if (c.step === 'nonum') { if (this.yes(text)) return this.saveNext(); if (this.no(text)) return this.end(t('mgCancel')); if (this.phone(text)) { c.save.phone = this.phone(text); return this.saveNext(); } return again('mgSay'); }
+    if (c.step === 'sname') {
+      if (this.is(text, 'mgSkip') || /^(?:skip|no name|no|لا|بدون)$/iu.test(this.norm(text))) c.save.noName = true;
+      else { const p = this.person(text); if (p.kin) c.save.kin = c.save.kin || p.kin; if (p.name) c.save.name = p.name; }
+      if (!c.save.name && !c.save.kin && c.miss++) return this.end(t('mgNotSaved')); return this.saveNext();
+    }
+    if (c.step === 'snum') { const p = this.phone(text); if (!p) { if (c.miss++ >= 3) return this.end(t('mgNotSaved')); return { text: t('mgBad'), choices: [] }; } c.save.phone = p; return this.saveNext(); }
+    if (c.step === 'sok') {
+      if (this.yes(text)) { const p = this.store(); const who = this.who(p); const lead = t('mgSaved', { who }); if ('text' in c) { c.id = p.id; delete c.save; return c.text ? this.review(lead) : this.ask('what', { text: `${lead} ${t('mgWhat', { who })}` }); } this.cur = null; return { text: `${lead} ${t('mgTip', { who: this.bare(p) })}` }; }
+      if (this.no(text)) { const p = this.phone(text); c.save.phone = p; return this.saveNext(); } if (this.phone(text)) { c.save.phone = this.phone(text); return this.saveNext(); }
+      return again('mgSay');
+    }
+    this.cur = null; return null;
+  },
+  /** the AI wrote a message while the person is talking hands-free: read it back and ask, like any other message */
+  fromDraft(d) {
+    this.cur = { text: P2.str(d.text, 1000), at: Date.now() }; const c = this.find(d.to); if (c && this.callable(c)) { this.cur.id = c.id; return this.review(); }
+    const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
+  },
+  post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
+  speech(m) { const c = P2.arr(m.choices); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
+  open(url) { if (!/^https:\/\/wa\.me\/\d{8,15}\?text=/.test(url)) return; if (InApp) location.href = url; else window.open(url, '_blank', 'noopener'); },
+};
+const _sendMsg = Act['send'];
+Act['send'] = function () {
+  const inp = $('#askInput'); const text = inp ? inp.value.trim() : ''; if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
+  if (Chat.isEmergency(text) || Lost.heard(text)) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first
+  const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
+  const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton ? null : Msg.start(text);
+  if (!r) return _sendMsg.apply(this, arguments);
+  const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto';
+  // a phone number is shown only once, in the question "is it right?"
+  const hide = step === 'snum' || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(text); Chat.push({ role: 'me', local: true, text: hide ? '•••' + Msg.digits(text).slice(-3) : text });
+  Msg.post(r); UI.render(); const hands = window.Hands && window.Hands.on;
+  if (hands) { Msg.next = r.sms || r.smsAsk ? r : null; return; }   // the hands-free talk reads it, then sends or opens WhatsApp
+  if (voice) { const m = State.get().chat.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); }
+  if (r.open) Msg.open(r.open);
+  if (r.sms || r.smsAsk) Msg.after(r).then(x => { if (!x) return; Msg.post(x); UI.render(); if (voice) Speech.speak(Msg.speech(State.get().chat.slice(-1)[0])); if (x.open) Msg.open(x.open); });
+};
+/* Family → Settings: "Send SMS by voice" (only in the Android app, on a phone that can send SMS) */
+{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=test-voice]'); if (!e || Msg.smsState() === 'none') return; const on = Msg.smsOn(); e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('mgSmsT'))}</b><span class="sub">${h(t('mgSmsL'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-sms" aria-label="${h(t('mgSmsT'))}"></button></div>`); }; }
+Act['tog-sms'] = async () => { const S = State.get().settings; if (Msg.smsOn()) S.smsSend = false; else { S.smsSend = Msg.smsState() === 'ok' || await Msg.smsPermission(); if (!S.smsSend) UI.toast(t('mgSmsHelp'), 12000); } State.save(); UI.render(); };
+const _clearMsg = Act['chat-clear']; Act['chat-clear'] = function () { Msg.cur = null; return _clearMsg.apply(this, arguments); };
+const _speakMsg = Act['msg-speak']; Act['msg-speak'] = function (el) { const m = State.get().chat[+el.dataset.i]; if (m && m.local) return Speech.toggle(m.say || m.text); return _speakMsg.apply(this, arguments); };
+
 /* ================= ANDROID APP ================= */
 /* Himmapod inside the Android app (APK).
    Only runs when the page is opened by the Himmapod Android app, which adds window.HimmaAndroid.
@@ -5775,7 +6054,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { } };
+window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -5838,19 +6117,28 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then) { Speech.speak(text, () => { if (this.on && then) then(); }); },
+    say(text, then, phoneOnly) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f); else Speech.nice(text, f); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const before = State.get().chat.length; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       try { await Act.send(); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
       const st = State.get(); const fresh = st.chat.slice(before); const last = fresh.reverse().find(m => m.role === 'bot');
+      // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
+      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
+      if (last && last.local) {
+        const act = Msg.next; Msg.next = null;
+        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true);
+        if (!act) return tell(last);
+        // SMS: say it, let the phone send it (or ask for the permission), then say how it went
+        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true); return;
+      }
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
@@ -5859,6 +6147,7 @@ if (InApp) (() => {
     },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
+      if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
       if (Speech.speaking) Speech.stop();
       this.paint(); if (was) Native.endConversation();
@@ -5989,6 +6278,99 @@ if (InApp) (() => {
     draw(); clearInterval(poll); poll = setInterval(draw, 1500);
   };
 })();
+
+/* ================= NATURAL VOICE ================= */
+/* Himmapod — the natural voice (ElevenLabs, through this app's own server).
+   Only for the ADULT assistant, and only after the adult says yes: answers in Ask, jobs, guides and the morning briefing.
+   Always the phone's own voice: the talk board, picture routines, "I'm lost", the emergency card, letters and medicine reminders.
+   Before anything is sent, medicine names become the word "medicine"; a text with medical details or a phone number is not sent at all.
+   If the internet or the service fails, the phone's own voice says the rest. */
+Object.assign(STR.en, {
+  nvT: 'Natural voice', nvSub: 'Sounds like a real person. For adults (18+).', nvAskT: 'Use the natural voice?', nvAskL: 'It sounds much more like a real person.',
+  nvSent: 'What Himmapod says to you is sent to ElevenLabs, a voice company, to be read aloud. It can include names and plans.', nvNot: 'Never sent: medicine names, medical details, phone numbers, letters, the emergency card, and everything on the children\'s screens. Those use the phone\'s own voice.',
+  nvYes: 'Yes, use it', nvNo: 'No, use the phone voice', nvMed: 'medicine',
+});
+Object.assign(STR.ar, {
+  nvT: 'الصوت الطبيعي', nvSub: 'يشبه صوت شخص حقيقي. للبالغين (18+).', nvAskT: 'هل تريد استخدام الصوت الطبيعي؟', nvAskL: 'يشبه صوت شخص حقيقي أكثر بكثير.',
+  nvSent: 'ما يقوله لك Himmapod يُرسل إلى شركة الصوت ElevenLabs لقراءته. قد يتضمن أسماء وخططاً.', nvNot: 'لا يُرسل أبداً: أسماء الأدوية والتفاصيل الطبية وأرقام الهواتف والرسائل وبطاقة الطوارئ وكل ما في شاشات الأطفال. هذه يقرؤها صوت الهاتف.',
+  nvYes: 'نعم، استخدمه', nvNo: 'لا، استخدم صوت الهاتف', nvMed: 'الدواء',
+});
+const Natural = {
+  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false,
+  url() { const u = CMap.url(); return u ? u.replace(/\/api\/map$/, '/api/voice') : ''; },
+  adult() { const st = State.get(); const a = parseInt(st.person.age, 10); return !(st.user.role === 'self' && a > 0 && a < 18); },
+  /** is the voice switched on at the server? (asked at most every 10 minutes, and only when it could be used) */
+  async check(force) {
+    if (!force && this.on !== null && Date.now() - this.at < 600000) return this.on; const u = this.url(); if (!u || navigator.onLine === false) return false;
+    try { const r = await Agent.fetchT(u, { headers: Agent.headers() }, 5000); const j = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null; this.on = !!(r.ok && j && j.service === 'himma-voice' && j.on); } catch (e) { this.on = false; }
+    this.at = Date.now(); return this.on;
+  },
+  /** the quick answer when someone is waiting to hear something: what is known, or at most 1.5 seconds of asking */
+  ready() { if (this.on !== null) { if (Date.now() - this.at > 600000) this.check(); return Promise.resolve(this.on); } return Promise.race([this.check(), new Promise(r => setTimeout(() => r(false), 1500))]); },
+  /** the text that may be sent, or '' when it must stay on the phone */
+  safe(text) {
+    const st = State.get(), P = st.person; let s = String(text || '').trim();
+    st.reminders.filter(r => r.kind === 'medicine' && String(r.title || '').trim().length > 2).map(r => r.title.trim()).sort((a, b) => b.length - a.length).forEach(n => { s = s.split(n).join(t('nvMed')); });
+    const low = s.toLowerCase(); const bits = [P.conditions, P.allergies, P.meds].join('\n').toLowerCase().split(/[,.;\n،؛]+/).map(x => x.trim()).filter(x => x.length > 3);
+    if (bits.some(b => low.includes(b)) || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(s)) return '';
+    return s;
+  },
+  split(text) {
+    const out = []; let cur = ''; const flush = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+    String(text).replace(/\s+/g, ' ').split(/(?<=[.!?؟])\s+/).forEach(p => { while (p.length > 500) { const k = p.lastIndexOf(' ', 480) > 100 ? p.lastIndexOf(' ', 480) : 480; flush(); out.push(p.slice(0, k)); p = p.slice(k).trim(); } if (cur && (cur + ' ' + p).length > (out.length ? 320 : 60)) flush(); cur += (cur ? ' ' : '') + p; }); flush();
+    return out;   // the first piece is short, so the voice starts quickly
+  },
+  async get(text, lang) {
+    const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
+    const c = this.ctl; const tm = setTimeout(() => c.abort(), 15000);
+    try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
+    finally { clearTimeout(tm); }
+  },
+  sound(blob) {
+    return new Promise((res, rej) => { const a = Speech.audio || (Speech.audio = $('#ttsAudio')); const u = URL.createObjectURL(blob); const end = (f, v) => { a.onended = a.onerror = null; this.cut = null; URL.revokeObjectURL(u); f(v); };
+      this.cut = () => { try { a.pause(); } catch (e) { } end(res); }; a.onended = () => end(res); a.onerror = () => end(rej, new Error('sound')); a.src = u; const p = a.play(); if (p && p.catch) p.catch(e => { if (this.cut) end(rej, e); }); });
+  },
+  halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
+  paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
+  async say(text, lang, done) {
+    this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
+    const run = ++Speech.run; this.ctl = new AbortController(); Speech.speaking = this.playing = true; this.paint();
+    const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
+    let next = ask(0);
+    for (let i = 0; i < parts.length; i++) {
+      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b); if (run !== Speech.run) return; }
+      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done); return; }   // the phone says the rest
+    }
+    this.playing = false; Speech.speaking = false; this.paint();
+    if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
+  },
+  offer() {
+    return new Promise(res => { const S = State.get().settings; const done = (v, keep) => { UI.pendingConfirm = null; if (keep) { S.naturalVoice = v; State.save(); } setTimeout(() => res(v), 290); };
+      UI.pendingConfirm = () => done(false);   // closed without an answer: the phone voice this time, and Himmapod may ask again
+      UI.sheet(t('nvAskT'), `<p class="muted">${h(t('nvAskL'))}</p><div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('nvSent'))}</div></div><div class="alert ok">${ICON.check}<div>${h(t('nvNot'))}</div></div><p class="privacy">${h(t('nvSub'))}</p>`,
+        [{ label: t('nvNo'), onClick: () => done(false, true) }, { label: t('nvYes'), cls: 'primary', onClick: () => done(true, true) }]); });
+  },
+
+};
+const phoneSay = (text, done) => { if (Native) Speech.speak(text, done); else Speech.speak(text); };
+/* anything else that speaks or stops also ends the natural voice */
+{ const _s = Speech.speak; Speech.speak = function () { Natural.halt(); return _s.apply(this, arguments); }; const _x = Speech.stop; Speech.stop = function () { Natural.halt(); return _x.apply(this, arguments); }; }
+/** say something from the adult assistant. tapped: the person pressed a button, so Himmapod may ask about the natural voice once */
+Speech.nice = async function (text, done, tapped) {
+  text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'ar-AE' ? 'ar' : tag === 'en-US' ? 'en' : '';
+  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done);
+  const s = Natural.safe(text); if (!s) return phoneSay(text, done);
+  this.unlock(); const run = this.run; const on = await Natural.ready(); if (run !== this.run) return;
+  if (!on) return phoneSay(text, done);
+  if (S.naturalVoice !== true && !(await Natural.offer())) return phoneSay(text, done);
+  return Natural.say(s, lang, done);
+};
+Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.nice(text, null, true); };
+Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.naturalVoice === true) { S.naturalVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.naturalVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
+{ const row = () => { const e = $('#s-family [data-act=test-voice]'); if (!e || !Natural.on || !Natural.adult() || $('#s-family [data-act=tog-natural]')) return; const on = State.get().settings.naturalVoice === true; e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('nvT'))}</b><span>${h(t('nvSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-natural" aria-label="${h(t('nvT'))}"></button></div>`); };
+  const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family') return; row(); if (Natural.on === null || Date.now() - Natural.at > 600000) Natural.check().then(row); }; }
+/* someone who uses the natural voice: find out early that it is there, so the first answer starts at once */
+setTimeout(() => { const st = State.get(); if (st && st.settings.naturalVoice === true) Natural.check(); }, 1200);
 
 </script>
 </body>

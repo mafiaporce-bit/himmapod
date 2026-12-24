@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.0.0'; APP.build = 'living-day';
+APP.version = '4.1.0'; APP.build = 'natural-voice';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -79,7 +79,7 @@ const P2 = {
   wait: (ms) => new Promise(r => setTimeout(r, ms)),
   b64: (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('read failed')); r.readAsDataURL(file); }),
   async copy(text) { try { await navigator.clipboard.writeText(text); } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) { } ta.remove(); } UI.toast(t('copied')); },
-  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
+  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (/^09\d{9}$/.test(d)) d = '63' + d.slice(1); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
 };
 
 /* ------------------------------------------------------------ agent client */
@@ -230,7 +230,7 @@ const Chat = {
     // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
     const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
-    return State.get().chat.slice(0, -1).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
+    return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
   },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
@@ -241,15 +241,16 @@ const Chat = {
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
     (m.drafts || []).forEach((d, j) => {
-      const c = d.to ? st.contacts.find(k => { const a = k.name.toLowerCase(), b = d.to.toLowerCase(); return a.includes(b) || b.includes(a.split(/\s+/)[0]); }) : null;
-      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}</div></div>`;
+      const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);
+      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div>${d.wait ? '</div>' : `<div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}${d.id && c ? `<a class="btn sm" href="sms:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(d.text)}">${t('lostSms')}</a>` : ''}</div></div>`}`;
     });
+    if (m.tail) x += `<div style="margin-top:10px">${h(m.tail)}</div>`;
     // tap answers: only under the newest message, so old questions can't be answered by mistake
     if (m.choices && m.choices.length && i === st.chat.length - 1 && !Agent.busy) x += `<div class="choices" role="group" aria-label="${h(t('tapAnswer'))}">${m.choices.map((c, k) => `<button class="choice ${k === 0 ? 'first' : ''}" data-act="choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`;
     const acts = [];
     if (m.undoId && st.undo && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
-    if (m.ai) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
+    if (m.ai || m.local) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
@@ -257,7 +258,7 @@ const Chat = {
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
-Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.toggle(m.text); };
+Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.niceToggle(m.text); };
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
@@ -279,7 +280,7 @@ Act['send'] = async () => {
     if (out.changed) { const id = uid(); st.undo = { id, snap }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
-    if (voice) setTimeout(() => Speech.speak(msg.text), 200);
+    if (voice) setTimeout(() => Speech.nice(msg.text), 200);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
@@ -289,7 +290,7 @@ Act['send'] = async () => {
 UI.renderAsk = function () {
   const st = State.get(); const s = Agent.status;
   const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
-  $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
+  $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5', 'mgSugg'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
   $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>${st.chat.length ? '' : `<div class="talkhero"><p>${h(t('speakHero'))}</p><button class="bigmic ${Mic.active ? 'on' : ''}" id="bigMic" data-act="mic" aria-label="${h(t('tTalkS'))}">${ICON.mic}</button><small>${h(t('speakHint'))}</small></div>`}<div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')

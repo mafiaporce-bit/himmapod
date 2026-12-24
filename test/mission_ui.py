@@ -48,7 +48,7 @@ def mission(b):
 def handle(route):
     rq = route.request
     def send(o, status=200): route.fulfill(status=status, content_type="application/json", body=json.dumps(o))
-    if rq.method == "GET": return send({"ok": True, "service": "himma-agent", "hasKey": True, "model": "claude-sonnet-5-5", "places": "osm"})
+    if rq.method == "GET": return send({"ok": True, "service": "himma-agent", "hasKey": True, "model": "claude-sonnet-5-6", "places": "osm"})
     b = rq.post_data_json; posts.append(b)
     if b.get("task") == "mission": time.sleep(0.15); return send({"ok": True, **mission(b)})
     if b.get("task") == "places": return send({"ok": True, "places": []})

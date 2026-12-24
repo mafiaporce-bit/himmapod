@@ -31,7 +31,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { } };
+window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -94,19 +94,28 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then) { Speech.speak(text, () => { if (this.on && then) then(); }); },
+    say(text, then, phoneOnly) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f); else Speech.nice(text, f); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const before = State.get().chat.length; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       try { await Act.send(); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
       const st = State.get(); const fresh = st.chat.slice(before); const last = fresh.reverse().find(m => m.role === 'bot');
+      // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
+      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
+      if (last && last.local) {
+        const act = Msg.next; Msg.next = null;
+        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true);
+        if (!act) return tell(last);
+        // SMS: say it, let the phone send it (or ask for the permission), then say how it went
+        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true); return;
+      }
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
@@ -115,6 +124,7 @@ if (InApp) (() => {
     },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
+      if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
       if (Speech.speaking) Speech.stop();
       this.paint(); if (was) Native.endConversation();
