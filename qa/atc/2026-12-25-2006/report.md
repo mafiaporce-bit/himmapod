@@ -4,7 +4,7 @@
 - **How:** Full. ChatGPT checked the app and wrote the bug list. Claude Opus 5.6 (High) repeated every bug and fixed it.
 - **Helpers of the repair:** a builder (Family Support), a screen checker, a fresh reviewer who had not seen the fixes
 - **Time of the repair:** about 91 minutes
-- **Health score:** 0 before, 84 after
+- **Health score:** 0 before, 84 after version 4.4.2, 100 after version 4.4.3 (no known bug left; see "Not tested")
 - Made-up people only. No real AI, phone, microphone, WhatsApp or SMS was used.
 
 ## Bugs of the check: 29 found, all 29 real, 29 fixed
@@ -60,7 +60,7 @@
 | F13 | Low | Save did nothing during "Test connection"; one chat message could get lost in a full chat | my fix / old |
 | F14 | Medium | Screens: hidden "too long" message, cut year note, broken words, English texts in 4 languages | my fix / old |
 
-## Still open (older, small screens only)
+## Small screens: open after 4.4.2, all fixed in 4.4.3 (checks S01 to S07)
 
 - Medium: Today's plan at 320 px with the biggest letters: the Done button covers part of the title
 - Medium: Ask at 320 px with the biggest letters: "Message" and "+" are off the screen
@@ -73,7 +73,7 @@
 ## Tests
 
 - Server: 151 checks passed (41 + 31 + 25 + 17 + 11 + 18 + 8).
-- Screens: 23 sets passed in light and in dark. `test/atc_ui.py` has 41 checks; C08, C09 and M04 are in `test/fs_ui.py`, F11 is in `test/phones.test.mjs`.
+- Screens: 23 sets passed in light and in dark. `test/atc_ui.py` has 48 checks; C08, C09 and M04 are in `test/fs_ui.py`, F11 is in `test/phones.test.mjs`.
 - Each new check was also run on an older version, where it finds its bug.
 
 ## Not tested

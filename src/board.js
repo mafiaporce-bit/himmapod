@@ -117,7 +117,8 @@ const Board = {
     this.el.classList.add('show'); document.body.classList.add('board-open'); Speech.stop(); this.render();
   },
   close() { if (!this.el) return; this.el.classList.remove('show'); document.body.classList.remove('board-open'); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } UI.render(); },
-  render() { if (!this.isOpen()) return; this.el.dir = this.lang() === 'ar' ? 'rtl' : 'ltr'; this.el.innerHTML = this.view === 'pics' ? this.picsHTML() : this.talkHTML(); },
+  render() { if (!this.isOpen()) return; this.el.dir = this.lang() === 'ar' ? 'rtl' : 'ltr'; this.el.innerHTML = this.view === 'pics' ? this.picsHTML() : this.talkHTML();
+    const on = $('#board .bcat.on'), row = on && on.parentNode; if (row) { const a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; } },   // the chosen group stays in view
   bt(k) { return (STR[this.lang()] && STR[this.lang()][k]) || t(k); },   // board words follow the board language
   btn(it, cat, i) { return `<button class="bb c-${cat}" data-act="bb" data-c="${cat}" data-i="${i}">${it.img ? `<img src="${h(it.img)}" alt="">` : `<span class="em" aria-hidden="true">${h(it.e || '⭐')}</span>`}<b dir="auto">${h(this.word(it))}</b></button>`; },
   items(cat) { return cat === 'mine' ? this.cfg().custom : BOARD[cat] || []; },
@@ -176,7 +177,7 @@ Act['open-pics'] = () => Board.open('pics');
 Act['board-close'] = () => Board.close();
 Act['board-view'] = (el) => { Board.view = el.dataset.v; Board.render(); };
 Act['board-lang'] = () => { const b = Board.cfg(); b.lang = Board.lang() === 'ar' ? 'en' : 'ar'; State.save(); Board.strip = []; Board.render(); };
-Act['board-cat'] = (el) => { Board.cat = el.dataset.c; Board.touched = true; Board.render(); };
+Act['board-cat'] = (el) => { Board.cat = el.dataset.c; Board.touched = true; Board.render(); const on = $('#board .bcat.on'); if (on) on.focus({ preventScroll: true }); };
 Act['bb'] = (el) => Board.tap(el.dataset.c, +el.dataset.i);
 Act['board-speak'] = () => { if (Board.strip.length) Board.say(Board.strip.map(s => s.p).join('. ')); };
 Act['board-back'] = () => { Board.strip.pop(); const w = $('#bWords'); if (w) w.innerHTML = Board.stripHTML(); };

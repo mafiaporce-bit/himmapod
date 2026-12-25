@@ -152,3 +152,7 @@ body.simple #s-today .hero .sub{display:block!important}
 #nowcard .nowacts.two{grid-template-columns:minmax(0,1fr) 52px}
 #nowcard .nowacts .btn{min-width:0}
 @media (max-width:340px){#nowcard .nowacts:not(.two){grid-template-columns:minmax(0,1fr) 52px}#nowcard .nowacts:not(.two) [data-act=now-later]{grid-column:1/-1;grid-row:2}}
+
+/* big letters on a small phone: the button goes under the title, and Job / Letter / Message / + take two rows */
+.plancard .item{flex-wrap:wrap}.plancard .item .txt{flex:1 1 5.6rem}.plancard .item .end{margin-inline-start:auto}
+body[data-tab=ask] .ezq{flex-wrap:wrap}

@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.2 (the 29 bugs of the agent team check are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.3 (the 29 bugs of the agent team check and the small-screen problems are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -93,7 +93,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 
 ## Tests
 - `npm install`, then `npm test` = all server functions with pretend services (7 files).
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 12 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L) and of its review (F); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 14 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F) and of the small screens (S); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 

@@ -293,6 +293,40 @@ def _(b):
         p = page(b, w=w, hh=640); p.evaluate("z => { State.get().settings.textSize = z; UI.applySettings(); Act['edit-medical'](); $('#mAll').value = 'x, '.repeat(200); $('#sheetFoot .primary').click(); }", z); p.wait_for_timeout(300)
         assert p.evaluate("$('.merr').getBoundingClientRect().top >= $('#sheetBody').getBoundingClientRect().top - 1 && $('.merr').getBoundingClientRect().top + 24 < $('#sheetFoot').getBoundingClientRect().top"), f"the message is hidden at {w} px, letters {z}"
         p.evaluate("UI.closeSheet(); Board.open('talk')"); p.wait_for_timeout(150); cut = p.evaluate("[...document.querySelectorAll('#board .bb b')].filter(b => { const t = b.firstChild; if (!t) return false; let i = 0; return t.data.split(/\\s+/).some(q => { const k = t.data.indexOf(q, i); i = k + q.length; const r = document.createRange(); r.setStart(t, k); r.setEnd(t, i); return r.getClientRects().length > 1; }); }).map(b => b.textContent)"); assert not cut, cut
+# ---------------------------------------------------------------- small screens, 320 px and the biggest letters (S01-S07)
+OUTSIDE = "() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('svg,.bcats,.sr') && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.tagName + '.' + (e.className.baseVal || e.className) + ' ' + e.textContent.trim().slice(0, 20)).slice(0, 5)"
+RATIO = "(q) => { const e = document.querySelector(q); const P = s => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = s; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }, L = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }; const c = getComputedStyle(e), a = L(P(c.color)), b = L(P(c.backgroundColor)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }"
+def big(b, js="", **k):
+    p = page(b, w=320, hh=640, **k); p.evaluate("State.get().settings.textSize = 3; UI.applySettings(); UI.render()"); p.evaluate(js or "0"); p.wait_for_timeout(300); return p
+@check("S01")
+def _(b):
+    for lang in ["en", "ar", "ml", "ur"]:
+        p = big(b, "Easy.open('plan')", lang=lang); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); pic(p, f"S01-{lang}")
+        x = p.evaluate("[...document.querySelectorAll('.plancard .item')].filter(i => { const r = document.createRange(); r.selectNodeContents(i.querySelector('.txt b')); const a = r.getBoundingClientRect(), d = i.querySelector('.donebtn').getBoundingClientRect(); return a.right > d.left + 1 && a.left < d.right - 1 && a.bottom > d.top + 1 && a.top < d.bottom - 1; }).length"); assert x == 0, f"{lang}: Done covers the title"
+        assert p.evaluate("[...document.querySelectorAll('.blabels span')].every(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width <= e.getBoundingClientRect().width + 5; })"), f"{lang}: the day names run into each other"
+        x = p.evaluate("(() => { const c = document.querySelector('.legend').closest('.card').getBoundingClientRect(); return [...document.querySelectorAll('.legend b')].every(e => { const r = e.getBoundingClientRect(); return r.right <= c.right && r.left >= c.left; }); })()"); assert x, f"{lang}: the numbers leave the card"
+@check("S02")
+def _(b):
+    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "hello"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('.ezq').getBoundingClientRect().top + 1"), "the buttons cover the answer"
+    pic(p, "S02")
+@check("S03")
+def _(b):
+    for lang in ["en", "ar", "ml", "hi", "ur", "tl"]: p = big(b, "UI.go('ask'); Agent.ensureConsent(); 0", lang=lang, consent=False); p.wait_for_timeout(300); assert p.locator("#sheet.show").count() and not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE))
+@check("S04")
+def _(b):
+    for lang in ["en", "ar", "ml", "hi", "ur", "tl"]: p = big(b, "ECard.open()", lang=lang); assert p.evaluate("$('#ecard').scrollWidth <= $('#ecard').clientWidth"), lang
+    pic(p, "S04")
+@check("S05")
+def _(b):
+    for lang in ["en", "ar"]:
+        p = page(b, w=320, hh=640, lang=lang); p.evaluate("Board.open('talk')"); p.wait_for_timeout(120); p.evaluate("document.querySelectorAll('.bcat')[5].click()"); p.wait_for_timeout(200); assert p.evaluate("(() => { const r = document.querySelector('.bcat.on').getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && document.activeElement.classList.contains('on'); })()"), lang
+        p = big(b, "Board.open('pics')", lang=lang); assert not p.evaluate(OUTSIDE), p.evaluate(OUTSIDE)
+@check("S06")
+def _(b):
+    for sc in ["light", "dark"]:
+        p = page(b, scheme=sc); p.evaluate("Easy.open('plan')"); p.wait_for_timeout(200); assert p.evaluate(RATIO, ".donebtn:not(.undo)") >= 4.5, sc; p.evaluate("Board.open('pics')"); p.wait_for_timeout(200); assert p.evaluate(RATIO, ".prow.done .ck") >= 4.5 and p.evaluate("getComputedStyle(document.querySelector('.prow.done')).opacity") == "1", sc
+@check("S07")
+def _(b): p = page(b); p.evaluate("ECard.open(); QR.open()"); p.wait_for_timeout(300); assert p.evaluate("document.querySelector('.qrtext summary').getBoundingClientRect().height") >= 44
 @check("R1-sync")
 def _(b):
     p = page(b, ip="10.9.2.1"); p.evaluate("Fam.start().then(() => 1)"); r = p.evaluate("(async () => { const a = Fam.sync(true); State.get().person.age = '9'; State.save(); return [await a, await Fam.sync(true)]; })()"); r2 = p.evaluate("Promise.all([Fam.sync(true), Fam.sync(true), Fam.sync(true)])"); assert r == [True, True] and r2 == [True] * 3, (r, r2)

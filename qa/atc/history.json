@@ -12,5 +12,19 @@
   "fixed": 29,
   "left": 7,
   "minutes": 91
+ },
+ {
+  "date": "2026-12-25-2200",
+  "version": "4.4.3",
+  "mode": "Small screens",
+  "before": 84,
+  "after": 100,
+  "critical": 0,
+  "high": 0,
+  "medium": 3,
+  "low": 4,
+  "fixed": 7,
+  "left": 0,
+  "minutes": 65
  }
 ]
