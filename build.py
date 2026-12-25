@@ -39,7 +39,7 @@ for sub, rng in (("arabic", "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0
     f64 = base64.b64encode((ROOT / "vendor" / "fonts" / f"readex-pro-{sub}-wght-normal.woff2").read_bytes()).decode()
     css += f'\n@font-face{{font-family:"Readex Pro";font-style:normal;font-weight:160 700;font-display:swap;src:url(data:font/woff2;base64,{f64}) format("woff2");unicode-range:{rng}}}'
 FONT_CSS = css[css.index('\n@font-face{font-family:"Readex Pro"'):]
-css += "\n" + (SRC / "look.css").read_text() + "\n" + (SRC / "kid.css").read_text() + "\n" + (SRC / "easy.css").read_text() + "\n" + (SRC / "offers.css").read_text()
+css += "\n" + (SRC / "look.css").read_text() + "\n" + (SRC / "kid.css").read_text() + "\n" + (SRC / "easy.css").read_text() + "\n" + (SRC / "offers.css").read_text() + "\n" + (SRC / "mycard.css").read_text()
 js = f"const LOGO_FULL = '{FULL_URI}';\n" + (SRC / "i18n.js").read_text() + "\n" + (SRC / "app.js").read_text()
 p2 = SRC / "part2.js"
 if p2.exists(): js += "\n/* ================= PART 2 ================= */\n" + p2.read_text()
@@ -49,13 +49,13 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "nav.js", "kid.js", "scene.js", "messages.js"):
+for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
 if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
 js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "natural.js").read_text()
-js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text()
+js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
             "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#0059C1",
             "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}]}

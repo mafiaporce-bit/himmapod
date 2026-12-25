@@ -1499,6 +1499,51 @@ body.simple #s-today .hero .sub{display:block!important}
 .ofseg{flex-wrap:wrap}.ofseg button{flex:1 1 auto;padding:6px 10px}.ezideas.of3{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.4em),1fr))}.ezideas.of3 .ezidea b{overflow-wrap:anywhere;hyphens:auto}
 .ofcats button{min-width:0}.ofcats span{max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.15}.ofhow span,.ofhero .big{overflow-wrap:anywhere}
 
+/* the letters, calendars and pickers of the phone follow the look chosen in the app (white calendar on a white box) */
+:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+/* ===== one benefit (benefits.js) ===== */
+.bnd{font-size:1.04rem;margin-bottom:4px}.bnh{font-size:1rem;margin:18px 2px 9px}
+.bnseg,.mcseg{display:flex;flex-wrap:wrap;gap:6px;background:var(--surface-2);border-radius:20px;padding:6px}
+.bnseg button,.mcseg button{flex:1 1 auto;min-height:50px;border-radius:15px;font-weight:600;padding:6px 10px;overflow-wrap:anywhere}.bnseg .on,.mcseg .on{background:var(--accent);color:var(--accent-ink)}
+.bnbig{min-height:70px;border-radius:22px;margin-top:16px}.bnbig b{display:block;font-size:1.16rem}.bnbig small{display:block;font-weight:500;font-size:.9rem;opacity:.95}
+.bndocs{list-style:none;margin:0;padding:4px 14px;background:var(--surface-2);border-radius:22px}.bndocs li{display:flex;gap:12px;align-items:center;padding:11px 0;line-height:1.35}.bndocs li+li{border-top:1px solid var(--line)}.bndocs li span{min-width:0;overflow-wrap:anywhere}
+.bndocs svg{width:22px;height:22px;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnbox{display:grid;gap:3px;border-radius:22px;padding:15px 17px;margin-top:14px;background:var(--warn-bg);color:var(--warn-ink)}.bnbox b{font-size:1.1rem}
+.bntwo{display:flex;flex-wrap:wrap;gap:10px}.bntwo .btn{flex:1 1 130px;min-height:56px;border-radius:18px;white-space:normal}.bntwo .btn svg{flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px}
+.oftwo{margin:0 0 12px}
+.bnl{margin:7px 3px 0}#sheetBody #bExp{min-height:56px;border-radius:18px;width:100%}
+.bnnote{margin-top:18px}.bnnote summary{min-height:46px;display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}.bnnote summary::before{content:"+";font-size:1.4rem;margin-inline-end:9px;line-height:1}.bnnote[open] summary::before{content:"−"}.bnnote summary::-webkit-details-marker{display:none}.bnnote textarea{min-height:84px;border-radius:18px}
+.bnna{display:block;min-height:46px;color:var(--ink-2)}.bnna.danger{color:var(--danger,#B3123A)}
+.ofi.bn{background:#FFC93C;color:#402B00}
+/* ===== My card and Please help me (mycard.js) ===== */
+.mclayer{position:fixed;inset:0;z-index:37;display:none;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.mclayer.show{display:block}.mclayer .in{max-width:560px;margin:0 auto}
+.mclayer svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mclayer h2{font-size:1.06rem;margin:20px 2px 10px}.mclayer h2 small{font-weight:500;color:var(--ink-3);font-size:.9rem;margin-inline-start:6px}
+.mclayer .btn{min-height:58px;border-radius:20px;white-space:normal}
+.mchead{display:flex;align-items:center;gap:12px;margin-bottom:16px}.mchead h1{font-size:1.5rem;margin:0;min-width:0;overflow-wrap:anywhere}.mchead .iconbtn{border:0;border-radius:50%;background:var(--surface);flex:none}[dir=rtl] .mchead .iconbtn svg{transform:scaleX(-1)}
+.mcnew{background:var(--surface);border-radius:28px;padding:22px 18px}.mcghost{display:grid;place-items:center;background:#0059C1;border-radius:22px;padding:20px;margin-bottom:16px}.mcghost svg{width:190px;height:auto;stroke-width:0}.mcghost svg path[stroke]{stroke-width:4}
+.mcnew ul{margin:12px 0 0;padding-inline-start:22px;color:var(--ink-2);line-height:1.5}.mcnew .btn+.btn,.mcsheet .btn+.btn{margin-top:10px}
+.mcp{display:flex;gap:11px;align-items:flex-start;margin:0;font-weight:500;line-height:1.45}.mcp svg{color:var(--ok-ink);margin-top:1px}.mcp.small{font-weight:400;margin-top:18px}
+#mycard .mcseg{background:var(--surface);margin-bottom:14px}
+.mcphoto{display:grid;place-items:center;width:100%;min-height:200px;border-radius:24px;overflow:hidden;background:var(--surface)}.mcphoto img{display:block;width:100%;max-height:62vh;object-fit:contain}
+#mycard .mchelp{background:#FFC93C;color:#402B00;margin-top:14px;border-color:transparent}
+.mctools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:10px;margin-top:10px}.mctools .btn{min-width:0;padding:6px 10px;background:var(--surface)}
+.mcfull{position:fixed;inset:0;z-index:2;background:#000;display:grid;place-items:center;overflow:hidden}.mcfull img{width:100vh;height:100vw;object-fit:contain;transform:rotate(90deg);flex:none;max-width:none}
+#mycard.away img{visibility:hidden}
+.hcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.1em),1fr));gap:10px;padding-bottom:96px}
+.hcpick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:12px 6px;border-radius:22px;background:var(--surface);color:var(--ink);border:3px solid transparent;text-align:center}.hcpick svg{width:36px;height:36px;color:var(--accent)}.hcpick b{font-size:.94rem;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+.hcpick.on{background:#FFC93C;color:#402B00;border-color:#402B00}.hcpick.on svg{color:#402B00}
+.hcfoot{position:fixed;inset-inline:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;background:var(--bg)}.hcfoot .btn{max-width:560px;font-size:1.1rem;background:var(--accent);color:var(--accent-ink)}.hcfoot.two .btn{flex:1 1 0;max-width:275px;font-size:1.02rem}
+/* the sign itself: one fixed look in light and dark, so staff can read it from a step away */
+#helpcard.sign{background:#FFC93C;color:#1F1600;padding-bottom:110px}#helpcard.sign .mchead{justify-content:space-between;margin-bottom:8px}#helpcard.sign .iconbtn,#helpcard.sign .mchead .btn{background:rgba(255,255,255,.6);color:#1F1600;border-color:transparent;min-height:48px}
+#helpcard.sign section{background:#fff;color:#14100A;border-radius:28px;padding:18px 20px 20px;margin-top:12px}#helpcard.sign section h2{font-size:1.9rem;line-height:1.15;margin:0 0 8px}#helpcard.sign section p{font-size:1.36rem;line-height:1.4;font-weight:600;margin:12px 0 0}#helpcard.sign section p.first{font-weight:500;font-size:1.14rem;margin-top:0}
+#helpcard.sign .hcfoot{background:#FFC93C}#helpcard.sign .hcfoot .btn{background:#1F1600;color:#fff;border-color:transparent}#helpcard.sign .hcfoot .btn+.btn{background:#fff;color:#1F1600}
+:root[data-contrast="high"] .hcpick,:root[data-contrast="high"] .bnseg,:root[data-contrast="high"] .mcseg,:root[data-contrast="high"] .mcnew,:root[data-contrast="high"] .bndocs,:root[data-contrast="high"] .mclayer .btn{border:3px solid var(--line)}
+@media print{.mclayer{display:none!important}}
+#helpcard.sign.long .mchead{margin-bottom:0}#helpcard.sign.long section{padding:11px 16px 13px;margin-top:9px;border-radius:24px}#helpcard.sign.long section h2{font-size:1.34rem;margin-bottom:2px}#helpcard.sign.long section p{font-size:1.06rem;margin-top:7px;line-height:1.32}#helpcard.sign.long section p.first{font-size:.98rem;margin-top:0}
+@media (min-height:780px) and (min-width:400px){#helpcard.sign.long section{padding:15px 18px 17px}#helpcard.sign.long section h2{font-size:1.55rem}#helpcard.sign.long section p{font-size:1.2rem;margin-top:9px}#helpcard.sign.long section p.first{font-size:1.05rem}}
+
 </style>
 </head>
 <body>
@@ -1898,7 +1943,7 @@ const Sched = {
   alerts() {
     const st = State.get(); const out = []; const tk = todayKey();
     this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
-    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
+    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
     st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
     return out;
   },
@@ -2279,15 +2324,7 @@ const Act = {
   /* benefits */
   'edit-benefit': (el) => { const st = State.get(); const b = st.benefits.find(x => x.id === el.dataset.id); if (b) Act._benefitSheet(b); },
   'add-benefit': () => Act._benefitSheet(null),
-  _benefitSheet(b) {
-    const st = State.get(); const isNew = !b; const v = b || { title: '', status: 'todo', expiry: '', notes: '' };
-    UI.sheet(isNew ? t('addBenefit') : Benefits.title(v), `${isNew || !v.key ? `<div class="field"><label for="bTitle">${t('title')}</label><input class="input" id="bTitle" value="${h(v.title)}" dir="auto"></div>` : `<p class="muted" style="margin-bottom:12px">${h(Benefits.desc(v))}</p>`}
-      <div class="field"><span class="lbl">${t('status')}</span><div class="chips" id="bSt">${['todo', 'applied', 'active', 'na'].map(s => `<button class="chip ${v.status === s ? 'on' : ''}" data-s="${s}">${t('st_' + s)}</button>`).join('')}</div></div>
-      <div class="field"><label for="bExp">${t('expiry')} <span class="small">(${t('optional')})</span></label><input class="input" type="date" id="bExp" value="${h(v.expiry)}"></div>
-      <div class="field"><label for="bNotes">${t('notes')}</label><textarea class="input" id="bNotes" dir="auto" style="min-height:80px">${h(v.key ? v.notes : (v.notes || ''))}</textarea></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.benefits = st.benefits.filter(x => x.id !== b.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const o = { status: $('#bSt .on').dataset.s, expiry: $('#bExp').value || '', notes: $('#bNotes').value.trim().slice(0, 300) }; if (isNew || !v.key) { const title = $('#bTitle').value.trim(); if (!title) { UI.toast(t('needTitle')); return false; } o.title = title.slice(0, 80); } if (isNew) st.benefits.push({ id: uid(), key: '', ...o }); else Object.assign(b, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
-    $$('#bSt .chip').forEach(x => x.addEventListener('click', () => $$('#bSt .chip').forEach(y => y.classList.toggle('on', y === x))));
-  },
+  _benefitSheet() { },   // benefits.js
   /* places */
   'place-filter': (el) => { UI.placeFilter = el.dataset.v; UI.renderPlaces(); },
   'add-place': () => Act._placeForm(null),
@@ -2329,7 +2366,7 @@ const Act = {
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
   'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
-  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); },
+  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
   'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
   'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
@@ -2343,6 +2380,8 @@ const Ask = {
     if (has('read', 'letter', 'document', 'report', 'اقرأ', 'رسالة', 'مستند', 'تقرير')) return { text: t('rRead'), go: 'read-letter', auto: true };
     if (has('remind', 'medicine', 'therapy', 'session', 'appointment', 'dose', 'ذكر', 'دواء', 'علاج', 'جلسة', 'موعد', 'النطق')) return { text: t('rRemind'), go: 'new-reminder', auto: true };
     if (has('park', 'mall', 'trip', 'place', 'visit', 'موقف', 'مواقف', 'مول', 'زيارة', 'مكان')) return { text: t('rTrip'), go: 'go-places', auto: true };
+    if (has('help card', 'help sign', 'show to staff', 'بطاقة المساعدة', 'لوحة المساعدة')) return { text: t('hcS'), go: 'hc-open', auto: true };
+    if (has('show my card', 'open my card', 'اعرض بطاقتي', 'أظهر بطاقتي', 'افتح بطاقتي')) return { text: t('mcS'), go: 'mc-open', auto: true };
     if (has('offer', 'discount', 'free entry', 'free entrance', 'عروض', 'خصم', 'خصومات', 'دخول مجاني')) return { text: t('ofHere'), go: 'go-offers', auto: true };
     if (has('benefit', 'sanad', 'card', 'salik', 'nol', 'service', 'خدم', 'سند', 'بطاقة', 'سالك', 'نول')) return { text: t('rBenefits'), go: 'go-benefits', auto: true };
     return { text: t('rUnknown') };
@@ -2430,7 +2469,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.3.0'; APP.build = 'offers';
+APP.version = '4.4.0'; APP.build = 'my-card';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -2640,7 +2679,7 @@ const Actions = {
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
-          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', places: 'go-places', today: 'go-today' })[a.what] || go;
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
       } catch (e) { console.warn('action skipped', a, e); }
     });
@@ -2740,7 +2779,7 @@ UI.renderBenefits = function () {
   _renderBenefits.call(this);
   const plan = State.get().plan; let x;
   if (this.planBusy) x = `<div class="card" role="status"><div class="row"><span class="spin"></span><b>${t('planBuilding')}</b></div></div>`;
-  else if (plan && plan.items && plan.items.length) x = `<div class="card"><div class="sect" style="margin:0 0 4px"><h2>${t('planTitle')}</h2><button class="link" data-act="plan-build">${t('planRebuild')}</button></div>${plan.message ? `<p class="muted" dir="auto" style="margin-bottom:6px">${h(plan.message)}</p>` : ''}${plan.items.map((it, i) => { const gg = typeof Guide !== 'undefined' ? Guide.build(it.key, it) : null; const tot = gg ? gg.steps.length : it.steps.length; const dn = gg ? Guide.doneCount(gg) : it.steps.filter(s => s.done).length; return `<button class="plan-item ${dn && dn === tot ? 'all' : ''}" data-act="plan-open" data-i="${i}"><span class="n">${dn && dn === tot ? '✓' : i + 1}</span><span class="tx"><b dir="auto">${h(it.title)}</b><span>${h(t('planStepsDone', { a: dn, b: tot }))}</span></span><span class="small" aria-hidden="true">${L() === 'ar' ? '‹' : '›'}</span></button>`; }).join('')}</div>`;
+  else if (plan && plan.items && plan.items.length) x = `<div class="card"><div class="sect" style="margin:0 0 4px"><h2>${t('planTitle')}</h2><button class="link" data-act="plan-build">${t('planRebuild')}</button></div>${plan.message ? `<p class="muted" dir="auto" style="margin-bottom:6px">${h(plan.message)}</p>` : ''}${plan.items.map((it, i) => { const gg = typeof Guide !== 'undefined' ? Guide.build(it.key, it) : null; const tot = gg ? gg.steps.length : it.steps.length; const dn = gg ? Guide.doneCount(gg) : it.steps.filter(s => s.done).length; const own = Ben.of(it), sw = own && own.status === 'active' ? t('bnHave') : own && own.status === 'applied' ? t('ezApp') : ''; const ok = own && own.status === 'active' || !sw && dn && dn === tot; return `<button class="plan-item ${ok ? 'all' : ''}" data-act="plan-open" data-i="${i}"><span class="n">${ok ? '✓' : i + 1}</span><span class="tx"><b dir="auto">${h(it.title)}</b><span>${h(sw || t('planStepsDone', { a: dn, b: tot }))}</span></span><span class="small" aria-hidden="true">${L() === 'ar' ? '‹' : '›'}</span></button>`; }).join('')}</div>`;
   else x = `<div class="card"><b>${t('planTitle')}</b><p class="muted" style="margin:6px 0 12px">${t('planLead')}</p><button class="btn block primary" data-act="plan-build">✨ ${t('planBuild')}</button></div>`;
   $('#s-benefits .hello').insertAdjacentHTML('afterend', x);
 };
@@ -3059,12 +3098,6 @@ Act['guide-remind'] = (el) => { const g = Guide.cur; if (!g) return; const d = a
 // the AI plan opens as a walk-through (checked guide when there is one for this emirate)
 Act['plan-open'] = (el) => { const st = State.get(); const it = st.plan && st.plan.items[+el.dataset.i]; if (!it) return; const g = Guide.build(it.key, it); if (g) Guide.open(g); };
 Act['guide-open'] = (el) => { const g = Guide.build(el.dataset.key); if (g) Guide.open(g); };
-// "Show me how" on benefits that have a checked guide for the family's emirate
-const _benefitSheetG = Act._benefitSheet;
-Act._benefitSheet = function (b) {
-  _benefitSheetG.call(Act, b);
-  if (b && b.key && Guide.find(b.key)) $('#sheetBody').insertAdjacentHTML('afterbegin', `<button class="btn block primary" data-act="guide-open" data-key="${h(b.key)}" style="margin-bottom:14px;min-height:56px">${ICON.doc}<span>${h(t('gShow'))}</span></button>`);
-};
 
 /* ================= vendor: QR code ================= */
 /* QR Code Generator for JavaScript v1.4.4 — Copyright (c) 2009 Kazuhiko Arase — MIT license (http://www.opensource.org/licenses/mit-license.php).
@@ -3610,7 +3643,7 @@ const Pro = {
   },
   hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
   /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
-  blocked() { return (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
+  blocked() { return MyCard.isOpen() || HelpCard.isOpen() || (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
   defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.chime(); } this.paintChip(); },
   paintChip() {
     $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
@@ -5628,6 +5661,119 @@ if (typeof Board !== 'undefined') {
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
 
+/* ================= mycard.js ================= */
+/* Himmapod — "My card" and "Please help me".
+   My card: a photo of the People of Determination card, to show at a counter.
+     It lives ONLY on this phone, in its own store (IndexedDB "himmapod-mycard"). It is never in himma.v1, the backup file, family sharing,
+     the AI, a link or a log, and this file makes no network request. The photo is drawn again before saving, so hidden details
+     (place and time it was taken) are not kept. It can't be opened while the phone is locked, and "Delete all" removes it.
+   Please help me: a big sign for staff, always in English and Arabic. It holds no name and no medical detail: the person picks what it says. */
+Object.assign(STR.en, { mcT: 'My card', mcS: 'Only on this phone', mcReady: 'Ready to show', mcPriv: 'Your card stays on this phone. Himmapod does not upload it or share it with anyone. You can delete it any time.', mcN1: 'If you lose the phone or delete the app, the photo is gone.', mcN2: 'Staff may still ask to see the real card.', mcAdd: 'Add a photo of the card', mcCam: 'Take a photo', mcPic: 'Choose a photo', mcFront: 'Front', mcBack: 'Back', mcAddB: 'Add the back', mcChange: 'Change photo', mcDel: 'Delete', mcDelQ: 'Delete the card photo?', mcDelL: 'Both sides are removed from this phone.', mcGone: 'Card photo deleted', mcSaved: 'Saved on this phone only', mcGal: 'If this picture is also in your Gallery, it stays there.', mcBad: 'I could not read that picture. Try another one.', mcNo: 'This browser cannot keep the photo. Try the Android app, or a normal (not private) window.', mcTurn: 'Turn it', mcShow: 'Show my card',
+  hcT: 'Please help me', hcS: 'A sign to show to staff', hcWho: 'Who is it for?', hcMe: 'For me', hcWith: 'For someone with me', hcQ: 'What do you need?', hcMax: 'Choose up to 3', hcShow: 'Show it to staff', hcSay: 'Say it aloud', hcChange: 'Change', hc_quiet: 'Quiet place', hc_prio: 'Priority line', hc_time: 'More time', hc_access: 'Lift or no steps', hc_toilet: 'Toilet', hc_free: 'Free entry or discount', hc_hear: 'Can\'t hear well', hc_see: 'Can\'t see well', hc_talk: 'Can\'t speak' });
+Object.assign(STR.ar, { mcT: 'بطاقتي', mcS: 'على هذا الهاتف فقط', mcReady: 'جاهزة للعرض', mcPriv: 'تبقى بطاقتك على هذا الهاتف. لا يرفعها Himmapod ولا يشاركها مع أي أحد. يمكنك حذفها في أي وقت.', mcN1: 'إذا فقدت الهاتف أو حذفت التطبيق، تُفقد الصورة.', mcN2: 'قد يطلب الموظفون رؤية البطاقة الأصلية.', mcAdd: 'أضف صورة البطاقة', mcCam: 'التقط صورة', mcPic: 'اختر صورة', mcFront: 'الوجه الأمامي', mcBack: 'الخلف', mcAddB: 'أضف الخلف', mcChange: 'غيّر الصورة', mcDel: 'حذف', mcDelQ: 'حذف صورة البطاقة؟', mcDelL: 'سيُحذف الوجهان من هذا الهاتف.', mcGone: 'تم حذف صورة البطاقة', mcSaved: 'محفوظة على هذا الهاتف فقط', mcGal: 'إذا كانت الصورة في معرض الصور أيضاً، فستبقى هناك.', mcBad: 'لم أستطع قراءة هذه الصورة. جرّب صورة أخرى.', mcNo: 'هذا المتصفح لا يستطيع حفظ الصورة. جرّب تطبيق أندرويد أو نافذة عادية (غير خاصة).', mcTurn: 'أدرها', mcShow: 'اعرض بطاقتي',
+  hcT: 'من فضلك ساعدني', hcS: 'لوحة تعرضها على الموظفين', hcWho: 'لمن هذه اللوحة؟', hcMe: 'لي', hcWith: 'لشخص معي', hcQ: 'ماذا تحتاج؟', hcMax: 'اختر حتى 3', hcShow: 'اعرضها على الموظفين', hcSay: 'انطقها بصوت عالٍ', hcChange: 'غيّر', hc_quiet: 'مكان هادئ', hc_prio: 'خط الأولوية', hc_time: 'وقت أطول', hc_access: 'مصعد أو بدون درج', hc_toilet: 'دورة مياه', hc_free: 'دخول مجاني أو خصم', hc_hear: 'سمع ضعيف', hc_see: 'بصر ضعيف', hc_talk: 'لا يتكلم' });
+Object.assign(STR.tl, { mcT: 'Card ko', mcS: 'Sa phone na ito lang', mcReady: 'Handa nang ipakita', mcPriv: 'Nananatili ang card mo sa phone na ito. Hindi ito ina-upload o ibinabahagi ni Himmapod kaninuman. Puwede mo itong burahin anumang oras.', mcN1: 'Kapag nawala ang phone o binura ang app, mawawala ang larawan.', mcN2: 'Maaaring hingin pa rin ng staff ang totoong card.', mcAdd: 'Magdagdag ng larawan ng card', mcCam: 'Kumuha ng larawan', mcPic: 'Pumili ng larawan', mcFront: 'Harap', mcBack: 'Likod', mcAddB: 'Idagdag ang likod', mcChange: 'Palitan ang larawan', mcDel: 'Burahin', mcDelQ: 'Burahin ang larawan ng card?', mcDelL: 'Aalisin ang harap at likod sa phone na ito.', mcGone: 'Nabura na ang larawan ng card', mcSaved: 'Naka-save sa phone na ito lang', mcGal: 'Kung nasa Gallery mo rin ang larawan, mananatili ito roon.', mcBad: 'Hindi ko mabasa ang larawan. Subukan ang iba.', mcNo: 'Hindi maitago ng browser na ito ang larawan. Subukan ang Android app o normal na window.', mcTurn: 'Iikot', mcShow: 'Ipakita ang card ko',
+  hcT: 'Pakitulungan ako', hcS: 'Karatula para sa staff', hcWho: 'Para kanino ito?', hcMe: 'Para sa akin', hcWith: 'Para sa kasama ko', hcQ: 'Ano ang kailangan mo?', hcMax: 'Pumili ng hanggang 3', hcShow: 'Ipakita sa staff', hcSay: 'Sabihin nang malakas', hcChange: 'Baguhin', hc_quiet: 'Tahimik na lugar', hc_prio: 'Priority lane', hc_time: 'Dagdag na oras', hc_access: 'Elevator o walang hagdan', hc_toilet: 'CR', hc_free: 'Libreng pasok o diskuwento', hc_hear: 'Mahina ang pandinig', hc_see: 'Malabo ang mata', hc_talk: 'Hindi nakakapagsalita' });
+Object.assign(STR.hi, { mcT: 'मेरा कार्ड', mcS: 'सिर्फ़ इस फ़ोन पर', mcReady: 'दिखाने के लिए तैयार', mcPriv: 'आपका कार्ड इसी फ़ोन पर रहता है। Himmapod इसे अपलोड नहीं करता और किसी से साझा नहीं करता। आप इसे कभी भी हटा सकते हैं।', mcN1: 'फ़ोन खो जाए या ऐप हटा दें, तो फ़ोटो चली जाएगी।', mcN2: 'कर्मचारी असली कार्ड भी माँग सकते हैं।', mcAdd: 'कार्ड की फ़ोटो जोड़ें', mcCam: 'फ़ोटो लें', mcPic: 'फ़ोटो चुनें', mcFront: 'सामने', mcBack: 'पीछे', mcAddB: 'पीछे का भाग जोड़ें', mcChange: 'फ़ोटो बदलें', mcDel: 'हटाएँ', mcDelQ: 'कार्ड की फ़ोटो हटाएँ?', mcDelL: 'दोनों तरफ़ की फ़ोटो इस फ़ोन से हट जाएँगी।', mcGone: 'कार्ड की फ़ोटो हटा दी गई', mcSaved: 'सिर्फ़ इस फ़ोन पर सेव हुआ', mcGal: 'अगर यह फ़ोटो गैलरी में भी है, तो वहाँ रहेगी।', mcBad: 'यह फ़ोटो पढ़ी नहीं गई। दूसरी आज़माएँ।', mcNo: 'यह ब्राउज़र फ़ोटो नहीं रख सकता। Android ऐप या सामान्य विंडो आज़माएँ।', mcTurn: 'घुमाएँ', mcShow: 'मेरा कार्ड दिखाएँ',
+  hcT: 'कृपया मेरी मदद करें', hcS: 'कर्मचारियों को दिखाने के लिए', hcWho: 'यह किसके लिए है?', hcMe: 'मेरे लिए', hcWith: 'मेरे साथ वाले के लिए', hcQ: 'आपको क्या चाहिए?', hcMax: '3 तक चुनें', hcShow: 'कर्मचारियों को दिखाएँ', hcSay: 'ज़ोर से बोलें', hcChange: 'बदलें', hc_quiet: 'शांत जगह', hc_prio: 'प्राथमिकता लाइन', hc_time: 'थोड़ा और समय', hc_access: 'लिफ़्ट या बिना सीढ़ी', hc_toilet: 'शौचालय', hc_free: 'मुफ़्त प्रवेश या छूट', hc_hear: 'कम सुनाई देता है', hc_see: 'कम दिखता है', hc_talk: 'बोल नहीं सकते' });
+Object.assign(STR.ur, { mcT: 'میرا کارڈ', mcS: 'صرف اس فون پر', mcReady: 'دکھانے کے لیے تیار', mcPriv: 'آپ کا کارڈ اسی فون پر رہتا ہے۔ Himmapod اسے اپ لوڈ نہیں کرتا اور کسی سے شیئر نہیں کرتا۔ آپ اسے کسی بھی وقت حذف کر سکتے ہیں۔', mcN1: 'فون گم ہو جائے یا ایپ حذف کر دیں تو تصویر ختم ہو جائے گی۔', mcN2: 'عملہ اصل کارڈ بھی مانگ سکتا ہے۔', mcAdd: 'کارڈ کی تصویر شامل کریں', mcCam: 'تصویر لیں', mcPic: 'تصویر چنیں', mcFront: 'سامنے', mcBack: 'پیچھے', mcAddB: 'پچھلا حصہ شامل کریں', mcChange: 'تصویر بدلیں', mcDel: 'حذف کریں', mcDelQ: 'کارڈ کی تصویر حذف کریں؟', mcDelL: 'دونوں طرف کی تصویریں اس فون سے ہٹ جائیں گی۔', mcGone: 'کارڈ کی تصویر حذف ہو گئی', mcSaved: 'صرف اس فون پر محفوظ', mcGal: 'اگر یہ تصویر گیلری میں بھی ہے تو وہیں رہے گی۔', mcBad: 'یہ تصویر پڑھی نہیں گئی۔ دوسری آزمائیں۔', mcNo: 'یہ براؤزر تصویر محفوظ نہیں رکھ سکتا۔ Android ایپ یا عام ونڈو آزمائیں۔', mcTurn: 'گھمائیں', mcShow: 'میرا کارڈ دکھائیں',
+  hcT: 'براہ کرم میری مدد کریں', hcS: 'عملے کو دکھانے کے لیے', hcWho: 'یہ کس کے لیے ہے؟', hcMe: 'میرے لیے', hcWith: 'میرے ساتھ والے کے لیے', hcQ: 'آپ کو کیا چاہیے؟', hcMax: '3 تک چنیں', hcShow: 'عملے کو دکھائیں', hcSay: 'بلند آواز میں بولیں', hcChange: 'بدلیں', hc_quiet: 'پرسکون جگہ', hc_prio: 'ترجیحی قطار', hc_time: 'مزید وقت', hc_access: 'لفٹ یا بغیر سیڑھی', hc_toilet: 'بیت الخلا', hc_free: 'مفت داخلہ یا رعایت', hc_hear: 'کم سنائی دیتا ہے', hc_see: 'کم دکھائی دیتا ہے', hc_talk: 'بول نہیں سکتے' });
+Object.assign(STR.ml, { mcT: 'എന്റെ കാർഡ്', mcS: 'ഈ ഫോണിൽ മാത്രം', mcReady: 'കാണിക്കാൻ തയ്യാർ', mcPriv: 'നിങ്ങളുടെ കാർഡ് ഈ ഫോണിൽ തന്നെ ഇരിക്കും. Himmapod ഇത് അപ്‌ലോഡ് ചെയ്യുകയോ ആരുമായും പങ്കിടുകയോ ഇല്ല. എപ്പോൾ വേണമെങ്കിലും ഡിലീറ്റ് ചെയ്യാം.', mcN1: 'ഫോൺ നഷ്ടപ്പെട്ടാലോ ആപ്പ് നീക്കിയാലോ ഫോട്ടോ പോകും.', mcN2: 'ജീവനക്കാർ യഥാർത്ഥ കാർഡ് ചോദിച്ചേക്കാം.', mcAdd: 'കാർഡിന്റെ ഫോട്ടോ ചേർക്കുക', mcCam: 'ഫോട്ടോ എടുക്കുക', mcPic: 'ഫോട്ടോ തിരഞ്ഞെടുക്കുക', mcFront: 'മുൻഭാഗം', mcBack: 'പിൻഭാഗം', mcAddB: 'പിൻഭാഗം ചേർക്കുക', mcChange: 'ഫോട്ടോ മാറ്റുക', mcDel: 'ഡിലീറ്റ്', mcDelQ: 'കാർഡിന്റെ ഫോട്ടോ ഡിലീറ്റ് ചെയ്യണോ?', mcDelL: 'രണ്ട് വശവും ഈ ഫോണിൽ നിന്ന് നീക്കും.', mcGone: 'കാർഡിന്റെ ഫോട്ടോ നീക്കി', mcSaved: 'ഈ ഫോണിൽ മാത്രം സേവ് ചെയ്തു', mcGal: 'ഈ ചിത്രം ഗാലറിയിലും ഉണ്ടെങ്കിൽ അവിടെ തുടരും.', mcBad: 'ഈ ചിത്രം വായിക്കാനായില്ല. മറ്റൊന്ന് ശ്രമിക്കൂ.', mcNo: 'ഈ ബ്രൗസറിന് ഫോട്ടോ സൂക്ഷിക്കാൻ കഴിയില്ല. Android ആപ്പ് ശ്രമിക്കൂ.', mcTurn: 'തിരിക്കുക', mcShow: 'എന്റെ കാർഡ് കാണിക്കുക',
+  hcT: 'ദയവായി സഹായിക്കൂ', hcS: 'ജീവനക്കാരെ കാണിക്കാൻ', hcWho: 'ഇത് ആർക്കാണ്?', hcMe: 'എനിക്ക്', hcWith: 'എന്റെ കൂടെയുള്ള ആൾക്ക്', hcQ: 'എന്താണ് വേണ്ടത്?', hcMax: '3 വരെ തിരഞ്ഞെടുക്കാം', hcShow: 'ജീവനക്കാരെ കാണിക്കുക', hcSay: 'ഉച്ചത്തിൽ പറയുക', hcChange: 'മാറ്റുക', hc_quiet: 'ശാന്തമായ സ്ഥലം', hc_prio: 'മുൻഗണനാ വരി', hc_time: 'കൂടുതൽ സമയം', hc_access: 'ലിഫ്റ്റ്, പടിയില്ലാത്ത വഴി', hc_toilet: 'ടോയ്‌ലറ്റ്', hc_free: 'സൗജന്യം അല്ലെങ്കിൽ കിഴിവ്', hc_hear: 'കേൾവി കുറവ്', hc_see: 'കാഴ്ച കുറവ്', hc_talk: 'സംസാരിക്കില്ല' });
+
+const McIC = ((p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`])))({
+  back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/>', cam: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z"/><circle cx="12" cy="13.300" r="3.300"/>', pic: '<rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.500"/><path d="M5 17l4.500-4 3 2.500 3-3.500L20 16.500"/>', turn: '<path d="M19 12a7 7 0 1 1-2.500-5.400M19 4v4h-4"/>', bin: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>',
+  quiet: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.500" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="13.500" width="4.500" height="6.500" rx="2"/>', prio: '<path d="M4 6v12M4 7h11l-2 3.500 2 3.500H4"/><path d="M18 9l3 3-3 3"/>', time: '<circle cx="12" cy="12.500" r="8"/><path d="M12 8v4.500l3 2M9.500 2.500h5"/>', access: '<rect x="4" y="3.500" width="16" height="17" rx="2.500"/><path d="M12 3.500v17M8 10l-1.700 2h3.400zM16 14l1.700-2h-3.400z"/>', toilet: '<circle cx="8" cy="5" r="2"/><path d="M8 7.500l-3 7h2V20h2v-5.500h2z"/><path d="M13.500 4v16"/><circle cx="18" cy="5" r="2"/><path d="M16 8.500h4v6h-1V20h-2v-5.500h-1z"/>', free: '<path d="M4 9a2 2 0 0 0 0 6v3h16v-3a2 2 0 0 1 0-6V6H4z"/><path d="M14.500 6.500v2M14.500 11v2M14.500 15.500v2"/>', hear: '<path d="M7 9.500a5 5 0 0 1 10 0c0 3.500-3.500 4-3.500 7a2.800 2.800 0 0 1-5 1.700M10 10a2 2 0 0 1 4 0"/><path d="M4 4l16 16"/>', see: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/><path d="M4 4l16 16"/>', talk: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 8.500l5 4.500M14 8.500L9 13"/>',
+});
+const McLocked = () => !!(window.Lock && window.Lock.on);
+const mcLayer = (id) => { const d = document.createElement('div'); d.id = id; d.className = 'mclayer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); return d; };
+
+/* ------------------------------------------------------------ the photo: this phone only */
+const CardDB = {
+  NAME: 'himmapod-mycard', db: null,
+  open() { if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { let r; try { r = indexedDB.open(this.NAME, 1); } catch (e) { return rej(e); } r.onupgradeneeded = () => { r.result.createObjectStore('photo'); }; r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); }); },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const x = db.transaction('photo', mode); const r = fn(x.objectStore('photo')); x.oncomplete = () => res(r ? r.result : null); x.onerror = x.onabort = () => rej(x.error || new Error('db')); }); },
+  get(side) { return this.tx('readonly', s => s.get(side)); }, put(side, v) { return this.tx('readwrite', s => s.put(v, side)); }, del(side) { return this.tx('readwrite', s => s.delete(side)); }, wipe() { return this.tx('readwrite', s => s.clear()); },
+};
+const MyCard = {
+  el: null, has: { front: false, back: false }, side: 'front', urls: {}, turned: false, input: null,
+  isOpen() { return !!(this.el && this.el.classList.contains('show')); },
+  /** only whether there is a photo, never the photo itself */
+  async check() { try { const k = await CardDB.tx('readonly', s => s.getAllKeys()); this.has = { front: k.includes('front'), back: k.includes('back') }; } catch (e) { this.has = { front: false, back: false }; } return this.has; },
+  async open() {
+    if (McLocked()) return; if (!this.el) this.el = mcLayer('mycard'); this.el.setAttribute('aria-label', t('mcT')); if (UI.sheetOpen) UI.closeSheet(); Speech.stop();
+    this.side = 'front'; this.turned = false; document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); await this.check(); await this.load(); this.paint();
+  },
+  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.drop(); if (!HelpCard.isOpen()) document.body.classList.remove('board-open'); if (UI.tab === 'benefits') UI.render(); },
+  drop() { Object.values(this.urls).forEach(u => URL.revokeObjectURL(u)); this.urls = {}; },
+  async load() { this.drop(); for (const s of ['front', 'back']) if (this.has[s]) { try { const v = await CardDB.get(s); if (v && v.buf) this.urls[s] = URL.createObjectURL(new Blob([v.buf], { type: 'image/jpeg' })); } catch (e) { } } },
+  head() { return `<div class="mchead"><button class="iconbtn" data-act="mc-close" aria-label="${h(t('ezBack'))}">${McIC.back}</button><h1>${h(t('mcT'))}</h1></div>`; },
+  pickBtns(side) { return `${window.HimmaAndroid ? '' : `<button class="btn block primary" data-act="mc-pick" data-side="${side}" data-cam="1">${McIC.cam}<span>${h(t('mcCam'))}</span></button>`}<button class="btn block ${window.HimmaAndroid ? 'primary' : ''}" data-act="mc-pick" data-side="${side}">${McIC.pic}<span>${h(t('mcPic'))}</span></button>`; },
+  paint() {
+    if (!this.isOpen()) return; const u = this.urls[this.side];
+    if (!this.has.front) { this.el.innerHTML = `<div class="in">${this.head()}<div class="mcnew"><span class="mcghost">${Easy.ART.mycard}</span><p class="mcp">${McIC.lock}<span>${h(t('mcPriv'))}</span></p><ul><li>${h(t('mcN1'))}</li><li>${h(t('mcN2'))}</li></ul><h2>${h(t('mcAdd'))}</h2>${this.pickBtns('front')}</div></div>`; }
+    else {
+      const seg = this.has.back ? `<div class="mcseg">${['front', 'back'].map(s => `<button class="${this.side === s ? 'on' : ''}" aria-pressed="${this.side === s}" data-act="mc-side" data-side="${s}">${h(t(s === 'front' ? 'mcFront' : 'mcBack'))}</button>`).join('')}</div>` : '';
+      this.el.innerHTML = `<div class="in">${this.head()}${seg}<button class="mcphoto" data-act="mc-turn" aria-label="${h(t('mcTurn'))}">${u ? `<img src="${u}" alt="${h(t('mcT'))}">` : `<span>${h(t('mcBad'))}</span>`}</button>
+        <button class="btn block mchelp" data-act="hc-open">${ICON.speak}<span>${h(t('hcT'))}</span></button>
+        <div class="mctools"><button class="btn" data-act="mc-turn">${McIC.turn}<span>${h(t('mcTurn'))}</span></button>${this.has.back ? '' : `<button class="btn" data-act="mc-add" data-side="back">${ICON.plus}<span>${h(t('mcAddB'))}</span></button>`}<button class="btn" data-act="mc-add" data-side="${this.side}">${McIC.pic}<span>${h(t('mcChange'))}</span></button><button class="btn" data-act="mc-del">${McIC.bin}<span>${h(t('mcDel'))}</span></button></div>
+        <p class="mcp small">${McIC.lock}<span>${h(t('mcPriv'))} ${h(t('mcN2'))}</span></p></div>${this.turned && u ? `<button class="mcfull" data-act="mc-turn" aria-label="${h(t('close'))}"><img src="${u}" alt=""></button>` : ''}`;
+    }
+    const b = this.el.querySelector('.iconbtn'); if (b) b.focus({ preventScroll: true });
+  },
+  pick(side, cam) { if (!this.input) { this.input = document.createElement('input'); this.input.type = 'file'; this.input.accept = 'image/*'; this.input.hidden = true; this.input.id = 'mcFile'; document.body.appendChild(this.input); this.input.addEventListener('change', () => { const f = this.input.files && this.input.files[0]; this.input.value = ''; if (f) this.save(f, this.want); }); } this.want = side; if (cam) this.input.setAttribute('capture', 'environment'); else this.input.removeAttribute('capture'); if (UI.sheetOpen) UI.closeSheet(); this.input.click(); },
+  async save(file, side) {
+    let buf; try { const c = await Reader.shrink(file, 1600); const b = await new Promise((res, rej) => c.toBlob(x => x ? res(x) : rej(new Error('jpeg')), 'image/jpeg', .88)); buf = await b.arrayBuffer(); } catch (e) { UI.toast(t('mcBad'), 5000); return; }   // drawn again: no hidden place or time
+    if (McLocked()) return;
+    try { await CardDB.put(side, { buf, at: todayKey() }); } catch (e) { UI.toast(t('mcNo'), 7000); return; }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
+    await this.check(); await this.load(); this.side = side; this.paint(); UI.toast(`${t('mcSaved')}. ${t('mcGal')}`, 6000);
+  },
+  async wipe() { this.drop(); try { await CardDB.wipe(); } catch (e) { } this.has = { front: false, back: false }; },
+};
+Act['mc-open'] = () => MyCard.open(); Act['mc-close'] = () => MyCard.close(); Act['mc-pick'] = (el) => MyCard.pick(el.dataset.side, !!el.dataset.cam); Act['mc-side'] = (el) => { MyCard.side = el.dataset.side; MyCard.paint(); };
+Act['mc-turn'] = () => { MyCard.turned = !MyCard.turned; MyCard.paint(); };
+Act['mc-add'] = (el) => { const s = el.dataset.side === 'back' ? 'back' : 'front'; if (window.HimmaAndroid) MyCard.pick(s); else UI.sheet(t(s === 'back' ? 'mcBack' : 'mcFront'), `<div class="mcsheet">${MyCard.pickBtns(s)}</div>`, []); };
+Act['mc-del'] = async () => { if (!(await UI.confirm(t('mcDelQ'), t('mcDelL'), t('mcDel')))) return; await MyCard.wipe(); MyCard.paint(); UI.toast(t('mcGone')); };
+document.addEventListener('visibilitychange', () => { if (MyCard.el) MyCard.el.classList.toggle('away', document.hidden); });   // not left on the screen when another app comes to the front
+
+/* ------------------------------------------------------------ the sign for staff: English and Arabic, no name, no medical detail */
+const HC = {   // [English, Arabic] · second pair: when it is for someone with me
+  quiet: ['Is there a quiet place to wait, please?', 'هل يوجد مكان هادئ للانتظار من فضلكم؟'], prio: ['May we use the priority line, please?', 'هل يمكننا استخدام خط الأولوية من فضلكم؟'], time: ['Please speak slowly and give us a little time.', 'من فضلكم تحدثوا ببطء وامنحونا بعض الوقت.'],
+  access: ['Where is the lift or the way without steps, please?', 'أين المصعد أو الطريق بدون درج من فضلكم؟'], toilet: ['Where is the toilet for People of Determination, please?', 'أين دورة المياه المخصصة لأصحاب الهمم من فضلكم؟'], free: ['Is there free entry or a discount for card holders, please?', 'هل يوجد دخول مجاني أو خصم لحاملي البطاقة من فضلكم؟'],
+  hear: ['I cannot hear well. Please write it down.', 'سمعي ضعيف. من فضلكم اكتبوا لي.', 'This person cannot hear well. Please write it down.', 'هذا الشخص سمعه ضعيف. من فضلكم اكتبوا الكلام.'], see: ['I cannot see well. Please tell me and guide me.', 'بصري ضعيف. من فضلكم أخبروني وأرشدوني.', 'This person cannot see well. Please speak and guide us.', 'هذا الشخص بصره ضعيف. من فضلكم تحدثوا وأرشدونا.'],
+  talk: ['I do not speak. I use this phone to talk.', 'أنا لا أتكلم. أستخدم هذا الهاتف للتواصل.', 'This person does not speak. Please be patient with us.', 'هذا الشخص لا يتكلم. من فضلكم تحلّوا بالصبر.'],
+};
+const HelpCard = {
+  el: null, view: 'pick', MAX: 3, lock: null,
+  isOpen() { return !!(this.el && this.el.classList.contains('show')); },
+  cfg() { const st = State.get(); let c = st.helpCard; if (!c || typeof c !== 'object') c = st.helpCard = { who: st.user.role === 'self' ? 'me' : 'with', picks: [] }; if (!Array.isArray(c.picks)) c.picks = []; c.picks = c.picks.filter(k => HC[k]).slice(0, this.MAX); if (c.who !== 'me') c.who = 'with'; return c; },
+  /** what the sign says: the opening line, then what was picked, in one language (0 English, 1 Arabic) */
+  lines(l) { const c = this.cfg(), w = c.who === 'with'; return [w ? ['I am with a Person of Determination.', 'معي شخص من أصحاب الهمم.'][l] : ['I am a Person of Determination.', 'أنا من أصحاب الهمم.'][l], ...c.picks.map(k => (w && HC[k][2 + l]) || HC[k][l])]; },
+  title(l) { return this.cfg().who === 'with' ? ['Please help us', 'من فضلكم ساعدونا'][l] : ['Please help me', 'من فضلكم ساعدوني'][l]; },
+  open(pick) { if (McLocked()) return; if (!this.el) this.el = mcLayer('helpcard'); this.el.setAttribute('aria-label', t('hcT')); if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); const c = this.cfg(); if (pick && HC[pick] && !c.picks.includes(pick)) { c.picks = [pick, ...c.picks].slice(0, this.MAX); State.save(); } this.view = 'pick'; document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); this.paint(); },
+  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.awake(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); if (!MyCard.isOpen()) document.body.classList.remove('board-open'); },
+  /** the sign must not go dark while someone reads it */
+  async awake(on) { try { if (on && navigator.wakeLock && !this.lock) this.lock = await navigator.wakeLock.request('screen'); else if (!on && this.lock) { const l = this.lock; this.lock = null; await l.release(); } } catch (e) { this.lock = null; } },
+  paint() {
+    if (!this.isOpen()) return; const c = this.cfg(); this.el.classList.toggle('sign', this.view === 'show'); this.el.classList.toggle('long', c.picks.length > 2);
+    if (this.view === 'pick') this.el.innerHTML = `<div class="in"><div class="mchead"><button class="iconbtn" data-act="hc-close" aria-label="${h(t('ezBack'))}">${McIC.back}</button><h1>${h(t('hcT'))}</h1></div>
+      <h2>${h(t('hcWho'))}</h2><div class="mcseg">${[['me', 'hcMe'], ['with', 'hcWith']].map(([k, l]) => `<button class="${c.who === k ? 'on' : ''}" aria-pressed="${c.who === k}" data-act="hc-who" data-k="${k}">${h(t(l))}</button>`).join('')}</div>
+      <h2>${h(t('hcQ'))} <small>${h(t('hcMax'))}</small></h2><div class="hcgrid">${Object.keys(HC).map(k => `<button class="hcpick ${c.picks.includes(k) ? 'on' : ''}" aria-pressed="${c.picks.includes(k)}" data-act="hc-pick" data-k="${k}">${McIC[k]}<b>${h(t('hc_' + k))}</b></button>`).join('')}</div></div>
+      <div class="hcfoot"><button class="btn block" data-act="hc-show">${h(t('hcShow'))}</button></div>`;
+    else { const block = (l) => { const x = this.lines(l); return `<section lang="${l ? 'ar' : 'en'}" dir="${l ? 'rtl' : 'ltr'}"><h2>${h(this.title(l))}</h2>${x.map((s, i) => `<p class="${i ? '' : 'first'}">${h(s)}</p>`).join('')}</section>`; };
+      this.el.innerHTML = `<div class="in"><div class="mchead"><button class="iconbtn" data-act="hc-close" aria-label="${h(t('close'))}">✕</button><button class="btn" data-act="hc-edit">${h(t('hcChange'))}</button></div>${block(1)}${block(0)}</div>
+      <div class="hcfoot two"><button class="btn" data-act="hc-say">${ICON.speak}<span>${h(t('hcSay'))}</span></button>${MyCard.has.front ? `<button class="btn" data-act="mc-open">${McIC.pic}<span>${h(t('mcShow'))}</span></button>` : ''}</div>`; }
+    this.el.scrollTop = 0;
+  },
+};
+Act['hc-open'] = (el) => HelpCard.open(el && el.dataset && el.dataset.k); Act['hc-close'] = () => HelpCard.close(); Act['hc-who'] = (el) => { HelpCard.cfg().who = el.dataset.k; State.save(); HelpCard.paint(); };
+Act['hc-pick'] = (el) => { const c = HelpCard.cfg(), k = el.dataset.k; if (c.picks.includes(k)) c.picks = c.picks.filter(x => x !== k); else if (c.picks.length >= HelpCard.MAX) { UI.toast(t('hcMax')); return; } else c.picks.push(k); State.save(); const y = HelpCard.el.scrollTop; HelpCard.paint(); HelpCard.el.scrollTop = y; };
+Act['hc-show'] = () => { HelpCard.view = 'show'; HelpCard.paint(); HelpCard.awake(true); }; Act['hc-edit'] = () => { HelpCard.view = 'pick'; HelpCard.awake(false); HelpCard.paint(); };
+Act['hc-say'] = () => { const say = (l) => [HelpCard.title(l), ...HelpCard.lines(l)].map(s => /[.?؟]$/.test(s) ? s : s + '.').join(' '); Board.say(say(1) + ' ' + say(0)); };
+/* after the first draw: the tile says if a card is ready */
+setTimeout(() => MyCard.check().then(x => { if (x.front && State.get() && UI.tab === 'benefits') UI.render(); }), 0);
+
 /* ================= nav.js ================= */
 /* Himmapod — the phone's Back button and keyboard for full-screen views (website).
    The Talk board, the shared map, "I'm lost" and the emergency card each add a step to the browser history,
@@ -5639,6 +5785,8 @@ const Overlays = (() => {
     board: { get: () => typeof Board !== 'undefined' ? Board : null, open: () => Board.isOpen(), el: () => Board.el },
     cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
     lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
+    mycard: { get: () => MyCard, open: () => MyCard.isOpen(), el: () => MyCard.el },
+    helpcard: { get: () => HelpCard, open: () => HelpCard.isOpen(), el: () => HelpCard.el },
     ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
     fs: { get: () => typeof FS !== 'undefined' ? FS : null, open: () => FS.isOpen(), el: () => FS.el },
   };
@@ -5672,6 +5820,7 @@ const Overlays = (() => {
     if (skip > 0) { skip--; return; }
     const name = stack.pop(); if (!name) return; const v = views[name];
     if (name === 'ez') { if (UI.sheetOpen) { UI.closeSheet(); push('ez'); return; } Easy.back(true); return; }   // a small page ("Today's plan", "Settings"…): Back goes up one page
+    if (name === 'mycard' && MyCard.turned && !UI.sheetOpen) { MyCard.turned = false; MyCard.paint(); push('mycard'); return; }   // the big turned photo: Back makes it small again
     // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
     if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
     // Family Support has screens inside it: Back goes up one screen, and only closes it from its dashboard
@@ -5682,7 +5831,7 @@ const Overlays = (() => {
   // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || UI.sheetOpen) return;
-    const top = ['lost', 'ecard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
@@ -6368,7 +6517,7 @@ if (InApp) (() => {
       if (!this.el) { const d = document.createElement('div'); d.id = 'lockCover'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
       this.el.hidden = !this.on; if (!this.on) return;
       if (UI.sheetOpen) UI.closeSheet();
-      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close();
+      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close(); if (MyCard.isOpen()) MyCard.close(); if (HelpCard.isOpen()) HelpCard.close();
       if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
       this.el.innerHTML = `<div class="in"><div class="lkic">${ICON.mic}</div><h1>${h(t('lockT'))}</h1><p>${h(t('lockL'))}</p>
         <button class="btn block primary" data-act="lock-unlock">${h(t('lockBtn'))}</button>
@@ -6401,6 +6550,10 @@ if (InApp) (() => {
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
     if (typeof Tour !== 'undefined' && Tour.isOpen()) { Tour.end(); return true; }
+    if (MyCard.isOpen() && MyCard.turned) { Act['mc-turn'](); return true; }
+    if (MyCard.isOpen() && HelpCard.isOpen()) { if (MyCard.el.compareDocumentPosition(HelpCard.el) & 4) HelpCard.close(); else MyCard.close(); return true; }   // the one on top
+    if (MyCard.isOpen()) { MyCard.close(); return true; }
+    if (HelpCard.isOpen()) { if (HelpCard.view === 'show') Act['hc-edit'](); else HelpCard.close(); return true; }
     if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
@@ -6610,6 +6763,8 @@ const Easy = {
     job: '<svg viewBox="0 0 96 84" aria-hidden="true"><rect x="20" y="8" width="56" height="70" rx="12" fill="#fff"/><rect x="35" y="2" width="26" height="14" rx="7" fill="#FFC72E"/><circle cx="34" cy="31" r="7.500" fill="#04B597"/><path d="M30.500 31l2.600 2.600 4.600-5" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 31h20" stroke="#B9CDEB" stroke-width="5" stroke-linecap="round"/><circle cx="34" cy="49" r="7.500" fill="#04B597"/><path d="M30.500 49l2.600 2.600 4.600-5" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 49h15" stroke="#B9CDEB" stroke-width="5" stroke-linecap="round"/><circle cx="34" cy="66" r="6" fill="none" stroke="#B9CDEB" stroke-width="3"/><path d="M47 66h18" stroke="#DCE6F6" stroke-width="5" stroke-linecap="round"/><path d="M84 18l2.500 6.500L93 27l-6.500 2.500L84 36l-2.500-6.500L75 27l6.500-2.500z" fill="#FFC72E"/></svg>',
     support: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M36 50C17 38 9 29 9 19A13 13 0 0 1 36 13a13 13 0 0 1 27 6c0 10-8 19-27 31z" fill="#fff"/><path d="M25 20h6.500a4 4 0 1 1 7 0H46v7.500a4 4 0 1 0 0 7V37l-10 7-11-8z" fill="#0C8F7B"/></svg>',
     msg: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M10 8h36a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H24l-11 9v-9h-3a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#fff"/><path d="M14 19h28M14 27h17" stroke="#E8B93A" stroke-width="4" stroke-linecap="round"/><path d="M50 24h12a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7h-1v7l-9-7h-9a6 6 0 0 1-6-5h9a10 10 0 0 0 10-10v-9z" fill="#04B597"/></svg>',
+    mycard: '<svg viewBox="0 0 84 56" aria-hidden="true"><rect x="5" y="5" width="74" height="46" rx="9" fill="#fff"/><path d="M5 14a9 9 0 0 1 9-9h56a9 9 0 0 1 9 9v3H5z" fill="#8DBBFF"/><rect x="13" y="23" width="19" height="21" rx="5" fill="#FFC72E"/><circle cx="22.500" cy="30.500" r="3.800" fill="#0B3F8F"/><path d="M15.500 44a7 7 0 0 1 14 0z" fill="#0B3F8F"/><path d="M39 27h31M39 34h24M39 41h15" stroke="#C4D6F0" stroke-width="4" stroke-linecap="round"/></svg>',
+    sign: '<svg viewBox="0 0 84 56" aria-hidden="true"><path d="M42 30v24" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/><rect x="9" y="3" width="66" height="36" rx="9" fill="#FFC93C"/><path d="M20 15h44M27 26h30" stroke="#402B00" stroke-width="5" stroke-linecap="round"/></svg>',
     ticket: '<svg viewBox="0 0 104 84" aria-hidden="true"><g transform="rotate(-9 52 42)"><path d="M10 22h84v13a8 8 0 0 0 0 16v13H10V51a8 8 0 0 0 0-16z" fill="#fff"/><path d="M68 26v5M68 37v5M68 48v5M68 59v3" stroke="#D9C08A" stroke-width="3.400" stroke-linecap="round"/><path d="M39 55c-10-6-15-11-15-17a7.500 7.500 0 0 1 15-3 7.500 7.500 0 0 1 15 3c0 6-5 11-15 17z" fill="#D61F3D"/><path d="M77 37h8M77 45h8" stroke="#04B597" stroke-width="4" stroke-linecap="round"/></g></svg>',
     map: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M6 14l18-7 22 7 20-7v35l-20 7-22-7-18 7z" fill="#fff" opacity=".95"/><path d="M24 7v35M46 14v35" stroke="#C4D6F0" stroke-width="2.600"/><path d="M36 38c-9-10-13-15-13-21a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="#FFC72E"/><path d="M33 24v-13h4.500a4 4 0 0 1 0 8H33" fill="none" stroke="#0B3F8F" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     add: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M8 48V26L28 11l20 15v22z" fill="#fff"/><rect x="22" y="31" width="12" height="17" rx="3" fill="#0C8F7B"/><circle cx="54" cy="20" r="14" fill="#0C8F7B"/><path d="M54 13v14M47 20h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -6636,7 +6791,7 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
 { const _r = UI.renderToday; UI.renderToday = function () {
   _r.apply(this, arguments); const s = $('#s-today'); const q = (x) => s.querySelector(x); const occ = Sched.on(todayKey()); const done = occ.filter(o => o.status === 'done').length; const missed = occ.filter(o => Sched.isMissed(o)); const hero = q('.hero');
   if (hero) { const l = hero.querySelector('.acts'); const b = l && l.querySelector('.btn:not(.primary)'); if (b) b.remove(); const bt = l && l.querySelector('.btn.primary'); if (bt) bt.setAttribute('aria-label', `${t('markDone')}: ${hero.querySelector('.big').textContent}`); }
-  const alerts = [...s.children].filter(e => e.classList.contains('alert')); const ms = q('#msToday'); const msN = ms ? ms.children.length : 0; const asks = Offers.askHTML(); const n = alerts.length + missed.length + msN + Offers.pending().length;
+  const alerts = [...s.children].filter(e => e.classList.contains('alert')); const ms = q('#msToday'); const msN = ms ? ms.children.length : 0; const asks = Ben.askHTML() + Offers.askHTML(); const n = alerts.length + missed.length + msN + Offers.pending().length + Ben.pending().length;
   const sb = hero && hero.querySelector('.sub'), nx = Sched.next(); if (sb && nx) { const mins = (toMin(nx.time) ?? 0) - nowMin(); sb.textContent = `${fmtTime(nx.time)} · ${mins <= 0 ? t('now') : t('inTime', { t: fmtDur(mins) })}`; const l2 = hero.querySelector('.lbl'); if (l2) l2.remove(); }
   const plan = `<button class="ezrow solo" data-act="ez-open" data-sub="plan"><span class="ezring" style="--p:${occ.length ? Math.round(done / occ.length * 100) : 0}"><i>${ICON.appointment}</i></span><span class="ezt"><b>${h(n ? t('ezPlanS') : t('ezPlan'))}</b><span>${h(occ.length ? t('ezPlanN', { a: done, b: occ.length }) : t('ezPlanNone'))}</span></span><span class="chev">${ICON.chev}</span></button>`;
   const brief = q('#brief'); if (Easy.sub === 'needs' && !n && !brief) { Easy.sub = ''; Overlays.drop('ez'); }
@@ -6697,7 +6852,8 @@ Mission.newSheet = function () {
   const group = (k, title, c, ic) => { const l = by(k); return l.length ? `<h2 class="ezh"><i class="${c}"></i>${h(title)}<em>${l.length}</em></h2><div class="ezlist">${l.map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: ic, c, title: Benefits.title(b), note: b.expiry ? t('ezUntil', { date: fmtDate(b.expiry, { abs: true, year: true }) }) : '' })).join('')}</div>` : ''; };
   if (Easy.sub === 'offers') Offers.load();
   const offers = `<button class="eztile wide offers" data-act="ez-open" data-sub="offers"><span class="art">${Easy.ART.ticket}</span><span class="ezt"><b>${h(t('ofT'))}</b><span>${h(t('ofS'))}</span></span></button>`;
-  Easy.frame('benefits', [hello, next, offers, planned ? planCard : `<div class="ezlist">${Easy.row({ act: 'plan-build', icon: Easy.I.job, c: 'blue', title: t('ezMyPlan'), note: t('ezMyPlanS') })}</div>`, group('active', t('ezAct'), 'therapy', ICON.check), group('applied', t('ezApp'), 'wait', Easy.I.week), todo.length > 1 ? group('todo', t('ezTodo'), '', Easy.I.card) : '', by('na').length ? `<div class="ezlist">${Easy.row({ sub: 'na', icon: Easy.I.card, c: 'off', title: `${t('ezNa')} (${by('na').length})` })}</div>` : '', s.querySelector('[data-act=add-benefit]'), s.querySelector('.alert.info')], { offers: { title: t('ofT'), tool: `<button class="oftool" data-act="offer-add">${Easy.I.plus}<span>${h(t('ofShare'))}</span></button>`, nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] }, na: { title: t('ezNa'), nodes: [`<div class="ezlist">${by('na').map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: Easy.I.card, c: 'off', title: Benefits.title(b) })).join('')}</div>`] } });
+  const cards = `<div class="eztiles two">${Easy.tile('mc-open', 'blue', Easy.ART.mycard, t('mcT'), t(MyCard.has.front ? 'mcReady' : 'mcS'))}${Easy.tile('hc-open', 'mint', Easy.ART.sign, t('hcT'), t('hcS'))}</div>`;
+  Easy.frame('benefits', [hello, next, cards, offers, planned ? planCard : `<div class="ezlist">${Easy.row({ act: 'plan-build', icon: Easy.I.job, c: 'blue', title: t('ezMyPlan'), note: t('ezMyPlanS') })}</div>`, group('active', t('ezAct'), 'therapy', ICON.check), group('applied', t('ezApp'), 'wait', Easy.I.week), todo.length > 1 ? group('todo', t('ezTodo'), '', Easy.I.card) : '', by('na').length ? `<div class="ezlist">${Easy.row({ sub: 'na', icon: Easy.I.card, c: 'off', title: `${t('ezNa')} (${by('na').length})` })}</div>` : '', s.querySelector('[data-act=add-benefit]'), s.querySelector('.alert.info')], { offers: { title: t('ofT'), tool: `<button class="oftool" data-act="offer-add">${Easy.I.plus}<span>${h(t('ofShare'))}</span></button>`, nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] }, na: { title: t('ezNa'), nodes: [`<div class="ezlist">${by('na').map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: Easy.I.card, c: 'off', title: Benefits.title(b) })).join('')}</div>`] } });
 }; }
 
 /* ---------- Places: search, the map, my places ---------- */
@@ -6820,6 +6976,7 @@ const Offers = {
     UI.sheet(this.name(o), `<div class="ofhero ${o.cat}"><span class="big">${h(this.what(o))}</span><span class="w">${h(this.who(o))}</span><i>${this.svg(o.cat)}</i></div>
       <p class="oftrust ${this.doubt(o) ? 'new' : o.official ? 'off' : o.ok >= 3 ? 'ok' : 'new'}">${this.svg(o.official ? 'shield' : 'fam')}<span>${h(this.trust(o))}</span></p>
       <p class="ofhow"><b>${h(t('ofHow'))}</b><span dir="auto">${h(o.how ? this.tx(o.how) : t('ofShow'))}</span></p>
+      <div class="bntwo oftwo">${MyCard.has.front ? `<button class="btn" data-act="mc-open">${McIC.pic}<span>${h(t('mcShow'))}</span></button>` : ''}<button class="btn" data-act="hc-open" data-k="${o.kind === 'park' || o.cat === 'phone' || o.cat === 'car' ? '' : 'free'}">${ICON.speak}<span>${h(t('hcT'))}</span></button></div>
       ${o.url ? `<a class="btn block ofurl" target="_blank" rel="noopener" href="${h(o.url)}">${ICON.map}<span>${h(t('ofPage'))}</span></a>` : ''}
       ${this.voteHTML(o)}${this.mine()[o.id] ? `<p class="ofmine"><span>${h(t('ofMine'))}</span><button class="btn sm" data-act="offer-del" data-id="${h(o.id)}">${h(t('ofDel'))}</button></p>` : ''}<p class="ezfoot">${h(t('ofConfirm'))}</p>`,
       visit ? [{ label: t('ofPlan'), cls: 'primary', onClick: () => { const g = t('ofPlanGoal', { place: this.name(o) }); setTimeout(() => Mission.start(g, g), 280); } }] : []);
@@ -6874,6 +7031,69 @@ Mission.LOOK.push('find_offers'); STR.en.msLook_find_offers = STR.en.ofLook; STR
 { const _c = Agent.context; Agent.context = function (kind = 'full') { const c = _c.apply(this, arguments); if (kind === 'full') { const em = Offers.em(); c.offers = Offers.all().filter(o => o.em === em || o.em === '*').slice(0, 14).map(o => Offers.brief(o)); } return c; };
   const _m = Mission.context; Mission.context = function () { const c = _m.apply(this, arguments); c.app = APP.version; return c; };   // tells the server this phone has the offers tool
   const _a = Actions.apply; Actions.apply = function (list) { const had = new Set(State.get().reminders.map(x => x.id)); const out = _a.apply(this, arguments); P2.arr(list).forEach(a => { if (a && a.type === 'add_reminder' && a.offer) Offers.remember(a.offer, had); }); return out; }; }
+
+/* Himmapod — one benefit, one clear page. What you see depends on where the family is:
+   • Not yet: what it is, the papers, and "Show me how" (the checked steps, or the steps from your AI plan). No date.
+   • I applied: "Waiting for an answer". Himmapod asks a week later, on Today → To check.
+   • I have it: when does it end? Then Himmapod reminds in time.
+   Himmapod does not send anything to Salik, TAMM or anyone: the family applies, this page helps and remembers. */
+Object.assign(STR.en, { bnQ: 'Do you have it?', bnNot: 'Not yet', bnApp: 'I applied', bnHave: 'I have it', bnNeed: 'What you need', bnSteps: '{n} steps, one at a time', bnNoGuide: 'I have no checked steps for this in your emirate yet. Ask me, and I will help you find out.', bnAsk: 'Ask Himmapod', bnAskText: 'How do I get this: {title}?',
+  bnOn: 'You applied on {date}.', bnAsk7: 'I will ask you again on {date}.', bnAns: 'Did you get an answer?', bnYes: 'Approved', bnNo: 'No answer yet', bnEnd: 'When does it end?', bnEndL: 'I will remind you before it ends. You can leave this empty.', bnRenew: 'It ends soon. Time to renew.', bnNote: 'Add a note', bnNa: 'We do not need this', bnDone: 'Done', bnAskT: '{title}: any answer yet?', bnName: 'Name',
+  b_salik_d: 'No toll at the Salik gates in Dubai, for one car. You can use it wherever you live in the UAE.' });
+Object.assign(STR.ar, { bnQ: 'هل لديكم هذا؟', bnNot: 'ليس بعد', bnApp: 'قدّمت الطلب', bnHave: 'لديّ', bnNeed: 'ما تحتاجه', bnSteps: '{n} خطوات، واحدة تلو الأخرى', bnNoGuide: 'لا توجد لدي خطوات مؤكدة لهذا في إمارتك بعد. اسألني وسأساعدك.', bnAsk: 'اسأل Himmapod', bnAskText: 'كيف أحصل على هذا: {title}؟',
+  bnOn: 'قدّمت الطلب في {date}.', bnAsk7: 'سأسألك مرة أخرى في {date}.', bnAns: 'هل وصلك رد؟', bnYes: 'تمت الموافقة', bnNo: 'لا رد بعد', bnEnd: 'متى ينتهي؟', bnEndL: 'سأذكّرك قبل أن ينتهي. يمكنك ترك هذا فارغاً.', bnRenew: 'سينتهي قريباً. حان وقت التجديد.', bnNote: 'أضف ملاحظة', bnNa: 'لا نحتاج إلى هذا', bnDone: 'تم', bnAskT: '{title}: هل وصل رد؟', bnName: 'الاسم',
+  b_salik_d: 'بدون رسوم عند بوابات سالك في دبي، لسيارة واحدة. يمكنك استخدامه أينما كنت تسكن في الإمارات.' });
+Object.assign(STR.tl, { bnQ: 'Mayroon ka na ba nito?', bnNot: 'Wala pa', bnApp: 'Nag-apply na', bnHave: 'Mayroon na', bnNeed: 'Ano ang kailangan', bnSteps: '{n} hakbang, isa-isa', bnNoGuide: 'Wala pa akong nasuring hakbang para dito sa emirate mo. Tanungin mo ako at tutulungan kita.', bnAsk: 'Tanungin si Himmapod', bnAskText: 'Paano ko makukuha ito: {title}?', bnOn: 'Nag-apply ka noong {date}.', bnAsk7: 'Tatanungin kita ulit sa {date}.', bnAns: 'May sagot na ba?', bnYes: 'Aprubado', bnNo: 'Wala pang sagot', bnEnd: 'Kailan ito matatapos?', bnEndL: 'Ipapaalala ko bago ito matapos. Puwede mo itong iwang blangko.', bnRenew: 'Malapit nang matapos. Oras na para mag-renew.', bnNote: 'Magdagdag ng tala', bnNa: 'Hindi namin ito kailangan', bnDone: 'Tapos', bnAskT: '{title}: may sagot na ba?', bnName: 'Pangalan' });
+Object.assign(STR.hi, { bnQ: 'क्या यह आपके पास है?', bnNot: 'अभी नहीं', bnApp: 'आवेदन किया', bnHave: 'मेरे पास है', bnNeed: 'क्या चाहिए', bnSteps: '{n} कदम, एक-एक करके', bnNoGuide: 'आपके अमीरात के लिए मेरे पास अभी जाँचे हुए कदम नहीं हैं। मुझसे पूछें, मैं मदद करूँगा।', bnAsk: 'Himmapod से पूछें', bnAskText: 'यह कैसे मिलेगा: {title}?', bnOn: 'आपने {date} को आवेदन किया।', bnAsk7: 'मैं {date} को फिर पूछूँगा।', bnAns: 'क्या जवाब आया?', bnYes: 'मंज़ूर हुआ', bnNo: 'अभी जवाब नहीं', bnEnd: 'यह कब ख़त्म होगा?', bnEndL: 'ख़त्म होने से पहले मैं याद दिलाऊँगा। इसे खाली छोड़ सकते हैं।', bnRenew: 'जल्द ख़त्म होगा। नवीनीकरण का समय।', bnNote: 'नोट जोड़ें', bnNa: 'हमें इसकी ज़रूरत नहीं', bnDone: 'हो गया', bnAskT: '{title}: क्या जवाब आया?', bnName: 'नाम' });
+Object.assign(STR.ur, { bnQ: 'کیا یہ آپ کے پاس ہے؟', bnNot: 'ابھی نہیں', bnApp: 'درخواست دی', bnHave: 'میرے پاس ہے', bnNeed: 'کیا چاہیے', bnSteps: '{n} مراحل، ایک ایک کر کے', bnNoGuide: 'آپ کی امارت کے لیے میرے پاس ابھی جانچے ہوئے مراحل نہیں۔ مجھ سے پوچھیں، میں مدد کروں گا۔', bnAsk: 'Himmapod سے پوچھیں', bnAskText: 'یہ کیسے ملے گا: {title}؟', bnOn: 'آپ نے {date} کو درخواست دی۔', bnAsk7: 'میں {date} کو دوبارہ پوچھوں گا۔', bnAns: 'کیا جواب آیا؟', bnYes: 'منظور ہو گیا', bnNo: 'ابھی جواب نہیں', bnEnd: 'یہ کب ختم ہوگا؟', bnEndL: 'ختم ہونے سے پہلے یاد دلاؤں گا۔ اسے خالی چھوڑ سکتے ہیں۔', bnRenew: 'جلد ختم ہو رہا ہے۔ تجدید کا وقت ہے۔', bnNote: 'نوٹ شامل کریں', bnNa: 'ہمیں اس کی ضرورت نہیں', bnDone: 'ہو گیا', bnAskT: '{title}: کیا جواب آیا؟', bnName: 'نام' });
+Object.assign(STR.ml, { bnQ: 'ഇത് നിങ്ങൾക്കുണ്ടോ?', bnNot: 'ഇല്ല', bnApp: 'അപേക്ഷിച്ചു', bnHave: 'ഉണ്ട്', bnNeed: 'എന്തെല്ലാം വേണം', bnSteps: '{n} ഘട്ടങ്ങൾ, ഓരോന്നായി', bnNoGuide: 'നിങ്ങളുടെ എമിറേറ്റിന് പരിശോധിച്ച ഘട്ടങ്ങൾ എന്റെ പക്കൽ ഇല്ല. എന്നോട് ചോദിക്കൂ, ഞാൻ സഹായിക്കാം.', bnAsk: 'Himmapod-നോട് ചോദിക്കൂ', bnAskText: 'ഇത് എങ്ങനെ ലഭിക്കും: {title}?', bnOn: 'നിങ്ങൾ {date}-ന് അപേക്ഷിച്ചു.', bnAsk7: '{date}-ന് ഞാൻ വീണ്ടും ചോദിക്കാം.', bnAns: 'മറുപടി കിട്ടിയോ?', bnYes: 'അംഗീകരിച്ചു', bnNo: 'മറുപടിയില്ല', bnEnd: 'ഇത് എന്ന് തീരും?', bnEndL: 'തീരുന്നതിന് മുമ്പ് ഞാൻ ഓർമ്മിപ്പിക്കാം. ഇത് ഒഴിച്ചിടാം.', bnRenew: 'ഉടൻ തീരും. പുതുക്കാൻ സമയമായി.', bnNote: 'കുറിപ്പ് ചേർക്കുക', bnNa: 'ഞങ്ങൾക്ക് ഇത് വേണ്ട', bnDone: 'കഴിഞ്ഞു', bnAskT: '{title}: മറുപടി കിട്ടിയോ?', bnName: 'പേര്' });
+
+/* Salik is for the gates in Dubai, but a family from any emirate can drive through them */
+GUIDES.salik['*'] = { ...GUIDES.salik['Dubai'], note: { en: 'Salik asks for the Ministry of Family card or the Dubai Sanad card. If your card is from another authority, ask Salik first. Only one car can be exempt at a time.', ar: 'يطلب سالك بطاقة وزارة الأسرة أو بطاقة سند من دبي. إذا كانت بطاقتك من جهة أخرى فاسأل سالك أولاً. يمكن إعفاء سيارة واحدة فقط.' } };
+
+const Ben = {
+  WAIT: 7,
+  /** when we applied and when to ask again: only on this phone (family sharing and older app versions do not need it) */
+  asks() { const st = State.get(); if (!st.benAsk || typeof st.benAsk !== 'object') st.benAsk = {}; return st.benAsk; },
+  sync() { const st = State.get(), a = this.asks(); let ch = false; st.benefits.forEach(b => { if (b.status === 'applied' && !a[b.id]) { a[b.id] = { on: '', ask: addDays(todayKey(), this.WAIT) }; ch = true; } }); Object.keys(a).forEach(id => { const b = st.benefits.find(x => x.id === id); if (!b || b.status !== 'applied') { delete a[id]; ch = true; } }); if (ch) State.save(); return a; },
+  item(b) { const p = State.get().plan; return p && Array.isArray(p.items) ? p.items.find(i => b.key ? i.key === b.key : String(i.title).toLowerCase() === String(b.title).toLowerCase()) : null; },
+  guide(b) { const it = this.item(b); return (b.key && Guide.build(b.key)) || (it ? Guide.build(it.key, it) : null); },
+  /** the benefit that belongs to a plan item, so the plan and the lists always say the same */
+  of(it) { return State.get().benefits.find(b => it.key ? b.key === it.key : Benefits.title(b).toLowerCase() === String(it.title).toLowerCase()) || null; },
+  set(b, status) { const was = b.status; b.status = status; if (status === 'applied' && was !== 'applied') this.asks()[b.id] = { on: todayKey(), ask: addDays(todayKey(), this.WAIT) }; this.sync(); State.save(); UI.render(); },
+  soon(b) { return b.status === 'active' && b.expiry && dayDiff(todayKey(), b.expiry) <= 60; },
+  how(b) { const g = this.guide(b); if (!g) return `<p class="muted">${h(t('bnNoGuide'))}</p><button class="btn block primary bnbig" data-act="ben-ask" data-id="${h(b.id)}">${ICON.msg}<span>${h(t('bnAsk'))}</span></button>`;
+    return `<button class="btn block primary bnbig" ${b.key && Guide.find(b.key) ? `data-act="guide-open" data-key="${h(b.key)}"` : `data-act="ben-how" data-id="${h(b.id)}"`}><span><b>${h(t('ezShow'))}</b><small>${h(t('bnSteps', { n: g.steps.length }))}</small></span></button>${g.docs.length ? `<h3 class="bnh">${h(t('bnNeed'))}</h3><ul class="bndocs">${g.docs.slice(0, 6).map(d => `<li>${ICON.doc}<span dir="auto">${h(d)}</span></li>`).join('')}</ul>` : ''}`; },
+  body(b) {
+    const s = b.status, a = this.asks()[b.id] || {}; const seg = `<div class="bnseg" role="group" aria-label="${h(t('bnQ'))}">${[['todo', 'bnNot'], ['applied', 'bnApp'], ['active', 'bnHave']].map(([k, l]) => `<button class="${s === k ? 'on' : ''}" aria-pressed="${s === k}" data-act="ben-set" data-id="${h(b.id)}" data-s="${k}">${h(t(l))}</button>`).join('')}</div>`;
+    const date = (d) => fmtDate(d, { abs: true, year: true });
+    const mid = s === 'applied' ? `<div class="bnbox wait"><b>${h(t('ezApp'))}</b>${a.on ? `<span>${h(t('bnOn', { date: date(a.on) }))}</span>` : ''}${a.ask ? `<span>${h(t('bnAsk7', { date: date(a.ask) }))}</span>` : ''}</div><h3 class="bnh">${h(t('bnAns'))}</h3><div class="bntwo"><button class="btn primary" data-act="ben-set" data-id="${h(b.id)}" data-s="active">${ICON.check}<span>${h(t('bnYes'))}</span></button><button class="btn" data-act="ben-later" data-id="${h(b.id)}">${h(t('bnNo'))}</button></div>`
+      : s === 'active' ? `${this.soon(b) ? `<div class="bnbox wait"><b>${h(t('bnRenew'))}</b></div>${this.how(b)}` : ''}<h3 class="bnh"><label for="bExp">${h(t('bnEnd'))}</label></h3><input class="input" type="date" id="bExp" value="${h(b.expiry)}"><p class="small bnl">${h(t('bnEndL'))}</p>`
+        : this.how(b);
+    return `${b.key ? `<p class="muted bnd">${h(Benefits.desc(b))}</p>` : `<div class="field"><label for="bTitle">${h(t('bnName'))}</label><input class="input" id="bTitle" maxlength="80" value="${h(b.title)}" dir="auto"></div>`}
+      <h3 class="bnh">${h(t('bnQ'))}</h3>${seg}${mid}
+      <details class="bnnote" ${b.notes ? 'open' : ''}><summary>${h(t('bnNote'))}</summary><textarea class="input" id="bNotes" dir="auto" maxlength="300" aria-label="${h(t('bnNote'))}">${h(b.notes || '')}</textarea></details>
+      ${b.key ? (s === 'na' ? '' : `<button class="link bnna" data-act="ben-set" data-id="${h(b.id)}" data-s="na">${h(t('bnNa'))}</button>`) : `<button class="link bnna danger" data-act="ben-del" data-id="${h(b.id)}">${h(t('delete'))}</button>`}`;
+  },
+  /** what was typed is kept, whichever way the page is left */
+  keep(b) { const n = $('#bNotes'), d = $('#bExp'), ti = $('#bTitle'); if (n) b.notes = n.value.trim().slice(0, 300); if (d && (!d.value || isKey(d.value))) b.expiry = d.value; if (ti && ti.value.trim()) b.title = ti.value.trim().slice(0, 80); State.save(); },
+  wire(b) { ['#bNotes', '#bExp', '#bTitle'].forEach(q => { const e = $(q); if (e) e.addEventListener('change', () => { this.keep(b); UI.render(); }); }); },
+  open(b) { this.sync(); UI.sheet(Benefits.title(b), this.body(b), [{ label: t('bnDone'), cls: 'primary', onClick: () => { this.keep(b); UI.render(); } }]); this.wire(b); },
+  repaint(b) { const y = $('#sheetBody').scrollTop; $('#sheetBody').innerHTML = this.body(b); $('#sheetBody').scrollTop = y; this.wire(b); },
+  find(el) { return State.get().benefits.find(x => x.id === el.dataset.id); },
+  add() { UI.sheet(t('addBenefit'), `<div class="field"><label for="bTitle">${h(t('bnName'))}</label><input class="input" id="bTitle" maxlength="80" dir="auto"></div>`, [{ label: t('save'), cls: 'primary', onClick: () => { const title = $('#bTitle').value.trim(); if (!title) { UI.toast(t('needTitle')); return false; } const b = { id: uid(), key: '', title: title.slice(0, 80), status: 'todo', expiry: '', notes: '' }; State.get().benefits.push(b); State.save(); UI.render(); setTimeout(() => this.open(b), 300); } }]); },
+  /* Today → To check: a week after applying */
+  pending() { const a = this.sync(), tk = todayKey(); return State.get().benefits.filter(b => b.status === 'applied' && a[b.id] && a[b.id].ask <= tk).slice(0, 2); },
+  askHTML() { return this.pending().map(b => `<div class="ofask"><span class="ofi bn">${Easy.I.card}</span><b dir="auto">${h(t('bnAskT', { title: Benefits.title(b) }))}</b><div class="row"><button class="btn" data-act="ben-yes" data-id="${h(b.id)}">${ICON.check}<span>${h(t('bnYes'))}</span></button><button class="btn" data-act="ben-later" data-id="${h(b.id)}">${h(t('bnNo'))}</button></div></div>`).join(''); },
+};
+Act._benefitSheet = function (b) { if (b) Ben.open(b); else Ben.add(); };
+Act['ben-set'] = (el) => { const b = Ben.find(el); if (!b) return; Ben.keep(b); Ben.set(b, el.dataset.s); if (el.dataset.s === 'na') { UI.closeSheet(); UI.toast(t('saved')); } else Ben.repaint(b); };
+Act['ben-yes'] = (el) => { const b = Ben.find(el); if (!b) return; Ben.set(b, 'active'); Ben.open(b); };   // approved: the end date is the next thing to know
+Act['ben-later'] = (el) => { const b = Ben.find(el); if (!b) return; const a = Ben.asks()[b.id] || { on: '' }; a.ask = addDays(todayKey(), Ben.WAIT); Ben.asks()[b.id] = a; State.save(); if (UI.sheetOpen) { Ben.keep(b); Ben.repaint(b); } UI.render(); UI.toast(t('bnAsk7', { date: fmtDate(a.ask, { abs: true }) })); };
+Act['ben-del'] = async (el) => { const st = State.get(), b = Ben.find(el); if (!b) return; st.benefits = st.benefits.filter(x => x !== b); Ben.sync(); State.save(); UI.closeSheet(); UI.render(); UI.toast(t('ofRemoved')); };
+Act['ben-how'] = (el) => { const b = Ben.find(el), g = b && Ben.guide(b); if (g) Guide.open(g); };
+Act['ben-ask'] = (el) => { const b = Ben.find(el); if (!b) return; UI.closeSheet(); setTimeout(() => { UI.go('ask'); Chat.ask(t('bnAskText', { title: Benefits.title(b) })); }, 280); };
+{ const _ap = Guide.applied; Guide.applied = function (g) { const had = new Set(State.get().benefits.filter(b => b.status === 'applied').map(b => b.id)); const r = _ap.apply(this, arguments); State.get().benefits.forEach(b => { if (b.status === 'applied' && !had.has(b.id)) Ben.asks()[b.id] = { on: todayKey(), ask: addDays(todayKey(), Ben.WAIT) }; }); State.save(); return r; }; }
 
 </script>
 </body>

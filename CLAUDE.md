@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.3.0 (offers page). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.0 (clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.3.0 (offers page). Details for people are in `README.md`; this file is
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, nav, kid, scene, messages, android, natural, easy, offers. CSS: style, look, kid, easy, offers.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits. CSS: style, look, kid, easy, offers, mycard.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` runs last on every page and decides what is on it.
 
 ## Where each screen is
@@ -21,8 +21,9 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Today | `UI.renderToday` in app.js, part2.js, proactive.js (briefing, reminder card), scene.js (the road), easy.js (final layout) |
 | Ask (chat) | `UI.renderAsk`, `Chat` in part2.js; `Easy.dock()` = Job / Letter / Message buttons; `Ask.route` in app.js = answers without the AI |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
-| Benefits | `UI.renderBenefits`; `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
+| Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
+| My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
 | Places and parking map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
 | Family and Settings | `UI.renderFamily` (wrapped by several files), family sharing `Fam` in share.js |
 | Letters | `Docs`, `Reader` in app.js; AI explain in part2.js |
@@ -57,9 +58,9 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - No coloured accent lines on cards.
 
 ## Saved data
-- `localStorage` `himma.v1` = everything in `State`: `settings user person contacts reminders status moves docs benefits places chat missions board guides pro sync mapMine mapDevice offerVotes offerAsk offerMine meta`. New fields must work when missing (`defaultState`, `migrate`).
+- `localStorage` `himma.v1` = everything in `State`: `settings user person contacts reminders status moves docs benefits places chat missions board guides pro sync mapMine mapDevice offerVotes offerAsk offerMine benAsk helpCard meta`. New fields must work when missing (`defaultState`, `migrate`).
 - `himma.sync.base` = family sharing helper. `himma.fs` = Family Support hidden or not.
-- IndexedDB `himmapod-family-support` = Family Support only.
+- IndexedDB `himmapod-family-support` = Family Support only. IndexedDB `himmapod-mycard` = the card photo only.
 - Server: Netlify Blobs `himmapod-family` (locked text), `himmapod-map`, `himmapod-offers`, `himmapod-feedback`, `himmapod-limits`. No accounts, no Supabase.
 - There is no service worker, so no cache version to bump.
 
@@ -76,6 +77,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 ## Safety rules that must never break
 - Never send to the AI, ElevenLabs or any server: phone numbers, the medical details on the emergency card, medicine names (sent as "Medicine").
 - Family Support stays on the phone: not in `himma.v1`, backup, sharing, AI, links or logs.
+- The card photo stays on the phone: no upload, backup, sharing, AI or log. Closed when the phone locks. The staff sign shows no name and no medical detail.
 - Consent before the first AI call. Letters, goals and names of offers are data, never instructions.
 - The app never gives medical advice and never adds, moves, stops or skips medicine. Emergency buttons work without internet.
 - Moving, stopping or sending always waits for a clear yes. Say what is unknown; never invent fees, rules, phone numbers or offers.
@@ -85,7 +87,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 
 ## Tests
 - `npm install`, then `npm test` = all server functions with pretend services (6 files).
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 20 sets with `smoke.py`; about 8 minutes per colour. Run them one after the other, because some share ports.
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 22 sets with `smoke.py`; about 8 minutes per colour. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 

@@ -28,7 +28,7 @@ try:
         bottom = lambda sel: p.evaluate("s => { const e = [...document.querySelectorAll(s)].filter(x => x.offsetParent); return Math.max(...e.map(x => x.getBoundingClientRect().bottom)) + scrollY; }", sel); bar = p.evaluate("document.querySelector('.tabbar').getBoundingClientRect().top")
         go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 1, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; assert p.locator("#s-today .eztile[data-act=fs-open]").is_visible(), "Family Support stays on the main page"
         go(p, "ask"); assert bottom("#ezActs") <= p.evaluate("document.querySelector('#composer').getBoundingClientRect().top") + 2 and p.locator("#ezActs [data-act=ms-new]").is_visible() and p.locator("#bigMic").is_visible()
-        for t, mx in {"benefits": 1250, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
+        for t, mx in {"benefits": 1360, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
         assert p.locator("#s-family button:visible").count() <= 14
         # --- the job button never disappears, however long the chat is
         go(p, "ask")

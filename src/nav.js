@@ -8,6 +8,8 @@ const Overlays = (() => {
     board: { get: () => typeof Board !== 'undefined' ? Board : null, open: () => Board.isOpen(), el: () => Board.el },
     cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
     lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
+    mycard: { get: () => MyCard, open: () => MyCard.isOpen(), el: () => MyCard.el },
+    helpcard: { get: () => HelpCard, open: () => HelpCard.isOpen(), el: () => HelpCard.el },
     ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
     fs: { get: () => typeof FS !== 'undefined' ? FS : null, open: () => FS.isOpen(), el: () => FS.el },
   };
@@ -41,6 +43,7 @@ const Overlays = (() => {
     if (skip > 0) { skip--; return; }
     const name = stack.pop(); if (!name) return; const v = views[name];
     if (name === 'ez') { if (UI.sheetOpen) { UI.closeSheet(); push('ez'); return; } Easy.back(true); return; }   // a small page ("Today's plan", "Settings"…): Back goes up one page
+    if (name === 'mycard' && MyCard.turned && !UI.sheetOpen) { MyCard.turned = false; MyCard.paint(); push('mycard'); return; }   // the big turned photo: Back makes it small again
     // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
     if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
     // Family Support has screens inside it: Back goes up one screen, and only closes it from its dashboard
@@ -51,7 +54,7 @@ const Overlays = (() => {
   // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || UI.sheetOpen) return;
-    const top = ['lost', 'ecard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }

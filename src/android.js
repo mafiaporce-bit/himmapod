@@ -152,7 +152,7 @@ if (InApp) (() => {
       if (!this.el) { const d = document.createElement('div'); d.id = 'lockCover'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
       this.el.hidden = !this.on; if (!this.on) return;
       if (UI.sheetOpen) UI.closeSheet();
-      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close();
+      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close(); if (MyCard.isOpen()) MyCard.close(); if (HelpCard.isOpen()) HelpCard.close();
       if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
       this.el.innerHTML = `<div class="in"><div class="lkic">${ICON.mic}</div><h1>${h(t('lockT'))}</h1><p>${h(t('lockL'))}</p>
         <button class="btn block primary" data-act="lock-unlock">${h(t('lockBtn'))}</button>
@@ -185,6 +185,10 @@ if (InApp) (() => {
     if (Hands.on) { Hands.stop(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
     if (typeof Tour !== 'undefined' && Tour.isOpen()) { Tour.end(); return true; }
+    if (MyCard.isOpen() && MyCard.turned) { Act['mc-turn'](); return true; }
+    if (MyCard.isOpen() && HelpCard.isOpen()) { if (MyCard.el.compareDocumentPosition(HelpCard.el) & 4) HelpCard.close(); else MyCard.close(); return true; }   // the one on top
+    if (MyCard.isOpen()) { MyCard.close(); return true; }
+    if (HelpCard.isOpen()) { if (HelpCard.view === 'show') Act['hc-edit'](); else HelpCard.close(); return true; }
     if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }

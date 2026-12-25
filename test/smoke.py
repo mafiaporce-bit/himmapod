@@ -80,7 +80,7 @@ try:
         # benefits
         p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
         p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(250)
-        p.click("#bSt [data-s=active]"); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
+        p.click(".bnseg [data-s=active]"); p.wait_for_timeout(150); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         # places
         p.click(".tab[data-tab=places]"); p.wait_for_timeout(250)
         p.click("[data-act=add-place]"); p.wait_for_timeout(250); p.fill("#pName", "Test Mall"); p.click("#pPod [data-v=yes]"); p.fill("#pSpots", "Entrance B"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)

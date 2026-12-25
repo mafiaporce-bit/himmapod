@@ -138,7 +138,7 @@ const Sched = {
   alerts() {
     const st = State.get(); const out = []; const tk = todayKey();
     this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
-    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
+    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
     st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
     return out;
   },
@@ -519,15 +519,7 @@ const Act = {
   /* benefits */
   'edit-benefit': (el) => { const st = State.get(); const b = st.benefits.find(x => x.id === el.dataset.id); if (b) Act._benefitSheet(b); },
   'add-benefit': () => Act._benefitSheet(null),
-  _benefitSheet(b) {
-    const st = State.get(); const isNew = !b; const v = b || { title: '', status: 'todo', expiry: '', notes: '' };
-    UI.sheet(isNew ? t('addBenefit') : Benefits.title(v), `${isNew || !v.key ? `<div class="field"><label for="bTitle">${t('title')}</label><input class="input" id="bTitle" value="${h(v.title)}" dir="auto"></div>` : `<p class="muted" style="margin-bottom:12px">${h(Benefits.desc(v))}</p>`}
-      <div class="field"><span class="lbl">${t('status')}</span><div class="chips" id="bSt">${['todo', 'applied', 'active', 'na'].map(s => `<button class="chip ${v.status === s ? 'on' : ''}" data-s="${s}">${t('st_' + s)}</button>`).join('')}</div></div>
-      <div class="field"><label for="bExp">${t('expiry')} <span class="small">(${t('optional')})</span></label><input class="input" type="date" id="bExp" value="${h(v.expiry)}"></div>
-      <div class="field"><label for="bNotes">${t('notes')}</label><textarea class="input" id="bNotes" dir="auto" style="min-height:80px">${h(v.key ? v.notes : (v.notes || ''))}</textarea></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.benefits = st.benefits.filter(x => x.id !== b.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const o = { status: $('#bSt .on').dataset.s, expiry: $('#bExp').value || '', notes: $('#bNotes').value.trim().slice(0, 300) }; if (isNew || !v.key) { const title = $('#bTitle').value.trim(); if (!title) { UI.toast(t('needTitle')); return false; } o.title = title.slice(0, 80); } if (isNew) st.benefits.push({ id: uid(), key: '', ...o }); else Object.assign(b, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
-    $$('#bSt .chip').forEach(x => x.addEventListener('click', () => $$('#bSt .chip').forEach(y => y.classList.toggle('on', y === x))));
-  },
+  _benefitSheet() { },   // benefits.js
   /* places */
   'place-filter': (el) => { UI.placeFilter = el.dataset.v; UI.renderPlaces(); },
   'add-place': () => Act._placeForm(null),
@@ -569,7 +561,7 @@ const Act = {
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
   'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
-  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } location.reload(); },
+  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
   'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
   'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
@@ -583,6 +575,8 @@ const Ask = {
     if (has('read', 'letter', 'document', 'report', 'اقرأ', 'رسالة', 'مستند', 'تقرير')) return { text: t('rRead'), go: 'read-letter', auto: true };
     if (has('remind', 'medicine', 'therapy', 'session', 'appointment', 'dose', 'ذكر', 'دواء', 'علاج', 'جلسة', 'موعد', 'النطق')) return { text: t('rRemind'), go: 'new-reminder', auto: true };
     if (has('park', 'mall', 'trip', 'place', 'visit', 'موقف', 'مواقف', 'مول', 'زيارة', 'مكان')) return { text: t('rTrip'), go: 'go-places', auto: true };
+    if (has('help card', 'help sign', 'show to staff', 'بطاقة المساعدة', 'لوحة المساعدة')) return { text: t('hcS'), go: 'hc-open', auto: true };
+    if (has('show my card', 'open my card', 'اعرض بطاقتي', 'أظهر بطاقتي', 'افتح بطاقتي')) return { text: t('mcS'), go: 'mc-open', auto: true };
     if (has('offer', 'discount', 'free entry', 'free entrance', 'عروض', 'خصم', 'خصومات', 'دخول مجاني')) return { text: t('ofHere'), go: 'go-offers', auto: true };
     if (has('benefit', 'sanad', 'card', 'salik', 'nol', 'service', 'خدم', 'سند', 'بطاقة', 'سالك', 'نول')) return { text: t('rBenefits'), go: 'go-benefits', auto: true };
     return { text: t('rUnknown') };

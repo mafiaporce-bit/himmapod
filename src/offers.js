@@ -85,6 +85,7 @@ const Offers = {
     UI.sheet(this.name(o), `<div class="ofhero ${o.cat}"><span class="big">${h(this.what(o))}</span><span class="w">${h(this.who(o))}</span><i>${this.svg(o.cat)}</i></div>
       <p class="oftrust ${this.doubt(o) ? 'new' : o.official ? 'off' : o.ok >= 3 ? 'ok' : 'new'}">${this.svg(o.official ? 'shield' : 'fam')}<span>${h(this.trust(o))}</span></p>
       <p class="ofhow"><b>${h(t('ofHow'))}</b><span dir="auto">${h(o.how ? this.tx(o.how) : t('ofShow'))}</span></p>
+      <div class="bntwo oftwo">${MyCard.has.front ? `<button class="btn" data-act="mc-open">${McIC.pic}<span>${h(t('mcShow'))}</span></button>` : ''}<button class="btn" data-act="hc-open" data-k="${o.kind === 'park' || o.cat === 'phone' || o.cat === 'car' ? '' : 'free'}">${ICON.speak}<span>${h(t('hcT'))}</span></button></div>
       ${o.url ? `<a class="btn block ofurl" target="_blank" rel="noopener" href="${h(o.url)}">${ICON.map}<span>${h(t('ofPage'))}</span></a>` : ''}
       ${this.voteHTML(o)}${this.mine()[o.id] ? `<p class="ofmine"><span>${h(t('ofMine'))}</span><button class="btn sm" data-act="offer-del" data-id="${h(o.id)}">${h(t('ofDel'))}</button></p>` : ''}<p class="ezfoot">${h(t('ofConfirm'))}</p>`,
       visit ? [{ label: t('ofPlan'), cls: 'primary', onClick: () => { const g = t('ofPlanGoal', { place: this.name(o) }); setTimeout(() => Mission.start(g, g), 280); } }] : []);

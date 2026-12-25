@@ -108,9 +108,9 @@ try:
         assert "all steps done" in p.inner_text("#sheetBody").lower() and "please confirm" in p.inner_text("#sheetBody").lower()
         p.click("[data-act=guide-remind]"); p.wait_for_timeout(200); assert any(r["title"].startswith("Check:") for r in state(p)["reminders"])
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
-        assert next(x for x in state(p)["benefits"] if x["key"] == "priority")["status"] == "applied" and "3 of 3" in p.locator("#s-benefits .plan-item").first.inner_text()
+        assert next(x for x in state(p)["benefits"] if x["key"] == "priority")["status"] == "applied" and "Waiting for an answer" in p.locator("#s-benefits .plan-item").first.inner_text()
         # checked guide for the family's emirate (demo = Abu Dhabi): card -> ZHO via TAMM, with an Open TAMM button
-        p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(350); p.click("#sheetBody [data-act=guide-open]"); p.wait_for_timeout(350)
+        p.evaluate("Act['guide-open']({ dataset: { key: 'card' } })"); p.wait_for_timeout(350)
         assert "ZHO" in p.inner_text("#sheetBody"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         hr = p.locator("#sheetBody a.glink").get_attribute("href")
         assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr

@@ -91,7 +91,8 @@ Actions you can return (the app applies them at once and shows an Undo button)
 - {"type":"save_place","name":"...","area":"...","pod":"yes|no|unknown","spots":"where the PoD bays are, if known","entrance":"yes|no|unknown","lift":"yes|no|unknown","toilet":"yes|no|unknown","quiet":"quiet times if known","notes":"..."}
 - {"type":"draft_message","to":"who it is for (a contact name from context.contacts, or e.g. 'Therapy centre')","text":"the full message, polite and short, in the language the recipient likely reads"}
   Use the contact's name exactly as in context.contacts. Write from the person's side, in their own words, and do not add news they did not give. The app itself reads the message aloud and asks before it opens WhatsApp, so do not ask "shall I send it". Never say a message was sent.
-- {"type":"open","what":"emergency|letter|benefits|offers|places|today"}
+- {"type":"open","what":"emergency|letter|benefits|offers|places|today|mycard|helpsign"}
+  mycard: the photo of the PoD card (it is only on the phone: you never see it and cannot check it). helpsign: a sign in English and Arabic that asks staff for help (quiet place, priority line, lift, toilet, free entry); offer it when they are out and need something from staff. In an emergency open "emergency", never the sign.
 
 Planning rules
 - Resolve dates from context.now and context.weekday. Never plan in the past.
@@ -130,7 +131,7 @@ Output: ONE JSON object only: {"title":"...","summary":"...","points":["..."],"t
 const PLAN = `${BASE}
 
 Task: build a short, practical benefits and services plan for this family from context.person (needs, age, emirate) and context.benefits (what they already have).
-- Return 3–6 items, most useful first. Skip anything already "active" unless it has an expiry within 90 days (then make it a renewal item). Skip things that do not apply in their emirate (for example Salik and Nol are Dubai).
+- Return 3–6 items, most useful first. Skip anything already "active" unless it has an expiry within 90 days (then make it a renewal item). Skip things that do not apply in their emirate (for example Nol is Dubai; Salik is for the toll gates in Dubai, so for a family in another emirate add it only as a low-priority item).
 - For each item: "key" (card|parking|salik|nol|priority|therapy|school, or "" for something else), "title", "why" (one sentence: what it gives this person), "authority" (who handles it in their emirate, from the background above; if unsure write "Ask your local community services department"), "steps" (3–5 short steps in order), "documents" (what is commonly asked for: Emirates ID, medical report, photo, existing card — only generic items), "verify" (the one thing to confirm with the authority first, e.g. eligibility or fees).
 - Do not state fees, processing times, percentages or guaranteed eligibility. Use words like "may" and "usually".
 - "message": 1–2 sentences introducing the plan in the person's language.

@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.3.0'; APP.build = 'offers';
+APP.version = '4.4.0'; APP.build = 'my-card';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -212,7 +212,7 @@ const Actions = {
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
-          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', places: 'go-places', today: 'go-today' })[a.what] || go;
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
       } catch (e) { console.warn('action skipped', a, e); }
     });
@@ -312,7 +312,7 @@ UI.renderBenefits = function () {
   _renderBenefits.call(this);
   const plan = State.get().plan; let x;
   if (this.planBusy) x = `<div class="card" role="status"><div class="row"><span class="spin"></span><b>${t('planBuilding')}</b></div></div>`;
-  else if (plan && plan.items && plan.items.length) x = `<div class="card"><div class="sect" style="margin:0 0 4px"><h2>${t('planTitle')}</h2><button class="link" data-act="plan-build">${t('planRebuild')}</button></div>${plan.message ? `<p class="muted" dir="auto" style="margin-bottom:6px">${h(plan.message)}</p>` : ''}${plan.items.map((it, i) => { const gg = typeof Guide !== 'undefined' ? Guide.build(it.key, it) : null; const tot = gg ? gg.steps.length : it.steps.length; const dn = gg ? Guide.doneCount(gg) : it.steps.filter(s => s.done).length; return `<button class="plan-item ${dn && dn === tot ? 'all' : ''}" data-act="plan-open" data-i="${i}"><span class="n">${dn && dn === tot ? '✓' : i + 1}</span><span class="tx"><b dir="auto">${h(it.title)}</b><span>${h(t('planStepsDone', { a: dn, b: tot }))}</span></span><span class="small" aria-hidden="true">${L() === 'ar' ? '‹' : '›'}</span></button>`; }).join('')}</div>`;
+  else if (plan && plan.items && plan.items.length) x = `<div class="card"><div class="sect" style="margin:0 0 4px"><h2>${t('planTitle')}</h2><button class="link" data-act="plan-build">${t('planRebuild')}</button></div>${plan.message ? `<p class="muted" dir="auto" style="margin-bottom:6px">${h(plan.message)}</p>` : ''}${plan.items.map((it, i) => { const gg = typeof Guide !== 'undefined' ? Guide.build(it.key, it) : null; const tot = gg ? gg.steps.length : it.steps.length; const dn = gg ? Guide.doneCount(gg) : it.steps.filter(s => s.done).length; const own = Ben.of(it), sw = own && own.status === 'active' ? t('bnHave') : own && own.status === 'applied' ? t('ezApp') : ''; const ok = own && own.status === 'active' || !sw && dn && dn === tot; return `<button class="plan-item ${ok ? 'all' : ''}" data-act="plan-open" data-i="${i}"><span class="n">${ok ? '✓' : i + 1}</span><span class="tx"><b dir="auto">${h(it.title)}</b><span>${h(sw || t('planStepsDone', { a: dn, b: tot }))}</span></span><span class="small" aria-hidden="true">${L() === 'ar' ? '‹' : '›'}</span></button>`; }).join('')}</div>`;
   else x = `<div class="card"><b>${t('planTitle')}</b><p class="muted" style="margin:6px 0 12px">${t('planLead')}</p><button class="btn block primary" data-act="plan-build">✨ ${t('planBuild')}</button></div>`;
   $('#s-benefits .hello').insertAdjacentHTML('afterend', x);
 };

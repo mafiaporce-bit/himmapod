@@ -58,6 +58,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
 - **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
 
+## What is new in version 4.4: clear benefits, My card, Please help me
+
+- **One benefit, one clear page** (`src/benefits.js`). Not yet: what it is, the papers and "Show me how", no date. I applied: Himmapod asks a week later on Today. I have it: the end date, and a reminder before it ends. The plan and the lists always say the same. The Salik guide is there for every emirate.
+- **My card** (`src/mycard.js`). A photo of the People of Determination card to show at a counter. It is only on the phone, in its own store (`himmapod-mycard`): never uploaded, not in the backup, family sharing or the AI. Hidden place details are removed. It closes when the phone locks. "Delete" and "Delete all" remove it.
+- **Please help me.** A big sign for staff in English and Arabic: pick up to three needs, show it or let the phone say it. It holds no name and no medical detail. Ask a native Arabic speaker to check the sentences (`HC` in `src/mycard.js`) before a public launch.
+- **Tests:** `test/benefits_ui.py`, `test/mycard_ui.py` (checks that no request carries the photo).
+
 ## What is new in version 4.3: offers for People of Determination
 
 - **Offers page** (Benefits tab, `src/offers.js`, `src/offers.css`). Free entry, free parking, discounts and road tolls. Every offer says where it comes from: **Official** (read on the organisation's own website, with the link and the date checked: `OFFERS`, `OFFERS_CHECKED`) or **shared by a family**.

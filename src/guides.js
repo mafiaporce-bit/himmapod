@@ -180,9 +180,3 @@ Act['guide-remind'] = (el) => { const g = Guide.cur; if (!g) return; const d = a
 // the AI plan opens as a walk-through (checked guide when there is one for this emirate)
 Act['plan-open'] = (el) => { const st = State.get(); const it = st.plan && st.plan.items[+el.dataset.i]; if (!it) return; const g = Guide.build(it.key, it); if (g) Guide.open(g); };
 Act['guide-open'] = (el) => { const g = Guide.build(el.dataset.key); if (g) Guide.open(g); };
-// "Show me how" on benefits that have a checked guide for the family's emirate
-const _benefitSheetG = Act._benefitSheet;
-Act._benefitSheet = function (b) {
-  _benefitSheetG.call(Act, b);
-  if (b && b.key && Guide.find(b.key)) $('#sheetBody').insertAdjacentHTML('afterbegin', `<button class="btn block primary" data-act="guide-open" data-key="${h(b.key)}" style="margin-bottom:14px;min-height:56px">${ICON.doc}<span>${h(t('gShow'))}</span></button>`);
-};
