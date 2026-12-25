@@ -14,7 +14,7 @@
   "minutes": 91
  },
  {
-  "date": "2026-12-25-2200",
+  "date": "2026-12-25-2144",
   "version": "4.4.3",
   "mode": "Small screens",
   "before": 84,
@@ -25,6 +25,6 @@
   "low": 4,
   "fixed": 7,
   "left": 0,
-  "minutes": 65
+  "minutes": 48
  }
 ]
