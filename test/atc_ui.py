@@ -327,6 +327,13 @@ def _(b):
         p = page(b, scheme=sc); p.evaluate("Easy.open('plan')"); p.wait_for_timeout(200); assert p.evaluate(RATIO, ".donebtn:not(.undo)") >= 4.5, sc; p.evaluate("Board.open('pics')"); p.wait_for_timeout(200); assert p.evaluate(RATIO, ".prow.done .ck") >= 4.5 and p.evaluate("getComputedStyle(document.querySelector('.prow.done')).opacity") == "1", sc
 @check("S07")
 def _(b): p = page(b); p.evaluate("ECard.open(); QR.open()"); p.wait_for_timeout(300); assert p.evaluate("document.querySelector('.qrtext summary').getBoundingClientRect().height") >= 44
+@check("V01")
+def _(b):   # Listen froze phones: the website loaded a 90 MB voice model
+    c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, timezone_id="Asia/Dubai"); p = page(b, ctx=c); out = []; p.on("request", lambda r: out.append(r.url) if not r.url.startswith((BASE, "data:", "blob:")) else None)
+    p.evaluate("() => { const s = State.get(); s.settings.voice = 'kokoro'; State.saveNow(); s.chat.push({ role: 'bot', ai: true, text: 'Hello Jim. ' + 'This is a longer answer with many words in it. '.repeat(12) }); State.saveNow(); return caches.open('transformers-cache').then(x => x.put('/x', new Response('old'))); }"); p.reload(); p.wait_for_timeout(600); p.evaluate("UI.go('ask'); window.__said.length = 0")
+    p.locator("[data-act=msg-speak]").last.click(); p.wait_for_timeout(700); said = p.evaluate("window.__said"); assert len(said) > 1 and "".join(said).startswith("Hello Jim.") and max(map(len, said)) <= 230 and sum(x.count("longer answer") for x in said) == 12, said
+    assert not p.evaluate("Speech.speaking"), "it stays on Stop"; p.evaluate("ECard.open(); window.__said.length = 0"); p.locator("[data-act=ecard-speak]").click(); p.wait_for_timeout(300); assert p.evaluate("window.__said.length"); assert not [u for u in out if "kokoro" in u.lower() or "huggingface" in u], out
+    p.wait_for_timeout(4200); p.evaluate("State.saveNow()"); assert p.evaluate("caches.has('transformers-cache')") is False, "the old download is still there"; assert "voice" not in st(p)["settings"], "the old choice is still saved"
 @check("R1-sync")
 def _(b):
     p = page(b, ip="10.9.2.1"); p.evaluate("Fam.start().then(() => 1)"); r = p.evaluate("(async () => { const a = Fam.sync(true); State.get().person.age = '9'; State.save(); return [await a, await Fam.sync(true)]; })()"); r2 = p.evaluate("Promise.all([Fam.sync(true), Fam.sync(true), Fam.sync(true)])"); assert r == [True, True] and r2 == [True] * 3, (r, r2)

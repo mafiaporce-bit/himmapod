@@ -35,7 +35,6 @@ window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHear
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
-  const S0 = State.get(); if (S0 && S0.settings) S0.settings.voice = 'phone';   // the phone's own voice (offline, Arabic too)
 
   /* ---------- the phone's voice ---------- */
   const cbs = {}; let seq = 0;
@@ -211,7 +210,6 @@ if (InApp) (() => {
   const _renderFamily = UI.renderFamily;
   UI.renderFamily = function () {
     _renderFamily.call(this);
-    const field = $('#s-family [data-act=set-voice]'); if (field && field.closest('.field')) field.closest('.field').hidden = true;
     const lists = $$('#s-family .list'); const last = lists[lists.length - 1]; const s = status();
     if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'wake-settings', icon: ICON.mic, title: t('wakeTitle'), sub: h(stateText(s)), end: ICON.chev }));
     const about = $('#s-family [data-act=about] .sub'); if (about) about.textContent = `v${APP.version} · ${t('appVersion')} ${Native.version()}`;

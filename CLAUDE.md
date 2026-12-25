@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.3 (the 29 bugs of the agent team check and the small-screen problems are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team check and the small-screen problems are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -52,7 +52,7 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 - Phone numbers: save with `cleanPhone()`, call with `dial()`. Vibrate with `buzz()`.
 - `State.pull()` takes in what another tab saved (`merge3`, `adopt`). Never keep `State.get().reminders` (or another list) in a variable across a wait. Save an edited item with `keepItem(list, item, changes)`. A job runs in one tab at a time (`Mission.run` holds a lock, `Mission.work` does it).
 - The reminder card: `Pro.recheck()` runs after every save. A card about a changed or finished reminder goes away by itself.
-- Voice: `Speech.speak` / `toggle` = the phone's voice; `Speech.nice` in natural.js = the ElevenLabs voice (adult answers only). `Mic.listen`.
+- Voice: `Speech.speak` / `toggle` = the device's own voice (never load a voice model in the page: Kokoro froze phones); `Speech.nice` in natural.js = the ElevenLabs voice (adult answers only). `Mic.listen`.
 
 ## Languages
 English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens. Texts: i18n.js, langs.js, and at the top of each newer file (`Object.assign(STR.en, …)`). A new text needs all 6 languages, except guides and official offers (English and Arabic). Arabic and Urdu are right to left: use `inset-inline`, `margin-inline`, `padding-inline`. Family Support has its own texts in `FS_STR`.
@@ -93,7 +93,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 
 ## Tests
 - `npm install`, then `npm test` = all server functions with pretend services (7 files).
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 14 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F) and of the small screens (S); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 14 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 

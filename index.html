@@ -1689,7 +1689,7 @@ const STR = {
     docs: 'Letters & documents', addDoc: 'Read a new letter', noDocs: 'No letters yet', noDocsSub: 'Take a photo of a letter and Himmapod reads it aloud and finds the dates.',
     settings: 'Settings', language: 'Language', textSize: 'Text size', contrast: 'High contrast', contrastSub: 'Stronger colours and borders',
     simpleMode: 'Easy mode', simpleModeSub: 'Bigger buttons, fewer words and charts', theme: 'Theme', themeAuto: 'Auto', themeLight: 'Light', themeDark: 'Dark',
-    voice: 'Voice', voiceKokoro: 'Kokoro (natural English)', voicePhone: 'Phone voice (all languages)', voiceHelp: 'Kokoro downloads about 90 MB once, then works offline. Arabic always uses the phone voice.',
+    voice: 'Voice',
     testVoice: 'Test voice', reminders: 'Reminders', remindersSub: 'Alerts 10 minutes before, while Himmapod is open',
     data: 'My data & privacy', exportData: 'Export a backup', importData: 'Import a backup', deleteAll: 'Delete everything', demo: 'Load demo family', about: 'About Himmapod',
     privacy: 'Your data is stored on this phone. When you use the AI agent, Himmapod sends only what the task needs to the AI service: first names, age, needs, emirate, reminders, benefits and saved places. Phone numbers and the medical details on the emergency card are never sent. Letters are sent only when you ask Himmapod to read or explain them.',
@@ -1718,7 +1718,7 @@ const STR = {
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     min: 'min', h: 'h', daysN: 'days',
     readTodaySummary: 'Today, {name} has {n} things planned.', readTodayNone: 'Nothing is planned for today.', readNext: 'Next: {title} at {time}.',
-    voiceLoading: 'Loading the natural voice… first time takes a moment', voiceFallback: 'Natural voice unavailable — using the phone voice', noVoice: 'This phone has no voice available',
+    noVoice: 'This phone has no voice available',
     voiceTest: 'Hello, I am Himmapod. I will remind you about therapy and medicines, and read your letters aloud.',
   },
   ar: {
@@ -1786,7 +1786,7 @@ const STR = {
     docs: 'الرسائل والمستندات', addDoc: 'قراءة رسالة جديدة', noDocs: 'لا توجد رسائل بعد', noDocsSub: 'التقط صورة لرسالة وستقرأها Himmapod بصوت عالٍ وتجد التواريخ.',
     settings: 'الإعدادات', language: 'اللغة', textSize: 'حجم الخط', contrast: 'تباين عالٍ', contrastSub: 'ألوان وحدود أقوى',
     simpleMode: 'الوضع السهل', simpleModeSub: 'أزرار أكبر، كلمات ورسوم أقل', theme: 'المظهر', themeAuto: 'تلقائي', themeLight: 'فاتح', themeDark: 'داكن',
-    voice: 'الصوت', voiceKokoro: 'كوكورو (إنجليزي طبيعي)', voicePhone: 'صوت الهاتف (كل اللغات)', voiceHelp: 'يُحمّل كوكورو نحو 90 ميغابايت مرة واحدة ثم يعمل دون إنترنت. العربية تستخدم صوت الهاتف دائماً.',
+    voice: 'الصوت',
     testVoice: 'تجربة الصوت', reminders: 'التذكيرات', remindersSub: 'تنبيه قبل 10 دقائق أثناء فتح Himmapod',
     data: 'بياناتي والخصوصية', exportData: 'تصدير نسخة احتياطية', importData: 'استيراد نسخة احتياطية', deleteAll: 'حذف كل شيء', demo: 'تحميل عائلة تجريبية', about: 'عن Himmapod',
     privacy: 'بياناتك محفوظة على هذا الهاتف. عند استخدام الوكيل الذكي، ترسل Himmapod فقط ما تحتاجه المهمة إلى خدمة الذكاء الاصطناعي: الأسماء الأولى، العمر، الاحتياجات، الإمارة، التذكيرات، الخدمات والأماكن المحفوظة. لا تُرسل أرقام الهواتف ولا التفاصيل الطبية في بطاقة الطوارئ أبداً. تُرسل الرسائل فقط عندما تطلب من Himmapod قراءتها أو شرحها.',
@@ -1812,7 +1812,7 @@ const STR = {
     months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
     min: 'دقيقة', h: 'ساعة', daysN: 'أيام',
     readTodaySummary: 'اليوم، لدى {name} {n} مهام مخطط لها.', readTodayNone: 'لا يوجد شيء مخطط لليوم.', readNext: 'التالي: {title} الساعة {time}.',
-    voiceLoading: 'تحميل الصوت الطبيعي… المرة الأولى تستغرق وقتاً', voiceFallback: 'الصوت الطبيعي غير متاح — يتم استخدام صوت الهاتف', noVoice: 'لا يوجد صوت متاح على هذا الهاتف',
+    noVoice: 'لا يوجد صوت متاح على هذا الهاتف',
     voiceTest: 'مرحباً، أنا Himmapod. سأذكرك بالعلاج والأدوية، وأقرأ رسائلك بصوت عالٍ.',
   },
 };
@@ -1825,8 +1825,6 @@ const STR = {
    ===================================================================== */
 const APP = { name: 'Himmapod', version: '1.0.0', build: 'part1' };
 const LS_KEY = 'himma.v1';
-const KOKORO_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.0/+esm';
-const KOKORO_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 
 /* ------------------------------------------------------------ utils */
@@ -1909,7 +1907,7 @@ const endOf = (b) => AUTO_RENEW.includes(b.key) ? '' : b.expiry || '';
 function defaultState() {
   return {
     v: 1, onboarded: false,
-    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', voice: 'kokoro', kokoroVoice: 'af_heart', notify: false },
+    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', notify: false },
     user: { role: 'parent', name: '' },
     person: { name: '', age: '', needs: [], emirate: 'Abu Dhabi', conditions: '', allergies: '', meds: '', blood: '' },
     contacts: [], reminders: [], status: {}, moves: {}, docs: [],
@@ -1920,7 +1918,7 @@ function defaultState() {
 const State = (() => {
   let s = null, timer = null, last = null, gone = false;   // last = the text this tab read or wrote last
   const disk = () => { try { return localStorage.getItem(LS_KEY); } catch (e) { return last; } };
-  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; delete o.settings.voice; delete o.settings.kokoroVoice; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
   return {
     load() { try { const raw = disk(); if (raw) { s = migrate(JSON.parse(raw)); last = raw; } } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
     get: () => s,
@@ -1976,43 +1974,21 @@ const Sched = {
 
 /* ------------------------------------------------------------ speech */
 const Speech = {
-  tts: null, loading: null, speaking: false, run: 0, audio: null,
+  speaking: false, run: 0, audio: null,
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
-  async loadKokoro() {
-    if (this.tts) return this.tts; if (this.loading) return this.loading;
-    this.loading = (async () => { const mod = await import(KOKORO_URL); const K = mod.KokoroTTS || (mod.default && mod.default.KokoroTTS); this.tts = await K.from_pretrained(KOKORO_MODEL, { dtype: 'q8', device: 'wasm' }); return this.tts; })();
-    try { return await this.loading; } finally { this.loading = null; }
-  },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
   async speak(text) {
-    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run; this.unlock();
+    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
     this.speaking = true; this.paint();
-    const st = State.get(); const tag = speechTag(text);
-    if (st.settings.voice === 'kokoro' && tag === 'en-US') {
-      try {
-        if (!this.tts) UI.toast(t('voiceLoading'));
-        const tts = await this.loadKokoro(); if (run !== this.run) return;
-        const chunks = this.chunk(text); const voice = st.settings.kokoroVoice || 'af_heart';
-        let next = tts.generate(chunks[0], { voice });
-        for (let i = 0; i < chunks.length; i++) {
-          const audio = await next; if (run !== this.run) return;
-          if (i + 1 < chunks.length) next = tts.generate(chunks[i + 1], { voice });
-          await this.play(typeof audio.toBlob === 'function' ? audio.toBlob() : new Blob([audio.toWav()], { type: 'audio/wav' }));
-          if (run !== this.run) return;
-        }
-        this.speaking = false; this.paint(); return;
-      } catch (e) { if (run !== this.run) return; console.warn('Kokoro failed', e); UI.toast(t('voiceFallback')); }
-    }
-    this.phone(text, tag, run);
+    this.phone(text, speechTag(text), run);
   },
-  play(blob) { return new Promise(res => { const a = this.audio || (this.audio = $('#ttsAudio')); const url = URL.createObjectURL(blob); a.src = url; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(); }; a.play().catch(() => res()); }); },
   phone(text, lang, run) {
     if (!('speechSynthesis' in window)) { this.speaking = false; this.paint(); UI.toast(t('noVoice')); return; }
-    const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0]; const u = new SpeechSynthesisUtterance(text); u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1;
-    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits); if (v) u.voice = v;
-    u.onend = u.onerror = () => { if (run === this.run) { this.speaking = false; this.paint(); } };
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
+    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
+    const end = () => { if (run === this.run) { this.speaking = false; this.paint(); } }; const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
+    parts.forEach((x, i) => { const u = new SpeechSynthesisUtterance(x); u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1; if (v) u.voice = v; u.onerror = end; if (i === parts.length - 1) u.onend = end; speechSynthesis.speak(u); });
   },
   stop() { this.run++; this.speaking = false; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
@@ -2226,8 +2202,7 @@ const UI = {
         ${sw('tog-contrast', S.contrast, t('contrast'), t('contrastSub'))}
         ${sw('tog-simple', S.simple, t('simpleMode'), t('simpleModeSub'))}
         ${sw('tog-notify', S.notify, t('reminders'), t('remindersSub'))}
-        <div class="field" style="margin-top:10px"><span class="lbl">${t('voice')}</span><div class="seg"><button class="${S.voice === 'kokoro' ? 'on' : ''}" data-act="set-voice" data-v="kokoro">Kokoro</button><button class="${S.voice === 'phone' ? 'on' : ''}" data-act="set-voice" data-v="phone">${L() === 'ar' ? 'الهاتف' : 'Phone'}</button></div><div class="help">${t('voiceHelp')}</div></div>
-        <button class="btn block" data-act="test-voice" data-speak data-label="${h(t('testVoice'))}">${ICON.speak}<span>${t('testVoice')}</span></button>
+        <button class="btn block" style="margin-top:10px" data-act="test-voice" data-speak data-label="${h(t('testVoice'))}">${ICON.speak}<span>${t('testVoice')}</span></button>
       </div>
       <div class="list">
         ${this.item({ act: 'data', icon: ICON.data, title: t('data'), sub: h(t('exportData') + ' · ' + t('deleteAll')), end: ICON.chev })}
@@ -2405,7 +2380,6 @@ const Act = {
   'tog-contrast': () => { const S = State.get().settings; S.contrast = !S.contrast; State.save(); UI.applySettings(); UI.render(); },
   'tog-simple': () => { const S = State.get().settings; S.simple = !S.simple; State.save(); UI.applySettings(); UI.render(); },
   'tog-notify': async () => { const S = State.get().settings; if (!S.notify) { const ok = await Notify.enable(); S.notify = ok; if (!ok) UI.toast('Notifications were not allowed'); } else S.notify = false; State.save(); Notify.schedule(); UI.render(); },
-  'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
   'test-voice': () => Speech.niceToggle(t('voiceTest')),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
   'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice; delete copy.offerMine;   // codes stay on the phone: a backup file can be shared by mistake
@@ -2424,7 +2398,7 @@ const Act = {
     if (!ok) return; if (withFs) { const gone = await FS.wipeSilent().catch(() => false); if (gone === false && fs) { UI.toast(t('sfFsFail'), 6000); return; } }
     try { localStorage.removeItem(LS_KEY); localStorage.removeItem(Fam.BASE_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
   'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
-  'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
+  'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>${L() === 'ar' ? 'صوت الجهاز' : 'This device'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
 
 /* ------------------------------------------------------------ ask (Part 1: local router) */
@@ -2497,7 +2471,7 @@ const Onboard = {
     if (this.step === 0) body = `<div class="ob-logo"><img src="${LOGO_FULL}" alt="Himmapod"></div><h1>${t('ob1T')}</h1><p class="lead">${t('ob1L')}</p><div class="field"><span class="lbl">${t('chooseLang')}</span><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" data-act="set-lang" data-v="en">English</button><button class="${S.lang === 'ar' ? 'on' : ''}" data-act="set-lang" data-v="ar">العربية</button></div></div><button class="btn block" data-act="ob-demo" style="margin-top:6px">${t('tryDemo')}</button>`;
     if (this.step === 1) body = `<h1>${t('whoUses')}</h1><p class="lead"></p>${[['parent', '👨‍👩‍👧', 'roleParent', 'roleParentS'], ['self', '🙋', 'roleSelf', 'roleSelfS'], ['carer', '🤝', 'roleCarer', 'roleCarerS']].map(([v, em, a, b]) => `<button class="pick ${d.role === v ? 'on' : ''}" data-role="${v}" aria-pressed="${d.role === v}"><span class="em">${em}</span><span class="t">${t(a)}<span>${t(b)}</span></span></button>`).join('')}<div class="field" style="margin-top:8px"><label for="obU">${t('yourName')}</label><input class="input" id="obU" value="${h(d.uname)}" dir="auto" autocomplete="given-name"></div>`;
     if (this.step === 2) body = `<h1>${t('ob2T')}</h1><p class="lead"></p>${d.role === 'self' ? '' : `<div class="field"><label for="obP">${t('personName')}</label><input class="input" id="obP" value="${h(d.pname)}" dir="auto"></div>`}<div class="grid2"><div class="field"><label for="obA">${t('personAge')}</label><input class="input" id="obA" inputmode="numeric" value="${h(d.age)}"></div><div class="field"><label for="obE">${t('emirate')}</label><select class="input" id="obE">${EMIRATES.map(e => `<option value="${e}" ${d.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div><span class="lbl">${t('ob3T')}</span><p class="small" style="margin:4px 0 10px">${t('ob3L')}</p><div class="pickgrid">${NEEDS.map(n => `<button class="pick ${d.needs.has(n) ? 'on' : ''}" data-need="${n}" aria-pressed="${d.needs.has(n)}"><span class="em">${NEED_EM[n]}</span>${t('need_' + n)}</button>`).join('')}</div>`;
-    if (this.step === 3) body = `<h1>${t('ob4T')}</h1><p class="lead">${t('ob4L')}</p><div class="card"><div class="field"><span class="lbl">${t('textSize')}</span><div class="stepper"><button data-act="text-size" data-d="-1" aria-label="Smaller">A−</button><output>${['S', 'M', 'L', 'XL'][S.textSize]}</output><button data-act="text-size" data-d="1" aria-label="Bigger">A+</button></div></div><div class="switch"><div class="t"><b>${t('contrast')}</b><span>${t('contrastSub')}</span></div><button class="toggle ${S.contrast ? 'on' : ''}" role="switch" aria-checked="${S.contrast}" data-act="tog-contrast" aria-label="${h(t('contrast'))}"></button></div><div class="switch"><div class="t"><b>${t('simpleMode')}</b><span>${t('simpleModeSub')}</span></div><button class="toggle ${S.simple ? 'on' : ''}" role="switch" aria-checked="${S.simple}" data-act="tog-simple" aria-label="${h(t('simpleMode'))}"></button></div><div class="field" style="margin-top:10px"><span class="lbl">${t('voice')}</span><div class="seg"><button class="${S.voice === 'kokoro' ? 'on' : ''}" data-act="set-voice" data-v="kokoro">Kokoro</button><button class="${S.voice === 'phone' ? 'on' : ''}" data-act="set-voice" data-v="phone">${L() === 'ar' ? 'الهاتف' : 'Phone'}</button></div><div class="help">${t('voiceHelp')}</div></div></div><p class="privacy">${t('privacy')}</p>`;
+    if (this.step === 3) body = `<h1>${t('ob4T')}</h1><p class="lead">${t('ob4L')}</p><div class="card"><div class="field"><span class="lbl">${t('textSize')}</span><div class="stepper"><button data-act="text-size" data-d="-1" aria-label="Smaller">A−</button><output>${['S', 'M', 'L', 'XL'][S.textSize]}</output><button data-act="text-size" data-d="1" aria-label="Bigger">A+</button></div></div><div class="switch"><div class="t"><b>${t('contrast')}</b><span>${t('contrastSub')}</span></div><button class="toggle ${S.contrast ? 'on' : ''}" role="switch" aria-checked="${S.contrast}" data-act="tog-contrast" aria-label="${h(t('contrast'))}"></button></div><div class="switch"><div class="t"><b>${t('simpleMode')}</b><span>${t('simpleModeSub')}</span></div><button class="toggle ${S.simple ? 'on' : ''}" role="switch" aria-checked="${S.simple}" data-act="tog-simple" aria-label="${h(t('simpleMode'))}"></button></div></div><p class="privacy">${t('privacy')}</p>`;
     $('#obRoot').innerHTML = `<div class="dots">${Array.from({ length: N }, (_, i) => `<i class="${i <= this.step ? 'on' : ''}"></i>`).join('')}</div><div>${body}</div><div class="foot">${this.step ? `<button class="btn" data-act="ob-back">${t('back')}</button>` : ''}<button class="btn primary" data-act="ob-next">${this.step === N - 1 ? t('start') : t('continue')}</button></div>`;
     $$('[data-role]').forEach(b => b.addEventListener('click', () => { this.collect(); d.role = b.dataset.role; this.render(); }));
     $$('[data-need]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.need; if (d.needs.has(n)) d.needs.delete(n); else d.needs.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', d.needs.has(n)); }));
@@ -2509,7 +2483,7 @@ Act['ob-next'] = () => { const O = Onboard; O.collect(); if (O.step === 1 && !O.
 Act['ob-back'] = () => { Onboard.collect(); Onboard.step = Math.max(0, Onboard.step - 1); Onboard.render(); };
 Act['ob-demo'] = () => { Demo.load(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); };
 // re-render onboarding after settings toggles made from inside it
-['text-size', 'tog-contrast', 'tog-simple', 'set-voice'].forEach(k => { const f = Act[k]; Act[k] = async (el) => { await f(el); if (!State.get().onboarded) { Onboard.collect(); Onboard.render(); } }; });
+['text-size', 'tog-contrast', 'tog-simple'].forEach(k => { const f = Act[k]; Act[k] = async (el) => { await f(el); if (!State.get().onboarded) { Onboard.collect(); Onboard.render(); } }; });
 
 /* ------------------------------------------------------------ boot */
 const LOGO = document.querySelector('.brand .mark') ? document.querySelector('.brand .mark').outerHTML : '';
@@ -2525,7 +2499,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.4.3'; APP.build = 'big-letters';
+APP.version = '4.4.4'; APP.build = 'device-voice';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -6004,6 +5978,9 @@ const Undo = {
   },
 };
 
+/* The Kokoro voice (about 90 MB, up to version 4.4.3) froze phones. It is gone: give its space back. */
+setTimeout(() => { try { if (window.caches) ['transformers-cache', 'kokoro-voices'].forEach(k => caches.delete(k).catch(() => { })); } catch (e) { } }, 4000);
+
 /* ================= mycard.js ================= */
 /* Himmapod — "My card" and "Please help me".
    My card: a photo of the People of Determination card, to show at a counter.
@@ -6748,7 +6725,6 @@ window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHear
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
-  const S0 = State.get(); if (S0 && S0.settings) S0.settings.voice = 'phone';   // the phone's own voice (offline, Arabic too)
 
   /* ---------- the phone's voice ---------- */
   const cbs = {}; let seq = 0;
@@ -6924,7 +6900,6 @@ if (InApp) (() => {
   const _renderFamily = UI.renderFamily;
   UI.renderFamily = function () {
     _renderFamily.call(this);
-    const field = $('#s-family [data-act=set-voice]'); if (field && field.closest('.field')) field.closest('.field').hidden = true;
     const lists = $$('#s-family .list'); const last = lists[lists.length - 1]; const s = status();
     if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'wake-settings', icon: ICON.mic, title: t('wakeTitle'), sub: h(stateText(s)), end: ICON.chev }));
     const about = $('#s-family [data-act=about] .sub'); if (about) about.textContent = `v${APP.version} · ${t('appVersion')} ${Native.version()}`;

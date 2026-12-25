@@ -69,6 +69,7 @@ A team of AI helpers used the app like a parent, a Person of Determination and a
 - **Emergency** words open the card at once, also while an answer is loading.
 - **Tests:** `test/atc_ui.py` (one check per bug), `test/phones.test.mjs`.
 - **4.4.3:** big letters on a small phone: nothing covers a title or leaves the screen on the plan, Ask, the AI question, the emergency card and My day. The chosen group on the Talk board stays in view. Clearer colours for "Done" in dark.
+- **4.4.4:** Listen froze phones on the website, because it loaded a 90 MB voice (Kokoro). It is removed: Himmapod speaks with the device's own voice at once, and the old download is deleted.
 
 ## What is new in version 4.4: clear benefits, My card, Please help me
 

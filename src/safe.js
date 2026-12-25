@@ -156,3 +156,6 @@ const Undo = {
     State.save(); Notify.schedule();
   },
 };
+
+/* The Kokoro voice (about 90 MB, up to version 4.4.3) froze phones. It is gone: give its space back. */
+setTimeout(() => { try { if (window.caches) ['transformers-cache', 'kokoro-voices'].forEach(k => caches.delete(k).catch(() => { })); } catch (e) { } }, 4000);
