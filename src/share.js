@@ -51,7 +51,7 @@ const FamClean = {
   map(o, fn) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= 2000 || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
   list(v, fn, max) { const seen = new Set(); return this.arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, max).map(x => fn.call(this, x)).filter(x => x && !seen.has(x.id) && seen.add(x.id)); },
   person(p) { p = this.obj(p); const S = this.str; return { name: S(p.name, 40), age: S(p.age, 3), needs: this.arr(p.needs).filter(n => NEEDS.includes(n)).slice(0, 8), emirate: this.pick(p.emirate, EMIRATES, 'Abu Dhabi'), conditions: S(p.conditions, 600), allergies: S(p.allergies, 400), meds: S(p.meds, 800), blood: S(p.blood, 8) }; },
-  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: S(c.phone, 30).replace(/[^\d+\s()-]/g, ''), ...(c.em === false ? { em: false } : {}) }; },
+  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: cleanPhone(S(c.phone, 40)), ...(c.em === false ? { em: false } : {}) }; },
   reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start) }; if (once && !o.date) return null; return o; },
   benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500) }; },
   place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30) }; },
@@ -82,7 +82,8 @@ const Fam = {
   b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); },
   unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
   async derive(code) {
-    code = this.norm(code); if (this.keyCache[code]) return this.keyCache[code]; const enc = new TextEncoder();
+    code = this.norm(code); if (code.length !== 12) throw this.err('badcode');   // never a room for an empty code
+    if (this.keyCache[code]) return this.keyCache[code]; const enc = new TextEncoder();
     const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(this.SALT), iterations: 150000, hash: 'SHA-256' }, raw, 512));
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -160,8 +161,10 @@ const Fam = {
     if (r.status === 413) throw this.err('big'); if (r.status === 401) throw this.err('code'); if (r.status === 403 && j && j.error === 'bad_token') throw this.err('token');
     if (!r.ok || !j || !j.ok) throw this.err('net'); return j;
   },
-  async sync(force) {
-    const c = this.cfg(); if (!c.code || this.busy || this.why()) return false;
+  /** one at a time. "Sync now" during a sync waits for it and then syncs once more, so the newest change goes too. */
+  async sync(force) { if (this.busy) { if (!force) return false; await this.now; if (this.busy) return this.sync(force); } this.now = this.run(force); return this.now; },
+  async run(force) {
+    const c = this.cfg(); if (!c.code || this.busy || this.why()) return false; State.pull(); if (!c.code) return false;   // another tab may have saved, or stopped sharing
     if (UI.sheetOpen && !force) { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 6000); return false; }   // never swap the plan under an open form
     this.busy = true; this.paint(); let ok = false;
     try {
@@ -170,7 +173,7 @@ const Fam = {
         let res = this.pending || await this.api('GET', k.room, quick && i === 0 ? c.rev : 0); this.pending = null;
         if (res.same) { ok = true; c.err = ''; c.last = Date.now(); break; }
         if (res.gone) { if (c.rev) { this.stopLocal('famGone'); return false; } res = null; }
-        const remote = res ? await this.open(k.key, res.data) : null; const local = this.pack(); const lc = this.canon(local);
+        const remote = res ? await this.open(k.key, res.data) : null; State.pull(); if (!c.code) return false; const local = this.pack(); const lc = this.canon(local);
         const merged = remote ? this.merge(this.loadBase(), local, remote) : JSON.parse(JSON.stringify(local));
         merged.devices = merged.devices || {}; merged.devices[c.device] = { name: this.devName(), last: todayKey() };
         const cm = this.canon(merged); const news = remote && cm !== this.canon({ ...local, devices: merged.devices });
@@ -182,8 +185,8 @@ const Fam = {
           if (out.gone) { this.stopLocal('famGone'); return false; }
           c.rev = out.rev;
         } else c.rev = res.rev;
-        this.saveBase(merged); const { devices, ...plain } = merged; c.sig = this.sig(plain); c.last = Date.now(); c.err = ''; c.dirty = false; ok = true;
-        this.applying = true; State.save(); this.applying = false;
+        const { devices, ...plain } = merged; c.sig = this.sig(plain); c.last = Date.now(); c.err = ''; c.dirty = false; ok = true;
+        this.applying = true; State.saveNow(); this.applying = false; this.saveBase(merged);   // the plan first, then "what we agreed": another tab must never see it the other way round
         if (news) { if (typeof Board !== 'undefined' && Board.isOpen()) Board.render(); else UI.render(); Notify.schedule(); }
       }
       if (!ok) c.err = 'net';

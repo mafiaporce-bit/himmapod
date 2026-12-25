@@ -156,7 +156,7 @@ const Guide = {
         ${s.link ? `<a class="btn block primary glink" href="${h(Guide.href(s.link))}"${Guide.inApp(s.link) ? '' : ' target="_blank" rel="noopener"'}>${h(L() === 'ar' ? s.link.ar : s.link.en)} ↗</a>` : ''}</div>
         <button class="btn block" data-act="guide-speak" style="margin-top:10px">${ICON.speak}<span>${t('listen')}</span></button>
         ${i === n && g.note ? `<div class="alert info" style="margin-top:12px">${ICON.info}<div dir="auto">${h(g.note)}</div></div>` : ''}`;
-      foot = [{ label: t('gBack'), keep: true, onClick: () => this.open(g, i - 1) }, { label: t('gNext'), cls: 'primary', keep: true, onClick: () => { try { navigator.vibrate && navigator.vibrate(20); } catch (e) { } this.open(g, i + 1); } }];
+      foot = [{ label: t('gBack'), keep: true, onClick: () => this.open(g, i - 1) }, { label: t('gNext'), cls: 'primary', keep: true, onClick: () => { buzz(20); this.open(g, i + 1); } }];
     } else {
       body = `${dots}<div class="gcard done"><div class="gnum ok">✓</div><h3 style="font-size:1.3rem">${h(t('gFinish'))}</h3><p class="muted" style="margin-top:6px">${h(t('gFinishL'))}</p></div>
         <button class="btn block" data-act="guide-remind" style="margin-top:12px">${ICON.plus}<span>${t('gRemind')}</span></button>

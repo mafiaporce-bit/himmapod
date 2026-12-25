@@ -17,7 +17,7 @@ const FS_STR = {
     openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
     privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
     noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
-    saveFail: 'Could not save on this phone.',
+    saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
     back: 'Back', close: 'Close', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', done: 'Done', start: 'Start', optional: 'optional',
     forChild: 'For: {name}', switchChild: 'Switch child', child: 'Child {n}', noChild: 'No child added yet',
     // dashboard
@@ -66,7 +66,7 @@ const FS_STR = {
     include: 'Include', r_routines: 'Routines', r_notes: 'Notes', r_moods: 'Mood check-ins', r_sensory: 'Sensory preferences', r_goals: 'Goals and progress', r_acts: 'Activities tried', r_questions: 'Questions for the appointment',
     incName: 'Show the nickname', incAge: 'Show the age group', idHelp: 'Off by default so the report does not identify your child. Check your own notes for names before sharing.',
     questionsPh: 'e.g. How can we make mornings calmer? Is there a quieter time for appointments?',
-    preview: 'Preview', savePdf: 'Save as PDF or print', pdfHelp: 'In the print screen, choose "Save as PDF".',
+    preview: 'Preview', savePdf: 'Save as PDF or print', pdfHelp: 'In the print screen, choose "Save as PDF".', repStale: 'Something changed after the preview. Tap Preview again before you print.',
     rTitle: 'Notes from home for an appointment', rDisclaimer: 'These are a caregiver\'s observations at home. They are not a clinical assessment or a diagnosis.',
     rPeriod: 'Dates: {from} to {to}', rMade: 'Made on {date} with Himmapod Family Support.', rChild: 'Child: {name}', rAge: 'Age group: {age}',
     rRoutineLine: 'Used {n} times · steps done {d} · skipped {s} · breaks {b}', rStepLine: '{step}: done {d}, skipped {s}', rNone: 'Nothing recorded in these dates.', rEmpty: 'Choose at least one part to include.',
@@ -76,7 +76,7 @@ const FS_STR = {
     openFs: 'افتح دعم الأسرة', title: 'دعم الأسرة', entrySub: 'روتين وأنشطة وملاحظات لطفلك. تُحفظ على هذا الهاتف فقط.',
     privacy: 'يُحفظ دعم الأسرة على هذا الهاتف فقط، داخل هذا التطبيق. لا يُشارك مع أفراد العائلة، ولا يُرسل إلى المساعد الذكي، وليس ضمن ملف النسخ الاحتياطي لهمّة. إذا مُسحت بيانات المتصفح على الهاتف فسيُحذف، ولا يُنسخ احتياطياً تلقائياً.',
     noStore: 'لا يستطيع هذا المتصفح حفظ دعم الأسرة (وضع التصفح الخاص؟). ما تضيفه الآن سيضيع عند إغلاق التطبيق.',
-    saveFail: 'تعذّر الحفظ على هذا الهاتف.',
+    saveFail: 'تعذّر الحفظ على هذا الهاتف.', delFail: 'تعذّر الحذف. لم يُحذف شيء. حاول مرة أخرى.',
     back: 'رجوع', close: 'إغلاق', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', add: 'إضافة', done: 'تم', start: 'ابدأ', optional: 'اختياري',
     forChild: 'لـ: {name}', switchChild: 'تبديل الطفل', child: 'الطفل {n}', noChild: 'لم تتم إضافة طفل بعد',
     todayRoutine: 'روتين اليوم', noRoutine: 'لا يوجد روتين بعد.', stepsDone: 'تمت {done} من {all} خطوات اليوم', notStarted: 'لم يبدأ اليوم',
@@ -117,7 +117,7 @@ const FS_STR = {
     include: 'تضمين', r_routines: 'الروتين', r_notes: 'الملاحظات', r_moods: 'متابعات المزاج', r_sensory: 'التفضيلات الحسية', r_goals: 'الأهداف والتقدم', r_acts: 'الأنشطة التي جربناها', r_questions: 'أسئلة للموعد',
     incName: 'أظهر اسم التدليل', incAge: 'أظهر الفئة العمرية', idHelp: 'متوقف افتراضياً حتى لا يعرّف التقرير بطفلك. تحقق من ملاحظاتك من الأسماء قبل المشاركة.',
     questionsPh: 'مثال: كيف نجعل الصباح أهدأ؟ هل يوجد وقت أهدأ للمواعيد؟',
-    preview: 'معاينة', savePdf: 'احفظ PDF أو اطبع', pdfHelp: 'في شاشة الطباعة اختر "حفظ بتنسيق PDF".',
+    preview: 'معاينة', savePdf: 'احفظ PDF أو اطبع', pdfHelp: 'في شاشة الطباعة اختر "حفظ بتنسيق PDF".', repStale: 'تغيّر شيء بعد المعاينة. اضغط "معاينة" مرة أخرى قبل الطباعة.',
     rTitle: 'ملاحظات من البيت لموعد', rDisclaimer: 'هذه ملاحظات مقدّم الرعاية في البيت. ليست تقييماً سريرياً ولا تشخيصاً.',
     rPeriod: 'التواريخ: من {from} إلى {to}', rMade: 'أُعدّ في {date} باستخدام دعم الأسرة في همّة.', rChild: 'الطفل: {name}', rAge: 'الفئة العمرية: {age}',
     rRoutineLine: 'استُخدم {n} مرات · خطوات تمت {d} · تم تخطي {s} · استراحات {b}', rStepLine: '{step}: تمت {d}، تم تخطيها {s}', rNone: 'لا شيء مسجل في هذه التواريخ.', rEmpty: 'اختر جزءاً واحداً على الأقل.',
@@ -220,15 +220,15 @@ const FS_AGES = ['u3', '3-5', '6-8', '9-12', '13-17', 'na'];
 
 /* ---------- storage: its own IndexedDB database, nothing in Himmapod's main state ---------- */
 const FSDB = {
-  NAME: 'himmapod-family-support', db: null, mem: false,
+  NAME: 'himmapod-family-support', db: null, mem: false, err: '',
   open() {
     if (this.db || this.mem) return Promise.resolve();
     return new Promise((res) => {
       let req; try { req = indexedDB.open(this.NAME, 1); } catch (e) { this.mem = true; return res(); }
       req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains('profiles')) db.createObjectStore('profiles', { keyPath: 'id' }); if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta'); };
       req.onsuccess = () => { this.db = req.result; res(); };
-      req.onerror = () => { this.mem = true; res(); };
-      req.onblocked = () => { this.mem = true; res(); };
+      req.onerror = () => { this.mem = true; this.err = (req.error && req.error.name) || 'Error'; res(); };
+      req.onblocked = () => { this.mem = true; this.err = 'Blocked'; res(); };
     });
   },
   tx(store, mode, fn) {
@@ -240,7 +240,23 @@ const FSDB = {
   del(id) { return this.tx('profiles', 'readwrite', st => st.delete(id)); },
   getMeta(k) { return this.tx('meta', 'readonly', st => st.get(k)); },
   setMeta(k, v) { return this.tx('meta', 'readwrite', st => st.put(v, k)); },
-  wipe() { return Promise.all([this.tx('profiles', 'readwrite', st => st.clear()), this.tx('meta', 'readwrite', st => st.clear())]); },
+  /** everything in one step: all of it is gone, or (rejected) nothing is. Resolves when the phone has finished deleting. */
+  wipe() {
+    // no database: fine when this browser never lets the app keep one; any other error may hide saved records, so it is not called deleted
+    if (!this.db) return this.err && !['InvalidStateError', 'SecurityError'].includes(this.err) ? Promise.reject(new Error(this.err)) : Promise.resolve();
+    return new Promise((res, rej) => { try { const tx = this.db.transaction(['profiles', 'meta'], 'readwrite'); tx.objectStore('profiles').clear(); tx.objectStore('meta').clear(); tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error); } catch (e) { rej(e); } });
+  },
+  /** is any child saved? Only looks: a database that is not there yet is not made. Never throws; false when it cannot be read. */
+  hasAny() {
+    const count = (db) => new Promise((res) => { try { const q = db.transaction('profiles', 'readonly').objectStore('profiles').count(); q.onsuccess = () => res(q.result > 0); q.onerror = () => res(false); } catch (e) { res(false); } });
+    if (this.db) return count(this.db);
+    return new Promise((res) => {
+      let req; try { req = indexedDB.open(this.NAME); } catch (e) { return res(false); }
+      req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (e) { } };   // not there: leave it that way
+      req.onsuccess = () => { const db = req.result; count(db).then(v => { db.close(); res(v); }); };
+      req.onerror = (e) => { e.preventDefault(); res(false); }; req.onblocked = () => res(false);
+    });
+  },
 };
 
 const FS = {
@@ -250,14 +266,30 @@ const FS = {
   cur() { return this.profiles.find(p => p.id === this.pid) || null; },
   /** a child without a nickname keeps the number it was given ("Child 2" stays Child 2 after Child 1 is deleted) */
   label(p, i) { return (p && p.nick) || ft('child', { n: (p && p.num) || (i != null ? i : this.profiles.indexOf(p)) + 1 }); },
-  async load() {
-    await FSDB.open(); if (this.loaded) return;
+  load() { return this.loading || (this.loading = this.loadNow()); },   // one load, even when Today and Family Support ask together
+  async loadNow() {
+    await FSDB.open();
     try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
     if (!this.cur()) this.pid = this.profiles[0] ? this.profiles[0].id : null;
     this.loaded = true;
   },
-  async save(p) { p = p || this.cur(); if (!p) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
-  setActive(id) { this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
+  async save(p) { p = p || this.cur(); if (!p || !this.profiles.includes(p)) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
+  /** the only way to change the child: drafts typed for one child are never shown for another */
+  setActive(id) { if (id !== this.pid) this.clearDrafts(); this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
+  clearDrafts() {
+    this.stopTimer(); this.rep = null; this.draft = null; this.cv = null; this.from = ''; this.to = ''; this.cat = ''; this.actLeft = null; this.actFor = null;
+    const doc = $('#fsReport'); if (doc) doc.remove(); document.body.classList.remove('fs-print');
+  },
+  /** for "Delete everything": is anything saved here? Promise<boolean>, never throws */
+  hasData() { return FSDB.hasAny().catch(() => false); },
+  /** deletes every child, record and draft without asking. Promise<boolean>: true only when it is really gone; false = nothing saved was deleted */
+  async wipeSilent() {
+    await this.load(); const keep = this.profiles, pid = this.pid;
+    this.clearDrafts(); this.profiles = []; this.pid = null;   // first out of memory, so nothing can save a record again meanwhile
+    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; }
+    if (this.isOpen()) { this.view = 'profiles'; this.render(); } else if (this.el) this.el.innerHTML = '';
+    return ok;
+  },
   newProfile(nick, age) {
     const num = this.profiles.reduce((n, x, i) => Math.max(n, x.num || i + 1), 0) + 1;
     const p = { id: uid(), num, nick: P2.str(nick, 30), age: FS_AGES.includes(age) ? age : 'na', stars: true, created: new Date().toISOString(), routines: [], runs: [], notes: [], moods: [], sensory: {}, helps: '', goals: [], acts: [] };
@@ -357,15 +389,16 @@ const FS = {
   },
   deleteProfile(id) {
     const p = this.profiles.find(x => x.id === id); if (!p) return; const name = this.label(p);
-    UI.sheet(ft('delChildQ', { name }), `<p>${h(ft('delChildBody', { name }))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => {
-      this.profiles = this.profiles.filter(x => x.id !== id); FSDB.del(id).catch(() => UI.toast(ft('saveFail')));
+    UI.sheet(ft('delChildQ', { name }), `<p>${h(ft('delChildBody', { name }))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: async () => {
+      const keep = this.profiles; this.profiles = keep.filter(x => x.id !== id);
+      try { await FSDB.del(id); } catch (e) { this.profiles = keep; UI.toast(ft('delFail')); return; }
       if (this.pid === id) this.setActive(this.profiles[0] ? this.profiles[0].id : null);
       UI.toast(ft('deleted', { name })); setTimeout(() => this.go('profiles'), 50);
     } }]);
   },
   wipeAll() {
-    UI.sheet(ft('delAllQ'), `<p>${h(ft('delAllBody'))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => {
-      this.profiles = []; this.pid = null; FSDB.wipe().catch(() => UI.toast(ft('saveFail'))); UI.toast(ft('delAllDone')); setTimeout(() => this.go('profiles'), 50);
+    UI.sheet(ft('delAllQ'), `<p>${h(ft('delAllBody'))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: async () => {
+      const ok = await this.wipeSilent(); UI.toast(ft(ok ? 'delAllDone' : 'delFail')); setTimeout(() => this.go('profiles'), 50);
     } }]);
   },
 
@@ -379,7 +412,7 @@ const FS = {
   draft: null,
   routineEditHTML() {
     const p = this.cur(); const id = this.arg && this.arg.id !== undefined ? this.arg.id : this.arg;
-    if (!this.draft || this.draft._for !== id) { const r = id && id !== 'new' ? p.routines.find(x => x.id === id) : null; this.draft = r ? Object.assign(JSON.parse(JSON.stringify(r)), { name: this.rName(r), steps: r.steps.map(s => ({ ...s, name: this.sName(r, s) })) }) : { id: uid(), icon: '⭐', name: '', steps: [{ id: uid(), icon: '⭐', name: '', mins: 0 }], _new: true }; this.draft._for = id; }
+    if (!this.draft || this.draft._for !== id || this.draft._pid !== this.pid) { const r = id && id !== 'new' ? p.routines.find(x => x.id === id) : null; this.draft = r ? Object.assign(JSON.parse(JSON.stringify(r)), { name: this.rName(r), steps: r.steps.map(s => ({ ...s, name: this.sName(r, s) })) }) : { id: uid(), icon: '⭐', name: '', steps: [{ id: uid(), icon: '⭐', name: '', mins: 0 }], _new: true }; this.draft._for = id; this.draft._pid = this.pid; }
     const d = this.draft; const iconOpts = (sel) => FS_ICONS.map(([e, n]) => `<option value="${e}" ${e === sel ? 'selected' : ''}>${e} ${h(fl(n))}</option>`).join('');
     return `${this.head(d._new ? ft('newRoutine') : ft('editRoutine'))}
       <div class="field"><label for="fsRName">${h(ft('routineName'))}</label><input class="input" id="fsRName" maxlength="40" dir="auto" value="${h(d.name)}" data-focus></div>
@@ -405,9 +438,10 @@ const FS = {
     $$('#fsv .fsstep [data-sf=icon]').forEach(sel => sel.addEventListener('change', () => { const li = sel.closest('.fsstep'); li.querySelector('.fsbig').textContent = sel.value; }));
     $('#fsAddStep').addEventListener('click', () => { read(); d.steps.push({ id: uid(), icon: '⭐', name: '', mins: 0 }); redraw(`#fsSN${d.steps.length - 1}`); });
     $('#fsRSave').addEventListener('click', () => {
-      read(); d.name = P2.str(d.name, 40); d.steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
-      if (!d.name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!d.steps.length) { UI.toast(ft('needStep')); return; }
-      const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name: d.name, steps: d.steps }; const i = p.routines.findIndex(x => x.id === d.id);
+      // the draft itself is not touched here: after an error every step on the screen can still be corrected
+      read(); const name = P2.str(d.name, 40); const steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
+      if (!name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!steps.length) { UI.toast(ft('needStep')); ($('#fsSN0') || $('#fsAddStep')).focus(); return; }
+      const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name, steps }; const i = p.routines.findIndex(x => x.id === d.id);
       if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; UI.toast(ft('saved')); this.go('routines');
     });
     const del = $('#fsRDel'); if (del) del.addEventListener('click', () => UI.sheet(ft('delRoutineQ', { name: d.name }), '', [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => { const p = this.cur(); p.routines = p.routines.filter(x => x.id !== d.id); this.save(p); this.draft = null; setTimeout(() => this.go('routines'), 50); } }]));
@@ -575,9 +609,11 @@ const FS = {
   },
 
   /* ---------- appointment report ---------- */
-  repDefaults() { const { from, to } = this.range(); return { from, to, parts: { routines: true, notes: true, moods: true, sensory: true, goals: true, acts: true, questions: true }, name: false, age: false, questions: '', shown: false }; },
+  repDefaults() { const { from, to } = this.range(); return { from, to, parts: { routines: true, notes: true, moods: true, sensory: true, goals: true, acts: true, questions: true }, name: false, age: false, questions: '', shown: false, stale: false, doc: '', pid: this.pid }; },
   reportHTML() {
-    const R = this.rep || (this.rep = this.repDefaults()); const parts = ['routines', 'notes', 'moods', 'sensory', 'goals', 'acts', 'questions'];
+    if (!this.rep || this.rep.pid !== this.pid) this.rep = this.repDefaults(); const R = this.rep;
+    if (R.shown && this.reportDoc() !== R.doc) this.repOut();   // a note, the child or the day changed since the preview
+    const parts = ['routines', 'notes', 'moods', 'sensory', 'goals', 'acts', 'questions'];
     const sw = (id, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b>${sub ? `<span class="sub">${h(sub)}</span>` : ''}</div><button class="toggle ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}"></button></div>`;
     return `${this.head(ft('report'))}<p class="muted">${h(ft('reportIntro'))}</p>
       <div class="fsrange"><div class="field"><label for="fsRFrom">${h(ft('from'))}</label><input class="input" type="date" id="fsRFrom" value="${R.from}" max="${R.to}" data-focus></div><div class="field"><label for="fsRTo">${h(ft('to'))}</label><input class="input" type="date" id="fsRTo" value="${R.to}" min="${R.from}"></div></div>
@@ -585,20 +621,26 @@ const FS = {
       ${R.parts.questions ? `<div class="field"><label for="fsRQ">${h(ft('r_questions'))}</label><textarea class="input" id="fsRQ" rows="3" maxlength="1500" dir="auto" placeholder="${h(ft('questionsPh'))}">${h(R.questions)}</textarea></div>` : ''}
       ${sw('fsRName', R.name, ft('incName'), ft('idHelp'))}${sw('fsRAge', R.age, ft('incAge'), '')}
       <div class="fsrow" style="margin-top:14px"><button class="btn primary" id="fsRPrev">${h(ft('preview'))}</button>${R.shown ? `<button class="btn ok" id="fsRPdf">📄 <span>${h(ft('savePdf'))}</span></button>` : ''}</div>
-      ${R.shown ? `<p class="small">${h(ft('pdfHelp'))}</p>` : ''}
+      <p class="small" id="fsRHelp" role="status">${h(R.shown ? ft('pdfHelp') : R.stale ? ft('repStale') : '')}</p>
       ${R.shown ? this.reportDoc() : ''}`;
   },
+  /** the preview is out of date: it cannot be printed until Preview is tapped again */
+  repOut() { const R = this.rep; if (R && R.shown) { R.shown = false; R.stale = true; R.doc = ''; } document.body.classList.remove('fs-print'); },
   bindReport() {
     const R = this.rep; const keep = () => { const f = $('#fsRFrom').value, t2 = $('#fsRTo').value; if (isKey(f)) R.from = f; if (isKey(t2)) R.to = t2; if (R.from > R.to) [R.from, R.to] = [R.to, R.from]; const q = $('#fsRQ'); if (q) R.questions = P2.str(q.value, 1500); };
-    $('#fsRFrom').addEventListener('change', () => { keep(); R.shown = false; this.render(); }); $('#fsRTo').addEventListener('change', () => { keep(); R.shown = false; this.render(); });
-    const q = $('#fsRQ'); if (q) q.addEventListener('input', () => { R.questions = P2.str(q.value, 1500); });
-    $$('#fsv [data-part]').forEach(c => c.addEventListener('change', () => { keep(); R.parts[c.dataset.part] = c.checked; R.shown = false; this.render(); const again = this.el.querySelector(`[data-part="${c.dataset.part}"]`); if (again) again.focus(); }));
-    $('#fsRName').addEventListener('click', () => { keep(); R.name = !R.name; R.shown = false; this.render(); $('#fsRName').focus(); });
-    $('#fsRAge').addEventListener('click', () => { keep(); R.age = !R.age; R.shown = false; this.render(); $('#fsRAge').focus(); });
-    $('#fsRPrev').addEventListener('click', () => { keep(); if (!Object.values(R.parts).some(Boolean)) { UI.toast(ft('rEmpty')); return; } R.shown = true; this.render(); const d = $('#fsReport'); if (d) { d.scrollIntoView({ block: 'start' }); d.focus({ preventScroll: true }); } });
+    $('#fsRFrom').addEventListener('change', () => { keep(); this.repOut(); this.render(); }); $('#fsRTo').addEventListener('change', () => { keep(); this.repOut(); this.render(); });
+    const q = $('#fsRQ'); if (q) q.addEventListener('input', () => {
+      R.questions = P2.str(q.value, 1500); if (!R.shown) return;
+      this.repOut(); ['#fsRPdf', '#fsReport'].forEach(x => { const e = $(x); if (e) e.remove(); }); $('#fsRHelp').textContent = ft('repStale');   // not drawn again: the cursor stays in the box
+    });
+    $$('#fsv [data-part]').forEach(c => c.addEventListener('change', () => { keep(); R.parts[c.dataset.part] = c.checked; this.repOut(); this.render(); const again = this.el.querySelector(`[data-part="${c.dataset.part}"]`); if (again) again.focus(); }));
+    $('#fsRName').addEventListener('click', () => { keep(); R.name = !R.name; this.repOut(); this.render(); $('#fsRName').focus(); });
+    $('#fsRAge').addEventListener('click', () => { keep(); R.age = !R.age; this.repOut(); this.render(); $('#fsRAge').focus(); });
+    $('#fsRPrev').addEventListener('click', () => { keep(); if (!Object.values(R.parts).some(Boolean)) { UI.toast(ft('rEmpty')); return; } R.doc = this.reportDoc(); R.shown = true; R.stale = false; this.render(); const d = $('#fsReport'); if (d) { d.scrollIntoView({ block: 'start' }); d.focus({ preventScroll: true }); } });
     const pdf = $('#fsRPdf'); if (pdf) pdf.addEventListener('click', () => { keep(); this.printReport(); });
   },
   printReport() {
+    const R = this.rep; if (!R || !R.shown || !$('#fsReport') || this.reportDoc() !== R.doc) { this.repOut(); this.render(); UI.toast(ft('repStale')); return; }
     document.body.classList.add('fs-print');
     // the Android app has no print in its web view: it hands the page to Android's own print screen (Save as PDF)
     if (window.HimmaAndroid && typeof window.HimmaAndroid.printPage === 'function') { try { window.HimmaAndroid.printPage('Himmapod report'); } catch (e) { } return; }
@@ -647,7 +689,7 @@ Act['fs-today-child'] = async (el) => { const id = el.dataset.id; await FS.open(
 Act['fs-open'] = () => FS.open();
 Act['fs-back'] = () => FS.back();
 Act['fs-go'] = (el) => FS.go(el.dataset.v, el.dataset.id);
-Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); const p = FS.cur(); UI.toast(ft('switched', { name: FS.label(p) })); FS.rep = null; FS.go('home'); };
+Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); const p = FS.cur(); UI.toast(ft('switched', { name: FS.label(p) })); FS.go('home'); };
 Act['fs-prof-edit'] = (el) => FS.profileSheet(el.dataset.id);
 Act['fs-wipe'] = () => FS.wipeAll();
 Act['fs-child'] = (el) => FS.startChild(el.dataset.id);

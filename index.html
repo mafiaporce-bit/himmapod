@@ -226,6 +226,7 @@ textarea.input{min-height:110px;resize:vertical;line-height:1.5}
 .found .row>div{min-width:0}
 .found .row .small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .found .row .btn{flex:none;white-space:nowrap}
+.found .row{flex-wrap:wrap}.found .row>div{flex:1 1 9rem}.found .btn.isadded{opacity:1;background:var(--ok-bg);color:var(--ok-ink)}
 .progress{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:10px}
 .progress b{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .spin{display:inline-block;width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -285,8 +286,8 @@ footer.credit{text-align:center;font-size:.72rem;color:var(--ink-3);padding:6px 
 .stepper{display:flex;align-items:center;gap:10px}
 .stepper button{width:48px;height:48px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);font-size:1.4rem;font-weight:800}
 .stepper output{min-width:70px;text-align:center;font-weight:800;font-size:1.1rem}
-.daypick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.daypick button{min-height:46px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:.8rem}
+.daypick{display:flex;flex-wrap:wrap;gap:6px}
+.daypick button{flex:1 1 auto;max-width:calc(50% - 3px);min-width:36px;padding:0 5px;min-height:46px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:.8rem}
 .daypick button.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 
 /* ================= PART 2 — AI agent ================= */
@@ -602,21 +603,21 @@ body.board-open{overflow:hidden}
 .bspeak{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:800;flex:none}
 .bspeak svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bcore{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
-.bcore .bb{min-height:74px;padding:6px 2px}.bcore .bb .em{font-size:1.6rem}.bcore .bb b{font-size:.78rem}
+.bcore .bb{min-height:74px;padding:6px 0}.bcore .bb .em{font-size:1.6rem}.bcore .bb b{font-size:.7rem;letter-spacing:-.025em}
 .bcats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
 .bcat{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:46px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;color:var(--ink-2);flex:none}
 .bcat.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
-.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.bgrid.big{grid-template-columns:repeat(2,1fr)}
-@media (min-width:640px){.bgrid{grid-template-columns:repeat(4,1fr)}.bgrid.big{grid-template-columns:repeat(3,1fr)}}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(6.45rem,30%)),1fr));gap:8px}   /* 3 in a row; 2 with big letters or on a small phone */
+.bgrid.big{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.bgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.bgrid.big{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bb{--c:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:10px 6px;border-radius:18px;background:color-mix(in srgb,var(--c) 14%,var(--surface));border:2px solid color-mix(in srgb,var(--c) 45%,var(--surface));color:var(--ink);text-align:center;transition:transform .06s}
 .bb:active{transform:scale(.94);background:color-mix(in srgb,var(--c) 30%,var(--surface))}
 .bb .em{font-size:2.5rem;line-height:1}.bb img{width:64px;height:64px;border-radius:12px;object-fit:cover}
-.bb b{font-size:.98rem;font-weight:700;line-height:1.15}
+.bb{min-width:0;padding-inline:3px}.bb b{font-size:.98rem;font-weight:700;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
 .bgrid.big .bb{min-height:150px}.bgrid.big .bb .em{font-size:3.4rem}.bgrid.big .bb b{font-size:1.2rem}
 .bb.c-core{--c:#64748B}.bb.c-needs{--c:#F59E0B}.bb.c-feel{--c:#3B82F6}.bb.c-hurt{--c:#EF4444}.bb.c-food{--c:#10B981}.bb.c-play{--c:#8B5CF6}.bb.c-people{--c:#EAB308}.bb.c-talk{--c:#EC4899}.bb.c-mine{--c:#14B8A6}
 .bb.add{background:none;border-style:dashed;border-color:var(--line);color:var(--ink-3)}.bb.add .em{font-size:1.8rem}
-.pft{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:6px 0 12px}
+.pft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch;margin:6px 0 12px}
 .pft .arrow{align-self:center;font-size:1.8rem;font-weight:800;color:var(--accent)}
 .pcardx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border-radius:22px;padding:14px 8px;text-align:center;background:var(--surface);border:3px solid var(--line);color:var(--ink)}
 .pcardx.first{border-color:var(--accent);box-shadow:var(--shadow)}
@@ -725,6 +726,10 @@ body.simple .hello .datepill.brpill{display:inline-flex!important}
 .nowtop span{color:var(--ink-2);font-size:.92rem}
 .nowacts{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;margin-top:14px}
 .nowacts .btn{min-height:56px;font-weight:700}
+.nowtop>div{min-width:0;overflow-wrap:anywhere}
+.nownote{margin:12px 0 0;font-size:.95rem;color:var(--ink-2)}
+.merr{margin:6px 0 0;font-weight:700;color:var(--danger-ink)}
+.found .small.yr{display:flex;white-space:normal;overflow:visible;-webkit-line-clamp:none;gap:6px;align-items:flex-start;margin-top:4px;color:var(--warn-ink)}.small.yr svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 @media (min-width:900px){#nowcard{bottom:24px;inset-inline-start:var(--side)}}
 @media (prefers-reduced-motion:reduce){#nowcard.show{animation:none}}
 
@@ -806,7 +811,7 @@ body.phone-locked #handsBar{z-index:65}
 #lost h1{min-width:0;flex:1 1 12rem;overflow-wrap:anywhere}
 #lost .lhead .btn{white-space:normal;max-width:100%}
 .lacts .btn{min-width:0;overflow-wrap:anywhere}
-.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(48px,2.9rem)),1fr))!important}
+.bcore{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(48px,3.25rem,5.8rem - 49px)),1fr))!important}   /* bigger letters: fewer, wider buttons */
 /* tap targets of at least 44 px */
 .datepill.brpill{min-height:44px}
 .toggle{position:relative}
@@ -845,7 +850,7 @@ body:has(#composer:not([hidden])) #nowcard:not(.over){bottom:calc(var(--tab-h) +
 /* Talk board: Talk | My day switch */
 .bseg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--surface-2);min-width:0;flex:1 1 auto;max-width:520px}
 .bseg button{flex:1;min-height:44px;border-radius:12px;font-weight:800;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
-.bseg button.on{background:var(--accent);color:#fff}
+.bseg button.on{background:var(--accent);color:var(--accent-ink)}
 .bhead .sp{flex:0 0 0}
 .bhead .bseg{order:9;flex:1 1 100%;max-width:none;margin-top:4px}
 /* ---------- missions: "Give Himmapod a job" ---------- */
@@ -1048,8 +1053,8 @@ b,strong{font-weight:600}
 .topbar .wm b{color:var(--on-sky);font-weight:700}
 .topbar .wm i{color:var(--slogan-green);font-weight:700}
 :root:not([data-phase="night"]):not([data-contrast="high"]) .topbar .wm b{color:var(--brand-blue)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .topbar .wm b{color:#fff!important}}
-:root[data-theme="dark"] .topbar .wm b{color:#fff!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-contrast="high"]) .topbar .wm b{color:#fff!important}}
+:root[data-theme="dark"]:not([data-contrast="high"]) .topbar .wm b{color:#fff!important}
 .brand small,.side-brand small{font-style:normal;letter-spacing:0;font-weight:500}
 .topbar .brand small{display:block;grid-column:2/-1;grid-row:2;color:var(--on-sky);max-width:none;font-size:.72rem;line-height:1.4;white-space:normal}
 .topbar .brand small.tag2{grid-row:3;color:var(--slogan-green);font-weight:600}
@@ -1090,7 +1095,7 @@ main{padding-top:0}
 .stop:focus-visible{outline-offset:4px}
 :root[data-contrast="high"] .stop .sg{border-color:var(--line)}
 .scmore{position:absolute;inset-inline-end:14px;bottom:4px;font-size:.78rem;font-weight:600;color:var(--ink-2)}
-.me{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
+.me:not(.msg){position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
 [dir=rtl] .me .flip,.me.back .flip{transform:scaleX(-1)}[dir=rtl] .me.back .flip{transform:none}
 .party{position:fixed;z-index:30;width:0;height:0;pointer-events:none}
 .party i{position:absolute;width:8px;height:11px;border-radius:2px;opacity:0;animation:partyfly 1.350s cubic-bezier(.15,.7,.4,1)}
@@ -1316,7 +1321,7 @@ body.still .kid *{animation:none!important}
 /* the name bar: full on Today, slim everywhere else */
 body:not([data-tab=today]) .topbar .brand small,body.ezinsub .topbar .brand small{display:none}
 body:not([data-tab=today]) .topbar .brand .mark,body.ezinsub .topbar .brand .mark{width:44px;height:44px;border-radius:14px;grid-row:1}
-body:not([data-tab=today]) .topbar .wm,body.ezinsub .topbar .wm{align-self:center;font-size:1.3rem}
+body:not([data-tab=today]) .topbar .wm,body.ezinsub .topbar .wm{align-self:center;font-size:min(1.3rem,5.6vw);min-width:0}
 /* bottom bar */
 .tab{color:var(--ink-2)}
 .tab.mid{flex:1.15;justify-content:flex-end;padding-bottom:9px;color:var(--ink)}
@@ -1461,6 +1466,11 @@ body.simple #s-today .hero .sub{display:block!important}
 /* the search box follows the page's direction, whatever language is typed */
 .ezsearch .searchbar .input{padding:0 66px 0 22px;text-align:left}[dir=rtl] .ezsearch .searchbar .input{padding:0 22px 0 66px;text-align:right}
 
+/* the reminder card: two buttons for a late medicine; with big letters on a small phone the buttons go under each other */
+#nowcard .nowacts.two{grid-template-columns:minmax(0,1fr) 52px}
+#nowcard .nowacts .btn{min-width:0}
+@media (max-width:340px){#nowcard .nowacts:not(.two){grid-template-columns:minmax(0,1fr) 52px}#nowcard .nowacts:not(.two) [data-act=now-later]{grid-column:1/-1;grid-row:2}}
+
 /* ===== offers (offers.js) ===== */
 .ezhead .oftool{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px 0 12px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:600}
 .oftool svg,.ofcats svg,.ofi svg,.ofcard em svg,.oftrust svg,.ofvote svg,.ofask .btn svg,.ofhero i svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1586,10 +1596,10 @@ body.simple #s-today .hero .sub{display:block!important}
 </div>
 <footer class="credit" id="credit"></footer>
 
-<div id="onboard"><div class="ob" id="obRoot"></div></div>
+<div id="onboard" role="dialog" aria-modal="true" aria-label="Himmapod"><div class="ob" id="obRoot"></div></div>
 <div id="ecard" role="dialog" aria-modal="true" aria-label="Emergency card"><div class="in" id="ecardIn"></div></div>
 <div class="backdrop" id="backdrop" data-act="close-sheet"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+<div class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="panel"><div class="grab"></div>
     <div class="head"><h2 id="sheetTitle"></h2><button class="iconbtn" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="body" id="sheetBody"></div><div class="foot" id="sheetFoot"></div>
@@ -1904,14 +1914,22 @@ function defaultState() {
   };
 }
 const State = (() => {
-  let s = null, timer = null;
-  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  let s = null, timer = null, last = null, gone = false;   // last = the text this tab read or wrote last
+  const disk = () => { try { return localStorage.getItem(LS_KEY); } catch (e) { return last; } };
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
   return {
-    load() { try { const raw = localStorage.getItem(LS_KEY); if (raw) s = migrate(JSON.parse(raw)); } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
+    load() { try { const raw = disk(); if (raw) { s = migrate(JSON.parse(raw)); last = raw; } } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
     get: () => s,
     save() { clearTimeout(timer); timer = setTimeout(() => this.saveNow(), 60); },
-    saveNow() { clearTimeout(timer); try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) { console.warn('save failed', e); UI.toast('Storage is full or blocked'); } },
-    reset(n) { s = n ? migrate(n) : defaultState(); this.saveNow(); },
+    /** another tab saved since this one last looked: take its changes in, and keep mine */
+    pull() {
+      const raw = disk(); if (!s || raw === last) return false; if (raw === null) { gone = true; return false; }   // deleted in another tab
+      let other, base; try { other = migrate(JSON.parse(raw)); base = last ? migrate(JSON.parse(last)) : null; } catch (e) { return false; }
+      const all = !s.onboarded ? other : base ? merge3(base, s, other) : s; last = raw; if (all !== s) adopt(s, all); return true;
+    },
+    saveNow() { clearTimeout(timer); if (gone) return; try { this.pull(); } catch (e) { console.warn('pull failed', e); } if (gone) return; const now = JSON.stringify(s); if (now === last) return; try { localStorage.setItem(LS_KEY, now); last = now; } catch (e) { console.warn('save failed', e); UI.toast('Storage is full or blocked'); } },
+    /** a new plan instead of this one. check() runs first: if it throws, the old plan stays. */
+    reset(n, check) { const old = s; s = n ? migrate(JSON.parse(JSON.stringify(n))) : defaultState(); if (check) { try { check(); } catch (e) { s = old; throw e; } } last = disk(); gone = false; this.saveNow(); },
   };
 })();
 
@@ -2027,7 +2045,7 @@ const Reader = {
   dates(text) {
     const s = String(text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
     const found = []; const nowY = new Date().getFullYear();
-    const push = (y, m, d, idx, len) => { if (y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet }); };
+    const push = (y, m, d, idx, len) => { const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet, ...(guess ? { guess: true } : {}) }); };
     let m; const re1 = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g; while ((m = re1.exec(s))) push(+m[3], +m[2], +m[1], m.index, m[0].length);
     const re2 = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re2.exec(s))) push(+m[1], +m[2], +m[3], m.index, m[0].length);
     const mn = Object.keys(this.MONTHS).sort((a, b) => b.length - a.length).join('|');
@@ -2095,12 +2113,13 @@ const UI = {
     el.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => el.classList.remove('show'), action ? Math.max(ms, 5000) : ms);
   },
   sheet(title, body, foot = []) {
+    if (!this.sheetOpen) { const a = document.activeElement; this.opener = a && a !== document.body ? a : null; } let shut = false;   // a quick second tap on the same button does nothing
     $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = body; const f = $('#sheetFoot'); f.innerHTML = '';
-    foot.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { const r = b.onClick ? await b.onClick() : null; if (r !== false && !b.keep) this.closeSheet(); }); f.appendChild(el); });
+    foot.forEach(b => { let used = false; const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { if (used || shut) return; used = true; let r; try { r = b.onClick ? await b.onClick() : null; } catch (e) { used = false; throw e; } if (shut) return; if (r !== false && !b.keep) { shut = true; this.closeSheet(); } else used = false; }); f.appendChild(el); });
     f.hidden = !foot.length; $('#backdrop').classList.add('show'); $('#sheet').classList.add('show'); this.sheetOpen = true;
-    setTimeout(() => { const first = $('#sheetBody input, #sheetBody textarea, #sheetBody select, #sheetBody button'); if (first && first.tagName !== 'BUTTON' && !/Mobi|Android/i.test(navigator.userAgent)) first.focus(); }, 120);
+    setTimeout(() => { const first = $('#sheetBody input, #sheetBody textarea, #sheetBody select, #sheetBody button'); if (!this.sheetOpen) return; if (first && first.tagName !== 'BUTTON' && !/Mobi|Android/i.test(navigator.userAgent)) first.focus(); else if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true }); }, 120);
   },
-  closeSheet() { $('#backdrop').classList.remove('show'); $('#sheet').classList.remove('show'); this.sheetOpen = false; if (this.pendingConfirm) { const r = this.pendingConfirm; this.pendingConfirm = null; r(false); } },
+  closeSheet() { const back = this.opener; this.opener = null; if (back && this.sheetOpen && $('#sheet').contains(document.activeElement)) setTimeout(() => { if (!this.sheetOpen && document.contains(back) && back.offsetParent !== null) back.focus({ preventScroll: true }); }, 40); $('#backdrop').classList.remove('show'); $('#sheet').classList.remove('show'); this.sheetOpen = false; if (this.pendingConfirm) { const r = this.pendingConfirm; this.pendingConfirm = null; r(false); } },
   confirm(title, text, ok, cls = 'danger') { return new Promise(res => { const done = v => { this.pendingConfirm = null; res(v); }; this.pendingConfirm = done; this.sheet(title, `<p class="muted">${h(text)}</p>`, [{ label: t('cancel'), onClick: () => done(false) }, { label: ok, cls, onClick: () => done(true) }]); }); },
   item({ act, id, icon, cls = '', title, sub, end = '', extra = '' }) { return `<button class="item ${extra}" ${act ? `data-act="${act}"` : ''} ${id ? `data-id="${h(id)}"` : ''}><div class="ic ${cls}">${icon}</div><div class="txt"><b>${h(title)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div><div class="end">${end}</div></button>`; },
 
@@ -2214,8 +2233,14 @@ const UI = {
   },
 
   /* ---------- screen reading ---------- */
+  /** the plan of one day, as it is on the screen */
+  dayText(key) {
+    const l = Sched.on(key), date = fmtDate(key); if (!l.length) return t('sfDayNone', { date });
+    return [t('sfDay', { date, n: l.length }), ...l.map(o => Sched.isMissed(o) ? t(o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: o.r.title, time: fmtTime(o.time) }) : `${t('brAt', { time: fmtTime(o.time), title: o.r.title })}${o.status ? ` (${t(o.status)})` : ''}.`)].join(' ');
+  },
   screenText() {
     const st = State.get(); const tk = todayKey();
+    if (this.tab === 'today' && Easy.sub === 'plan') return this.dayText(this.day || tk);
     if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t('readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
     const main = $('#s-' + this.tab); return main ? main.innerText.replace(/\s+\n/g, '\n').slice(0, 1500) : '';
   },
@@ -2224,29 +2249,37 @@ const UI = {
 /* ------------------------------------------------------------ reminders UI */
 const Rem = {
   form(r, presetDate) {
-    const isNew = !r; const st = State.get(); const v = r || { title: '', kind: 'medicine', time: '08:00', once: !!presetDate && presetDate !== todayKey(), days: [0, 1, 2, 3, 4, 5, 6], date: presetDate || todayKey(), notes: '', who: '' };
+    const isNew = !r; const st = State.get(); const mv = r && r.once && st.moves[`${r.id}|${r.date}`];   // a moved appointment: the new day and time are what you edit
+    const v = r ? (mv ? { ...r, date: mv.date, time: mv.time } : r) : { title: '', kind: 'medicine', time: '08:00', once: !!presetDate && presetDate !== todayKey(), days: [0, 1, 2, 3, 4, 5, 6], date: presetDate || todayKey(), notes: '', who: '' };
     if (presetDate && isNew) v.date = presetDate;
     const days = new Set(v.days || []);
     UI.sheet(isNew ? t('newReminder') : t('editReminder'), `
-      <div class="field"><label for="rTitle">${t('what')}</label><input class="input" id="rTitle" value="${h(v.title)}" placeholder="${L() === 'ar' ? 'مثال: جلسة النطق' : 'e.g. Speech therapy'}"></div>
+      <div class="field"><label for="rTitle">${t('what')}</label><input class="input" id="rTitle" maxlength="90" value="${h(v.title)}" placeholder="${L() === 'ar' ? 'مثال: جلسة النطق' : 'e.g. Speech therapy'}"></div>
       <div class="field"><span class="lbl">${t('type')}</span><div class="chips" id="rKind">${['medicine', 'therapy', 'appointment', 'renewal', 'other'].map(k => `<button class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${t('kind_' + k)}</button>`).join('')}</div></div>
       <div class="field"><label for="rTime">${t('timeL')}</label><input class="input" type="time" id="rTime" value="${h(v.time)}"></div>
       <div class="field"><span class="lbl">${t('repeat')}</span><div class="seg" id="rMode"><button class="${!v.once ? 'on' : ''}" data-m="days">${t('repeatDays')}</button><button class="${v.once ? 'on' : ''}" data-m="once">${t('once')}</button></div></div>
       <div class="field" id="rDaysF" ${v.once ? 'hidden' : ''}><div class="daypick" id="rDays">${[0, 1, 2, 3, 4, 5, 6].map(i => `<button class="${days.has(i) ? 'on' : ''}" data-d="${i}" aria-pressed="${days.has(i)}">${t('days')[i]}</button>`).join('')}</div></div>
       <div class="field" id="rDateF" ${v.once ? '' : 'hidden'}><label for="rDate">${t('dateL')}</label><input class="input" type="date" id="rDate" value="${h(v.date || todayKey())}"></div>
-      <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" value="${h(v.who || '')}"></div>
-      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
+      <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" maxlength="60" value="${h(v.who || '')}"></div>
+      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" maxlength="300" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
       [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.reminders = st.reminders.filter(x => x.id !== r.id); Object.keys(st.status).forEach(k => { if (k.startsWith(r.id + '|')) delete st.status[k]; }); Object.keys(st.moves).forEach(k => { if (k.startsWith(r.id + '|')) delete st.moves[k]; }); State.save(); UI.render(); Notify.schedule(); UI.toast(t('deleted')); } }]),
       { label: t('save'), cls: 'primary', onClick: () => {
         const title = $('#rTitle').value.trim(); const time = $('#rTime').value; const once = $('#rMode .on').dataset.m === 'once'; const ds = $$('#rDays .on').map(b => +b.dataset.d); const date = $('#rDate').value;
         if (!title) { UI.toast(t('needTitle')); return false; } if (!isTime(time)) { UI.toast(t('needTime')); return false; } if (!once && !ds.length) { UI.toast(t('needDays')); return false; } if (once && !isKey(date)) { UI.toast(t('needDate')); return false; }
         const o = { title: title.slice(0, 90), kind: $('#rKind .on').dataset.k, time, once, days: ds, date: once ? date : '', who: $('#rWho').value.trim().slice(0, 60), notes: $('#rNotes').value.trim().slice(0, 300), active: true };
-        if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else Object.assign(r, o);
+        if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else this.change(r, o);
         State.save(); if (once && isKey(date)) UI.day = date; UI.render(); Notify.schedule(); UI.toast(t('saved'));
       } }]);
     $$('#rKind .chip').forEach(b => b.addEventListener('click', () => { $$('#rKind .chip').forEach(x => x.classList.toggle('on', x === b)); }));
     $$('#rMode button').forEach(b => b.addEventListener('click', () => { $$('#rMode button').forEach(x => x.classList.toggle('on', x === b)); const once = b.dataset.m === 'once'; $('#rDaysF').hidden = once; $('#rDateF').hidden = !once; }));
     $$('#rDays button').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); }));
+  },
+  /** saves an edited reminder, and tidies up the moves that belonged to its old days and times */
+  change(r, o) {
+    const st = State.get(), was = { ...r }; r = keepItem('reminders', r, o); const mine = (m) => Object.keys(st[m]).filter(k => k.startsWith(r.id + '|'));
+    if (r.once) { const k0 = `${r.id}|${was.date}`, k1 = `${r.id}|${r.date}`, mv = was.once && st.moves[k0]; if (mv && k0 !== k1 && mv.date === r.date && mv.time === r.time && st.status[k0]) { st.status[k1] = st.status[k0]; delete st.status[k0]; }   // moved and done, only the words changed: still done
+      mine('moves').forEach(k => delete st.moves[k]); if (!was.once || was.date !== r.date) mine('status').forEach(k => { if (k !== `${r.id}|${r.date}` && k.split('|')[1] >= todayKey()) delete st.status[k]; }); return; }
+    mine('moves').forEach(k => { const d = k.split('|')[1]; if (was.once || !r.days.includes(parseKey(d).getDay())) { if (st.moves[k].date >= todayKey()) delete st.moves[k]; } else if (was.time !== r.time && st.moves[k].time === was.time && st.moves[k].date >= todayKey()) st.moves[k].time = r.time; });
   },
   find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const list = Sched.on(day || todayKey()); return list.find(o => o.occ === occ) || { r, occ, key: day || todayKey(), time: (State.get().moves[occ] || {}).time || r.time, status: State.get().status[occ] || null }; },
   moveSheet(o) {
@@ -2299,7 +2332,7 @@ const Act = {
   'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
   'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
   'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
-  'occ-done': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'done'); UI.render(); Notify.schedule(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { } UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); Notify.schedule(); } }); },
+  'occ-done': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'done'); UI.render(); Notify.schedule(); buzz(30); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); Notify.schedule(); } }); },
   'occ-undo': (el) => { Sched.setStatus(el.dataset.occ, null); UI.render(); Notify.schedule(); },
   'occ-skip': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'skipped'); UI.render(); UI.toast(t('skippedToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); } }); },
   'pick-day': (el) => { UI.day = el.dataset.day; UI.renderToday(); if (innerWidth < 900) { const p = $('#plan'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
@@ -2314,7 +2347,7 @@ const Act = {
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
   'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
-  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
+  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
@@ -2340,7 +2373,7 @@ const Act = {
     const st = State.get(); const isNew = !p; const v = p || { name: '', area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' };
     const tri = (id, label, val) => `<div class="field"><span class="lbl">${h(label)}</span><div class="seg" id="${id}">${['yes', 'no', 'unknown'].map(x => `<button class="${val === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(isNew ? t('addPlace') : t('editPlace'), `<div class="field"><label for="pName">${t('placeName')}</label><input class="input" id="pName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="pArea">${t('area')}</label><input class="input" id="pArea" value="${h(v.area)}" dir="auto"></div>${tri('pPod', t('podParking'), v.pod)}<div class="field"><label for="pSpots">${t('spots')}</label><input class="input" id="pSpots" value="${h(v.spots)}" dir="auto" placeholder="${L() === 'ar' ? 'مثال: 4 مواقف قرب المدخل ب' : 'e.g. 4 bays near Entrance B, by the lift'}"></div>${tri('pEnt', t('entrance'), v.entrance)}${tri('pLift', t('lift'), v.lift)}${tri('pToilet', t('toilet'), v.toilet)}<div class="field"><label for="pQuiet">${t('quiet')}</label><input class="input" id="pQuiet" value="${h(v.quiet)}" dir="auto"></div><div class="field"><label for="pNotes">${t('notes')}</label><textarea class="input" id="pNotes" dir="auto" style="min-height:80px">${h(v.notes)}</textarea></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else Object.assign(p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else keepItem('places', p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     ['pPod', 'pEnt', 'pLift', 'pToilet'].forEach(id => $$(`#${id} button`).forEach(b => b.addEventListener('click', () => $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)))));
   },
   /* family */
@@ -2349,13 +2382,18 @@ const Act = {
       [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     $$('#ppNeeds .chip').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); })); },
   'edit-medical': () => { const P = State.get().person;
-    UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><input class="input" id="mAll" value="${h(P.allergies)}" dir="auto"></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
-      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.conditions = $('#mCond').value.trim().slice(0, 300); P.allergies = $('#mAll').value.trim().slice(0, 150); P.meds = $('#mMeds').value.trim().slice(0, 300); P.blood = $('#mBlood').value; State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+    UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><textarea class="input" id="mAll" dir="auto" style="min-height:70px">${h(P.allergies)}</textarea></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => {
+        // never cut silently: a lost allergy could be dangerous
+        const F = [['#mCond', 'conditions', 600, 'conditions'], ['#mAll', 'allergies', 400, 'allergies'], ['#mMeds', 'meds', 800, 'medsList']]; $$('#sheetBody .merr').forEach(x => x.remove());
+        const long = F.filter(([q, , max]) => $(q).value.trim().length > max); long.forEach(([q, , max, k]) => $(q).insertAdjacentHTML('beforebegin', `<p class="merr" role="alert">${h(t('sfLong', { what: t(k), n: $(q).value.trim().length - max }))}</p>`));
+        if (long.length) { $(long[0][0]).focus({ preventScroll: true }); $('#sheetBody .merr').scrollIntoView({ block: 'start' }); return false; }
+        F.forEach(([q, f]) => { P[f] = $(q).value.trim(); }); P.blood = $('#mBlood').value; State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   'add-contact': () => Act._contactForm(null),
   'edit-contact': (el) => { const c = State.get().contacts.find(x => x.id === el.dataset.id); if (c) Act._contactForm(c); },
   _contactForm(c) { const st = State.get(); const isNew = !c; const v = c || { name: '', phone: '', relation: '' };
     UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div><div class="switch"><div class="t"><b>${h(t('mgEm'))}</b></div><button class="toggle ${v.em !== false ? 'on' : ''}" id="cEm" type="button" role="switch" aria-checked="${v.em !== false}" aria-label="${h(t('mgEm'))}" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"></button></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim(); if (!name || !phone) { UI.toast(t('needTitle')); return false; } const o = { name: name.slice(0, 40), phone: phone.slice(0, 20), relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else Object.assign(c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = cleanPhone($('#cPhone').value); if (!name) { UI.toast(t('needTitle')); return false; } if (!phone) { UI.toast(t('sfNeedPhone')); $('#cPhone').focus(); return false; } const o = { name: name.slice(0, 40), phone, relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else keepItem('contacts', c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   /* settings */
   'text-size': (el) => { const S = State.get().settings; S.textSize = clamp(S.textSize + +el.dataset.d, 0, 3); State.save(); UI.applySettings(); UI.render(); },
   'set-theme': (el) => { State.get().settings.theme = el.dataset.v; State.save(); UI.applySettings(); UI.render(); },
@@ -2368,8 +2406,18 @@ const Act = {
   'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice; delete copy.offerMine;   // codes stay on the phone: a backup file can be shared by mistake
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
-  'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
-  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
+  'import-file': (f) => { const r = new FileReader(); r.onload = () => {
+    let j; try { j = JSON.parse(r.result); } catch (e) { UI.toast(t('badFile')); return; }
+    try { if (!backupOK(j)) throw new Error('damaged'); State.reset(j, tryAll); } catch (e) { console.warn('backup refused', e); UI.render(); UI.toast(t('sfBackup'), 6000); return; }   // the plan is replaced only when the whole file is good
+    UI.closeSheet(); UI.applySettings(); UI.render(); Notify.schedule(); UI.toast(t('restored')); }; r.readAsText(f); },
+  'delete-all': async () => {
+    const fs = await FS.hasData().catch(() => false); let withFs = true;
+    const ok = await new Promise(res => { const done = (v) => { UI.pendingConfirm = null; res(v); }; UI.pendingConfirm = done;
+      UI.sheet(t('deleteAllQ'), `<p class="muted">${h(t('deleteAllT'))}</p>${fs ? `<div class="switch" style="margin-top:12px"><div class="t"><b>${h(t('sfFs'))}</b><span class="sub">${h(t('sfFsS'))}</span></div><button class="toggle on" id="delFs" role="switch" aria-checked="true" aria-label="${h(t('sfFs'))}"></button></div>` : ''}`,
+        [{ label: t('cancel'), onClick: () => done(false) }, { label: t('deleteAll'), cls: 'danger', onClick: () => done(true) }]);
+      const b = $('#delFs'); if (b) b.addEventListener('click', () => { withFs = !withFs; b.classList.toggle('on', withFs); b.setAttribute('aria-checked', withFs); }); });
+    if (!ok) return; if (withFs) { const gone = await FS.wipeSilent().catch(() => false); if (gone === false && fs) { UI.toast(t('sfFsFail'), 6000); return; } }
+    try { localStorage.removeItem(LS_KEY); localStorage.removeItem(Fam.BASE_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
   'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
   'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
@@ -2399,7 +2447,7 @@ const ECard = {
     $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
       <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
       ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
-      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.some(c => c.em !== false) ? st.contacts.filter(c => c.em !== false).map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.some(c => c.em !== false) ? st.contacts.filter(c => c.em !== false).map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span>${dial(c.phone) ? `<a class="btn sm" href="tel:${h(dial(c.phone))}" dir="ltr">${h(c.phone)}</a>` : ''}</div>`).join('') : `<span>${t('eNone')}</span>`}</div>
       <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
     $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
   },
@@ -2472,7 +2520,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.4.1'; APP.build = 'my-card';
+APP.version = '4.4.2'; APP.build = 'atc-fixes';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -2549,7 +2597,7 @@ const P2 = {
   wait: (ms) => new Promise(r => setTimeout(r, ms)),
   b64: (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('read failed')); r.readAsDataURL(file); }),
   async copy(text) { try { await navigator.clipboard.writeText(text); } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) { } ta.remove(); } UI.toast(t('copied')); },
-  wa(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (/^09\d{9}$/.test(d)) d = '63' + d.slice(1); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
+  wa(phone) { let d = latin(phone).replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (/^09\d{9}$/.test(d)) d = '63' + d.slice(1); else if (d.startsWith('0')) d = '971' + d.slice(1); return d; },
 };
 
 /* ------------------------------------------------------------ agent client */
@@ -2583,7 +2631,10 @@ const Agent = {
     try { this.status = await this.checking; } finally { this.checking = null; this.checked = Date.now(); }
     return this.status;
   },
+  /** every request goes through here: no yes, no personal detail; and phone numbers are taken out of all texts */
   async call(payload, ms = 65000) {
+    if (payload.task !== 'places' && !State.get().settings.aiConsent) { const e = new Error('consent'); e.noConsent = true; throw e; }
+    payload = hideDeep(payload);
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
     let j = null; try { j = await r.json(); } catch (e) { }
@@ -2596,7 +2647,7 @@ const Agent = {
     return new Promise(res => {
       const done = v => { UI.pendingConfirm = null; if (v) { S.aiConsent = true; State.save(); } setTimeout(() => res(v), 290); };
       UI.pendingConfirm = done;
-      UI.sheet(t('aiConsentT'), `<p class="muted">${h(t('aiConsentL'))}</p><div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('aiSent'))}</div></div><div class="alert ok">${ICON.check}<div>${h(t('aiNotSent'))}</div></div><p class="privacy">${h(t('aiLimits'))}</p>`,
+      UI.sheet(t('aiConsentT'), `<p class="muted">${h(t('aiConsentL'))}</p><div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('aiSent'))}</div></div><div class="alert ok">${ICON.check}<div>${h(t('aiNotSent'))}</div></div><p class="privacy">${h(t('sfPhoto'))}<br><br>${h(t('aiLimits'))}</p>`,
         [{ label: t('notNow'), onClick: () => done(false) }, { label: t('agree'), cls: 'primary', onClick: () => done(true) }]);
     });
   },
@@ -2645,11 +2696,26 @@ const Places = {
 const Actions = {
   KINDS: ['medicine', 'therapy', 'appointment', 'renewal', 'other'],
   snap() { const st = State.get(); return JSON.stringify({ reminders: st.reminders, status: st.status, moves: st.moves, benefits: st.benefits, places: st.places }); },
-  restore(snap) { const st = State.get(); Object.assign(st, JSON.parse(snap)); State.save(); Notify.schedule(); },
+  /** an AI never adds medicine: also not when it calls it something else, or hides it in the notes */
+  isMed(title, kind, notes = '') {
+    if (kind === 'medicine') return true; const x = latin(title || '').toLowerCase().trim(), y = `${x} . ${latin(notes || '').toLowerCase()}`;
+    if (State.get().reminders.some(r => r.kind === 'medicine' && r.title.trim().length > 2 && x.includes(r.title.trim().toLowerCase()))) return true;
+    // a strength or an amount: "10 mg", "2 tablets" (a bottle of water is not medicine)
+    if (/\d\s*(?:mg|mcg|µg|iu|tablets?|pills?|capsules?|caps?|drops?|puffs?|sachets?|units?|ملغ|ملغم|حبة|حبات|حبوب|قطرات|قطرة|بخات|गोली|गोलियाँ|मिग्रा|گولی|گولیاں|ഗുളിക)(?![\p{L}\p{M}])/iu.test(y)) return true;
+    if (/\d\s*(?:ml|مل)(?![\p{L}\p{M}])/iu.test(y) && !/water|juice|milk|ماء|حليب|عصير/i.test(y)) return true;
+    const med = "(?:medicines?|medications?|meds|tablets?|pills?|capsules?|doses?|syrup|insulin|inhaler|nebuli[sz]er|antibiotics?|paracetamol|panadol|adol|ibuprofen|brufen|ritalin|concerta|melatonin|ventolin|keppra|depakine|epilim|tegretol|risperidone|risperdal|(?:eye|ear) drops|gamot)(?!\\s+(?:list|names?|report|bag|card|papers?))";
+    if (new RegExp(`\\b(?:give|take|taking|swallow|drink|apply|inject|inumin|uminom|painumin)\\b[^.;\\n]{0,40}\\b${med}\\b`, 'i').test(y) || /(?:أعط|إعطاء|اعطاء|تناول|خذ|يأخذ|تأخذ)[^.،\n]{0,40}(?:دواء|أدوية|جرعة|حبوب|أنسولين)/.test(y)) return true;   // giving it, whoever is named too
+    if (/^(?:buy|pick up|collect|get|refill|order|renew|ask|call|bring|pharmacy|doctor|dr\b)|\b(?:pharmacy|review|appointment|clinic|visit|check-?up)\b|صيدلية|شراء|استلام|موعد|مراجعة|عيادة|^طبيب|^الطبيب/i.test(x)) return false;   // an errand, not a dose
+    return new RegExp(`\\b${med}\\b`, 'i').test(x) || /دواء|أدوية|جرعة|حبة|حبوب|أنسولين|दवा|गोली|دوا|گولی|മരുന്ന്|ഗുളിക/.test(x);
+  },
+  /** where an occurrence is now: "2026-12-28|10:00" */
+  at(o) { const m = State.get().moves[o.occ]; return `${m ? m.date : o.occ.split('|')[1]}|${o.time}`; },
   occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`; return { r, occ, time: (st.moves[occ] || {}).time || r.time }; },
   when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
-  /** Validates and applies each action. Anything unsafe or unclear is skipped and reported. */
-  apply(list) {
+  /** Validates and applies each action. Anything unsafe or unclear is skipped and reported.
+      ask: moving, skipping, or marking a medicine is not done but returned in `asks`, for a clear yes (the chat). */
+  apply(list, { ask = false } = {}) {
+    const asks = []; const wait = (a, o, text) => asks.push({ a, at: this.at(o), text });
     const st = State.get(); const cards = [], drafts = []; let changed = false, go = '', emergency = false; const tk = todayKey();
     const ok = (text) => { cards.push({ ok: true, text }); changed = true; }; const no = (text) => cards.push({ ok: false, text });
     P2.arr(list).slice(0, 12).forEach(a => {
@@ -2658,6 +2724,7 @@ const Actions = {
         if (a.type === 'add_reminder') {
           const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || '09:00';
           const days = [...new Set(P2.arr(a.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(); const once = !days.length;
+          if (this.isMed(title, kind, a.notes)) { go = go || 'new-reminder'; return no(`${title}: ${t('sfNoMedAdd')}`); }
           if (once && !isKey(a.date)) return no(`${title}: ${t('needDate')}`);
           if (once && a.date < tk) return no(`${title}: ${t('aPast')}`);
           const same = st.reminders.some(r => r.active !== false && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (once ? r.once && r.date === a.date : !r.once && (r.days || []).join() === days.join()));
@@ -2667,10 +2734,12 @@ const Actions = {
         } else if (a.type === 'move_reminder') {
           const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (o.r.kind === 'medicine') return no(t('aNoMed'));
           if (!isKey(a.date) || a.date < tk) return no(`${o.r.title}: ${t('aPast')}`); const time = P2.time(a.time) || o.time;
+          if (ask) { const [d0, t0] = this.at(o).split('|'); if (d0 === a.date && t0 === time) return; return wait({ type: a.type, occ: o.occ, date: a.date, time }, o, t('msAsk_move', { title: o.r.title, from: this.when(d0, t0), to: this.when(a.date, time) })); }
           Sched.move(o.occ, a.date, time); ok(`${t('aMoved')}: ${o.r.title} → ${this.when(a.date, time)}`);
         } else if (a.type === 'mark') {
           const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); const s = a.status === 'skipped' ? 'skipped' : a.status === 'done' ? 'done' : '';
           if (!s) return; if (s === 'skipped' && o.r.kind === 'medicine') return no(t('aNoMed'));
+          if (ask && (s === 'skipped' || o.r.kind === 'medicine')) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
           Sched.setStatus(o.occ, s); ok(`${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title}`);
         } else if (a.type === 'set_benefit') {
           const title = P2.str(a.title, 80); let b = (BENEFIT_KEYS.includes(a.key) && st.benefits.find(x => x.key === a.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase()));
@@ -2687,7 +2756,7 @@ const Actions = {
       } catch (e) { console.warn('action skipped', a, e); }
     });
     if (changed) { State.save(); Notify.schedule(); }
-    return { cards, drafts, changed, go, emergency };
+    return { cards, drafts, changed, go, emergency, asks };
   },
 };
 
@@ -2695,7 +2764,7 @@ const Actions = {
 const Chat = {
   voice: false,
   push(m) { const st = State.get(); st.chat.push(m); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); },
-  isEmergency(s) { return /\b(emergency|ambulance|998|not breathing|unconscious|choking)\b/i.test(s) || /(طوارئ|إسعاف|اسعاف|لا يتنفس|فاقد الوعي|يختنق)/.test(s); },
+  isEmergency(s) { return /\b(emergency|ambulance|998|not breathing|stopped breathing|can['’]?t breathe|cannot breathe|unconscious|choking|saklolo|ambulansya|hindi humihinga|walang malay)\b/i.test(latin(s)) || /(طوارئ|إسعاف|اسعاف|لا يتنفس|لا تتنفس|فاقد الوعي|فاقدة الوعي|يختنق|تختنق|आपातकाल|एम्बुलेंस|साँस नहीं|सांस नहीं|बेहोश|ایمرجنسی|ایمبولینس|سانس نہیں|بے ہوش|ആംബുലൻസ്|ശ്വാസം കിട്ടുന്നില്ല|ശ്വസിക്കുന്നില്ല|ബോധമില്ല)/.test(s); },
   history() {
     // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
     const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
@@ -2703,22 +2772,34 @@ const Chat = {
     return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
   },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
+  /** the change that is waiting for a yes, if the last thing said was that question */
+  waiting() { const c = State.get().chat; for (let i = c.length - 1; i >= 0; i--) { const m = c[i]; if (m.asks) { const j = m.asks.findIndex(x => !x.done); return j < 0 ? null : { i, j, m, q: m.asks[j] }; } if (!m.askR) return null; } return null; },
+  /** yes or no to one change. The plan may have changed since: then nothing is done. Returns what happened. */
+  decide(i, j, yes) {
+    const st = State.get(), m = st.chat[i], q = m && m.asks && m.asks[j]; if (!q || q.done) return ''; if (window.Lock && window.Lock.on) return t('lockNoChange');
+    let card; const o = Actions.occ(q.a.occ);
+    if (!yes) { q.done = 'no'; card = { ok: false, text: t('msNoSaid', { what: q.text }) }; }
+    else if (!o || o.r.active === false || Actions.at(o) !== q.at) { q.done = 'old'; card = { ok: false, text: t('sfOld') }; }
+    else { const b4 = Actions.snap(); card = Actions.apply([q.a]).cards[0] || { ok: false, text: t('sfOld') }; q.done = card.ok ? 'yes' : 'old'; const ops = Undo.diff(b4); if (ops.length) { if (!(st.undo && st.undo.id === m.undoId && st.undo.ops)) { m.undoId = uid(); st.undo = { id: m.undoId, ops: [] }; } st.undo.ops.push(...ops); } }
+    m.cards = [...(m.cards || []), card]; State.save(); Notify.schedule(); return card.text;
+  },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
   local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
   html(m, i) {
     if (m.role === 'me') return `<div class="msg me" dir="auto">${h(m.text)}</div>`;
     const st = State.get(); let x = `<div class="msg bot" dir="auto">${h(m.text)}`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
+    (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
     (m.drafts || []).forEach((d, j) => {
       const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);
-      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div>${d.wait ? '</div>' : `<div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}${d.id && c ? `<a class="btn sm" href="sms:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(d.text)}">${t('lostSms')}</a>` : ''}</div></div>`}`;
+      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div>${d.wait ? '</div>' : `<div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}${d.id && c ? `<a class="btn sm" href="sms:${h(dial(c.phone))}?&body=${encodeURIComponent(d.text)}">${t('lostSms')}</a>` : ''}</div></div>`}`;
     });
     if (m.tail) x += `<div style="margin-top:10px">${h(m.tail)}</div>`;
     // tap answers: only under the newest message, so old questions can't be answered by mistake
     if (m.choices && m.choices.length && i === st.chat.length - 1 && !Agent.busy) x += `<div class="choices" role="group" aria-label="${h(t('tapAnswer'))}">${m.choices.map((c, k) => `<button class="choice ${k === 0 ? 'first' : ''}" data-act="choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`;
     const acts = [];
-    if (m.undoId && st.undo && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
+    if (m.undoId && st.undo && st.undo.ops && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
     if (m.ai || m.local) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
@@ -2729,28 +2810,34 @@ Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
 Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.niceToggle(m.text); };
-Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Actions.restore(st.undo.snap); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
+Act['chat-yes'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, true); UI.renderAsk(); };
+Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.renderAsk(); };
+Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
-  const inp = $('#askInput'); const text = inp.value.trim(); if (!text || Agent.busy) return;
+  const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
   inp.value = ''; inp.style.height = 'auto'; const voice = Chat.voice; Chat.voice = false; const st = State.get();
+  // Emergencies never wait: not for the network, and not for an answer that is still coming.
+  if (help) { Chat.push({ role: 'me', text }); Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
+  // "Yes" or "No" to a change Himmapod asked about: decided here, nothing is sent
+  const w = Chat.waiting(), yes = w && (Msg.is(text, 'msYes') || Msg.yes(text)), no = w && !yes && (Msg.is(text, 'msNo') || Msg.no(text) || Msg.stop(text));
+  if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) { const m = c.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); } return; }
   Chat.push({ role: 'me', text });
-  // Emergencies never wait for the network.
-  if (Chat.isEmergency(text)) { Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
   UI.renderAsk();
   let useAI = (await Agent.health()) === 'online'; if (useAI) useAI = await Agent.ensureConsent();
   if (!useAI) return Chat.local(text);
   Agent.busy = true; UI.renderAsk();
   try {
     const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
-    const snap = Actions.snap(); const out = Actions.apply(res.actions);
+    const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
     const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
-    if (out.changed) { const id = uid(); st.undo = { id, snap }; msg.undoId = id; }
+    if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
+    if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
-    if (voice) setTimeout(() => Speech.nice(msg.text), 200);
+    if (voice && !$('#ecard').classList.contains('show')) setTimeout(() => { if (!$('#ecard').classList.contains('show')) Speech.nice([msg.text, ...(msg.asks ? [t('msAskT'), msg.asks[0].text] : [])].join(' ')); }, 200);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
@@ -2833,11 +2920,13 @@ Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visi
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
 Docs.cur = null;
-Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date) }; return ex.summary || ex.points.length ? ex : null; };
+Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && d.kind !== 'medicine') }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
-  return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div><button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button></div>`).join('')}</div>` : ''}`; };
+  return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
 Docs.result = function (doc) {
-  const isNew = !doc.id; const firstLine = (doc.text || '').split('\n').find(l => l.trim().length > 3) || ''; const cur = this.cur = { id: doc.id || '', explain: doc.explain || null };
+  const isNew = !doc.id; const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim(); const firstLine = (doc.text || '').split('\n').find(l => l.trim().length > 3) || ''; const cur = this.cur = { id: doc.id || '', explain: doc.explain || null, src: norm(doc.src || doc.text) };
+  /** the explanation belongs to this text; after an edit it is out of date */
+  cur.fresh = () => !!cur.explain && norm($('#dText') ? $('#dText').value : '') === cur.src; cur.paint = () => { const b = $('#dExplain'); if (b && !Docs.explaining) b.innerHTML = !cur.explain ? '' : cur.fresh() ? Docs.explainHTML(cur.explain) : `<div class="alert warn" style="margin-top:12px">${ICON.info}<div>${h(t('sfExOld'))}</div></div>`; };
   UI.sheet(isNew ? t('readLetter') : (doc.title || t('readLetter')), `
       <div class="field"><label for="dTitle">${t('docTitle')}</label><input class="input" id="dTitle" value="${h(doc.title || firstLine.slice(0, 60))}" dir="auto"></div>
       <div class="field"><label for="dText">${t('docText')}</label><textarea class="input" id="dText" dir="auto" style="min-height:160px">${h(doc.text || '')}</textarea></div>
@@ -2846,21 +2935,23 @@ Docs.result = function (doc) {
       <div class="sect" style="margin-top:16px"><h2>${t('foundDates')}</h2></div><div class="found" id="dDates"></div>
       <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
     [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
-    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.explain || null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
-  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div></div><button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button></div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
-  draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 400); });
+    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
+  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
+  draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
 };
 Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
-Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); el.disabled = true; UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
+/** adds the same date only once, however fast the taps are */
+Docs.addOnce = (el, title, date, time) => { const has = State.get().reminders.some(r => r.active !== false && r.once && r.date === date && r.time === time && r.title.toLowerCase() === title.toLowerCase()); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
+Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
 Act['doc-explain'] = async () => {
   const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
   if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
   if (!State.get().settings.aiConsent) { // the consent sheet replaces this one, so keep the letter and reopen it
-    const draft = { id: Docs.cur.id, title: $('#dTitle').value, text, explain: Docs.cur.explain }; const yes = await Agent.ensureConsent(); Docs.result(draft); if (!yes) return;
+    const draft = { id: Docs.cur.id, title: $('#dTitle').value, text, explain: Docs.cur.explain, src: Docs.cur.src }; const yes = await Agent.ensureConsent(); Docs.result(draft); if (!yes) return;
   }
   Docs.explaining = true; const cur = Docs.cur; box().innerHTML = `<div class="row" role="status" style="margin-top:12px"><span class="spin"></span><span>${h(t('explaining'))}</span></div>`;
-  try { const r = await Agent.call({ task: 'explain_letter', text: text.slice(0, 20000), context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; if (Docs.cur === cur && box()) { box().innerHTML = Docs.explainHTML(ex); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
+  try { const r = await Agent.call({ task: 'explain_letter', text: text.slice(0, 20000), context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; cur.src = text.replace(/\s+/g, ' ').trim(); if (Docs.cur === cur && box()) { Docs.explaining = false; cur.paint(); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
   catch (e) { console.warn('explain failed', e); if (Docs.cur === cur && box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(e.server ? e.message : t('explainFail'))}</div></div>`; }
   finally { Docs.explaining = false; }
 };
@@ -2869,7 +2960,7 @@ Docs.start = function () {
   _docsStart.call(this);
   const S = State.get().settings; const ai = Agent.status === 'online' && S.aiPhotos !== false;
   const paste = $('#sheetBody [data-act=doc-paste]'); if (paste) paste.insertAdjacentHTML('beforebegin', `<button class="btn block" data-act="doc-pdf">${ICON.doc}<span>${t('choosePdf')}</span></button>`);
-  const note = $('#sheetBody .privacy'); if (note) note.textContent = t(ai ? 'photoModeAi' : 'photoModePhone');
+  const note = $('#sheetBody .privacy'); if (note) note.textContent = ai ? `${t('photoModeAi')} ${t('sfPhoto')}` : t('photoModePhone');
 };
 const _ocrFromFile = Docs.fromFile;
 Docs.fromFile = async function (file) {
@@ -2901,10 +2992,10 @@ Act['agent-settings'] = () => {
   const msg = () => { const s = Agent.status; const i = Agent.info || {}; return s === 'online' ? ['ok', t('connOk', { model: i.model || '-', places: i.places === 'google' ? 'Google' : 'OpenStreetMap' })] : s === 'nokey' ? ['warn', t('connNoKey')] : s === 'code' ? ['warn', t('connCode')] : s === 'unknown' ? ['info', t('agentChecking')] : ['info', t('connOff')]; };
   const paint = () => { const el = $('#agSt'); if (!el) return; const [cls, text] = msg(); el.className = `alert ${cls}`; el.innerHTML = `${cls === 'ok' ? ICON.check : ICON.info}<div>${h(text)}</div>`; };
   const sw = (id, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b><span class="sub">${h(sub)}</span></div><button class="toggle ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}"></button></div>`;
-  const read = () => { const url = P2.str($('#agUrl').value, 300); if (url && !/^https:\/\//i.test(url) && !url.startsWith('/')) { UI.toast(t('badAddr')); return false; } S.aiConsent = $('#agAllow').classList.contains('on'); S.aiPhotos = $('#agPhotos').classList.contains('on'); S.agentCode = P2.str($('#agCode').value, 80); S.agentUrl = url; State.save(); Agent.reset(); return true; };
+  const read = () => { const url = P2.str($('#agUrl').value, 300); if (url && !/^https:\/\//i.test(url) && !url.startsWith('/')) { UI.toast(t('badAddr')); return false; } S.aiConsent = $('#agAllow').classList.contains('on'); if (!S.aiConsent) Mission.aiOff(); S.aiPhotos = $('#agPhotos').classList.contains('on'); S.agentCode = P2.str($('#agCode').value, 80); S.agentUrl = url; State.save(); Agent.reset(); return true; };
   UI.sheet(t('aiAgent'), `<div id="agSt" class="alert info" role="status"></div>
     ${sw('agAllow', S.aiConsent, t('aiAllow'), t('aiAllowSub'))}${sw('agPhotos', S.aiPhotos !== false, t('aiPhotos'), t('aiPhotosSub'))}
-    <p class="privacy" style="margin:10px 0 14px">${h(t('aiSent'))}<br><br>${h(t('aiNotSent'))}<br><br>${h(t('aiLimits'))}</p>
+    <p class="privacy" style="margin:10px 0 14px">${h(t('aiSent'))}<br><br>${h(t('aiNotSent'))} ${h(t('sfPhoto'))}<br><br>${h(t('aiLimits'))}</p>
     <div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
     <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div>`,
     [{ label: t('testConn'), keep: true, onClick: async () => { if (!read()) return false; paint(); await Agent.health(true); paint(); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { if (!read()) return false; Agent.health(true).then(() => { if (!UI.sheetOpen) UI.render(); }); UI.toast(t('saved')); } }]);
@@ -3077,7 +3168,7 @@ const Guide = {
         ${s.link ? `<a class="btn block primary glink" href="${h(Guide.href(s.link))}"${Guide.inApp(s.link) ? '' : ' target="_blank" rel="noopener"'}>${h(L() === 'ar' ? s.link.ar : s.link.en)} ↗</a>` : ''}</div>
         <button class="btn block" data-act="guide-speak" style="margin-top:10px">${ICON.speak}<span>${t('listen')}</span></button>
         ${i === n && g.note ? `<div class="alert info" style="margin-top:12px">${ICON.info}<div dir="auto">${h(g.note)}</div></div>` : ''}`;
-      foot = [{ label: t('gBack'), keep: true, onClick: () => this.open(g, i - 1) }, { label: t('gNext'), cls: 'primary', keep: true, onClick: () => { try { navigator.vibrate && navigator.vibrate(20); } catch (e) { } this.open(g, i + 1); } }];
+      foot = [{ label: t('gBack'), keep: true, onClick: () => this.open(g, i - 1) }, { label: t('gNext'), cls: 'primary', keep: true, onClick: () => { buzz(20); this.open(g, i + 1); } }];
     } else {
       body = `${dots}<div class="gcard done"><div class="gnum ok">✓</div><h3 style="font-size:1.3rem">${h(t('gFinish'))}</h3><p class="muted" style="margin-top:6px">${h(t('gFinishL'))}</p></div>
         <button class="btn block" data-act="guide-remind" style="margin-top:12px">${ICON.plus}<span>${t('gRemind')}</span></button>
@@ -3245,7 +3336,7 @@ const Board = {
   tap(cat, i) {
     const it = this.items(cat)[i]; if (!it) return; const p = this.phrase(it, cat); this.say(p);
     this.strip.push({ e: it.e || '⭐', img: it.img || '', w: this.word(it), p }); if (this.strip.length > 8) this.strip.shift();
-    try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } const w = $('#bWords'); if (w) { w.innerHTML = this.stripHTML(); w.scrollLeft = this.lang() === 'ar' ? -w.scrollWidth : w.scrollWidth; }
+    buzz(15); const w = $('#bWords'); if (w) { w.innerHTML = this.stripHTML(); w.scrollLeft = this.lang() === 'ar' ? -w.scrollWidth : w.scrollWidth; }
   },
 
   /* ---------- my day in pictures ---------- */
@@ -3277,7 +3368,7 @@ const Board = {
     const on = val == null ? !it.done : val;
     if (it.src === 'rem') { Sched.setStatus(id, on ? 'done' : null); Notify.schedule(); }
     else { const d = b.done[tk] = (b.done[tk] || []).filter(x => x !== id); if (on) d.push(id); State.save(); }
-    if (on) { try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (e) { } }
+    if (on) { buzz([20, 40, 20]); }
     this.render(); if (on && !this.day().some(x => !x.done)) this.say(this.bt('pAll'));
   },
 };
@@ -3397,7 +3488,7 @@ const Lost = {
     if (!this.el) { const d = document.createElement('div'); d.id = 'lost'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
     this.el.setAttribute('aria-label', t('lostTitle'));
     if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); this.el.classList.add('show'); this.el.scrollTop = 0; this.render(); this.locate();
-    try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { }
+    buzz([60, 40, 60]);
     setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm')); }, 350);
   },
   close() { if (!this.el) return; this.el.classList.remove('show'); this.pos = null; this.state = 'idle'; try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); },
@@ -3419,7 +3510,7 @@ const Lost = {
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
     const people = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => {
-      const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
+      const tel = h(dial(c.phone)); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
     }).join('');
@@ -3455,21 +3546,23 @@ Act['send'] = function () {
 
 /* ------------------------------------------------------------ QR emergency card */
 const QR = {
-  full: false,
+  full: false, ROOM: 1100, short: [],   // ROOM: bytes that a phone camera can still read from a phone screen
   /** plain text, so every phone camera can read it. Labels are in English for responders. */
   text(full) {
-    const st = State.get(); const P = st.person; const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const st = State.get(); const P = st.person; const one = (s) => String(s || '').replace(/\s+/g, ' ').trim(); const cut = (s, n) => one(s).slice(0, n); const size = (s) => new TextEncoder().encode(s).length; this.short = [];
+    const calls = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => { const d = P2.wa(c.phone); return d ? `CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 30)})` : ''}: +${d}` : ''; }).filter(Boolean);
     const lines = ['EMERGENCY CARD'];
     if (P.name) lines.push(`Name: ${cut(P.name, 60)}${P.age ? `, ${cut(P.age, 3)} y` : ''}`);
     if (P.needs.length) lines.push(`Needs: ${P.needs.map(n => STR.en['need_' + n]).join(', ')}`);
     if (full) {
-      if (P.conditions) lines.push(`Conditions: ${cut(P.conditions, 160)}`);
-      if (P.allergies) lines.push(`Allergies: ${cut(P.allergies, 120)}`);
-      if (P.meds) lines.push(`Medicines: ${cut(P.meds, 200)}`);
+      // a code holds only so much. Allergies get room first; what does not fit is cut between words and marked, never silently
+      let room = this.ROOM - size([...lines, ...calls].join('\n')) - 30; const got = {};
+      [['allergies', 'allergies'], ['meds', 'medsList'], ['conditions', 'conditions']].forEach(([f, k]) => {
+        let v = one(P[f]); if (!v) return; if (size(v) > room) { const end = ' … [CUT: MORE ON THE PHONE]'; while (v && size(v + end) > room) v = v.slice(0, -1); v = v.replace(/[^\s,،;]*$/, '').replace(/[\s,،;]+$/, '') + end; this.short.push(t(k)); } got[f] = v; room -= size(v) + 14; });
+      if (got.conditions) lines.push(`Conditions: ${got.conditions}`); if (got.allergies) lines.push(`Allergies: ${got.allergies}`); if (got.meds) lines.push(`Medicines: ${got.meds}`);
       if (P.blood) lines.push(`Blood type: ${cut(P.blood, 8)}`);
     }
-    st.contacts.filter(c => c.em !== false).slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
-    return lines.join('\n');
+    return [...lines, ...calls].join('\n');
   },
   ready() { const st = State.get(); return !!(st.person.name || st.contacts.length); },
   /** returns the module grid for a text, or null */
@@ -3493,8 +3586,9 @@ const QR = {
     const text = this.text(this.full); const q = this.make(text);
     $('#ecardIn').innerHTML = `${head}<p style="margin-top:6px;opacity:.92">${h(t('qrLead'))}</p>
       <div class="qrbox" id="qrBox"><b>${h(t('qrScan'))}</b><canvas id="qrCanvas" role="img" aria-label="${h(t('qrTitle'))}"></canvas>${P.name ? `<span dir="auto">${h(P.name)}</span>` : ''}</div>
-      <div class="seg qrseg" role="group" aria-label="${h(t('qrWhat'))}"><button class="${this.full ? '' : 'on'}" data-act="qr-mode" data-v="0">${h(t('qrBasic'))}</button><button class="${this.full ? 'on' : ''}" data-act="qr-mode" data-v="1">${h(t('qrFull'))}</button></div>
+      <div class="seg qrseg" role="group" aria-label="${h(t('qrWhat'))}"><button class="${this.full ? '' : 'on'}" aria-pressed="${!this.full}" data-act="qr-mode" data-v="0">${h(t('qrBasic'))}</button><button class="${this.full ? 'on' : ''}" aria-pressed="${this.full}" data-act="qr-mode" data-v="1">${h(t('qrFull'))}</button></div>
       <p class="qrwarn">${ICON.info}<span>${h(t('qrWarn'))}</span></p>
+      ${this.short.length ? `<p class="qrwarn cut" role="alert">${ICON.warn}<span>${h(t('sfQrCut', { list: this.short.join(', ') }))}</span></p>` : ''}
       ${q && q.getModuleCount() > 73 ? `<p class="qrwarn">${ICON.info}<span>${h(t('qrDense'))}</span></p>` : ''}
       <button class="btn block" data-act="qr-save">${ICON.pics}<span>${h(t('qrSave'))}</span></button>
       <details class="qrtext"><summary>${h(t('qrWhat'))}</summary><pre dir="ltr">${h(text)}</pre></details>
@@ -3625,29 +3719,50 @@ const Pro = {
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
-  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.sayBrief(); },
+  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); if (!this.talking()) this.sayBrief(); },   // never over a conversation: the briefing stays on the screen
 
   /* ---------- reminder at the right time ---------- */
+  /** a reminder that was changed to another time counts as a new one */
+  key(o) { return `${o.time}@${o.occ}`; },
+  sig(o) { return JSON.stringify([o.time, o.r.title, o.r.kind, o.r.who || '']); },
   due() {
     const m = this.mem(); const now = nowMin(); const ts = Date.now();
-    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
+    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time), k = this.key(o); if (at == null || now < at) return false; if (m.snooze[k]) return ts >= m.snooze[k]; return !m.said[k] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
   },
-  sayText(o) { const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title }); },
+  /** "it is time" only when it is. Later the card and the voice say the same as the plan: not marked, planned for that time. */
+  sayText(o) {
+    if (Sched.isMissed(o)) { const med = o.r.kind === 'medicine'; return t(med ? 'missedMed' : 'missedOther', { title: o.r.title, time: fmtTime(o.time) }) + (med ? ' ' + t('brMedNote') : ''); }
+    const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title });
+  },
+  /** Himmapod is talking or listening already: a reminder does not speak over it */
+  talking() { return !!((window.Hands && window.Hands.on) || Mic.active || Speech.speaking || Natural.playing); },
+  speakUp(o) { if (!this.cfg().speakOut || !this.canSpeak()) return; if (this.talking()) { this.late = o.occ; return; } this.late = null; this.say(this.sayText(o)); },
+  title(o) { return t(Sched.isMissed(o) ? 'sfMiss' : 'nowTitle'); },
+  face(o) { return `${L()}|${Sched.isMissed(o)}`; },
+  draw(o) {
+    const med = o.r.kind === 'medicine', miss = Sched.isMissed(o); this.cur = o; this.curTime = o.time; this.curSig = this.sig(o); this.curFace = this.face(o); this.el.setAttribute('aria-label', this.title(o));
+    this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(this.title(o))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
+      ${med && miss ? `<p class="nownote">${h(t('brMedNote'))}</p>` : ''}
+      <div class="nowacts${med && miss ? ' two' : ''}"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button>${med && miss ? '' : `<button class="btn" data-act="now-later">${h(t('nowLater'))}</button>`}<button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
+  },
+  /** after every save: a card about a reminder that has another time now, or is done, goes away at once; new words, a new language or "missed" are drawn again */
+  recheck() {
+    if (!this.cur && !this.waiting) return; const now = Sched.on(todayKey()); const live = (o) => { const f = now.find(x => x.occ === o.occ); return f && !f.status && this.key(f) === this.key(o) ? f : null; };
+    if (this.cur) { const f = live({ occ: this.cur.occ, time: this.curTime }); if (!f) this.hide(); else if (this.face(f) !== this.curFace || this.sig(f) !== this.curSig) { const a = document.activeElement, act = a && this.el.contains(a) && a.dataset.act; this.draw(f); if (act) { const b = this.el.querySelector(`[data-act=${act}]`); if (b) b.focus({ preventScroll: true }); } } }
+    if (this.waiting) { const f = live(this.waiting); if (!f) { this.waiting = null; this.paintChip(); } else if (this.sig(f) !== this.waitSig) { this.waiting = f; this.waitSig = this.sig(f); this.paintChip(); } }
+  },
   show(o) {
-    const m = this.mem(); m.said[o.occ] = Date.now(); delete m.snooze[o.occ]; State.save(); this.cur = o;
+    const m = this.mem(), k = this.key(o); m.said[k] = Date.now(); delete m.snooze[k];
     if (!this.el) { const d = document.createElement('div'); d.id = 'nowcard'; d.setAttribute('role', 'alertdialog'); document.body.appendChild(d); this.el = d; }
-    const med = o.r.kind === 'medicine'; this.el.setAttribute('aria-label', t('nowTitle'));
-    this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(t('nowTitle'))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
-      <div class="nowacts"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button><button class="btn" data-act="now-later">${h(t('nowLater'))}</button><button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
-    this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
-    setTimeout(() => { const a = document.activeElement; if (this.cur === o && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
-    if (this.cfg().speakOut && this.canSpeak()) setTimeout(() => { if (this.cur === o) this.say(this.sayText(o)); }, 450);
-    if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${t('nowTitle')} · ${fmtTime(o.time)}`);
+    this.draw(o); State.save(); this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
+    setTimeout(() => { const a = document.activeElement; if (this.cur && this.cur.occ === o.occ && !UI.sheetOpen && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); buzz([120, 60, 120]);
+    setTimeout(() => { if (this.cur && this.cur.occ === o.occ) this.speakUp(this.cur); }, 450);
+    if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${this.title(o)} · ${fmtTime(o.time)}`);
   },
   hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
   /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
   blocked() { return MyCard.isOpen() || HelpCard.isOpen() || (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
-  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.chime(); } this.paintChip(); },
+  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.waitSig = this.sig(o); this.chime(); } this.paintChip(); },
   paintChip() {
     $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
     const head = $('#board.show .bhead') || $('#cmap.show .cmhead'); if (!head) return;
@@ -3656,18 +3771,20 @@ const Pro = {
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
     if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); m.again = {}; }
+    this.recheck();
     if (this.cur) {
       const o = Sched.on(tk).find(x => x.occ === this.cur.occ);
       if (!o || o.status || (o.r.kind !== 'medicine' && nowMin() >= (toMin(o.time) ?? 0) + 60)) this.hide();   // medicine stays until it is answered
       else if (document.visibilityState === 'visible') {                                                         // nobody answered: remind again every 10 minutes, 3 times
-        m.again = m.again || {}; const n = m.again[o.occ] || 0;
-        if (n < 3 && Date.now() - (m.said[o.occ] || 0) >= 10 * 60000) { m.again[o.occ] = n + 1; m.said[o.occ] = Date.now(); State.save(); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { } if (this.cfg().speakOut && this.canSpeak()) this.say(this.sayText(o)); }
+        m.again = m.again || {}; const k = this.key(o), n = m.again[k] || 0;
+        if (n < 3 && Date.now() - (m.said[k] || 0) >= 10 * 60000) { m.again[k] = n + 1; m.said[k] = Date.now(); State.save(); this.chime(); buzz([120, 60, 120]); this.speakUp(o); }
+        else if (this.late === o.occ && !this.talking()) this.speakUp(o);
       }
     }
     // a card that is showing when the Talk board (or the map, I'm lost, the emergency card) opens moves to the bell in its header
-    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
+    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.waitSig = this.curSig; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
     if (S.nowCard && !this.cur) {
-      const w = this.waiting && !(State.get().status[this.waiting.occ]) && Sched.on(tk).some(x => x.occ === this.waiting.occ) ? this.waiting : null;
+      const w = this.waiting;   // recheck() has dropped it if it changed or is done
       const o = w || this.due()[0];
       if (o) { if (this.blocked()) this.defer(o); else this.show(o); } else if (this.waiting) { this.waiting = null; this.paintChip(); }
     }
@@ -3683,9 +3800,11 @@ Act['br-visit'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); 
 Act['now-close'] = () => Pro.hide();
 Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; Pro.show(o); Pro.el.classList.add('over'); };
 if (typeof Board !== 'undefined') { const _bRender = Board.render; Board.render = function () { _bRender.apply(this, arguments); Pro.paintChip(); }; }
+/* a change anywhere (a form, the family's other phone, another tab) reaches the card at once */
+{ const _q = State.save; State.save = function () { const r = _q.apply(this, arguments); Pro.recheck(); return r; }; }
 Act['now-say'] = () => { if (Pro.cur) Pro.say(Pro.sayText(Pro.cur)); };
-Act['now-done'] = () => { const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
-Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o.occ] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };
+Act['now-done'] = () => { Pro.recheck(); const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
+Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[Pro.key(o)] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };
 
 /* Today: the briefing card on top, and a small "Briefing" button to hear it again */
 const _renderTodayPro = UI.renderToday;
@@ -3769,7 +3888,7 @@ const FamClean = {
   map(o, fn) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= 2000 || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
   list(v, fn, max) { const seen = new Set(); return this.arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, max).map(x => fn.call(this, x)).filter(x => x && !seen.has(x.id) && seen.add(x.id)); },
   person(p) { p = this.obj(p); const S = this.str; return { name: S(p.name, 40), age: S(p.age, 3), needs: this.arr(p.needs).filter(n => NEEDS.includes(n)).slice(0, 8), emirate: this.pick(p.emirate, EMIRATES, 'Abu Dhabi'), conditions: S(p.conditions, 600), allergies: S(p.allergies, 400), meds: S(p.meds, 800), blood: S(p.blood, 8) }; },
-  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: S(c.phone, 30).replace(/[^\d+\s()-]/g, ''), ...(c.em === false ? { em: false } : {}) }; },
+  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: cleanPhone(S(c.phone, 40)), ...(c.em === false ? { em: false } : {}) }; },
   reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start) }; if (once && !o.date) return null; return o; },
   benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500) }; },
   place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30) }; },
@@ -3800,7 +3919,8 @@ const Fam = {
   b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); },
   unb64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
   async derive(code) {
-    code = this.norm(code); if (this.keyCache[code]) return this.keyCache[code]; const enc = new TextEncoder();
+    code = this.norm(code); if (code.length !== 12) throw this.err('badcode');   // never a room for an empty code
+    if (this.keyCache[code]) return this.keyCache[code]; const enc = new TextEncoder();
     const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(this.SALT), iterations: 150000, hash: 'SHA-256' }, raw, 512));
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -3878,8 +3998,10 @@ const Fam = {
     if (r.status === 413) throw this.err('big'); if (r.status === 401) throw this.err('code'); if (r.status === 403 && j && j.error === 'bad_token') throw this.err('token');
     if (!r.ok || !j || !j.ok) throw this.err('net'); return j;
   },
-  async sync(force) {
-    const c = this.cfg(); if (!c.code || this.busy || this.why()) return false;
+  /** one at a time. "Sync now" during a sync waits for it and then syncs once more, so the newest change goes too. */
+  async sync(force) { if (this.busy) { if (!force) return false; await this.now; if (this.busy) return this.sync(force); } this.now = this.run(force); return this.now; },
+  async run(force) {
+    const c = this.cfg(); if (!c.code || this.busy || this.why()) return false; State.pull(); if (!c.code) return false;   // another tab may have saved, or stopped sharing
     if (UI.sheetOpen && !force) { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 6000); return false; }   // never swap the plan under an open form
     this.busy = true; this.paint(); let ok = false;
     try {
@@ -3888,7 +4010,7 @@ const Fam = {
         let res = this.pending || await this.api('GET', k.room, quick && i === 0 ? c.rev : 0); this.pending = null;
         if (res.same) { ok = true; c.err = ''; c.last = Date.now(); break; }
         if (res.gone) { if (c.rev) { this.stopLocal('famGone'); return false; } res = null; }
-        const remote = res ? await this.open(k.key, res.data) : null; const local = this.pack(); const lc = this.canon(local);
+        const remote = res ? await this.open(k.key, res.data) : null; State.pull(); if (!c.code) return false; const local = this.pack(); const lc = this.canon(local);
         const merged = remote ? this.merge(this.loadBase(), local, remote) : JSON.parse(JSON.stringify(local));
         merged.devices = merged.devices || {}; merged.devices[c.device] = { name: this.devName(), last: todayKey() };
         const cm = this.canon(merged); const news = remote && cm !== this.canon({ ...local, devices: merged.devices });
@@ -3900,8 +4022,8 @@ const Fam = {
           if (out.gone) { this.stopLocal('famGone'); return false; }
           c.rev = out.rev;
         } else c.rev = res.rev;
-        this.saveBase(merged); const { devices, ...plain } = merged; c.sig = this.sig(plain); c.last = Date.now(); c.err = ''; c.dirty = false; ok = true;
-        this.applying = true; State.save(); this.applying = false;
+        const { devices, ...plain } = merged; c.sig = this.sig(plain); c.last = Date.now(); c.err = ''; c.dirty = false; ok = true;
+        this.applying = true; State.saveNow(); this.applying = false; this.saveBase(merged);   // the plan first, then "what we agreed": another tab must never see it the other way round
         if (news) { if (typeof Board !== 'undefined' && Board.isOpen()) Board.render(); else UI.render(); Notify.schedule(); }
       }
       if (!ok) c.err = 'net';
@@ -4127,7 +4249,7 @@ const CMap = {
       [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
       { label: t('cmSend'), cls: 'primary', onClick: async () => {
         if (!pos) { UI.toast(t('cmNeedLoc')); return false; } if (!this.inUae(pos)) { UI.toast(t('cmNotUae')); return false; }
-        const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; }
+        const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; } if (!place && phoneSpots(`${name}\n${area}`, true).length) { UI.toast(t('sfNoPhone'), 5000); $('#cfName').focus(); return false; }
         if (this.F.every(f => ans[f] === 'unknown')) { UI.toast(t('cmNeedAns')); return false; }
         if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
         try { await this.call('POST', { em, key, name, area, lat: Math.round(pos.lat * 1e4) / 1e4, lon: Math.round(pos.lon * 1e4) / 1e4, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
@@ -4342,12 +4464,11 @@ const Mission = {
       const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
       if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
     }
-    if (cl.name === 'add_reminder' && inp.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, inp.notes)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
     if (isWrite && this.needsOk(m, cl.name)) {
       if (cl.answer == null) return { wait: true };
       if (cl.answer === 'no') { this.log(m, 'no', t('msNoSaid', { what: this.ask(cl) }), why); return R({ done: false, reason: 'The person said no. Do not do this again; leave it or suggest another way in family_todo.' }); }
     }
-    const firstChange = () => { if (!m.snap) m.snap = Actions.snap(); };
     switch (cl.name) {
       case 'get_schedule': {
         const n = Math.max(1, Math.min(14, parseInt(inp.days, 10) || 7)); const tk = todayKey(); const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; const items = [];
@@ -4367,7 +4488,7 @@ const Mission = {
         return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
       }
       case 'search_places': {
-        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); this.log(m, 'look', t('msLook_search_places', { q }), why);
+        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why);
         try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
@@ -4386,29 +4507,29 @@ const Mission = {
         return R({ title: g.title, who: g.who, documents: g.docs, steps: g.steps.map(s => ({ text: s.text, official_link: s.link ? s.link.url : undefined })), note: g.note || undefined });
       }
       case 'add_reminder': {
-        firstChange(); const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
+        const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : P2.str(inp.title, 90) }), why); return R({ done: false, reason: c ? c.text : 'Missing title, date or days.' });
       }
       case 'move_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
-        const from = this.when(o.date, o.time); firstChange(); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
+        const from = this.when(o.date, o.time); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : o.r.title }), why); return R({ done: false, reason: c ? c.text : 'Could not move it.' });
       }
       case 'stop_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
-        firstChange(); o.r.active = false; State.save(); Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why); return R({ done: true });
+        o.r.active = false; State.save(); Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why); return R({ done: true });
       }
       case 'set_benefit': {
-        const b = this.benefitOf(inp); const what = this.benefitWhat(inp); firstChange(); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
+        const b = this.benefitOf(inp); const what = this.benefitWhat(inp); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why); return R({ done: true }); }
         return R({ done: false, reason: 'Give a known key or a title.' });
       }
       case 'save_place': {
-        firstChange(); const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
+        const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why); return R({ done: true }); }
         return R({ done: false, reason: 'A name is needed.' });
       }
@@ -4422,22 +4543,31 @@ const Mission = {
 
   /* ---------- the loop ---------- */
   new(mode, goal, ask) {
-    const m = { id: uid(), mode, goal: P2.str(goal, 9000), ask: P2.str(ask || goal, 400), day: todayKey(), created: new Date().toISOString(), status: 'running', trail: [], cur: null, log: [], final: null, drafts: [], changes: 0, snap: null };
+    const m = { id: uid(), mode, goal: P2.str(goal, 9000), ask: P2.str(ask || goal, 400), day: todayKey(), created: new Date().toISOString(), status: 'running', trail: [], cur: null, log: [], final: null, drafts: [], changes: 0, ops: [] };
     this.list().push(m); this.save(); return m;
   },
+  /** one tab works on a job. A second tab waits for its turn, and then reads what the first one saved. */
   async run(id) {
-    if (this.loops[id]) return; this.loops[id] = true; let m = this.get(id);
+    if (this.loops[id]) return; this.loops[id] = true; const L = navigator.locks;
+    try { if (L && L.request) await L.request('himmapod-job-' + id, async () => { State.pull(); try { await this.work(id); } finally { State.saveNow(); } }); else await this.work(id); } finally { delete this.loops[id]; }
+  },
+  async work(id) {
+    let m = this.get(id);
     try {
       while (m && m.status === 'running') {
         if (m.cur) {
           for (const cl of m.cur.calls) {
             if (cl.result != null) continue;
-            const r = await this.exec(m, cl); m = this.get(id); if (!m) return;
+            const b4 = this.WRITE.includes(cl.name) ? Actions.snap() : ''; const r = await this.exec(m, cl); m = this.get(id); if (!m) return; if (b4) m.ops = (m.ops || []).concat(Undo.diff(b4));
             if (r && r.wait) { m.status = 'waiting'; this.save(); this.paint(id); this.notifyWait(m, cl); return; }
             cl.result = r; this.save(); this.paint(id);
             if (m.status !== 'running') return;
           }
           m.trail.push({ say: m.cur.say || '', calls: m.cur.calls.map(cl => ({ name: cl.name, input: cl.input, result: cl.result })) }); m.cur = null; this.save();
+        }
+        if (!State.get().settings.aiConsent) {   // switched off since the job began: the answer stays on the phone, and only a new yes lets the job go on
+          const seen = !!$('#msView'); const ok = this.asked === id && await Agent.ensureConsent(); this.asked = ''; m = this.get(id); if (!m || m.status !== 'running') return;
+          if (!ok) { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); if (seen && !UI.sheetOpen) setTimeout(() => { if (!UI.sheetOpen) this.open(id); }, 0); break; } if (seen && !UI.sheetOpen) this.open(id);
         }
         const res = await Agent.call({ task: 'mission', mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
         m = this.get(id); if (!m || m.status !== 'running') return;
@@ -4459,11 +4589,13 @@ const Mission = {
   answer(id, yes) {
     const m = this.get(id); if (!m || m.status !== 'waiting' || !m.cur) return;
     const cl = m.cur.calls.find(x => x.result == null); if (!cl) return;
-    cl.answer = yes ? 'yes' : 'no'; m.status = 'running'; this.save(); this.paint(id); this.run(id);
+    cl.answer = yes ? 'yes' : 'no'; this.asked = id; m.status = 'running'; this.save(); this.paint(id); this.run(id);
   },
   stop(id) { const m = this.get(id); if (!m || !(m.status === 'running' || m.status === 'waiting')) return; m.status = 'stopped'; this.log(m, 'no', t('msStopNote'), ''); this.save(); this.paint(id); },
-  canUndo(m) { if (!m || !m.snap || m.undone || m.status === 'running') return false; const newest = this.list().slice().reverse().find(x => x.snap && !x.undone); return newest && newest.id === m.id; },
-  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Actions.restore(m.snap); m.undone = true; m.snap = null; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
+  /** the AI was switched off: jobs that are working stop. A job that waits for a yes or no can still be answered. */
+  aiOff() { this.list().forEach(m => { if (m.status === 'running') { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); this.paint(m.id); } }); },
+  canUndo(m) { const has = (x) => !!(x.ops && x.ops.length && !x.undone); if (!m || !has(m) || m.status === 'running') return false; const newest = this.list().slice().reverse().find(has); return newest && newest.id === m.id; },
+  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
   notifyWait(m, cl) { if (m.mode === 'goal' && !(UI.sheetOpen && $('#msView'))) UI.toast(t('msWaitBanner'), 5000, { label: t('msOpen'), fn: () => this.open(m.id) }); },
 
   /** start a job the person asked for */
@@ -4482,7 +4614,7 @@ const Mission = {
   },
   /** a job that was running when the app closed carries on (if it is recent), otherwise it is marked stopped */
   resume() {
-    this.list().forEach(m => { if (m.status !== 'running' || this.loops[m.id]) return; if (Date.now() - Date.parse(m.created) < 3600e3 && Agent.status === 'online') this.run(m.id); else { m.status = 'stopped'; this.save(); } });
+    this.list().forEach(m => { if (m.status !== 'running' || this.loops[m.id]) return; if (Date.now() - Date.parse(m.created) < 3600e3 && Agent.status === 'online' && State.get().settings.aiConsent) this.run(m.id); else { m.status = 'stopped'; this.save(); } });
   },
 
   /* ---------- screens ---------- */
@@ -4616,7 +4748,7 @@ const FS_STR = {
     openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
     privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
     noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
-    saveFail: 'Could not save on this phone.',
+    saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
     back: 'Back', close: 'Close', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', done: 'Done', start: 'Start', optional: 'optional',
     forChild: 'For: {name}', switchChild: 'Switch child', child: 'Child {n}', noChild: 'No child added yet',
     // dashboard
@@ -4665,7 +4797,7 @@ const FS_STR = {
     include: 'Include', r_routines: 'Routines', r_notes: 'Notes', r_moods: 'Mood check-ins', r_sensory: 'Sensory preferences', r_goals: 'Goals and progress', r_acts: 'Activities tried', r_questions: 'Questions for the appointment',
     incName: 'Show the nickname', incAge: 'Show the age group', idHelp: 'Off by default so the report does not identify your child. Check your own notes for names before sharing.',
     questionsPh: 'e.g. How can we make mornings calmer? Is there a quieter time for appointments?',
-    preview: 'Preview', savePdf: 'Save as PDF or print', pdfHelp: 'In the print screen, choose "Save as PDF".',
+    preview: 'Preview', savePdf: 'Save as PDF or print', pdfHelp: 'In the print screen, choose "Save as PDF".', repStale: 'Something changed after the preview. Tap Preview again before you print.',
     rTitle: 'Notes from home for an appointment', rDisclaimer: 'These are a caregiver\'s observations at home. They are not a clinical assessment or a diagnosis.',
     rPeriod: 'Dates: {from} to {to}', rMade: 'Made on {date} with Himmapod Family Support.', rChild: 'Child: {name}', rAge: 'Age group: {age}',
     rRoutineLine: 'Used {n} times · steps done {d} · skipped {s} · breaks {b}', rStepLine: '{step}: done {d}, skipped {s}', rNone: 'Nothing recorded in these dates.', rEmpty: 'Choose at least one part to include.',
@@ -4675,7 +4807,7 @@ const FS_STR = {
     openFs: 'افتح دعم الأسرة', title: 'دعم الأسرة', entrySub: 'روتين وأنشطة وملاحظات لطفلك. تُحفظ على هذا الهاتف فقط.',
     privacy: 'يُحفظ دعم الأسرة على هذا الهاتف فقط، داخل هذا التطبيق. لا يُشارك مع أفراد العائلة، ولا يُرسل إلى المساعد الذكي، وليس ضمن ملف النسخ الاحتياطي لهمّة. إذا مُسحت بيانات المتصفح على الهاتف فسيُحذف، ولا يُنسخ احتياطياً تلقائياً.',
     noStore: 'لا يستطيع هذا المتصفح حفظ دعم الأسرة (وضع التصفح الخاص؟). ما تضيفه الآن سيضيع عند إغلاق التطبيق.',
-    saveFail: 'تعذّر الحفظ على هذا الهاتف.',
+    saveFail: 'تعذّر الحفظ على هذا الهاتف.', delFail: 'تعذّر الحذف. لم يُحذف شيء. حاول مرة أخرى.',
     back: 'رجوع', close: 'إغلاق', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', add: 'إضافة', done: 'تم', start: 'ابدأ', optional: 'اختياري',
     forChild: 'لـ: {name}', switchChild: 'تبديل الطفل', child: 'الطفل {n}', noChild: 'لم تتم إضافة طفل بعد',
     todayRoutine: 'روتين اليوم', noRoutine: 'لا يوجد روتين بعد.', stepsDone: 'تمت {done} من {all} خطوات اليوم', notStarted: 'لم يبدأ اليوم',
@@ -4716,7 +4848,7 @@ const FS_STR = {
     include: 'تضمين', r_routines: 'الروتين', r_notes: 'الملاحظات', r_moods: 'متابعات المزاج', r_sensory: 'التفضيلات الحسية', r_goals: 'الأهداف والتقدم', r_acts: 'الأنشطة التي جربناها', r_questions: 'أسئلة للموعد',
     incName: 'أظهر اسم التدليل', incAge: 'أظهر الفئة العمرية', idHelp: 'متوقف افتراضياً حتى لا يعرّف التقرير بطفلك. تحقق من ملاحظاتك من الأسماء قبل المشاركة.',
     questionsPh: 'مثال: كيف نجعل الصباح أهدأ؟ هل يوجد وقت أهدأ للمواعيد؟',
-    preview: 'معاينة', savePdf: 'احفظ PDF أو اطبع', pdfHelp: 'في شاشة الطباعة اختر "حفظ بتنسيق PDF".',
+    preview: 'معاينة', savePdf: 'احفظ PDF أو اطبع', pdfHelp: 'في شاشة الطباعة اختر "حفظ بتنسيق PDF".', repStale: 'تغيّر شيء بعد المعاينة. اضغط "معاينة" مرة أخرى قبل الطباعة.',
     rTitle: 'ملاحظات من البيت لموعد', rDisclaimer: 'هذه ملاحظات مقدّم الرعاية في البيت. ليست تقييماً سريرياً ولا تشخيصاً.',
     rPeriod: 'التواريخ: من {from} إلى {to}', rMade: 'أُعدّ في {date} باستخدام دعم الأسرة في همّة.', rChild: 'الطفل: {name}', rAge: 'الفئة العمرية: {age}',
     rRoutineLine: 'استُخدم {n} مرات · خطوات تمت {d} · تم تخطي {s} · استراحات {b}', rStepLine: '{step}: تمت {d}، تم تخطيها {s}', rNone: 'لا شيء مسجل في هذه التواريخ.', rEmpty: 'اختر جزءاً واحداً على الأقل.',
@@ -4819,15 +4951,15 @@ const FS_AGES = ['u3', '3-5', '6-8', '9-12', '13-17', 'na'];
 
 /* ---------- storage: its own IndexedDB database, nothing in Himmapod's main state ---------- */
 const FSDB = {
-  NAME: 'himmapod-family-support', db: null, mem: false,
+  NAME: 'himmapod-family-support', db: null, mem: false, err: '',
   open() {
     if (this.db || this.mem) return Promise.resolve();
     return new Promise((res) => {
       let req; try { req = indexedDB.open(this.NAME, 1); } catch (e) { this.mem = true; return res(); }
       req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains('profiles')) db.createObjectStore('profiles', { keyPath: 'id' }); if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta'); };
       req.onsuccess = () => { this.db = req.result; res(); };
-      req.onerror = () => { this.mem = true; res(); };
-      req.onblocked = () => { this.mem = true; res(); };
+      req.onerror = () => { this.mem = true; this.err = (req.error && req.error.name) || 'Error'; res(); };
+      req.onblocked = () => { this.mem = true; this.err = 'Blocked'; res(); };
     });
   },
   tx(store, mode, fn) {
@@ -4839,7 +4971,23 @@ const FSDB = {
   del(id) { return this.tx('profiles', 'readwrite', st => st.delete(id)); },
   getMeta(k) { return this.tx('meta', 'readonly', st => st.get(k)); },
   setMeta(k, v) { return this.tx('meta', 'readwrite', st => st.put(v, k)); },
-  wipe() { return Promise.all([this.tx('profiles', 'readwrite', st => st.clear()), this.tx('meta', 'readwrite', st => st.clear())]); },
+  /** everything in one step: all of it is gone, or (rejected) nothing is. Resolves when the phone has finished deleting. */
+  wipe() {
+    // no database: fine when this browser never lets the app keep one; any other error may hide saved records, so it is not called deleted
+    if (!this.db) return this.err && !['InvalidStateError', 'SecurityError'].includes(this.err) ? Promise.reject(new Error(this.err)) : Promise.resolve();
+    return new Promise((res, rej) => { try { const tx = this.db.transaction(['profiles', 'meta'], 'readwrite'); tx.objectStore('profiles').clear(); tx.objectStore('meta').clear(); tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error); } catch (e) { rej(e); } });
+  },
+  /** is any child saved? Only looks: a database that is not there yet is not made. Never throws; false when it cannot be read. */
+  hasAny() {
+    const count = (db) => new Promise((res) => { try { const q = db.transaction('profiles', 'readonly').objectStore('profiles').count(); q.onsuccess = () => res(q.result > 0); q.onerror = () => res(false); } catch (e) { res(false); } });
+    if (this.db) return count(this.db);
+    return new Promise((res) => {
+      let req; try { req = indexedDB.open(this.NAME); } catch (e) { return res(false); }
+      req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (e) { } };   // not there: leave it that way
+      req.onsuccess = () => { const db = req.result; count(db).then(v => { db.close(); res(v); }); };
+      req.onerror = (e) => { e.preventDefault(); res(false); }; req.onblocked = () => res(false);
+    });
+  },
 };
 
 const FS = {
@@ -4849,14 +4997,30 @@ const FS = {
   cur() { return this.profiles.find(p => p.id === this.pid) || null; },
   /** a child without a nickname keeps the number it was given ("Child 2" stays Child 2 after Child 1 is deleted) */
   label(p, i) { return (p && p.nick) || ft('child', { n: (p && p.num) || (i != null ? i : this.profiles.indexOf(p)) + 1 }); },
-  async load() {
-    await FSDB.open(); if (this.loaded) return;
+  load() { return this.loading || (this.loading = this.loadNow()); },   // one load, even when Today and Family Support ask together
+  async loadNow() {
+    await FSDB.open();
     try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
     if (!this.cur()) this.pid = this.profiles[0] ? this.profiles[0].id : null;
     this.loaded = true;
   },
-  async save(p) { p = p || this.cur(); if (!p) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
-  setActive(id) { this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
+  async save(p) { p = p || this.cur(); if (!p || !this.profiles.includes(p)) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
+  /** the only way to change the child: drafts typed for one child are never shown for another */
+  setActive(id) { if (id !== this.pid) this.clearDrafts(); this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
+  clearDrafts() {
+    this.stopTimer(); this.rep = null; this.draft = null; this.cv = null; this.from = ''; this.to = ''; this.cat = ''; this.actLeft = null; this.actFor = null;
+    const doc = $('#fsReport'); if (doc) doc.remove(); document.body.classList.remove('fs-print');
+  },
+  /** for "Delete everything": is anything saved here? Promise<boolean>, never throws */
+  hasData() { return FSDB.hasAny().catch(() => false); },
+  /** deletes every child, record and draft without asking. Promise<boolean>: true only when it is really gone; false = nothing saved was deleted */
+  async wipeSilent() {
+    await this.load(); const keep = this.profiles, pid = this.pid;
+    this.clearDrafts(); this.profiles = []; this.pid = null;   // first out of memory, so nothing can save a record again meanwhile
+    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; }
+    if (this.isOpen()) { this.view = 'profiles'; this.render(); } else if (this.el) this.el.innerHTML = '';
+    return ok;
+  },
   newProfile(nick, age) {
     const num = this.profiles.reduce((n, x, i) => Math.max(n, x.num || i + 1), 0) + 1;
     const p = { id: uid(), num, nick: P2.str(nick, 30), age: FS_AGES.includes(age) ? age : 'na', stars: true, created: new Date().toISOString(), routines: [], runs: [], notes: [], moods: [], sensory: {}, helps: '', goals: [], acts: [] };
@@ -4956,15 +5120,16 @@ const FS = {
   },
   deleteProfile(id) {
     const p = this.profiles.find(x => x.id === id); if (!p) return; const name = this.label(p);
-    UI.sheet(ft('delChildQ', { name }), `<p>${h(ft('delChildBody', { name }))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => {
-      this.profiles = this.profiles.filter(x => x.id !== id); FSDB.del(id).catch(() => UI.toast(ft('saveFail')));
+    UI.sheet(ft('delChildQ', { name }), `<p>${h(ft('delChildBody', { name }))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: async () => {
+      const keep = this.profiles; this.profiles = keep.filter(x => x.id !== id);
+      try { await FSDB.del(id); } catch (e) { this.profiles = keep; UI.toast(ft('delFail')); return; }
       if (this.pid === id) this.setActive(this.profiles[0] ? this.profiles[0].id : null);
       UI.toast(ft('deleted', { name })); setTimeout(() => this.go('profiles'), 50);
     } }]);
   },
   wipeAll() {
-    UI.sheet(ft('delAllQ'), `<p>${h(ft('delAllBody'))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => {
-      this.profiles = []; this.pid = null; FSDB.wipe().catch(() => UI.toast(ft('saveFail'))); UI.toast(ft('delAllDone')); setTimeout(() => this.go('profiles'), 50);
+    UI.sheet(ft('delAllQ'), `<p>${h(ft('delAllBody'))}</p>`, [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: async () => {
+      const ok = await this.wipeSilent(); UI.toast(ft(ok ? 'delAllDone' : 'delFail')); setTimeout(() => this.go('profiles'), 50);
     } }]);
   },
 
@@ -4978,7 +5143,7 @@ const FS = {
   draft: null,
   routineEditHTML() {
     const p = this.cur(); const id = this.arg && this.arg.id !== undefined ? this.arg.id : this.arg;
-    if (!this.draft || this.draft._for !== id) { const r = id && id !== 'new' ? p.routines.find(x => x.id === id) : null; this.draft = r ? Object.assign(JSON.parse(JSON.stringify(r)), { name: this.rName(r), steps: r.steps.map(s => ({ ...s, name: this.sName(r, s) })) }) : { id: uid(), icon: '⭐', name: '', steps: [{ id: uid(), icon: '⭐', name: '', mins: 0 }], _new: true }; this.draft._for = id; }
+    if (!this.draft || this.draft._for !== id || this.draft._pid !== this.pid) { const r = id && id !== 'new' ? p.routines.find(x => x.id === id) : null; this.draft = r ? Object.assign(JSON.parse(JSON.stringify(r)), { name: this.rName(r), steps: r.steps.map(s => ({ ...s, name: this.sName(r, s) })) }) : { id: uid(), icon: '⭐', name: '', steps: [{ id: uid(), icon: '⭐', name: '', mins: 0 }], _new: true }; this.draft._for = id; this.draft._pid = this.pid; }
     const d = this.draft; const iconOpts = (sel) => FS_ICONS.map(([e, n]) => `<option value="${e}" ${e === sel ? 'selected' : ''}>${e} ${h(fl(n))}</option>`).join('');
     return `${this.head(d._new ? ft('newRoutine') : ft('editRoutine'))}
       <div class="field"><label for="fsRName">${h(ft('routineName'))}</label><input class="input" id="fsRName" maxlength="40" dir="auto" value="${h(d.name)}" data-focus></div>
@@ -5004,9 +5169,10 @@ const FS = {
     $$('#fsv .fsstep [data-sf=icon]').forEach(sel => sel.addEventListener('change', () => { const li = sel.closest('.fsstep'); li.querySelector('.fsbig').textContent = sel.value; }));
     $('#fsAddStep').addEventListener('click', () => { read(); d.steps.push({ id: uid(), icon: '⭐', name: '', mins: 0 }); redraw(`#fsSN${d.steps.length - 1}`); });
     $('#fsRSave').addEventListener('click', () => {
-      read(); d.name = P2.str(d.name, 40); d.steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
-      if (!d.name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!d.steps.length) { UI.toast(ft('needStep')); return; }
-      const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name: d.name, steps: d.steps }; const i = p.routines.findIndex(x => x.id === d.id);
+      // the draft itself is not touched here: after an error every step on the screen can still be corrected
+      read(); const name = P2.str(d.name, 40); const steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
+      if (!name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!steps.length) { UI.toast(ft('needStep')); ($('#fsSN0') || $('#fsAddStep')).focus(); return; }
+      const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name, steps }; const i = p.routines.findIndex(x => x.id === d.id);
       if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; UI.toast(ft('saved')); this.go('routines');
     });
     const del = $('#fsRDel'); if (del) del.addEventListener('click', () => UI.sheet(ft('delRoutineQ', { name: d.name }), '', [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => { const p = this.cur(); p.routines = p.routines.filter(x => x.id !== d.id); this.save(p); this.draft = null; setTimeout(() => this.go('routines'), 50); } }]));
@@ -5174,9 +5340,11 @@ const FS = {
   },
 
   /* ---------- appointment report ---------- */
-  repDefaults() { const { from, to } = this.range(); return { from, to, parts: { routines: true, notes: true, moods: true, sensory: true, goals: true, acts: true, questions: true }, name: false, age: false, questions: '', shown: false }; },
+  repDefaults() { const { from, to } = this.range(); return { from, to, parts: { routines: true, notes: true, moods: true, sensory: true, goals: true, acts: true, questions: true }, name: false, age: false, questions: '', shown: false, stale: false, doc: '', pid: this.pid }; },
   reportHTML() {
-    const R = this.rep || (this.rep = this.repDefaults()); const parts = ['routines', 'notes', 'moods', 'sensory', 'goals', 'acts', 'questions'];
+    if (!this.rep || this.rep.pid !== this.pid) this.rep = this.repDefaults(); const R = this.rep;
+    if (R.shown && this.reportDoc() !== R.doc) this.repOut();   // a note, the child or the day changed since the preview
+    const parts = ['routines', 'notes', 'moods', 'sensory', 'goals', 'acts', 'questions'];
     const sw = (id, on, title, sub) => `<div class="switch"><div class="t"><b>${h(title)}</b>${sub ? `<span class="sub">${h(sub)}</span>` : ''}</div><button class="toggle ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${h(title)}"></button></div>`;
     return `${this.head(ft('report'))}<p class="muted">${h(ft('reportIntro'))}</p>
       <div class="fsrange"><div class="field"><label for="fsRFrom">${h(ft('from'))}</label><input class="input" type="date" id="fsRFrom" value="${R.from}" max="${R.to}" data-focus></div><div class="field"><label for="fsRTo">${h(ft('to'))}</label><input class="input" type="date" id="fsRTo" value="${R.to}" min="${R.from}"></div></div>
@@ -5184,20 +5352,26 @@ const FS = {
       ${R.parts.questions ? `<div class="field"><label for="fsRQ">${h(ft('r_questions'))}</label><textarea class="input" id="fsRQ" rows="3" maxlength="1500" dir="auto" placeholder="${h(ft('questionsPh'))}">${h(R.questions)}</textarea></div>` : ''}
       ${sw('fsRName', R.name, ft('incName'), ft('idHelp'))}${sw('fsRAge', R.age, ft('incAge'), '')}
       <div class="fsrow" style="margin-top:14px"><button class="btn primary" id="fsRPrev">${h(ft('preview'))}</button>${R.shown ? `<button class="btn ok" id="fsRPdf">📄 <span>${h(ft('savePdf'))}</span></button>` : ''}</div>
-      ${R.shown ? `<p class="small">${h(ft('pdfHelp'))}</p>` : ''}
+      <p class="small" id="fsRHelp" role="status">${h(R.shown ? ft('pdfHelp') : R.stale ? ft('repStale') : '')}</p>
       ${R.shown ? this.reportDoc() : ''}`;
   },
+  /** the preview is out of date: it cannot be printed until Preview is tapped again */
+  repOut() { const R = this.rep; if (R && R.shown) { R.shown = false; R.stale = true; R.doc = ''; } document.body.classList.remove('fs-print'); },
   bindReport() {
     const R = this.rep; const keep = () => { const f = $('#fsRFrom').value, t2 = $('#fsRTo').value; if (isKey(f)) R.from = f; if (isKey(t2)) R.to = t2; if (R.from > R.to) [R.from, R.to] = [R.to, R.from]; const q = $('#fsRQ'); if (q) R.questions = P2.str(q.value, 1500); };
-    $('#fsRFrom').addEventListener('change', () => { keep(); R.shown = false; this.render(); }); $('#fsRTo').addEventListener('change', () => { keep(); R.shown = false; this.render(); });
-    const q = $('#fsRQ'); if (q) q.addEventListener('input', () => { R.questions = P2.str(q.value, 1500); });
-    $$('#fsv [data-part]').forEach(c => c.addEventListener('change', () => { keep(); R.parts[c.dataset.part] = c.checked; R.shown = false; this.render(); const again = this.el.querySelector(`[data-part="${c.dataset.part}"]`); if (again) again.focus(); }));
-    $('#fsRName').addEventListener('click', () => { keep(); R.name = !R.name; R.shown = false; this.render(); $('#fsRName').focus(); });
-    $('#fsRAge').addEventListener('click', () => { keep(); R.age = !R.age; R.shown = false; this.render(); $('#fsRAge').focus(); });
-    $('#fsRPrev').addEventListener('click', () => { keep(); if (!Object.values(R.parts).some(Boolean)) { UI.toast(ft('rEmpty')); return; } R.shown = true; this.render(); const d = $('#fsReport'); if (d) { d.scrollIntoView({ block: 'start' }); d.focus({ preventScroll: true }); } });
+    $('#fsRFrom').addEventListener('change', () => { keep(); this.repOut(); this.render(); }); $('#fsRTo').addEventListener('change', () => { keep(); this.repOut(); this.render(); });
+    const q = $('#fsRQ'); if (q) q.addEventListener('input', () => {
+      R.questions = P2.str(q.value, 1500); if (!R.shown) return;
+      this.repOut(); ['#fsRPdf', '#fsReport'].forEach(x => { const e = $(x); if (e) e.remove(); }); $('#fsRHelp').textContent = ft('repStale');   // not drawn again: the cursor stays in the box
+    });
+    $$('#fsv [data-part]').forEach(c => c.addEventListener('change', () => { keep(); R.parts[c.dataset.part] = c.checked; this.repOut(); this.render(); const again = this.el.querySelector(`[data-part="${c.dataset.part}"]`); if (again) again.focus(); }));
+    $('#fsRName').addEventListener('click', () => { keep(); R.name = !R.name; this.repOut(); this.render(); $('#fsRName').focus(); });
+    $('#fsRAge').addEventListener('click', () => { keep(); R.age = !R.age; this.repOut(); this.render(); $('#fsRAge').focus(); });
+    $('#fsRPrev').addEventListener('click', () => { keep(); if (!Object.values(R.parts).some(Boolean)) { UI.toast(ft('rEmpty')); return; } R.doc = this.reportDoc(); R.shown = true; R.stale = false; this.render(); const d = $('#fsReport'); if (d) { d.scrollIntoView({ block: 'start' }); d.focus({ preventScroll: true }); } });
     const pdf = $('#fsRPdf'); if (pdf) pdf.addEventListener('click', () => { keep(); this.printReport(); });
   },
   printReport() {
+    const R = this.rep; if (!R || !R.shown || !$('#fsReport') || this.reportDoc() !== R.doc) { this.repOut(); this.render(); UI.toast(ft('repStale')); return; }
     document.body.classList.add('fs-print');
     // the Android app has no print in its web view: it hands the page to Android's own print screen (Save as PDF)
     if (window.HimmaAndroid && typeof window.HimmaAndroid.printPage === 'function') { try { window.HimmaAndroid.printPage('Himmapod report'); } catch (e) { } return; }
@@ -5246,7 +5420,7 @@ Act['fs-today-child'] = async (el) => { const id = el.dataset.id; await FS.open(
 Act['fs-open'] = () => FS.open();
 Act['fs-back'] = () => FS.back();
 Act['fs-go'] = (el) => FS.go(el.dataset.v, el.dataset.id);
-Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); const p = FS.cur(); UI.toast(ft('switched', { name: FS.label(p) })); FS.rep = null; FS.go('home'); };
+Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); const p = FS.cur(); UI.toast(ft('switched', { name: FS.label(p) })); FS.go('home'); };
 Act['fs-prof-edit'] = (el) => FS.profileSheet(el.dataset.id);
 Act['fs-wipe'] = () => FS.wipeAll();
 Act['fs-child'] = (el) => FS.startChild(el.dataset.id);
@@ -5664,6 +5838,166 @@ if (typeof Board !== 'undefined') {
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
 
+/* ================= safe.js ================= */
+/* Himmapod — small safety helpers used by many screens.
+   • hidePhones(): takes phone numbers out of a text. Used before anything goes to the AI, and before a place name is shared.
+     The server does the same again (netlify/lib/phones.mjs is the same code; test/phones.test.mjs compares the two).
+   • merge3() / adopt(): two tabs of Himmapod on one device keep both changes.
+   • backupOK(): a backup file is checked completely before it replaces the plan.
+   • Undo: only what the agent changed goes back; what the family did later stays. */
+Object.assign(STR.en, { sfNoPhone: 'Everyone can see this name. Please take out the phone number.', sfNeedPhone: 'Please enter a phone number.', sfLong: '{what}: {n} letters too long. Please make it shorter, so nothing gets lost.', sfQrCut: 'Not everything fits in the code. Cut short: {list}. Make it shorter, or show the card itself.', sfMiss: 'Not marked as done', sfNoMedAdd: 'I never add medicine. Please add it yourself: My plan, then Add reminder.', sfYear: 'The letter does not say the year. Please check the date.', sfDay: '{date}: {n} planned.', sfDayNone: '{date}: nothing is planned.', sfPlanOf: 'Plan: {date}', sfExOld: 'The text of the letter has changed. Tap Explain again.', sfFs: 'Also delete Family Support', sfFsS: 'Its children, notes, goals and routines are kept separately on this device.', sfFsFail: 'Family Support could not be deleted. Nothing was deleted. Please try again.', sfAiOff: 'The AI is switched off, so this job stopped. Nothing more was sent.', sfPhoto: 'A phone number printed on a photo or PDF goes with it. To hide it, paste the text instead.', sfBackup: 'This backup is damaged. Your plan was not changed.', sfOld: 'Your plan changed in the meantime. Please ask me again.' });
+Object.assign(STR.ar, { sfNoPhone: 'يستطيع الجميع رؤية هذا الاسم. يرجى حذف رقم الهاتف.', sfNeedPhone: 'يرجى إدخال رقم هاتف.', sfLong: '{what}: النص أطول من المسموح بـ {n} حرفاً. يرجى اختصاره حتى لا يضيع شيء.', sfQrCut: 'لا يتسع الرمز لكل شيء. تم اختصار: {list}. اختصر النص، أو أظهر البطاقة نفسها.', sfMiss: 'لم يُعلَّم كمنجز', sfNoMedAdd: 'لا أضيف الأدوية أبداً. يرجى إضافتها بنفسك: خطتي، ثم إضافة تذكير.', sfYear: 'لا تذكر الرسالة السنة. يرجى التحقق من التاريخ.', sfDay: '{date}: عدد المواعيد {n}.', sfDayNone: '{date}: لا يوجد شيء مخطط.', sfPlanOf: 'الخطة: {date}', sfExOld: 'تغيّر نص الرسالة. اضغط على الشرح مرة أخرى.', sfFs: 'احذف دعم العائلة أيضاً', sfFsS: 'الأطفال والملاحظات والأهداف والروتين فيه محفوظة بشكل منفصل على هذا الجهاز.', sfFsFail: 'تعذر حذف دعم العائلة. لم يُحذف أي شيء. يرجى المحاولة مرة أخرى.', sfAiOff: 'الذكاء الاصطناعي متوقف، لذلك توقفت هذه المهمة. لم يُرسل أي شيء آخر.', sfPhoto: 'رقم الهاتف المطبوع على صورة أو ملف PDF يُرسل معها. لإخفائه، الصق النص بدلاً من ذلك.', sfBackup: 'ملف النسخة الاحتياطية تالف. لم تتغير خطتك.', sfOld: 'تغيّرت خطتك في هذه الأثناء. يرجى أن تطلب مني مرة أخرى.' });
+Object.assign(STR.tl, { sfNoPhone: 'Makikita ng lahat ang pangalang ito. Pakialis ang numero ng telepono.', sfNeedPhone: 'Pakilagay ang numero ng telepono.', sfLong: '{what}: sobra ng {n} letra. Pakiiklian para walang mawala.', sfQrCut: 'Hindi kasya ang lahat sa code. Naputol: {list}. Iklian ito, o ipakita mismo ang card.', sfMiss: 'Hindi pa minarkahang tapos', sfNoMedAdd: 'Hindi ako kailanman nagdadagdag ng gamot. Ikaw ang magdagdag: Plano ko, tapos Magdagdag ng paalala.', sfYear: 'Walang taon sa sulat. Pakitingnan ang petsa.', sfDay: '{date}: {n} ang nakaplano.', sfDayNone: '{date}: walang nakaplano.', sfPlanOf: 'Plano: {date}', sfExOld: 'Nagbago ang teksto ng sulat. Pindutin ulit ang paliwanag.', sfFs: 'Burahin din ang Family Support', sfFsS: 'Hiwalay na nakatago sa device na ito ang mga bata, tala, layunin at routine nito.', sfFsFail: 'Hindi mabura ang Family Support. Walang nabura. Pakisubukan ulit.', sfAiOff: 'Naka-off ang AI, kaya huminto ang gawaing ito. Wala nang ipinadala pa.', sfPhoto: 'Kasamang ipinapadala ang numero ng telepono na nakasulat sa larawan o PDF. Para itago ito, i-paste ang teksto.', sfBackup: 'Sira ang backup na ito. Hindi nabago ang plano mo.', sfOld: 'Nagbago na ang plano mo. Pakitanong ulit sa akin.' });
+Object.assign(STR.hi, { sfNoPhone: 'यह नाम सबको दिखता है। कृपया फ़ोन नंबर हटा दें।', sfNeedPhone: 'कृपया फ़ोन नंबर लिखें।', sfLong: '{what}: {n} अक्षर ज़्यादा हैं। कृपया छोटा करें, ताकि कुछ छूटे नहीं।', sfQrCut: 'कोड में सब कुछ नहीं आ सकता। छोटा किया गया: {list}। इसे छोटा करें, या कार्ड ही दिखाएँ।', sfMiss: 'पूरा हुआ चिह्नित नहीं है', sfNoMedAdd: 'मैं दवा कभी नहीं जोड़ता। कृपया खुद जोड़ें: मेरी योजना, फिर रिमाइंडर जोड़ें।', sfYear: 'पत्र में साल नहीं लिखा है। कृपया तारीख़ जाँचें।', sfDay: '{date}: {n} तय हैं।', sfDayNone: '{date}: कुछ तय नहीं है।', sfPlanOf: 'योजना: {date}', sfExOld: 'पत्र का पाठ बदल गया है। समझाने का बटन फिर दबाएँ।', sfFs: 'Family Support भी मिटाएँ', sfFsS: 'इसके बच्चे, नोट, लक्ष्य और दिनचर्या इस डिवाइस पर अलग रखे जाते हैं।', sfFsFail: 'Family Support नहीं मिट सका। कुछ भी नहीं मिटाया गया। कृपया फिर कोशिश करें।', sfAiOff: 'AI बंद है, इसलिए यह काम रुक गया। आगे कुछ नहीं भेजा गया।', sfPhoto: 'फ़ोटो या PDF पर छपा फ़ोन नंबर उसके साथ जाता है। छिपाने के लिए पाठ पेस्ट करें।', sfBackup: 'यह बैकअप ख़राब है। आपकी योजना नहीं बदली।', sfOld: 'इस बीच आपकी योजना बदल गई। कृपया मुझसे फिर पूछें।' });
+Object.assign(STR.ur, { sfNoPhone: 'یہ نام سب کو نظر آتا ہے۔ براہ کرم فون نمبر ہٹا دیں۔', sfNeedPhone: 'براہ کرم فون نمبر لکھیں۔', sfLong: '{what}: {n} حروف زیادہ ہیں۔ براہ کرم مختصر کریں تاکہ کچھ ضائع نہ ہو۔', sfQrCut: 'کوڈ میں سب کچھ نہیں آ سکتا۔ مختصر کیا گیا: {list}۔ اسے مختصر کریں، یا کارڈ ہی دکھائیں۔', sfMiss: 'مکمل نشان زد نہیں', sfNoMedAdd: 'میں دوا کبھی شامل نہیں کرتا۔ براہ کرم خود شامل کریں: میرا منصوبہ، پھر یاددہانی شامل کریں۔', sfYear: 'خط میں سال نہیں لکھا۔ براہ کرم تاریخ دیکھ لیں۔', sfDay: '{date}: {n} طے ہیں۔', sfDayNone: '{date}: کچھ طے نہیں۔', sfPlanOf: 'منصوبہ: {date}', sfExOld: 'خط کا متن بدل گیا ہے۔ وضاحت کا بٹن دوبارہ دبائیں۔', sfFs: 'Family Support بھی مٹائیں', sfFsS: 'اس کے بچے، نوٹس، اہداف اور معمولات اس ڈیوائس پر الگ محفوظ ہیں۔', sfFsFail: 'Family Support نہیں مٹ سکا۔ کچھ بھی نہیں مٹایا گیا۔ براہ کرم دوبارہ کوشش کریں۔', sfAiOff: 'AI بند ہے، اس لیے یہ کام رک گیا۔ مزید کچھ نہیں بھیجا گیا۔', sfPhoto: 'تصویر یا PDF پر چھپا فون نمبر اس کے ساتھ جاتا ہے۔ چھپانے کے لیے متن پیسٹ کریں۔', sfBackup: 'یہ بیک اپ خراب ہے۔ آپ کا منصوبہ نہیں بدلا۔', sfOld: 'اس دوران آپ کا منصوبہ بدل گیا۔ براہ کرم مجھ سے دوبارہ پوچھیں۔' });
+Object.assign(STR.ml, { sfNoPhone: 'ഈ പേര് എല്ലാവർക്കും കാണാം. ദയവായി ഫോൺ നമ്പർ നീക്കുക.', sfNeedPhone: 'ദയവായി ഫോൺ നമ്പർ നൽകുക.', sfLong: '{what}: {n} അക്ഷരം കൂടുതലാണ്. ഒന്നും നഷ്ടപ്പെടാതിരിക്കാൻ ചുരുക്കുക.', sfQrCut: 'കോഡിൽ എല്ലാം കൊള്ളില്ല. ചുരുക്കിയത്: {list}. ഇത് ചുരുക്കുക, അല്ലെങ്കിൽ കാർഡ് തന്നെ കാണിക്കുക.', sfMiss: 'കഴിഞ്ഞതായി അടയാളപ്പെടുത്തിയിട്ടില്ല', sfNoMedAdd: 'ഞാൻ ഒരിക്കലും മരുന്ന് ചേർക്കില്ല. ദയവായി നിങ്ങൾ തന്നെ ചേർക്കുക: എന്റെ പ്ലാൻ, പിന്നെ ഓർമ്മപ്പെടുത്തൽ ചേർക്കുക.', sfYear: 'കത്തിൽ വർഷം പറയുന്നില്ല. ദയവായി തീയതി പരിശോധിക്കുക.', sfDay: '{date}: {n} എണ്ണം പ്ലാൻ ചെയ്തിട്ടുണ്ട്.', sfDayNone: '{date}: ഒന്നും പ്ലാൻ ചെയ്തിട്ടില്ല.', sfPlanOf: 'പ്ലാൻ: {date}', sfExOld: 'കത്തിലെ വാചകം മാറി. വിശദീകരണം വീണ്ടും അമർത്തുക.', sfFs: 'Family Support കൂടി മായ്ക്കുക', sfFsS: 'ഇതിലെ കുട്ടികൾ, കുറിപ്പുകൾ, ലക്ഷ്യങ്ങൾ, ദിനചര്യകൾ എന്നിവ ഈ ഉപകരണത്തിൽ വേറെയായി സൂക്ഷിച്ചിരിക്കുന്നു.', sfFsFail: 'Family Support മായ്ക്കാനായില്ല. ഒന്നും മായ്ച്ചിട്ടില്ല. വീണ്ടും ശ്രമിക്കുക.', sfAiOff: 'AI ഓഫാണ്, അതിനാൽ ഈ ജോലി നിന്നു. കൂടുതലൊന്നും അയച്ചിട്ടില്ല.', sfPhoto: 'ഫോട്ടോയിലോ PDF-ലോ അച്ചടിച്ച ഫോൺ നമ്പർ അതിനൊപ്പം പോകും. മറയ്ക്കാൻ വാചകം പേസ്റ്റ് ചെയ്യുക.', sfBackup: 'ഈ ബാക്കപ്പ് കേടാണ്. നിങ്ങളുടെ പ്ലാൻ മാറ്റിയിട്ടില്ല.', sfOld: 'ഇതിനിടയിൽ നിങ്ങളുടെ പ്ലാൻ മാറി. ദയവായി എന്നോട് വീണ്ടും ചോദിക്കുക.' });
+
+/* the yes-or-no box of the chat, in the carers' languages (\u2068 … \u2069 keep a date or a name in one piece inside right-to-left text) */
+Object.assign(STR.tl, { msAskT: 'Puwede ko bang gawin ito?', msYes: 'Oo, gawin mo', msNo: 'Hindi', msAsk_move: 'Ilipat ang {title} mula {from} papuntang {to}', msNoSaid: 'Sinabi mong hindi: {what}', aMoved: 'Inilipat', aDone: 'Minarkahang tapos', aSkipped: 'Nilaktawan', aNotFound: 'Hindi ko mahanap ang paalalang iyon, kaya walang nabago.', aNoMed: 'Hindi ako naglilipat o naglalaktaw ng gamot. Sundin ang payo ng doktor o pharmacist.', undoAll: 'Ibalik ang mga binago', undone: 'Naibalik na', aExists: 'Nasa plano mo na', conditions: 'Mga kondisyon', allergies: 'Mga allergy', medsList: 'Mga gamot' });
+Object.assign(STR.hi, { msAskT: 'क्या मैं यह करूँ?', msYes: 'हाँ, करें', msNo: 'नहीं', msAsk_move: '{title} को {from} से {to} पर ले जाएँ', msNoSaid: 'आपने मना किया: {what}', aMoved: 'समय बदला गया', aDone: 'पूरा चिह्नित किया', aSkipped: 'छोड़ा गया', aNotFound: 'मुझे वह रिमाइंडर नहीं मिला, इसलिए कुछ नहीं बदला।', aNoMed: 'मैं दवा का समय नहीं बदलता और न छोड़ता हूँ। डॉक्टर या फार्मासिस्ट की सलाह मानें।', undoAll: 'ये बदलाव वापस लें', undone: 'बदलाव वापस लिए गए', aExists: 'पहले से आपकी योजना में है', conditions: 'बीमारियाँ', allergies: 'एलर्जी', medsList: 'दवाएँ' });
+Object.assign(STR.ur, { msAskT: 'کیا میں یہ کروں؟', msYes: 'ہاں، کریں', msNo: 'نہیں', msAsk_move: '\u2068{title}\u2069 کو \u2068{from}\u2069 سے \u2068{to}\u2069 پر منتقل کریں', msNoSaid: 'آپ نے منع کیا: {what}', aMoved: 'وقت بدل دیا گیا', aDone: 'مکمل نشان زد کیا', aSkipped: 'چھوڑ دیا گیا', aNotFound: 'مجھے وہ یاددہانی نہیں ملی، اس لیے کچھ نہیں بدلا۔', aNoMed: 'میں دوا کا وقت نہیں بدلتا اور نہ چھوڑتا ہوں۔ ڈاکٹر یا فارماسسٹ کے مشورے پر عمل کریں۔', undoAll: 'یہ تبدیلیاں واپس لیں', undone: 'تبدیلیاں واپس لی گئیں', aExists: 'پہلے سے آپ کے منصوبے میں ہے', conditions: 'بیماریاں', allergies: 'الرجی', medsList: 'دوائیں' });
+Object.assign(STR.ml, { msAskT: 'ഞാൻ ഇത് ചെയ്യട്ടെ?', msYes: 'അതെ, ചെയ്യൂ', msNo: 'വേണ്ട', msAsk_move: '{title}: {from}-ൽ നിന്ന് {to}-ലേക്ക് മാറ്റുക', msNoSaid: 'നിങ്ങൾ വേണ്ടെന്ന് പറഞ്ഞു: {what}', aMoved: 'മാറ്റി', aDone: 'കഴിഞ്ഞതായി അടയാളപ്പെടുത്തി', aSkipped: 'ഒഴിവാക്കി', aNotFound: 'ആ ഓർമ്മപ്പെടുത്തൽ കണ്ടെത്താനായില്ല, അതിനാൽ ഒന്നും മാറ്റിയില്ല.', aNoMed: 'ഞാൻ മരുന്നിന്റെ സമയം മാറ്റുകയോ ഒഴിവാക്കുകയോ ചെയ്യില്ല. ഡോക്ടറുടെയോ ഫാർമസിസ്റ്റിന്റെയോ നിർദേശം പാലിക്കൂ.', undoAll: 'ഈ മാറ്റങ്ങൾ പഴയപടിയാക്കുക', undone: 'പഴയപടിയാക്കി', aExists: 'ഇത് നിങ്ങളുടെ പ്ലാനിലുണ്ട്', conditions: 'രോഗാവസ്ഥകൾ', allergies: 'അലർജികൾ', medsList: 'മരുന്നുകൾ' });
+STR.ar.msAsk_move = 'نقل \u2068{title}\u2069 من \u2068{from}\u2069 إلى \u2068{to}\u2069';
+
+/* ---------- phone numbers ---------- */
+//#phones (the same code is in netlify/lib/phones.mjs)
+/** Arabic, Persian, Hindi and Malayalam digits become 0-9. The text keeps its length. */
+function latin(s) { return String(s ?? '').replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u0D66-\u0D6F\uFF10-\uFF19]/g, c => { const n = c.charCodeAt(0); return String(n - [0x660, 0x6F0, 0x966, 0xD66, 0xFF10].find(z => n >= z && n < z + 10)); }); }
+/** where the phone numbers are in a text: [[start, end], …]. Dates and times are left alone. all = every run of 7 or more digits (public names). */
+function phoneSpots(text, all) {
+  const s = latin(text); const out = []; const add = (re, ok) => { for (const m of s.matchAll(re)) if (!ok || ok(m[0])) out.push([m.index, m.index + m[0].replace(/[\s,.-]+$/, '').length]); };
+  if (all) add(/[+(]{0,2}\d(?:[^\p{L}\d\n]{0,4}\d){6,}[\ufe0f\u20e3]*/gu);
+  else {
+    const hide = (x) => x.replace(/\d/g, '\u00a7'); let u = s;
+    u = u.replace(/(?<!\d)(?:19|20)\d\d([-/.])(?:0?[1-9]|1[0-2])\1(?:0?[1-9]|[12]\d|3[01])(?!\d|[-.]\d)/g, hide).replace(/(?<!\d|\d[-.])(?:0?[1-9]|[12]\d|3[01])([-/.])(?:0?[1-9]|1[0-2])\1(?:19|20)?\d\d(?!\d|[-.]\d)/g, hide).replace(/(?<!\d|\d\.)(?:[01]?\d|2[0-3])\.[0-5]\d(?!\d|\.\d)/g, hide);
+    const ok = (run, at) => {
+      const d = run.replace(/\D/g, ''), g = run.match(/\d+/g), n = d.length;
+      if (run[0] === '+' || /^(?:0|971)/.test(d)) return n >= 9 || g.some(x => x.length >= 7) || (g.length > 1 && g[g.length - 1].length === 4);
+      if (/(?:aed|dhs?|dirhams?|usd|\$|fees?|price|cost|total|درهم|رسوم)[\s:.]*$/i.test(s.slice(Math.max(0, at - 14), at)) || /^\s*(?:aed|dhs?\b|dirhams?|درهم)/i.test(s.slice(at + run.length, at + run.length + 10))) return false;   // money
+      if (g.some(x => x.length >= 7)) return true; if (n >= 10) return g.some(x => x.length >= 3) || g.every(x => x.length === 1);
+      if (n === 9) return d[0] === '5' && (g.some(x => x.length >= 3) || g.every(x => x.length === 1));
+      return /^(?:800|600|900)/.test(d) || (g.length > 1 && g[g.length - 1].length === 4 && g[g.length - 2].length === 3);
+    };
+    for (const m of u.matchAll(/[+(]{0,2}\d(?:[ \t\u00a0().\-\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe0f\u20e3]{0,4}\d){6,}/g)) if (ok(m[0], m.index)) out.push([m.index, m.index + m[0].length]);
+    // written with commas, slashes, stars or over two lines: only when it starts like a phone number and has a group of 3 or more
+    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+  }
+  // said in words: "zero five zero one two three …"
+  const w = 'zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple|plus|صفر|واحد|اثنين|اثنان|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|ثمانية|تسعة|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|sero|isa|dalawa|tatlo|apat|lima|anim|pito|walo|siyam|പൂജ്യം|ഒന്ന്|രണ്ട്|മൂന്ന്|നാല്|അഞ്ച്|ആറ്|ഏഴ്|എട്ട്|ഒമ്പത്';
+  add(new RegExp(`(?:(?<![\\p{L}\\p{M}\\p{N}])(?:${w}|\\d{1,4})(?![\\p{L}\\p{M}\\p{N}])[ \\t,.-]*){7,}`, 'giu'), x => (x.match(/\p{L}+/gu) || []).length >= 5);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+function hidePhones(text, by = '[number hidden]', all = false) {
+  const s = String(text ?? ''); let out = '', at = 0; for (const [a, b] of phoneSpots(s, all)) { if (b <= at) continue; out += s.slice(at, Math.max(a, at)) + (a < at ? '' : by); at = b; } return out + s.slice(at);
+}
+/** the same for everything inside a request. Ids stay whole; a photo or PDF is sent as it is (the app says so). */
+function hideDeep(v, key = '') {
+  if (typeof v === 'string') {
+    if (/^(?:occ|id|key|offer)$/.test(key) && /^(?=.*[a-z])[\w-]{1,40}(?:\|\d{4}-\d\d-\d\d)?$/i.test(v)) return v;
+    if (key === 'result' && v[0] === '{') { try { return JSON.stringify(hideDeep(JSON.parse(v))); } catch (e) { /* cut short: hidden as plain text */ } }
+    return hidePhones(v);
+  }
+  if (Array.isArray(v)) return v.map(x => hideDeep(x, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'image' || k === 'pdf' ? x : hideDeep(x, k)]));
+  return v;
+}
+//#end
+/** a number the phone can dial: digits, and + in front */
+function dial(s) { const d = latin(s).replace(/[^\d+]/g, ''); return d.replace(/(?!^)\+/g, ''); }
+/** a phone number as it is saved: only what belongs to a number, in digits every phone understands */
+function cleanPhone(s) { const x = latin(s).replace(/[^\d+\s()-]/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); return dial(x).replace('+', '').length >= 3 ? x : ''; }
+/** a short buzz. Browsers block it (and complain) before the first tap. */
+function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } }
+
+/* ---------- two tabs on one device ---------- */
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const sorted = (v) => JSON.stringify(v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x);
+/** the same content: family sharing writes the fields of an item in another order, and that is not a change */
+function sameJSON(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b) || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && sorted(a) === sorted(b)); }
+/** saves an edited item. When it was deleted meanwhile (another tab, another family phone), it is put back: "Saved" must be true. */
+function keepItem(list, x, o) { const l = State.get()[list], now = l.find(y => y.id === x.id); if (now) return Object.assign(now, o); Object.assign(x, o); l.push(x); return x; }
+/** b = what both tabs started from, m = mine, t = the other tab's. Both changes are kept; for the very same field, mine counts. */
+function merge3(b, m, t) {
+  if (sameJSON(m, t) || sameJSON(t, b)) return m; if (sameJSON(m, b)) return t;
+  if (isObj(m) && isObj(t)) {
+    b = isObj(b) ? b : {}; const out = {};
+    new Set([...Object.keys(m), ...Object.keys(t)]).forEach(k => { const im = k in m, it = k in t; if (im && it) out[k] = merge3(b[k], m[k], t[k]); else if (im ? !(k in b) || !sameJSON(m[k], b[k]) : !(k in b) || !sameJSON(t[k], b[k])) out[k] = im ? m[k] : t[k]; });
+    return out;
+  }
+  if (Array.isArray(m) && Array.isArray(t)) {
+    b = Array.isArray(b) ? b : []; const ids = (a) => a.every(x => isObj(x) && x.id);
+    if (ids(m) && ids(t) && ids(b)) {
+      const by = (a) => new Map(a.map(x => [x.id, x])), M = by(m), T = by(t), B = by(b), out = []; const gone = (x) => B.has(x.id) && sameJSON(x, B.get(x.id));
+      m.forEach(x => { if (T.has(x.id)) out.push(merge3(B.get(x.id), x, T.get(x.id))); else if (!gone(x)) out.push(x); }); t.forEach(x => { if (!M.has(x.id) && !gone(x)) out.push(x); }); return out;
+    }
+    const n = b.length, starts = (a) => a.length >= n && sameJSON(a.slice(0, n), b); if (starts(m) && starts(t)) return [...b, ...t.slice(n), ...m.slice(n)];   // the chat: both added at the end
+    if (n && [m, t, b].every(a => a.every(isObj))) {   // a full chat: the oldest messages went away and new ones came
+      const cut = (a) => { for (let i = 0; i < n; i++) if (a.length >= n - i && sameJSON(a.slice(0, n - i), b.slice(i))) return i; return -1; }; const i = cut(m), j = cut(t);
+      if (i >= 0 && j >= 0) return [...b.slice(Math.max(i, j)), ...t.slice(n - j), ...m.slice(n - i)];
+    }
+  }
+  return m;
+}
+/** puts the new values into the same objects, so a form that is open still writes into the living plan */
+function adopt(a, b) {
+  if (a === b) return a;
+  if (isObj(a) && isObj(b)) { Object.keys(a).forEach(k => { if (!(k in b)) delete a[k]; }); Object.keys(b).forEach(k => { a[k] = adopt(a[k], b[k]); }); return a; }
+  if (Array.isArray(a) && Array.isArray(b)) { const old = new Map(a.filter(x => isObj(x) && x.id).map(x => [x.id, x])); const next = b.map(x => isObj(x) && old.has(x.id) ? adopt(old.get(x.id), x) : x); a.splice(0, a.length, ...next); return a; }
+  return b;
+}
+/** the other tab saved something: show it here too (an open form stays open) */
+function otherTab(was) {
+  if (!was && State.get().onboarded) { $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); return; }
+  UI.applySettings(); Pro.recheck(); Notify.schedule(); if (UI.sheetOpen) return; if (Board.isOpen()) Board.render(); else UI.render();
+}
+window.addEventListener('storage', e => {
+  if (e.key === null || (e.key === LS_KEY && e.newValue === null)) { if (State.get() && State.get().onboarded) location.reload(); return; }   // deleted in the other tab: gone here too
+  if (e.key !== LS_KEY || !State.get()) return; const was = State.get().onboarded; if (State.pull()) otherTab(was);
+});
+
+/* ---------- backup ---------- */
+function backupOK(j) {
+  const S = (v) => v === undefined || typeof v === 'string', text = (v) => typeof v === 'string', opt = (o, ks) => ks.every(k => S(o[k])), id = (o) => typeof o.id === 'string' && !!o.id;
+  if (!isObj(j) || !isObj(j.settings) || !Array.isArray(j.reminders)) return false;
+  const list = (k, ok) => j[k] === undefined || (Array.isArray(j[k]) && j[k].every(x => isObj(x) && ok(x)));
+  const map = (k, ok) => j[k] === undefined || (isObj(j[k]) && Object.values(j[k]).every(ok));
+  return S(j.settings.lang) && (j.settings.lang === undefined || !!STR[j.settings.lang]) && (j.settings.textSize === undefined || Number.isFinite(j.settings.textSize))
+    && ['user', 'person', 'meta', 'board', 'guides', 'pro'].every(k => j[k] === undefined || isObj(j[k])) && opt(j.user || {}, ['name', 'role'])
+    && (!j.person || (opt(j.person, ['name', 'emirate', 'conditions', 'allergies', 'meds', 'blood']) && (j.person.needs === undefined || (Array.isArray(j.person.needs) && j.person.needs.every(text)))))
+    && list('reminders', r => id(r) && text(r.title) && !!KIND_ICON[r.kind] && isTime(r.time) && opt(r, ['who', 'notes', 'start']) && (r.once ? isKey(r.date) : Array.isArray(r.days) && r.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6)))
+    && list('contacts', c => id(c) && text(c.name) && opt(c, ['phone', 'relation'])) && list('docs', d => id(d) && text(d.text) && S(d.title) && text(d.created)) && list('places', p => id(p) && text(p.name) && opt(p, ['area', 'spots', 'quiet', 'notes', 'updated']))
+    && list('benefits', b => id(b) && ['todo', 'applied', 'active', 'na'].includes(b.status) && opt(b, ['key', 'title', 'expiry', 'notes']) && (!b.expiry || isKey(b.expiry))) && list('chat', m => ['me', 'bot'].includes(m.role) && S(m.text)) && list('missions', id)
+    && (!j.plan || (isObj(j.plan) && Array.isArray(j.plan.items) && j.plan.items.every(x => isObj(x) && opt(x, ['key', 'title', 'why', 'authority']) && [x.steps, x.documents].every(Array.isArray) && x.steps.every(s => isObj(s) && text(s.text)))))
+    && ['custom', 'routine'].every(k => !j.board || j.board[k] === undefined || (Array.isArray(j.board[k]) && j.board[k].every(x => isObj(x) && id(x))))
+    && map('status', v => v === 'done' || v === 'skipped') && map('moves', v => isObj(v) && isKey(v.date) && isTime(v.time));
+}
+/** draws the main parts once with the new data; anything broken throws before the old plan is replaced */
+function tryAll() { for (let i = -7; i <= 7; i++) Sched.on(addDays(todayKey(), i)); Sched.alerts(); ECard.text(); QR.text(true); Agent.context(); Fam.pack(); Board.day(); Pro.build(); Mission.list().forEach(m => Mission.viewHTML(m)); [...Array(State.get().chat.length).keys()].forEach(i => Chat.html(State.get().chat[i], i)); ['Today', 'Ask', 'Benefits', 'Places', 'Family'].forEach(x => UI['render' + x]()); }
+
+/* ---------- Undo: only what the agent changed ---------- */
+const Undo = {
+  LISTS: ['reminders', 'benefits', 'places'], MAPS: ['status', 'moves'],
+  /** what is different now from a picture of the plan taken before (Actions.snap) */
+  diff(before) {
+    const b = JSON.parse(before), a = JSON.parse(Actions.snap()), ops = []; const ch = (o, x, y, k) => { if (!sameJSON(x[k], y[k])) o[k] = { ...(k in x ? { was: x[k] } : {}), ...(k in y ? { now: y[k] } : {}) }; };
+    this.LISTS.forEach(k => { const B = new Map(b[k].map(x => [x.id, x])); a[k].forEach(x => { const o = B.get(x.id); if (!o) { ops.push({ k, id: x.id, add: x }); return; } const f = {}; new Set([...Object.keys(o), ...Object.keys(x)]).forEach(p => ch(f, o, x, p)); if (Object.keys(f).length) ops.push({ k, id: x.id, f }); }); });
+    this.MAPS.forEach(k => new Set([...Object.keys(b[k]), ...Object.keys(a[k])]).forEach(id => { const f = {}; ch(f, b[k], a[k], id); if (f[id]) ops.push({ k, id, ...f[id] }); }));
+    return ops;
+  },
+  /** takes the agent's changes back. A field, or a new item, that the family changed afterwards stays as the family left it. */
+  revert(ops) {
+    const st = State.get(); const back = (o, p, c) => { if (!sameJSON(o[p], c.now)) return; if ('was' in c) o[p] = c.was; else delete o[p]; };
+    P2.arr(ops).slice().reverse().forEach(c => {
+      if (this.MAPS.includes(c.k)) { back(st[c.k], c.id, c); return; }
+      const x = st[c.k].find(o => o.id === c.id); if (!x) return;
+      if (c.f) { Object.entries(c.f).forEach(([p, v]) => back(x, p, v)); return; }
+      if (!Object.keys(c.add).every(p => sameJSON(x[p], c.add[p]))) return;
+      st[c.k] = st[c.k].filter(o => o !== x); if (c.k === 'reminders') this.MAPS.forEach(k => Object.keys(st[k]).forEach(o => { if (o.startsWith(c.id + '|')) delete st[k][o]; }));
+    });
+    State.save(); Notify.schedule();
+  },
+};
+
 /* ================= mycard.js ================= */
 /* Himmapod — "My card" and "Please help me".
    My card: a photo of the People of Determination card, to show at a counter.
@@ -5831,14 +6165,18 @@ const Overlays = (() => {
     if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
-  // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
+  // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Tab' || UI.sheetOpen) return;
-    const top = ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
-    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    if (e.key !== 'Tab' || (typeof Tour !== 'undefined' && Tour.isOpen() && !UI.sheetOpen)) return;
+    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
+    if (i === -1 && el.contains(document.activeElement) && !e.shiftKey) return;   // the sheet itself has the focus: the browser goes to its first button
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
   });
+  // a button in a row of choices says if it is the chosen one (screen readers)
+  const press = () => $$('.seg button:not([role]), #rKind .chip').forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); });
+  document.addEventListener('click', () => setTimeout(press, 0)); { const _s = UI.sheet; UI.sheet = function () { const r = _s.apply(this, arguments); press(); return r; }; }
   function push(name) { if (!useHistory()) return; try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
   /** the page went back by itself: take its steps (or only the last n) out of the browser history too */
   function drop(name, n = 99) { let k = 0; while (k < n && stack[stack.length - 1] === name) { stack.pop(); k++; } if (k && !fromPop && history.state && history.state.hpo === name) { skip++; history.go(-k); } }
@@ -6345,8 +6683,9 @@ const Msg = {
 };
 const _sendMsg = Act['send'];
 Act['send'] = function () {
-  const inp = $('#askInput'); const text = inp ? inp.value.trim() : ''; if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
-  if (Chat.isEmergency(text) || Lost.heard(text)) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first
+  const inp = $('#askInput'); const text = inp ? inp.value.trim() : '';
+  if (text && (Chat.isEmergency(text) || Lost.heard(text))) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first, also while an answer is still coming
+  if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
   const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
   const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton ? null : Msg.start(text);
   if (!r) return _sendMsg.apply(this, arguments);
@@ -6469,12 +6808,13 @@ if (InApp) (() => {
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
-      const before = State.get().chat.length; const input = $('#askInput'); input.value = text; Chat.voice = false;
+      const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       try { await Act.send(); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
-      const st = State.get(); const fresh = st.chat.slice(before); const last = fresh.reverse().find(m => m.role === 'bot');
+      const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
+      const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
       if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
       if (last && last.local) {
@@ -6487,6 +6827,7 @@ if (InApp) (() => {
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
+      const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen());
     },
@@ -6536,8 +6877,8 @@ if (InApp) (() => {
   HimmaNative.onShared = (text) => { if (Lock.on) return; if (typeof CMap !== 'undefined') CMap.shared(text); };   // Google Maps → Share → Himmapod
   // while locked, the agent may answer and read the plan aloud, but nothing is changed
   const _apply = Actions.apply;
-  Actions.apply = function (list) {
-    if (!Lock.on) return _apply.call(this, list);
+  Actions.apply = function (list, o) {
+    if (!Lock.on) return _apply.call(this, list, o);
     const keep = P2.arr(list).filter(a => a && a.type === 'open' && a.what === 'emergency'); const out = _apply.call(this, keep);
     if (P2.arr(list).length > keep.length) out.cards.push({ ok: false, text: t('lockNoChange') }); return out;
   };
@@ -6802,7 +7143,7 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
   const need = n ? `<button class="ezrow solo need" data-act="ez-open" data-sub="needs"><span class="ezi">${ICON.bell}</span><span class="ezt"><b>${h(t('ezNeedT'))}</b><span>${h(t('ezNeedS', { n }))}</span></span></button>` : '';
   const tiles = `<div class="eztiles three">${Easy.tile('open-board', 'sunny', Scene.ART['open-board'], t('tBoard'), '')}${typeof FS !== 'undefined' && FS.enabled() ? Easy.tile('fs-open', 'mint', Easy.ART.support, t('ezSupport'), '') : Easy.tile('read-letter', 'mint', Scene.ART['read-letter'], t('ezLShort'), '')}${Easy.tile('open-ecard', 'red', Scene.ART['open-ecard'], t('ezEm'), '')}</div>`;
   const miss = missed.length ? `<div class="ezlist">${missed.map(o => `<button class="ezrow" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(todayKey())}"><span class="ezi ${KIND_CLASS[o.r.kind] || ''}">${ICON[KIND_ICON[o.r.kind]]}</span><span class="ezt"><b dir="auto">${h(o.r.title)}</b><span>${h(t('ezMissed', { time: fmtTime(o.time) }))}</span></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>${(() => { const f = Agent.status === 'online' && missed.find(o => o.r.kind !== 'medicine'); return f ? `<button class="btn block primary fixbtn" data-act="fix-missed" data-occ="${h(f.occ)}">${Easy.I.job}<span>${h(t('fixIt'))}</span></button>` : ''; })()}` : '';
-  Easy.frame('today', [q('#dayScene'), hero, `<div class="ezpair${n ? ' two' : ''}">${plan}${need}</div>`, tiles], { plan: { title: t('ezPlan'), nodes: [q('.dash')] }, needs: { title: t('ezNeedT'), nodes: [brief, asks, miss, ...alerts, ms] } });
+  Easy.frame('today', [q('#dayScene'), hero, `<div class="ezpair${n ? ' two' : ''}">${plan}${need}</div>`, tiles], { plan: { title: UI.day && UI.day !== todayKey() ? t('sfPlanOf', { date: fmtDate(UI.day) }) : t('ezPlan'), nodes: [q('.dash')] }, needs: { title: t('ezNeedT'), nodes: [brief, asks, miss, ...alerts, ms] } });
 }; }
 
 /* ---------- Himmapod: talk, give a job, read a letter, send a message ---------- */
@@ -6994,6 +7335,7 @@ const Offers = {
       <p class="ezsafe">${Easy.I.lock}<span>${h(t('ofPriv'))}</span></p>`,
       [{ label: t('ofSend'), cls: 'primary', onClick: async () => {
         const place = $('#ofPlace').value.trim().slice(0, 60); if (!v.kind || place.length < 2 || (v.kind === 'pct' && !v.pct)) { UI.toast(t('ofNeed')); return false; }
+        if (phoneSpots(place, true).length) { UI.toast(t('sfNoPhone'), 5000); $('#ofPlace').focus(); return false; }
         if (this.sending) return false; this.sending = true;
         try { const r = await this.send({ em: $('#ofEm').value, kind: v.kind, pct: v.kind === 'pct' ? v.pct : 0, plus: v.plus, name: place }); const o = this.clean(r.offer); if (!o) throw new Error('off'); this.fam = [o, ...this.fam.filter(x => x.id !== o.id)]; this.votes()[o.id] = 'ok'; this.mine()[o.id] = 1; State.save(); this.cat = 'all'; UI.toast(t('ofSent')); if (UI.tab === 'benefits') UI.renderBenefits(); } catch (e) { UI.toast(e.server ? e.message : t('ofOffline'), 5000); return false; } finally { this.sending = false; }
       } }]);

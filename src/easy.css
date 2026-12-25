@@ -3,7 +3,7 @@
 /* the name bar: full on Today, slim everywhere else */
 body:not([data-tab=today]) .topbar .brand small,body.ezinsub .topbar .brand small{display:none}
 body:not([data-tab=today]) .topbar .brand .mark,body.ezinsub .topbar .brand .mark{width:44px;height:44px;border-radius:14px;grid-row:1}
-body:not([data-tab=today]) .topbar .wm,body.ezinsub .topbar .wm{align-self:center;font-size:1.3rem}
+body:not([data-tab=today]) .topbar .wm,body.ezinsub .topbar .wm{align-self:center;font-size:min(1.3rem,5.6vw);min-width:0}
 /* bottom bar */
 .tab{color:var(--ink-2)}
 .tab.mid{flex:1.15;justify-content:flex-end;padding-bottom:9px;color:var(--ink)}
@@ -147,3 +147,8 @@ body.simple #s-today .hero .sub{display:block!important}
 #s-today .brief .btn{padding-inline:8px;white-space:nowrap}
 /* the search box follows the page's direction, whatever language is typed */
 .ezsearch .searchbar .input{padding:0 66px 0 22px;text-align:left}[dir=rtl] .ezsearch .searchbar .input{padding:0 22px 0 66px;text-align:right}
+
+/* the reminder card: two buttons for a late medicine; with big letters on a small phone the buttons go under each other */
+#nowcard .nowacts.two{grid-template-columns:minmax(0,1fr) 52px}
+#nowcard .nowacts .btn{min-width:0}
+@media (max-width:340px){#nowcard .nowacts:not(.two){grid-template-columns:minmax(0,1fr) 52px}#nowcard .nowacts:not(.two) [data-act=now-later]{grid-column:1/-1;grid-row:2}}

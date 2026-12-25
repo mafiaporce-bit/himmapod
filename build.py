@@ -49,7 +49,7 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
+for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"

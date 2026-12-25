@@ -99,14 +99,22 @@ function defaultState() {
   };
 }
 const State = (() => {
-  let s = null, timer = null;
-  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  let s = null, timer = null, last = null, gone = false;   // last = the text this tab read or wrote last
+  const disk = () => { try { return localStorage.getItem(LS_KEY); } catch (e) { return last; } };
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
   return {
-    load() { try { const raw = localStorage.getItem(LS_KEY); if (raw) s = migrate(JSON.parse(raw)); } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
+    load() { try { const raw = disk(); if (raw) { s = migrate(JSON.parse(raw)); last = raw; } } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
     get: () => s,
     save() { clearTimeout(timer); timer = setTimeout(() => this.saveNow(), 60); },
-    saveNow() { clearTimeout(timer); try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) { console.warn('save failed', e); UI.toast('Storage is full or blocked'); } },
-    reset(n) { s = n ? migrate(n) : defaultState(); this.saveNow(); },
+    /** another tab saved since this one last looked: take its changes in, and keep mine */
+    pull() {
+      const raw = disk(); if (!s || raw === last) return false; if (raw === null) { gone = true; return false; }   // deleted in another tab
+      let other, base; try { other = migrate(JSON.parse(raw)); base = last ? migrate(JSON.parse(last)) : null; } catch (e) { return false; }
+      const all = !s.onboarded ? other : base ? merge3(base, s, other) : s; last = raw; if (all !== s) adopt(s, all); return true;
+    },
+    saveNow() { clearTimeout(timer); if (gone) return; try { this.pull(); } catch (e) { console.warn('pull failed', e); } if (gone) return; const now = JSON.stringify(s); if (now === last) return; try { localStorage.setItem(LS_KEY, now); last = now; } catch (e) { console.warn('save failed', e); UI.toast('Storage is full or blocked'); } },
+    /** a new plan instead of this one. check() runs first: if it throws, the old plan stays. */
+    reset(n, check) { const old = s; s = n ? migrate(JSON.parse(JSON.stringify(n))) : defaultState(); if (check) { try { check(); } catch (e) { s = old; throw e; } } last = disk(); gone = false; this.saveNow(); },
   };
 })();
 
@@ -222,7 +230,7 @@ const Reader = {
   dates(text) {
     const s = String(text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
     const found = []; const nowY = new Date().getFullYear();
-    const push = (y, m, d, idx, len) => { if (y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet }); };
+    const push = (y, m, d, idx, len) => { const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet, ...(guess ? { guess: true } : {}) }); };
     let m; const re1 = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g; while ((m = re1.exec(s))) push(+m[3], +m[2], +m[1], m.index, m[0].length);
     const re2 = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re2.exec(s))) push(+m[1], +m[2], +m[3], m.index, m[0].length);
     const mn = Object.keys(this.MONTHS).sort((a, b) => b.length - a.length).join('|');
@@ -290,12 +298,13 @@ const UI = {
     el.classList.add('show'); clearTimeout(this.toastT); this.toastT = setTimeout(() => el.classList.remove('show'), action ? Math.max(ms, 5000) : ms);
   },
   sheet(title, body, foot = []) {
+    if (!this.sheetOpen) { const a = document.activeElement; this.opener = a && a !== document.body ? a : null; } let shut = false;   // a quick second tap on the same button does nothing
     $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = body; const f = $('#sheetFoot'); f.innerHTML = '';
-    foot.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { const r = b.onClick ? await b.onClick() : null; if (r !== false && !b.keep) this.closeSheet(); }); f.appendChild(el); });
+    foot.forEach(b => { let used = false; const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', async () => { if (used || shut) return; used = true; let r; try { r = b.onClick ? await b.onClick() : null; } catch (e) { used = false; throw e; } if (shut) return; if (r !== false && !b.keep) { shut = true; this.closeSheet(); } else used = false; }); f.appendChild(el); });
     f.hidden = !foot.length; $('#backdrop').classList.add('show'); $('#sheet').classList.add('show'); this.sheetOpen = true;
-    setTimeout(() => { const first = $('#sheetBody input, #sheetBody textarea, #sheetBody select, #sheetBody button'); if (first && first.tagName !== 'BUTTON' && !/Mobi|Android/i.test(navigator.userAgent)) first.focus(); }, 120);
+    setTimeout(() => { const first = $('#sheetBody input, #sheetBody textarea, #sheetBody select, #sheetBody button'); if (!this.sheetOpen) return; if (first && first.tagName !== 'BUTTON' && !/Mobi|Android/i.test(navigator.userAgent)) first.focus(); else if (!$('#sheet').contains(document.activeElement)) $('#sheet').focus({ preventScroll: true }); }, 120);
   },
-  closeSheet() { $('#backdrop').classList.remove('show'); $('#sheet').classList.remove('show'); this.sheetOpen = false; if (this.pendingConfirm) { const r = this.pendingConfirm; this.pendingConfirm = null; r(false); } },
+  closeSheet() { const back = this.opener; this.opener = null; if (back && this.sheetOpen && $('#sheet').contains(document.activeElement)) setTimeout(() => { if (!this.sheetOpen && document.contains(back) && back.offsetParent !== null) back.focus({ preventScroll: true }); }, 40); $('#backdrop').classList.remove('show'); $('#sheet').classList.remove('show'); this.sheetOpen = false; if (this.pendingConfirm) { const r = this.pendingConfirm; this.pendingConfirm = null; r(false); } },
   confirm(title, text, ok, cls = 'danger') { return new Promise(res => { const done = v => { this.pendingConfirm = null; res(v); }; this.pendingConfirm = done; this.sheet(title, `<p class="muted">${h(text)}</p>`, [{ label: t('cancel'), onClick: () => done(false) }, { label: ok, cls, onClick: () => done(true) }]); }); },
   item({ act, id, icon, cls = '', title, sub, end = '', extra = '' }) { return `<button class="item ${extra}" ${act ? `data-act="${act}"` : ''} ${id ? `data-id="${h(id)}"` : ''}><div class="ic ${cls}">${icon}</div><div class="txt"><b>${h(title)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div><div class="end">${end}</div></button>`; },
 
@@ -409,8 +418,14 @@ const UI = {
   },
 
   /* ---------- screen reading ---------- */
+  /** the plan of one day, as it is on the screen */
+  dayText(key) {
+    const l = Sched.on(key), date = fmtDate(key); if (!l.length) return t('sfDayNone', { date });
+    return [t('sfDay', { date, n: l.length }), ...l.map(o => Sched.isMissed(o) ? t(o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: o.r.title, time: fmtTime(o.time) }) : `${t('brAt', { time: fmtTime(o.time), title: o.r.title })}${o.status ? ` (${t(o.status)})` : ''}.`)].join(' ');
+  },
   screenText() {
     const st = State.get(); const tk = todayKey();
+    if (this.tab === 'today' && Easy.sub === 'plan') return this.dayText(this.day || tk);
     if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t('readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
     const main = $('#s-' + this.tab); return main ? main.innerText.replace(/\s+\n/g, '\n').slice(0, 1500) : '';
   },
@@ -419,29 +434,37 @@ const UI = {
 /* ------------------------------------------------------------ reminders UI */
 const Rem = {
   form(r, presetDate) {
-    const isNew = !r; const st = State.get(); const v = r || { title: '', kind: 'medicine', time: '08:00', once: !!presetDate && presetDate !== todayKey(), days: [0, 1, 2, 3, 4, 5, 6], date: presetDate || todayKey(), notes: '', who: '' };
+    const isNew = !r; const st = State.get(); const mv = r && r.once && st.moves[`${r.id}|${r.date}`];   // a moved appointment: the new day and time are what you edit
+    const v = r ? (mv ? { ...r, date: mv.date, time: mv.time } : r) : { title: '', kind: 'medicine', time: '08:00', once: !!presetDate && presetDate !== todayKey(), days: [0, 1, 2, 3, 4, 5, 6], date: presetDate || todayKey(), notes: '', who: '' };
     if (presetDate && isNew) v.date = presetDate;
     const days = new Set(v.days || []);
     UI.sheet(isNew ? t('newReminder') : t('editReminder'), `
-      <div class="field"><label for="rTitle">${t('what')}</label><input class="input" id="rTitle" value="${h(v.title)}" placeholder="${L() === 'ar' ? 'مثال: جلسة النطق' : 'e.g. Speech therapy'}"></div>
+      <div class="field"><label for="rTitle">${t('what')}</label><input class="input" id="rTitle" maxlength="90" value="${h(v.title)}" placeholder="${L() === 'ar' ? 'مثال: جلسة النطق' : 'e.g. Speech therapy'}"></div>
       <div class="field"><span class="lbl">${t('type')}</span><div class="chips" id="rKind">${['medicine', 'therapy', 'appointment', 'renewal', 'other'].map(k => `<button class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${t('kind_' + k)}</button>`).join('')}</div></div>
       <div class="field"><label for="rTime">${t('timeL')}</label><input class="input" type="time" id="rTime" value="${h(v.time)}"></div>
       <div class="field"><span class="lbl">${t('repeat')}</span><div class="seg" id="rMode"><button class="${!v.once ? 'on' : ''}" data-m="days">${t('repeatDays')}</button><button class="${v.once ? 'on' : ''}" data-m="once">${t('once')}</button></div></div>
       <div class="field" id="rDaysF" ${v.once ? 'hidden' : ''}><div class="daypick" id="rDays">${[0, 1, 2, 3, 4, 5, 6].map(i => `<button class="${days.has(i) ? 'on' : ''}" data-d="${i}" aria-pressed="${days.has(i)}">${t('days')[i]}</button>`).join('')}</div></div>
       <div class="field" id="rDateF" ${v.once ? '' : 'hidden'}><label for="rDate">${t('dateL')}</label><input class="input" type="date" id="rDate" value="${h(v.date || todayKey())}"></div>
-      <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" value="${h(v.who || '')}"></div>
-      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
+      <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" maxlength="60" value="${h(v.who || '')}"></div>
+      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" maxlength="300" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
       [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.reminders = st.reminders.filter(x => x.id !== r.id); Object.keys(st.status).forEach(k => { if (k.startsWith(r.id + '|')) delete st.status[k]; }); Object.keys(st.moves).forEach(k => { if (k.startsWith(r.id + '|')) delete st.moves[k]; }); State.save(); UI.render(); Notify.schedule(); UI.toast(t('deleted')); } }]),
       { label: t('save'), cls: 'primary', onClick: () => {
         const title = $('#rTitle').value.trim(); const time = $('#rTime').value; const once = $('#rMode .on').dataset.m === 'once'; const ds = $$('#rDays .on').map(b => +b.dataset.d); const date = $('#rDate').value;
         if (!title) { UI.toast(t('needTitle')); return false; } if (!isTime(time)) { UI.toast(t('needTime')); return false; } if (!once && !ds.length) { UI.toast(t('needDays')); return false; } if (once && !isKey(date)) { UI.toast(t('needDate')); return false; }
         const o = { title: title.slice(0, 90), kind: $('#rKind .on').dataset.k, time, once, days: ds, date: once ? date : '', who: $('#rWho').value.trim().slice(0, 60), notes: $('#rNotes').value.trim().slice(0, 300), active: true };
-        if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else Object.assign(r, o);
+        if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else this.change(r, o);
         State.save(); if (once && isKey(date)) UI.day = date; UI.render(); Notify.schedule(); UI.toast(t('saved'));
       } }]);
     $$('#rKind .chip').forEach(b => b.addEventListener('click', () => { $$('#rKind .chip').forEach(x => x.classList.toggle('on', x === b)); }));
     $$('#rMode button').forEach(b => b.addEventListener('click', () => { $$('#rMode button').forEach(x => x.classList.toggle('on', x === b)); const once = b.dataset.m === 'once'; $('#rDaysF').hidden = once; $('#rDateF').hidden = !once; }));
     $$('#rDays button').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); }));
+  },
+  /** saves an edited reminder, and tidies up the moves that belonged to its old days and times */
+  change(r, o) {
+    const st = State.get(), was = { ...r }; r = keepItem('reminders', r, o); const mine = (m) => Object.keys(st[m]).filter(k => k.startsWith(r.id + '|'));
+    if (r.once) { const k0 = `${r.id}|${was.date}`, k1 = `${r.id}|${r.date}`, mv = was.once && st.moves[k0]; if (mv && k0 !== k1 && mv.date === r.date && mv.time === r.time && st.status[k0]) { st.status[k1] = st.status[k0]; delete st.status[k0]; }   // moved and done, only the words changed: still done
+      mine('moves').forEach(k => delete st.moves[k]); if (!was.once || was.date !== r.date) mine('status').forEach(k => { if (k !== `${r.id}|${r.date}` && k.split('|')[1] >= todayKey()) delete st.status[k]; }); return; }
+    mine('moves').forEach(k => { const d = k.split('|')[1]; if (was.once || !r.days.includes(parseKey(d).getDay())) { if (st.moves[k].date >= todayKey()) delete st.moves[k]; } else if (was.time !== r.time && st.moves[k].time === was.time && st.moves[k].date >= todayKey()) st.moves[k].time = r.time; });
   },
   find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const list = Sched.on(day || todayKey()); return list.find(o => o.occ === occ) || { r, occ, key: day || todayKey(), time: (State.get().moves[occ] || {}).time || r.time, status: State.get().status[occ] || null }; },
   moveSheet(o) {
@@ -494,7 +517,7 @@ const Act = {
   'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
   'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
   'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
-  'occ-done': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'done'); UI.render(); Notify.schedule(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { } UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); Notify.schedule(); } }); },
+  'occ-done': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'done'); UI.render(); Notify.schedule(); buzz(30); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); Notify.schedule(); } }); },
   'occ-undo': (el) => { Sched.setStatus(el.dataset.occ, null); UI.render(); Notify.schedule(); },
   'occ-skip': (el) => { const occ = el.dataset.occ; Sched.setStatus(occ, 'skipped'); UI.render(); UI.toast(t('skippedToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(occ, null); UI.render(); } }); },
   'pick-day': (el) => { UI.day = el.dataset.day; UI.renderToday(); if (innerWidth < 900) { const p = $('#plan'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
@@ -509,7 +532,7 @@ const Act = {
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
   'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
-  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
+  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
@@ -535,7 +558,7 @@ const Act = {
     const st = State.get(); const isNew = !p; const v = p || { name: '', area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' };
     const tri = (id, label, val) => `<div class="field"><span class="lbl">${h(label)}</span><div class="seg" id="${id}">${['yes', 'no', 'unknown'].map(x => `<button class="${val === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(isNew ? t('addPlace') : t('editPlace'), `<div class="field"><label for="pName">${t('placeName')}</label><input class="input" id="pName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="pArea">${t('area')}</label><input class="input" id="pArea" value="${h(v.area)}" dir="auto"></div>${tri('pPod', t('podParking'), v.pod)}<div class="field"><label for="pSpots">${t('spots')}</label><input class="input" id="pSpots" value="${h(v.spots)}" dir="auto" placeholder="${L() === 'ar' ? 'مثال: 4 مواقف قرب المدخل ب' : 'e.g. 4 bays near Entrance B, by the lift'}"></div>${tri('pEnt', t('entrance'), v.entrance)}${tri('pLift', t('lift'), v.lift)}${tri('pToilet', t('toilet'), v.toilet)}<div class="field"><label for="pQuiet">${t('quiet')}</label><input class="input" id="pQuiet" value="${h(v.quiet)}" dir="auto"></div><div class="field"><label for="pNotes">${t('notes')}</label><textarea class="input" id="pNotes" dir="auto" style="min-height:80px">${h(v.notes)}</textarea></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else Object.assign(p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else keepItem('places', p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     ['pPod', 'pEnt', 'pLift', 'pToilet'].forEach(id => $$(`#${id} button`).forEach(b => b.addEventListener('click', () => $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)))));
   },
   /* family */
@@ -544,13 +567,18 @@ const Act = {
       [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     $$('#ppNeeds .chip').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); })); },
   'edit-medical': () => { const P = State.get().person;
-    UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><input class="input" id="mAll" value="${h(P.allergies)}" dir="auto"></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
-      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.conditions = $('#mCond').value.trim().slice(0, 300); P.allergies = $('#mAll').value.trim().slice(0, 150); P.meds = $('#mMeds').value.trim().slice(0, 300); P.blood = $('#mBlood').value; State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+    UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><textarea class="input" id="mAll" dir="auto" style="min-height:70px">${h(P.allergies)}</textarea></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => {
+        // never cut silently: a lost allergy could be dangerous
+        const F = [['#mCond', 'conditions', 600, 'conditions'], ['#mAll', 'allergies', 400, 'allergies'], ['#mMeds', 'meds', 800, 'medsList']]; $$('#sheetBody .merr').forEach(x => x.remove());
+        const long = F.filter(([q, , max]) => $(q).value.trim().length > max); long.forEach(([q, , max, k]) => $(q).insertAdjacentHTML('beforebegin', `<p class="merr" role="alert">${h(t('sfLong', { what: t(k), n: $(q).value.trim().length - max }))}</p>`));
+        if (long.length) { $(long[0][0]).focus({ preventScroll: true }); $('#sheetBody .merr').scrollIntoView({ block: 'start' }); return false; }
+        F.forEach(([q, f]) => { P[f] = $(q).value.trim(); }); P.blood = $('#mBlood').value; State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   'add-contact': () => Act._contactForm(null),
   'edit-contact': (el) => { const c = State.get().contacts.find(x => x.id === el.dataset.id); if (c) Act._contactForm(c); },
   _contactForm(c) { const st = State.get(); const isNew = !c; const v = c || { name: '', phone: '', relation: '' };
     UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div><div class="switch"><div class="t"><b>${h(t('mgEm'))}</b></div><button class="toggle ${v.em !== false ? 'on' : ''}" id="cEm" type="button" role="switch" aria-checked="${v.em !== false}" aria-label="${h(t('mgEm'))}" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"></button></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim(); if (!name || !phone) { UI.toast(t('needTitle')); return false; } const o = { name: name.slice(0, 40), phone: phone.slice(0, 20), relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else Object.assign(c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = cleanPhone($('#cPhone').value); if (!name) { UI.toast(t('needTitle')); return false; } if (!phone) { UI.toast(t('sfNeedPhone')); $('#cPhone').focus(); return false; } const o = { name: name.slice(0, 40), phone, relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else keepItem('contacts', c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   /* settings */
   'text-size': (el) => { const S = State.get().settings; S.textSize = clamp(S.textSize + +el.dataset.d, 0, 3); State.save(); UI.applySettings(); UI.render(); },
   'set-theme': (el) => { State.get().settings.theme = el.dataset.v; State.save(); UI.applySettings(); UI.render(); },
@@ -563,8 +591,18 @@ const Act = {
   'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice; delete copy.offerMine;   // codes stay on the phone: a backup file can be shared by mistake
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
-  'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
-  'delete-all': async () => { const ok = await UI.confirm(t('deleteAllQ'), t('deleteAllT'), t('deleteAll')); if (!ok) return; try { localStorage.removeItem(LS_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
+  'import-file': (f) => { const r = new FileReader(); r.onload = () => {
+    let j; try { j = JSON.parse(r.result); } catch (e) { UI.toast(t('badFile')); return; }
+    try { if (!backupOK(j)) throw new Error('damaged'); State.reset(j, tryAll); } catch (e) { console.warn('backup refused', e); UI.render(); UI.toast(t('sfBackup'), 6000); return; }   // the plan is replaced only when the whole file is good
+    UI.closeSheet(); UI.applySettings(); UI.render(); Notify.schedule(); UI.toast(t('restored')); }; r.readAsText(f); },
+  'delete-all': async () => {
+    const fs = await FS.hasData().catch(() => false); let withFs = true;
+    const ok = await new Promise(res => { const done = (v) => { UI.pendingConfirm = null; res(v); }; UI.pendingConfirm = done;
+      UI.sheet(t('deleteAllQ'), `<p class="muted">${h(t('deleteAllT'))}</p>${fs ? `<div class="switch" style="margin-top:12px"><div class="t"><b>${h(t('sfFs'))}</b><span class="sub">${h(t('sfFsS'))}</span></div><button class="toggle on" id="delFs" role="switch" aria-checked="true" aria-label="${h(t('sfFs'))}"></button></div>` : ''}`,
+        [{ label: t('cancel'), onClick: () => done(false) }, { label: t('deleteAll'), cls: 'danger', onClick: () => done(true) }]);
+      const b = $('#delFs'); if (b) b.addEventListener('click', () => { withFs = !withFs; b.classList.toggle('on', withFs); b.setAttribute('aria-checked', withFs); }); });
+    if (!ok) return; if (withFs) { const gone = await FS.wipeSilent().catch(() => false); if (gone === false && fs) { UI.toast(t('sfFsFail'), 6000); return; } }
+    try { localStorage.removeItem(LS_KEY); localStorage.removeItem(Fam.BASE_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
   'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
   'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>Kokoro-82M + ${L() === 'ar' ? 'صوت الهاتف' : 'phone voice'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
@@ -594,7 +632,7 @@ const ECard = {
     $('#ecardIn').innerHTML = `<div class="row" style="justify-content:space-between"><h1>${t('eTitle')}</h1><button class="btn ghost sm" data-act="close-ecard" aria-label="${h(t('close'))}">✕</button></div><p style="margin-top:6px;opacity:.9">${t('eShow')}</p>
       <div class="row" style="flex-direction:column;gap:10px;margin-top:16px;align-items:stretch"><a class="btn block" href="tel:998">${ICON.phone}<span>${t('eCall')}</span></a><a class="btn block ghost" href="tel:999">${ICON.phone}<span>${t('ePolice')}</span></a></div>
       ${blk('eName', [P.name, P.age && (P.age + (L() === 'ar' ? ' سنة' : ' y'))].filter(Boolean).join(', '))}${blk('eNeeds', P.needs.map(n => t('need_' + n)).join(', '))}${blk('eCond', P.conditions)}${blk('eAll', P.allergies)}${blk('eMeds', P.meds)}${blk('eBlood', P.blood)}
-      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.some(c => c.em !== false) ? st.contacts.filter(c => c.em !== false).map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span><a class="btn sm" href="tel:${h(String(c.phone || '').replace(/[^\d+]/g, ''))}" dir="ltr">${h(c.phone)}</a></div>`).join('') : `<span>${t('eNone')}</span>`}</div>
+      <div class="blk"><b>${t('eContacts')}</b>${st.contacts.some(c => c.em !== false) ? st.contacts.filter(c => c.em !== false).map(c => `<div class="row" style="justify-content:space-between;margin-top:6px"><span dir="auto">${h(c.name)}${c.relation ? ' (' + h(c.relation) + ')' : ''}</span>${dial(c.phone) ? `<a class="btn sm" href="tel:${h(dial(c.phone))}" dir="ltr">${h(c.phone)}</a>` : ''}</div>`).join('') : `<span>${t('eNone')}</span>`}</div>
       <button class="btn block ghost" style="margin-top:14px" data-act="ecard-speak" data-speak data-label="${h(t('readAloud'))}">${ICON.speak}<span>${t('readAloud')}</span></button>`;
     $('#ecard').classList.add('show'); Speech.paint(); setTimeout(() => { const b = $('#ecard [data-act=close-ecard]'); if (b) b.focus(); }, 50);
   },

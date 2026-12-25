@@ -100,6 +100,7 @@ const Offers = {
       <p class="ezsafe">${Easy.I.lock}<span>${h(t('ofPriv'))}</span></p>`,
       [{ label: t('ofSend'), cls: 'primary', onClick: async () => {
         const place = $('#ofPlace').value.trim().slice(0, 60); if (!v.kind || place.length < 2 || (v.kind === 'pct' && !v.pct)) { UI.toast(t('ofNeed')); return false; }
+        if (phoneSpots(place, true).length) { UI.toast(t('sfNoPhone'), 5000); $('#ofPlace').focus(); return false; }
         if (this.sending) return false; this.sending = true;
         try { const r = await this.send({ em: $('#ofEm').value, kind: v.kind, pct: v.kind === 'pct' ? v.pct : 0, plus: v.plus, name: place }); const o = this.clean(r.offer); if (!o) throw new Error('off'); this.fam = [o, ...this.fam.filter(x => x.id !== o.id)]; this.votes()[o.id] = 'ok'; this.mine()[o.id] = 1; State.save(); this.cat = 'all'; UI.toast(t('ofSent')); if (UI.tab === 'benefits') UI.renderBenefits(); } catch (e) { UI.toast(e.server ? e.message : t('ofOffline'), 5000); return false; } finally { this.sending = false; }
       } }]);

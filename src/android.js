@@ -101,12 +101,13 @@ if (InApp) (() => {
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
-      const before = State.get().chat.length; const input = $('#askInput'); input.value = text; Chat.voice = false;
+      const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       try { await Act.send(); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
-      const st = State.get(); const fresh = st.chat.slice(before); const last = fresh.reverse().find(m => m.role === 'bot');
+      const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
+      const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
       if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
       if (last && last.local) {
@@ -119,6 +120,7 @@ if (InApp) (() => {
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
+      const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen());
     },
@@ -168,8 +170,8 @@ if (InApp) (() => {
   HimmaNative.onShared = (text) => { if (Lock.on) return; if (typeof CMap !== 'undefined') CMap.shared(text); };   // Google Maps → Share → Himmapod
   // while locked, the agent may answer and read the plan aloud, but nothing is changed
   const _apply = Actions.apply;
-  Actions.apply = function (list) {
-    if (!Lock.on) return _apply.call(this, list);
+  Actions.apply = function (list, o) {
+    if (!Lock.on) return _apply.call(this, list, o);
     const keep = P2.arr(list).filter(a => a && a.type === 'open' && a.what === 'emergency'); const out = _apply.call(this, keep);
     if (P2.arr(list).length > keep.length) out.cards.push({ ok: false, text: t('lockNoChange') }); return out;
   };

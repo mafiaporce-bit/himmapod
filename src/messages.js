@@ -253,8 +253,9 @@ const Msg = {
 };
 const _sendMsg = Act['send'];
 Act['send'] = function () {
-  const inp = $('#askInput'); const text = inp ? inp.value.trim() : ''; if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
-  if (Chat.isEmergency(text) || Lost.heard(text)) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first
+  const inp = $('#askInput'); const text = inp ? inp.value.trim() : '';
+  if (text && (Chat.isEmergency(text) || Lost.heard(text))) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first, also while an answer is still coming
+  if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
   const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
   const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton ? null : Msg.start(text);
   if (!r) return _sendMsg.apply(this, arguments);

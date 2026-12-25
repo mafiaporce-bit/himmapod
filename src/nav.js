@@ -51,14 +51,18 @@ const Overlays = (() => {
     if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
-  // Tab stays inside the open view (keyboard and switch users), unless a form sheet is open on top of it
+  // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Tab' || UI.sheetOpen) return;
-    const top = ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
-    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    if (e.key !== 'Tab' || (typeof Tour !== 'undefined' && Tour.isOpen() && !UI.sheetOpen)) return;
+    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
+    if (i === -1 && el.contains(document.activeElement) && !e.shiftKey) return;   // the sheet itself has the focus: the browser goes to its first button
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
   });
+  // a button in a row of choices says if it is the chosen one (screen readers)
+  const press = () => $$('.seg button:not([role]), #rKind .chip').forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); });
+  document.addEventListener('click', () => setTimeout(press, 0)); { const _s = UI.sheet; UI.sheet = function () { const r = _s.apply(this, arguments); press(); return r; }; }
   function push(name) { if (!useHistory()) return; try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
   /** the page went back by itself: take its steps (or only the last n) out of the browser history too */
   function drop(name, n = 99) { let k = 0; while (k < n && stack[stack.length - 1] === name) { stack.pop(); k++; } if (k && !fromPop && history.state && history.state.hpo === name) { skip++; history.go(-k); } }

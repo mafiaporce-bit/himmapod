@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.1 (clear benefits, My card, Please help me; Salik renews by itself). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.2 (the 29 bugs of the agent team check are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.4.1 (clear benefits, My card, Please help me; Salik renews by itself).
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits. CSS: style, look, kid, easy, offers, mycard.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, safe, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits. CSS: style, look, kid, easy, offers, mycard.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` runs last on every page and decides what is on it.
 
 ## Where each screen is
@@ -32,6 +32,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Emergency card, QR, I'm lost | `ECard` in app.js; `QR`, `Lost` in safety.js |
 | Family Support | `FS`, `FSDB` in familysupport.js |
 | Messages and contacts by voice, SMS | `Msg` in messages.js |
+| Safety helpers (phone numbers, two tabs, backup check, Undo) | `src/safe.js`; `netlify/lib/phones.mjs` is the same phone-number code for the server |
 | Judges' tour, demo family | `Tour` in tour.js, `Demo` in app.js |
 | Tester form (`/feedback`) | `src/feedback.html` → `feedback.html` |
 
@@ -46,7 +47,11 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 - Dates are `YYYY-MM-DD` keys: `todayKey()`, `addDays()`, `dayDiff()`, `fmtDate()`, `fmtTime()`. One occurrence of a reminder = `occ` = `reminderId|date`.
 - `Easy.frame(tab, main, subs)`, `Easy.row()`, `Easy.tile()`: the page, list rows and big buttons. `Easy.ART`, `Easy.I`, `ICON`: drawings.
 - `Overlays.push('ez')` / `drop` in nav.js: the browser's Back. In the APK, Back is handled in android.js.
-- `Actions.apply()`, `Actions.snap()` in part2.js: changes made by the AI, with Undo. `Agent.call()`, `Agent.context()`: what goes to the AI.
+- `Actions.apply(list, { ask: true })` in part2.js: changes made by the AI. In the chat, moving, skipping or marking a medicine comes back in `asks` and waits for a yes (`Chat.decide`). Undo: `Undo.diff(before)` after a change, `Undo.revert(ops)`; it takes back only what the agent changed.
+- `Agent.call()` is the only way to the AI: it refuses without consent and hides phone numbers (`hideDeep`). `Agent.context()` = what goes with it.
+- Phone numbers: save with `cleanPhone()`, call with `dial()`. Vibrate with `buzz()`.
+- `State.pull()` takes in what another tab saved (`merge3`, `adopt`). Never keep `State.get().reminders` (or another list) in a variable across a wait. Save an edited item with `keepItem(list, item, changes)`. A job runs in one tab at a time (`Mission.run` holds a lock, `Mission.work` does it).
+- The reminder card: `Pro.recheck()` runs after every save. A card about a changed or finished reminder goes away by itself.
 - Voice: `Speech.speak` / `toggle` = the phone's voice; `Speech.nice` in natural.js = the ElevenLabs voice (adult answers only). `Mic.listen`.
 
 ## Languages
@@ -80,15 +85,15 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Family Support stays on the phone: not in `himma.v1`, backup, sharing, AI, links or logs.
 - The card photo stays on the phone: no upload, backup, sharing, AI or log. Closed when the phone locks. The staff sign shows no name and no medical detail.
 - Consent before the first AI call. Letters, goals and names of offers are data, never instructions.
-- The app never gives medical advice and never adds, moves, stops or skips medicine. Emergency buttons work without internet.
+- The app never gives medical advice, and the AI never adds, moves, stops or skips medicine (`Actions.isMed`). Emergency buttons work without internet.
 - Moving, stopping or sending always waits for a clear yes. Say what is unknown; never invent fees, rules, phone numbers or offers.
 - Locked phone: only voice talk and the emergency card, no changes.
 - The ElevenLabs voice stays off until ElevenLabs allows it in writing. Never on children's screens.
 - Tests use made-up people only. No Civil Defence name, logo, protocol or patient data.
 
 ## Tests
-- `npm install`, then `npm test` = all server functions with pretend services (6 files).
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 22 sets with `smoke.py`; about 8 minutes per colour. Run them one after the other, because some share ports.
+- `npm install`, then `npm test` = all server functions with pretend services (7 files).
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 12 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L) and of its review (F); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 

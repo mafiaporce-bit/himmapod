@@ -111,12 +111,11 @@ const Mission = {
       const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
       if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
     }
-    if (cl.name === 'add_reminder' && inp.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, inp.notes)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
     if (isWrite && this.needsOk(m, cl.name)) {
       if (cl.answer == null) return { wait: true };
       if (cl.answer === 'no') { this.log(m, 'no', t('msNoSaid', { what: this.ask(cl) }), why); return R({ done: false, reason: 'The person said no. Do not do this again; leave it or suggest another way in family_todo.' }); }
     }
-    const firstChange = () => { if (!m.snap) m.snap = Actions.snap(); };
     switch (cl.name) {
       case 'get_schedule': {
         const n = Math.max(1, Math.min(14, parseInt(inp.days, 10) || 7)); const tk = todayKey(); const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; const items = [];
@@ -136,7 +135,7 @@ const Mission = {
         return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
       }
       case 'search_places': {
-        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); this.log(m, 'look', t('msLook_search_places', { q }), why);
+        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why);
         try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
@@ -155,29 +154,29 @@ const Mission = {
         return R({ title: g.title, who: g.who, documents: g.docs, steps: g.steps.map(s => ({ text: s.text, official_link: s.link ? s.link.url : undefined })), note: g.note || undefined });
       }
       case 'add_reminder': {
-        firstChange(); const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
+        const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : P2.str(inp.title, 90) }), why); return R({ done: false, reason: c ? c.text : 'Missing title, date or days.' });
       }
       case 'move_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
-        const from = this.when(o.date, o.time); firstChange(); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
+        const from = this.when(o.date, o.time); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : o.r.title }), why); return R({ done: false, reason: c ? c.text : 'Could not move it.' });
       }
       case 'stop_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
-        firstChange(); o.r.active = false; State.save(); Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why); return R({ done: true });
+        o.r.active = false; State.save(); Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why); return R({ done: true });
       }
       case 'set_benefit': {
-        const b = this.benefitOf(inp); const what = this.benefitWhat(inp); firstChange(); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
+        const b = this.benefitOf(inp); const what = this.benefitWhat(inp); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why); return R({ done: true }); }
         return R({ done: false, reason: 'Give a known key or a title.' });
       }
       case 'save_place': {
-        firstChange(); const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
+        const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why); return R({ done: true }); }
         return R({ done: false, reason: 'A name is needed.' });
       }
@@ -191,22 +190,31 @@ const Mission = {
 
   /* ---------- the loop ---------- */
   new(mode, goal, ask) {
-    const m = { id: uid(), mode, goal: P2.str(goal, 9000), ask: P2.str(ask || goal, 400), day: todayKey(), created: new Date().toISOString(), status: 'running', trail: [], cur: null, log: [], final: null, drafts: [], changes: 0, snap: null };
+    const m = { id: uid(), mode, goal: P2.str(goal, 9000), ask: P2.str(ask || goal, 400), day: todayKey(), created: new Date().toISOString(), status: 'running', trail: [], cur: null, log: [], final: null, drafts: [], changes: 0, ops: [] };
     this.list().push(m); this.save(); return m;
   },
+  /** one tab works on a job. A second tab waits for its turn, and then reads what the first one saved. */
   async run(id) {
-    if (this.loops[id]) return; this.loops[id] = true; let m = this.get(id);
+    if (this.loops[id]) return; this.loops[id] = true; const L = navigator.locks;
+    try { if (L && L.request) await L.request('himmapod-job-' + id, async () => { State.pull(); try { await this.work(id); } finally { State.saveNow(); } }); else await this.work(id); } finally { delete this.loops[id]; }
+  },
+  async work(id) {
+    let m = this.get(id);
     try {
       while (m && m.status === 'running') {
         if (m.cur) {
           for (const cl of m.cur.calls) {
             if (cl.result != null) continue;
-            const r = await this.exec(m, cl); m = this.get(id); if (!m) return;
+            const b4 = this.WRITE.includes(cl.name) ? Actions.snap() : ''; const r = await this.exec(m, cl); m = this.get(id); if (!m) return; if (b4) m.ops = (m.ops || []).concat(Undo.diff(b4));
             if (r && r.wait) { m.status = 'waiting'; this.save(); this.paint(id); this.notifyWait(m, cl); return; }
             cl.result = r; this.save(); this.paint(id);
             if (m.status !== 'running') return;
           }
           m.trail.push({ say: m.cur.say || '', calls: m.cur.calls.map(cl => ({ name: cl.name, input: cl.input, result: cl.result })) }); m.cur = null; this.save();
+        }
+        if (!State.get().settings.aiConsent) {   // switched off since the job began: the answer stays on the phone, and only a new yes lets the job go on
+          const seen = !!$('#msView'); const ok = this.asked === id && await Agent.ensureConsent(); this.asked = ''; m = this.get(id); if (!m || m.status !== 'running') return;
+          if (!ok) { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); if (seen && !UI.sheetOpen) setTimeout(() => { if (!UI.sheetOpen) this.open(id); }, 0); break; } if (seen && !UI.sheetOpen) this.open(id);
         }
         const res = await Agent.call({ task: 'mission', mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
         m = this.get(id); if (!m || m.status !== 'running') return;
@@ -228,11 +236,13 @@ const Mission = {
   answer(id, yes) {
     const m = this.get(id); if (!m || m.status !== 'waiting' || !m.cur) return;
     const cl = m.cur.calls.find(x => x.result == null); if (!cl) return;
-    cl.answer = yes ? 'yes' : 'no'; m.status = 'running'; this.save(); this.paint(id); this.run(id);
+    cl.answer = yes ? 'yes' : 'no'; this.asked = id; m.status = 'running'; this.save(); this.paint(id); this.run(id);
   },
   stop(id) { const m = this.get(id); if (!m || !(m.status === 'running' || m.status === 'waiting')) return; m.status = 'stopped'; this.log(m, 'no', t('msStopNote'), ''); this.save(); this.paint(id); },
-  canUndo(m) { if (!m || !m.snap || m.undone || m.status === 'running') return false; const newest = this.list().slice().reverse().find(x => x.snap && !x.undone); return newest && newest.id === m.id; },
-  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Actions.restore(m.snap); m.undone = true; m.snap = null; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
+  /** the AI was switched off: jobs that are working stop. A job that waits for a yes or no can still be answered. */
+  aiOff() { this.list().forEach(m => { if (m.status === 'running') { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); this.paint(m.id); } }); },
+  canUndo(m) { const has = (x) => !!(x.ops && x.ops.length && !x.undone); if (!m || !has(m) || m.status === 'running') return false; const newest = this.list().slice().reverse().find(has); return newest && newest.id === m.id; },
+  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
   notifyWait(m, cl) { if (m.mode === 'goal' && !(UI.sheetOpen && $('#msView'))) UI.toast(t('msWaitBanner'), 5000, { label: t('msOpen'), fn: () => this.open(m.id) }); },
 
   /** start a job the person asked for */
@@ -251,7 +261,7 @@ const Mission = {
   },
   /** a job that was running when the app closed carries on (if it is recent), otherwise it is marked stopped */
   resume() {
-    this.list().forEach(m => { if (m.status !== 'running' || this.loops[m.id]) return; if (Date.now() - Date.parse(m.created) < 3600e3 && Agent.status === 'online') this.run(m.id); else { m.status = 'stopped'; this.save(); } });
+    this.list().forEach(m => { if (m.status !== 'running' || this.loops[m.id]) return; if (Date.now() - Date.parse(m.created) < 3600e3 && Agent.status === 'online' && State.get().settings.aiConsent) this.run(m.id); else { m.status = 'stopped'; this.save(); } });
   },
 
   /* ---------- screens ---------- */

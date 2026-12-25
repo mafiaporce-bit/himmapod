@@ -77,29 +77,50 @@ const Pro = {
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
-  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); this.sayBrief(); },
+  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); if (!this.talking()) this.sayBrief(); },   // never over a conversation: the briefing stays on the screen
 
   /* ---------- reminder at the right time ---------- */
+  /** a reminder that was changed to another time counts as a new one */
+  key(o) { return `${o.time}@${o.occ}`; },
+  sig(o) { return JSON.stringify([o.time, o.r.title, o.r.kind, o.r.who || '']); },
   due() {
     const m = this.mem(); const now = nowMin(); const ts = Date.now();
-    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time); if (at == null || now < at) return false; if (m.snooze[o.occ]) return ts >= m.snooze[o.occ]; return !m.said[o.occ] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
+    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time), k = this.key(o); if (at == null || now < at) return false; if (m.snooze[k]) return ts >= m.snooze[k]; return !m.said[k] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
   },
-  sayText(o) { const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title }); },
+  /** "it is time" only when it is. Later the card and the voice say the same as the plan: not marked, planned for that time. */
+  sayText(o) {
+    if (Sched.isMissed(o)) { const med = o.r.kind === 'medicine'; return t(med ? 'missedMed' : 'missedOther', { title: o.r.title, time: fmtTime(o.time) }) + (med ? ' ' + t('brMedNote') : ''); }
+    const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title });
+  },
+  /** Himmapod is talking or listening already: a reminder does not speak over it */
+  talking() { return !!((window.Hands && window.Hands.on) || Mic.active || Speech.speaking || Natural.playing); },
+  speakUp(o) { if (!this.cfg().speakOut || !this.canSpeak()) return; if (this.talking()) { this.late = o.occ; return; } this.late = null; this.say(this.sayText(o)); },
+  title(o) { return t(Sched.isMissed(o) ? 'sfMiss' : 'nowTitle'); },
+  face(o) { return `${L()}|${Sched.isMissed(o)}`; },
+  draw(o) {
+    const med = o.r.kind === 'medicine', miss = Sched.isMissed(o); this.cur = o; this.curTime = o.time; this.curSig = this.sig(o); this.curFace = this.face(o); this.el.setAttribute('aria-label', this.title(o));
+    this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(this.title(o))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
+      ${med && miss ? `<p class="nownote">${h(t('brMedNote'))}</p>` : ''}
+      <div class="nowacts${med && miss ? ' two' : ''}"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button>${med && miss ? '' : `<button class="btn" data-act="now-later">${h(t('nowLater'))}</button>`}<button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
+  },
+  /** after every save: a card about a reminder that has another time now, or is done, goes away at once; new words, a new language or "missed" are drawn again */
+  recheck() {
+    if (!this.cur && !this.waiting) return; const now = Sched.on(todayKey()); const live = (o) => { const f = now.find(x => x.occ === o.occ); return f && !f.status && this.key(f) === this.key(o) ? f : null; };
+    if (this.cur) { const f = live({ occ: this.cur.occ, time: this.curTime }); if (!f) this.hide(); else if (this.face(f) !== this.curFace || this.sig(f) !== this.curSig) { const a = document.activeElement, act = a && this.el.contains(a) && a.dataset.act; this.draw(f); if (act) { const b = this.el.querySelector(`[data-act=${act}]`); if (b) b.focus({ preventScroll: true }); } } }
+    if (this.waiting) { const f = live(this.waiting); if (!f) { this.waiting = null; this.paintChip(); } else if (this.sig(f) !== this.waitSig) { this.waiting = f; this.waitSig = this.sig(f); this.paintChip(); } }
+  },
   show(o) {
-    const m = this.mem(); m.said[o.occ] = Date.now(); delete m.snooze[o.occ]; State.save(); this.cur = o;
+    const m = this.mem(), k = this.key(o); m.said[k] = Date.now(); delete m.snooze[k];
     if (!this.el) { const d = document.createElement('div'); d.id = 'nowcard'; d.setAttribute('role', 'alertdialog'); document.body.appendChild(d); this.el = d; }
-    const med = o.r.kind === 'medicine'; this.el.setAttribute('aria-label', t('nowTitle'));
-    this.el.innerHTML = `<div class="in"><button class="iconbtn x" data-act="now-close" aria-label="${h(t('close'))}">✕</button><div class="nowtop"><span class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</span><div><small>${h(t('nowTitle'))} · ${h(fmtTime(o.time))}</small><b dir="auto">${h(o.r.title)}</b>${o.r.who ? `<span dir="auto">${h(o.r.who)}</span>` : ''}</div></div>
-      <div class="nowacts"><button class="btn primary" data-act="now-done">${ICON.check}<span>${h(med ? t('nowTaken') : t('markDone'))}</span></button><button class="btn" data-act="now-later">${h(t('nowLater'))}</button><button class="btn" data-act="now-say" aria-label="${h(t('nowAgain'))}">${ICON.speak}</button></div></div>`;
-    this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
-    setTimeout(() => { const a = document.activeElement; if (this.cur === o && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
-    if (this.cfg().speakOut && this.canSpeak()) setTimeout(() => { if (this.cur === o) this.say(this.sayText(o)); }, 450);
-    if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${t('nowTitle')} · ${fmtTime(o.time)}`);
+    this.draw(o); State.save(); this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
+    setTimeout(() => { const a = document.activeElement; if (this.cur && this.cur.occ === o.occ && !UI.sheetOpen && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); buzz([120, 60, 120]);
+    setTimeout(() => { if (this.cur && this.cur.occ === o.occ) this.speakUp(this.cur); }, 450);
+    if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${this.title(o)} · ${fmtTime(o.time)}`);
   },
   hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
   /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
   blocked() { return MyCard.isOpen() || HelpCard.isOpen() || (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
-  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.chime(); } this.paintChip(); },
+  defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.waitSig = this.sig(o); this.chime(); } this.paintChip(); },
   paintChip() {
     $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
     const head = $('#board.show .bhead') || $('#cmap.show .cmhead'); if (!head) return;
@@ -108,18 +129,20 @@ const Pro = {
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
     if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); m.again = {}; }
+    this.recheck();
     if (this.cur) {
       const o = Sched.on(tk).find(x => x.occ === this.cur.occ);
       if (!o || o.status || (o.r.kind !== 'medicine' && nowMin() >= (toMin(o.time) ?? 0) + 60)) this.hide();   // medicine stays until it is answered
       else if (document.visibilityState === 'visible') {                                                         // nobody answered: remind again every 10 minutes, 3 times
-        m.again = m.again || {}; const n = m.again[o.occ] || 0;
-        if (n < 3 && Date.now() - (m.said[o.occ] || 0) >= 10 * 60000) { m.again[o.occ] = n + 1; m.said[o.occ] = Date.now(); State.save(); this.chime(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { } if (this.cfg().speakOut && this.canSpeak()) this.say(this.sayText(o)); }
+        m.again = m.again || {}; const k = this.key(o), n = m.again[k] || 0;
+        if (n < 3 && Date.now() - (m.said[k] || 0) >= 10 * 60000) { m.again[k] = n + 1; m.said[k] = Date.now(); State.save(); this.chime(); buzz([120, 60, 120]); this.speakUp(o); }
+        else if (this.late === o.occ && !this.talking()) this.speakUp(o);
       }
     }
     // a card that is showing when the Talk board (or the map, I'm lost, the emergency card) opens moves to the bell in its header
-    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
+    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.waitSig = this.curSig; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
     if (S.nowCard && !this.cur) {
-      const w = this.waiting && !(State.get().status[this.waiting.occ]) && Sched.on(tk).some(x => x.occ === this.waiting.occ) ? this.waiting : null;
+      const w = this.waiting;   // recheck() has dropped it if it changed or is done
       const o = w || this.due()[0];
       if (o) { if (this.blocked()) this.defer(o); else this.show(o); } else if (this.waiting) { this.waiting = null; this.paintChip(); }
     }
@@ -135,9 +158,11 @@ Act['br-visit'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); 
 Act['now-close'] = () => Pro.hide();
 Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; Pro.show(o); Pro.el.classList.add('over'); };
 if (typeof Board !== 'undefined') { const _bRender = Board.render; Board.render = function () { _bRender.apply(this, arguments); Pro.paintChip(); }; }
+/* a change anywhere (a form, the family's other phone, another tab) reaches the card at once */
+{ const _q = State.save; State.save = function () { const r = _q.apply(this, arguments); Pro.recheck(); return r; }; }
 Act['now-say'] = () => { if (Pro.cur) Pro.say(Pro.sayText(Pro.cur)); };
-Act['now-done'] = () => { const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
-Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[o.occ] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };
+Act['now-done'] = () => { Pro.recheck(); const o = Pro.cur; if (!o) return; Sched.setStatus(o.occ, 'done'); Pro.hide(); UI.render(); Notify.schedule(); UI.toast(t('doneToast'), 5000, { label: t('undo'), fn: () => { Sched.setStatus(o.occ, null); UI.render(); } }); setTimeout(() => Pro.tick(), 600); };
+Act['now-later'] = () => { const o = Pro.cur; if (!o) return; Pro.mem().snooze[Pro.key(o)] = Date.now() + 10 * 60000; State.save(); Pro.hide(); UI.toast(t('nowLaterToast')); };
 
 /* Today: the briefing card on top, and a small "Briefing" button to hear it again */
 const _renderTodayPro = UI.renderToday;

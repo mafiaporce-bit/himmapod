@@ -24,7 +24,7 @@ def handle(route):
                 {"type": "set_benefit", "key": "card", "status": "active", "expiry": "2027-06-30"},
                 {"type": "draft_message", "to": "Ahmed", "text": "Hi, we missed today's session. Can we move it to tomorrow at 9?"},
                 {"type": "<img src=x onerror=alert(1)>", "title": "bad"}]
-        if th: acts.insert(0, {"type": "move_reminder", "occ": th["occ"], "date": "2026-12-08", "time": "09:00"})
+        if th and "missed" in b["message"].lower(): acts.insert(0, {"type": "move_reminder", "occ": th["occ"], "date": "2026-12-08", "time": "09:00"})
         return send({"ok": True, "message": "I moved the session and planned the visit. <b>Please confirm on arrival.</b>", "actions": acts, "questions": ["Is 9:00 fine?"], "choices": ["Yes", "No, later", "<b>x</b>"], "places": [PLACE]})
     if task == "explain_letter":
         return send({"ok": True, "title": "Assessment letter", "summary": "The centre asks you to bring Omar for his yearly assessment.", "points": ["From the therapy centre"], "todo": ["Bring the PoD card"], "dates": [{"date": "2027-01-15", "time": "10:30", "what": "Yearly assessment", "kind": "appointment"}, {"date": "bad", "what": "x"}], "text": "Letter text read by the AI." if (b.get("image") or b.get("pdf")) else ""})
@@ -61,7 +61,10 @@ try:
         assert posts[0]["context"]["person"] == {"name": "Omar", "age": "7", "needs": ["autism", "speech"], "emirate": "Abu Dhabi"}, posts[0]["context"]["person"]
         assert posts[0]["context"]["contacts"][0] == {"name": "Mariam", "relation": "Mother"}
         st = state(p); print("cards:", [c["text"][:48] for c in st["chat"][-1]["cards"]])
-        cards = st["chat"][-1]["cards"]; assert sum(c["ok"] for c in cards) == 4 and sum(not c["ok"] for c in cards) == 2, cards
+        cards = st["chat"][-1]["cards"]; assert sum(c["ok"] for c in cards) == 3 and sum(not c["ok"] for c in cards) == 2, cards
+        # moving a session waits for a clear yes: old and new time on the screen, nothing moved yet
+        assert st["moves"] == {} and p.locator("#chat .msask").count() == 1; ask = p.inner_text("#chat .msask"); assert "Physiotherapy" in ask and "9:00" in ask and "7 Dec" in ask and "8 Dec" in ask, ask
+        p.click("#chat [data-act=chat-yes]"); p.wait_for_timeout(300); st = state(p); assert p.locator("#chat .msask").count() == 0 and sum(c["ok"] for c in st["chat"][-1]["cards"]) == 4
         assert st["moves"] == {"physio1|2026-12-07": {"date": "2026-12-08", "time": "09:00"}}, st["moves"]
         assert any(r["title"] == "Visit Yas Mall" and r["date"] == "2026-12-12" for r in st["reminders"]) and not any(r["title"] == "Old thing" for r in st["reminders"])
         assert any(x["name"] == "Yas Mall" and x["pod"] == "yes" for x in st["places"]); assert next(x for x in st["benefits"] if x["key"] == "card")["expiry"] == "2027-06-30"

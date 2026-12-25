@@ -1,0 +1,16 @@
+[
+ {
+  "date": "2026-12-25-2006",
+  "version": "4.4.2",
+  "mode": "Full",
+  "before": 0,
+  "after": 84,
+  "critical": 15,
+  "high": 4,
+  "medium": 9,
+  "low": 1,
+  "fixed": 29,
+  "left": 7,
+  "minutes": 91
+ }
+]

@@ -5,7 +5,9 @@ flag off = nothing changes -> flag on -> two children -> edit the morning routin
 -> an activity (timer, "we tried it") -> sensory and a goal -> records do not mix between children
 -> report for one child: identifying details off by default, preview, PDF (text checked) -> delete that child.
 Also: nothing goes over the network, nothing goes into Himmapod's main storage, it works offline after loading,
-Back and Escape, keyboard focus stays inside, Arabic right-to-left (screen and PDF), and the other tabs still work."""
+Back and Escape, keyboard focus stays inside, Arabic right-to-left (screen and PDF), and the other tabs still work.
+Then, from the tester's list: M04 a corrected routine step saves, C09 an out-of-date preview cannot be printed,
+C08 drafts never cross children or survive a delete, and FS.hasData() / FS.wipeSilent() for "Delete everything"."""
 import subprocess, sys, time, pathlib, json, re
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT / "test" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
@@ -145,6 +147,95 @@ try:
         rid2 = p.evaluate("FS.cur().routines[0].id"); p.evaluate(f"FS.startChild('{rid2}')"); p.wait_for_timeout(300); assert "الآن" in p.inner_text("#fsv") and "الاستيقاظ" in p.inner_text("#fsv .fscv-card"), "unchanged starting steps follow the app language"; shot(p, "13-ar-child")
         click(p, "#fsv .fsexit", 300); click(p, "#fsv .fsquick [data-v=report]", 300); p.evaluate("FS.rep = null; FS.render()"); click(p, "#fsRPrev", 400); shot(p, "14-ar-report", True)
         p.evaluate("document.body.classList.add('fs-print')"); txt = pdf_text(p, "report-ar"); assert "ليست تقييماً سريرياً" in txt or "تقييم" in txt, txt[:400]
+        # ==== the tester's list, with a new made-up family
+        Q = "Private question about Omar only"
+        def page(ctx, init=None):
+            q = ctx.new_page(); q.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None); q.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+            q.route(lambda u: u.startswith("https://"), lambda r: r.abort()); q.route("**/api/**", lambda r: r.fulfill(status=503, body="{}"))
+            q.add_init_script("window.__n = 0; window.print = () => { window.__n++; window.__txt = document.body.classList.contains('fs-print') ? document.querySelector('#fsReport').innerText : 'NOT THE REPORT'; window.dispatchEvent(new Event('afterprint')); };" + (init or ""))
+            q.goto(f"http://127.0.0.1:{PORT}/index.html?fs=1"); q.wait_for_timeout(600); return q
+        opts = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai")
+        ctx = b.new_context(**opts); p = page(ctx)
+        # ---- hasData only looks: it does not make the database; wiping nothing is fine
+        dbs = "indexedDB.databases().then(l => l.some(d => d.name === 'himmapod-family-support'))"
+        assert p.evaluate("FS.loaded") is False and p.evaluate(dbs) is False, "nothing yet on a new phone"
+        assert p.evaluate("FS.hasData()") is False and p.evaluate(dbs) is False, "hasData made no database"
+        assert p.evaluate("FS.wipeSilent()") is True and p.evaluate("FS.hasData()") is False
+        click(p, "[data-act=ob-demo]", 500); p.evaluate("FS.open()"); p.wait_for_timeout(400)
+        def add(nick):
+            p.evaluate("FS.go('profiles')"); p.wait_for_timeout(100); click(p, "#fsv [data-act=fs-prof-edit]:has-text('Add a child')", 400); p.fill("#fsNick", nick); foot(p, "Save"); p.wait_for_timeout(200)
+        def go(v, arg=None): p.evaluate("([v, a]) => FS.go(v, a)", [v, arg]); p.wait_for_timeout(150)
+        def pick(name): go("profiles"); click(p, f"#fsv .fspick:has-text('{name}')", 300)
+        add("Omar demo"); assert p.evaluate("FS.hasData()") is True
+        # ---- M04: after "Add at least one step" the step can be corrected, and nothing typed is lost
+        go("routine-edit", "new"); p.fill("#fsRName", "School trip"); click(p, "#fsRSave"); assert "Add at least one step" in p.inner_text("#toast")
+        assert p.evaluate("document.activeElement.id") == "fsSN0", "the empty step is ready to type in"
+        p.fill("#fsSN0", "Take purple bag"); click(p, "#fsAddStep"); assert p.input_value("#fsSN0") == "Take purple bag", "Add a step keeps the text"
+        click(p, "#fsRSave"); assert p.evaluate("FS.view") == "routines"
+        r = next(x for x in idb(p)[0]["routines"] if x["name"] == "School trip"); assert [x["name"] for x in r["steps"]] == ["Take purple bag"], r
+        # a failed save (no name) with an empty step in the middle, then move and remove: each text stays with its own step
+        go("routine-edit", "new"); p.fill("#fsSN0", "One"); click(p, "#fsAddStep"); click(p, "#fsAddStep"); p.fill("#fsSN2", "Three"); p.fill("#fsST2", "3"); click(p, "#fsRSave")
+        assert "Give it a name" in p.inner_text("#toast") and p.locator("#fsv .fsstep").count() == 3
+        p.fill("#fsSN2", "Three fixed"); click(p, ".fsstep[data-i='2'] [data-sact=up]"); assert [p.input_value(f"#fsSN{i}") for i in range(3)] == ["One", "Three fixed", ""] and p.input_value("#fsST1") == "3"
+        click(p, ".fsstep[data-i='0'] [data-sact=rm]"); p.fill("#fsRName", "Beach day"); click(p, "#fsRSave")
+        r = next(x for x in idb(p)[0]["routines"] if x["name"] == "Beach day"); assert [(x["name"], x["mins"]) for x in r["steps"]] == [("Three fixed", 3)], r
+        go("routine-edit", "new"); p.fill("#fsRName", "No steps"); click(p, ".fsstep[data-i='0'] [data-sact=rm]"); click(p, "#fsRSave"); assert p.evaluate("document.activeElement.id") == "fsAddStep"
+        click(p, "#fsAddStep"); p.fill("#fsSN0", "Now one"); click(p, "#fsRSave"); assert p.evaluate("FS.cur().routines.some(r => r.name === 'No steps' && r.steps.length === 1)")
+        # ---- C09: any change after Preview makes it out of date, and the old text cannot be printed
+        STALE = "Tap Preview again"
+        def fresh(): click(p, "#fsRPrev"); assert p.locator("#fsReport").count() == 1 and p.locator("#fsRPdf").count() == 1 and STALE not in p.inner_text("#fsRHelp")
+        def stale(why):
+            assert p.locator("#fsReport").count() == 0 and p.locator("#fsRPdf").count() == 0 and STALE in p.inner_text("#fsRHelp"), why
+            n = p.evaluate("window.__n"); p.evaluate("FS.printReport()"); assert p.evaluate("window.__n") == n and not p.evaluate("document.body.classList.contains('fs-print')"), "nothing printed: " + why
+        go("report"); assert STALE not in p.inner_text("#fsRHelp"); p.fill("#fsRQ", "Old question"); fresh()
+        p.focus("#fsRQ"); p.keyboard.press("End"); p.keyboard.type(" two"); assert p.evaluate("document.activeElement.id") == "fsRQ" and p.input_value("#fsRQ") == "Old question two", "the cursor stays in the box"; stale("question typed")
+        shot(p, "15-stale", True); fresh(); click(p, "#fsRPdf"); assert p.evaluate("window.__n") == 1 and "Old question two" in p.evaluate("window.__txt")
+        p.fill("#fsRQ", ""); stale("question cleared"); fresh(); click(p, "#fsRPdf"); assert "Old question" not in p.evaluate("window.__txt") and p.evaluate("window.__n") == 2
+        p.fill("#fsRFrom", "2026-01-05"); p.dispatch_event("#fsRFrom", "change"); p.wait_for_timeout(150); stale("from"); fresh()
+        p.fill("#fsRTo", p.evaluate("addDays(todayKey(), -1)")); p.dispatch_event("#fsRTo", "change"); p.wait_for_timeout(150); stale("to"); p.fill("#fsRTo", p.evaluate("todayKey()")); p.dispatch_event("#fsRTo", "change"); p.wait_for_timeout(150); fresh()
+        for part in ["routines", "notes", "moods", "sensory", "goals", "acts", "questions"]: click(p, f"#fsv [data-part={part}]", 150); stale(part); click(p, f"#fsv [data-part={part}]", 150); fresh()
+        for sw in ["#fsRName", "#fsRAge"]: click(p, sw, 150); stale(sw); fresh(); click(p, sw, 150); stale(sw); fresh()
+        # a record changed after the preview: on another screen, and while the report is open
+        go("home"); click(p, "#fsv [data-act=fs-note-new]", 400); p.fill("#fsN_noticed", "Note after the preview"); foot(p, "Save"); p.wait_for_timeout(200); go("report"); stale("a new note"); fresh(); assert "Note after the preview" in p.inner_text("#fsReport")
+        p.evaluate("FS.cur().notes = []"); n = p.evaluate("window.__n"); click(p, "#fsRPdf"); assert p.evaluate("window.__n") == n; stale("a note deleted under the open report"); fresh(); assert "Note after the preview" not in p.inner_text("#fsReport")
+        go("home"); go("report"); assert p.locator("#fsReport").count() == 1, "nothing changed: the preview stays"
+        # ---- C08: what was typed for one child is never there for another
+        def private():   # fills every draft and filter for the child on the screen
+            go("routine-edit", "new"); p.fill("#fsRName", "Omar private routine"); p.fill("#fsSN0", "Omar private step"); click(p, "#fsAddStep")
+            p.evaluate("FS.from = '2026-01-01'; FS.to = '2026-01-31'; FS.cat = 'daily'; FS.actTimer('socks')"); go("report")
+            if p.get_attribute("#fsRName", "aria-checked") == "false": click(p, "#fsRName")
+            p.fill("#fsRQ", Q); fresh(); p.evaluate("document.body.classList.add('fs-print')")
+        def clean(why):
+            assert p.evaluate("[FS.rep, FS.draft, FS.cv, FS.timer, FS.actLeft].every(x => x == null) && FS.from === '' && FS.to === '' && FS.cat === ''"), why
+            assert not p.evaluate("document.body.classList.contains('fs-print')") and "Omar private" not in p.inner_html("#fsv") and Q not in p.inner_html("#fsv"), why
+        def blank(why):
+            go("report"); assert p.input_value("#fsRQ") == "" and p.get_attribute("#fsRName", "aria-checked") == "false" and p.locator("#fsReport").count() == 0 and p.input_value("#fsRFrom") != "2026-01-01", why
+            go("routine-edit", "new"); assert p.input_value("#fsRName") == "" and p.input_value("#fsSN0") == "" and p.locator("#fsv .fsstep").count() == 1, why
+        private(); add(""); clean("add a child"); blank("add a child"); assert "Child 2" in p.inner_text("#fsv .fswho")
+        pick("Omar demo"); clean("switch"); private(); pick("Child 2"); clean("switch"); blank("switch"); shot(p, "16-child2-clean")
+        pick("Omar demo"); go("report"); p.fill("#fsRQ", Q); pick("Omar demo"); go("report"); assert p.input_value("#fsRQ") == Q, "the same child tapped again keeps the draft"
+        # deleting the child on the screen; deleting another one keeps the draft of this one
+        go("profiles"); click(p, "#fsv .fsprof:has-text('Child 2') [data-act=fs-prof-edit]", 400); click(p, "#fsDelChild", 500); foot(p, "Delete"); go("report"); assert p.input_value("#fsRQ") == Q
+        add("Mina demo"); pick("Omar demo"); private(); p.evaluate("window.__old = FS.cur()"); go("profiles"); click(p, "#fsv .fsprof:has-text('Omar demo') [data-act=fs-prof-edit]", 400); click(p, "#fsDelChild", 500)
+        p.evaluate("FSDB.__del = FSDB.del; FSDB.del = () => Promise.reject(new Error('test')); 0"); foot(p, "Delete"); assert "Could not delete" in p.inner_text("#toast") and len(idb(p)) == 2 and p.locator("#fsv .fsprof").count() == 2, "a delete that failed says so"
+        p.evaluate("FSDB.del = FSDB.__del; 0"); click(p, "#fsv .fsprof:has-text('Omar demo') [data-act=fs-prof-edit]", 400); click(p, "#fsDelChild", 500); foot(p, "Delete"); p.wait_for_timeout(200)
+        clean("delete a child"); blank("delete a child"); p.evaluate("FS.save(window.__old)"); p.wait_for_timeout(150); assert [x["nick"] for x in idb(p)] == ["Mina demo"], "a late save does not bring a deleted child back"
+        # wiping: when it fails it says so and keeps the records; then everything goes, without a reload
+        private(); p.evaluate("FSDB.__w = FSDB.wipe; FSDB.wipe = () => Promise.reject(new Error('test')); 0"); assert p.evaluate("FS.wipeSilent()") is False and len(idb(p)) == 1 and p.evaluate("FS.cur().nick") == "Mina demo"
+        p.evaluate("FS.wipeAll()"); p.wait_for_timeout(300); foot(p, "Delete"); assert "Could not delete" in p.inner_text("#toast"); p.evaluate("FSDB.wipe = FSDB.__w; 0")
+        private(); go("profiles"); click(p, "#fsv [data-act=fs-wipe]", 400); foot(p, "Delete"); p.wait_for_timeout(200); assert "was deleted" in p.inner_text("#toast") and idb(p) == [] and p.evaluate("FS.hasData()") is False; clean("wipe")
+        assert "No child added yet" in p.inner_text("#fsv"); add("Omar demo"); blank("a new child after wiping")
+        # wipeSilent with Family Support open and closed, and before it was ever opened (after a reload): no question, no message
+        private(); p.wait_for_timeout(3500); assert p.evaluate("FS.wipeSilent()") is True and p.locator("#sheet.show").count() == 0 and p.locator("#toast.show").count() == 0 and idb(p) == []; clean("wipeSilent")
+        add("Omar demo"); private(); p.evaluate("FS.close()"); assert p.evaluate("FS.wipeSilent()") is True; clean("wipeSilent, closed"); assert idb(p) == [] and p.evaluate("FS.hasData()") is False
+        p.evaluate("FS.open()"); p.wait_for_timeout(300); add("Omar demo"); p.reload(); p.wait_for_timeout(600); assert p.evaluate("FS.hasData()") is True and p.evaluate("FS.wipeSilent()") is True and idb(p) == [] and p.evaluate("FS.hasData()") is False
+        # Arabic texts for the new messages
+        for k in ["delFail", "repStale"]: assert p.evaluate("k => /[\u0600-\u06FF]/.test(FS_STR.ar[k]) && !!FS_STR.en[k]", k), k
+        ctx.close()
+        # ---- a browser without IndexedDB: hasData is false and nothing throws; children live in memory only
+        ctx = b.new_context(**opts); p = page(ctx, "Object.defineProperty(window, 'indexedDB', { get: () => undefined });"); assert p.evaluate("FS.hasData()") is False
+        click(p, "[data-act=ob-demo]", 500); p.evaluate("FS.open()"); p.wait_for_timeout(300); add("Omar demo"); assert p.evaluate("FS.profiles.length") == 1 and p.evaluate("FS.wipeSilent()") is True and p.evaluate("FS.profiles.length") == 0
+        ctx.close()
         b.close()
 finally:
     srv.terminate()

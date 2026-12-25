@@ -54,7 +54,7 @@ const Lost = {
     if (!this.el) { const d = document.createElement('div'); d.id = 'lost'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
     this.el.setAttribute('aria-label', t('lostTitle'));
     if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); this.el.classList.add('show'); this.el.scrollTop = 0; this.render(); this.locate();
-    try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { }
+    buzz([60, 40, 60]);
     setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm')); }, 350);
   },
   close() { if (!this.el) return; this.el.classList.remove('show'); this.pos = null; this.state = 'idle'; try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); },
@@ -76,7 +76,7 @@ const Lost = {
       : this.state === 'fail' ? `<div class="lloc">${ICON.info}<div>${h(t('lostLocFail'))}</div><button class="btn sm" data-act="lost-locate">${h(t('lostTry'))}</button></div>`
         : `<div class="lloc" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><div>${h(t('lostLoc'))}</div></div>`;
     const people = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => {
-      const tel = h(String(c.phone || '').replace(/[^\d+]/g, '')); const wa = P2.wa(c.phone);
+      const tel = h(dial(c.phone)); const wa = P2.wa(c.phone);
       return `<div class="lperson"><b dir="auto">${h(c.name)}${c.relation ? ` <span>(${h(c.relation)})</span>` : ''}</b>
         <div class="lacts"><a class="btn call" href="tel:${tel}">${ICON.phone}<span>${h(t('lostCall'))}</span></a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${enc}">${ICON.msg}<span>${h(t('lostWa'))}</span></a><a class="btn" href="sms:${tel}?&body=${enc}">${ICON.msg}<span>${h(t('lostSms'))}</span></a></div></div>`;
     }).join('');
@@ -112,21 +112,23 @@ Act['send'] = function () {
 
 /* ------------------------------------------------------------ QR emergency card */
 const QR = {
-  full: false,
+  full: false, ROOM: 1100, short: [],   // ROOM: bytes that a phone camera can still read from a phone screen
   /** plain text, so every phone camera can read it. Labels are in English for responders. */
   text(full) {
-    const st = State.get(); const P = st.person; const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const st = State.get(); const P = st.person; const one = (s) => String(s || '').replace(/\s+/g, ' ').trim(); const cut = (s, n) => one(s).slice(0, n); const size = (s) => new TextEncoder().encode(s).length; this.short = [];
+    const calls = st.contacts.filter(c => c.em !== false).slice(0, 3).map(c => { const d = P2.wa(c.phone); return d ? `CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 30)})` : ''}: +${d}` : ''; }).filter(Boolean);
     const lines = ['EMERGENCY CARD'];
     if (P.name) lines.push(`Name: ${cut(P.name, 60)}${P.age ? `, ${cut(P.age, 3)} y` : ''}`);
     if (P.needs.length) lines.push(`Needs: ${P.needs.map(n => STR.en['need_' + n]).join(', ')}`);
     if (full) {
-      if (P.conditions) lines.push(`Conditions: ${cut(P.conditions, 160)}`);
-      if (P.allergies) lines.push(`Allergies: ${cut(P.allergies, 120)}`);
-      if (P.meds) lines.push(`Medicines: ${cut(P.meds, 200)}`);
+      // a code holds only so much. Allergies get room first; what does not fit is cut between words and marked, never silently
+      let room = this.ROOM - size([...lines, ...calls].join('\n')) - 30; const got = {};
+      [['allergies', 'allergies'], ['meds', 'medsList'], ['conditions', 'conditions']].forEach(([f, k]) => {
+        let v = one(P[f]); if (!v) return; if (size(v) > room) { const end = ' … [CUT: MORE ON THE PHONE]'; while (v && size(v + end) > room) v = v.slice(0, -1); v = v.replace(/[^\s,،;]*$/, '').replace(/[\s,،;]+$/, '') + end; this.short.push(t(k)); } got[f] = v; room -= size(v) + 14; });
+      if (got.conditions) lines.push(`Conditions: ${got.conditions}`); if (got.allergies) lines.push(`Allergies: ${got.allergies}`); if (got.meds) lines.push(`Medicines: ${got.meds}`);
       if (P.blood) lines.push(`Blood type: ${cut(P.blood, 8)}`);
     }
-    st.contacts.filter(c => c.em !== false).slice(0, 3).forEach(c => { const d = P2.wa(c.phone); if (d) lines.push(`CALL ${cut(c.name, 30)}${c.relation ? ` (${cut(c.relation, 20)})` : ''}: +${d}`); });
-    return lines.join('\n');
+    return [...lines, ...calls].join('\n');
   },
   ready() { const st = State.get(); return !!(st.person.name || st.contacts.length); },
   /** returns the module grid for a text, or null */
@@ -150,8 +152,9 @@ const QR = {
     const text = this.text(this.full); const q = this.make(text);
     $('#ecardIn').innerHTML = `${head}<p style="margin-top:6px;opacity:.92">${h(t('qrLead'))}</p>
       <div class="qrbox" id="qrBox"><b>${h(t('qrScan'))}</b><canvas id="qrCanvas" role="img" aria-label="${h(t('qrTitle'))}"></canvas>${P.name ? `<span dir="auto">${h(P.name)}</span>` : ''}</div>
-      <div class="seg qrseg" role="group" aria-label="${h(t('qrWhat'))}"><button class="${this.full ? '' : 'on'}" data-act="qr-mode" data-v="0">${h(t('qrBasic'))}</button><button class="${this.full ? 'on' : ''}" data-act="qr-mode" data-v="1">${h(t('qrFull'))}</button></div>
+      <div class="seg qrseg" role="group" aria-label="${h(t('qrWhat'))}"><button class="${this.full ? '' : 'on'}" aria-pressed="${!this.full}" data-act="qr-mode" data-v="0">${h(t('qrBasic'))}</button><button class="${this.full ? 'on' : ''}" aria-pressed="${this.full}" data-act="qr-mode" data-v="1">${h(t('qrFull'))}</button></div>
       <p class="qrwarn">${ICON.info}<span>${h(t('qrWarn'))}</span></p>
+      ${this.short.length ? `<p class="qrwarn cut" role="alert">${ICON.warn}<span>${h(t('sfQrCut', { list: this.short.join(', ') }))}</span></p>` : ''}
       ${q && q.getModuleCount() > 73 ? `<p class="qrwarn">${ICON.info}<span>${h(t('qrDense'))}</span></p>` : ''}
       <button class="btn block" data-act="qr-save">${ICON.pics}<span>${h(t('qrSave'))}</span></button>
       <details class="qrtext"><summary>${h(t('qrWhat'))}</summary><pre dir="ltr">${h(text)}</pre></details>

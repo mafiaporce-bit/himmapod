@@ -121,7 +121,7 @@ const CMap = {
       [...(mine ? [{ label: t('cmRemove'), cls: 'danger', onClick: async () => { try { await this.call('POST', { em, key, device: this.device(), remove: true }); delete this.mine()[key]; State.save(); UI.toast(t('cmRemoved')); this.load(); } catch (e) { UI.toast(t('cmOff')); return false; } } }] : [{ label: t('cancel') }]),
       { label: t('cmSend'), cls: 'primary', onClick: async () => {
         if (!pos) { UI.toast(t('cmNeedLoc')); return false; } if (!this.inUae(pos)) { UI.toast(t('cmNotUae')); return false; }
-        const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; }
+        const name = place ? place.name : $('#cfName').value.trim().slice(0, 60); const area = place ? (place.area || '') : $('#cfArea').value.trim().slice(0, 60); if (name.length < 2) { UI.toast(t('needTitle')); return false; } if (!place && phoneSpots(`${name}\n${area}`, true).length) { UI.toast(t('sfNoPhone'), 5000); $('#cfName').focus(); return false; }
         if (this.F.every(f => ans[f] === 'unknown')) { UI.toast(t('cmNeedAns')); return false; }
         if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
         try { await this.call('POST', { em, key, name, area, lat: Math.round(pos.lat * 1e4) / 1e4, lon: Math.round(pos.lon * 1e4) / 1e4, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }

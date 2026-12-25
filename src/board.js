@@ -134,7 +134,7 @@ const Board = {
   tap(cat, i) {
     const it = this.items(cat)[i]; if (!it) return; const p = this.phrase(it, cat); this.say(p);
     this.strip.push({ e: it.e || '⭐', img: it.img || '', w: this.word(it), p }); if (this.strip.length > 8) this.strip.shift();
-    try { navigator.vibrate && navigator.vibrate(15); } catch (e) { } const w = $('#bWords'); if (w) { w.innerHTML = this.stripHTML(); w.scrollLeft = this.lang() === 'ar' ? -w.scrollWidth : w.scrollWidth; }
+    buzz(15); const w = $('#bWords'); if (w) { w.innerHTML = this.stripHTML(); w.scrollLeft = this.lang() === 'ar' ? -w.scrollWidth : w.scrollWidth; }
   },
 
   /* ---------- my day in pictures ---------- */
@@ -166,7 +166,7 @@ const Board = {
     const on = val == null ? !it.done : val;
     if (it.src === 'rem') { Sched.setStatus(id, on ? 'done' : null); Notify.schedule(); }
     else { const d = b.done[tk] = (b.done[tk] || []).filter(x => x !== id); if (on) d.push(id); State.save(); }
-    if (on) { try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (e) { } }
+    if (on) { buzz([20, 40, 20]); }
     this.render(); if (on && !this.day().some(x => !x.done)) this.say(this.bt('pAll'));
   },
 };

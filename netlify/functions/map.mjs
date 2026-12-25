@@ -12,6 +12,7 @@
 // The site owner can remove a bad entry in Netlify → Data & Storage → Blobs → store "himmapod-map".
 // Uses the same optional settings as the agent: ALLOWED_ORIGIN, AGENT_ACCESS_CODE.
 import { createHash } from 'node:crypto';
+import { hidePhones } from '../lib/phones.mjs';
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText } from '../lib/guard.mjs';
 
 const STORE = 'himmapod-map';
@@ -28,7 +29,7 @@ const cors = (req) => corsFor(req, 'GET, POST, OPTIONS');
 export function cleanText(v, max) {
   let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>{}\[\]\\|`^~$%*=_#"]/g, ' ');
   s = s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\S+@\S+/g, ' ').replace(/\S+\.(?:com|net|org|ae|io|me|co)\b\S*/gi, ' ').replace(/[+\d][\d\s().-]{5,}\d/g, ' ');
-  return s.replace(/\s+/g, ' ').trim().slice(0, max).trim();
+  return hidePhones(s, ' ', true).replace(/\s+/g, ' ').trim().slice(0, max).trim();   // digits of every language
 }
 const hashDevice = (d) => createHash('sha256').update('himmapod.map.v1:' + d).digest('hex').slice(0, 20);
 
@@ -87,7 +88,8 @@ async function buildList(store, slug) {
   }
   return [...places.values()].map(p => { const best = Object.values(p.names).sort((a, b) => b.n - a.n || (a.ts < b.ts ? -1 : 1))[0]; delete p.names; delete p.ips; Object.assign(p, { name: best.name, area: best.area, lat: best.lat, lon: best.lon });
     // families disagree when both answers have real support
-    p.disputed = ['pod', 'entrance', 'lift', 'toilet'].filter(f => { const [y, n] = p[f]; return y && n && Math.min(y, n) / (y + n) >= 1 / 3; }); return p; }).map(p => ({ ...p, where: Object.entries(p.where).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '', updated: p.updated.slice(0, 10) })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).slice(0, 600);
+    p.disputed = ['pod', 'entrance', 'lift', 'toilet'].filter(f => { const [y, n] = p[f]; return y && n && Math.min(y, n) / (y + n) >= 1 / 3; }); return p; }).map(p => ({ ...p, name: cleanText(p.name, 60), area: cleanText(p.area, 60) })).filter(p => /\p{L}.*\p{L}/u.test(p.name))   // names saved by an older version are checked again
+    .map(p => ({ ...p, where: Object.entries(p.where).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '', updated: p.updated.slice(0, 10) })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).slice(0, 600);
 }
 
 export default async (req) => {

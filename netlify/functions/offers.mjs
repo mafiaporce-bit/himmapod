@@ -46,7 +46,7 @@ function build(entries) {
   const count = {}; const votes = Object.entries(entries).filter(([k]) => k.startsWith('v/')).map(([k, e]) => ({ id: k.split('/')[1], ...e.rec })).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
   for (const v of votes) { const c = (count[v.id] = count[v.id] || { ok: 0, bad: 0, ips: new Set(), updated: '' }); if (c.ips.has(v.ip)) continue; c.ips.add(v.ip); c[v.v === 'bad' ? 'bad' : 'ok']++; if (v.ts > c.updated) c.updated = v.ts; }
   const of = (id) => ({ ok: count[id] ? count[id].ok : 0, bad: count[id] ? count[id].bad : 0 });
-  const offers = Object.entries(entries).filter(([k]) => k.startsWith('o/')).map(([k, e]) => { const id = k.slice(2); const o = e.rec; const c = of(id); return { id, em: o.em, cat: o.cat, kind: o.kind, pct: o.pct, plus: o.plus, name: o.name, ...c, updated: String((count[id] && count[id].updated) || o.ts || '').slice(0, 10) }; });
+  const offers = Object.entries(entries).filter(([k]) => k.startsWith('o/')).map(([k, e]) => { const id = k.slice(2); const o = e.rec; const c = of(id); return { id, em: o.em, cat: o.cat, kind: o.kind, pct: o.pct, plus: o.plus, name: cleanText(o.name, 60), ...c, updated: String((count[id] && count[id].updated) || o.ts || '').slice(0, 10) }; }).filter(o => /\p{L}.*\p{L}/u.test(o.name));
   const official = {}; for (const id of OFFICIAL) if (count[id]) official[id] = of(id);
   return { offers, official };
 }

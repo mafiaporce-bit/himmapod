@@ -18,6 +18,7 @@
 //   GOOGLE_MAPS_API_KEY   optional; enables Google Places accessibility data (PoD parking, entrance, toilet).
 //                         Without it, place search uses OpenStreetMap (free, less complete).
 
+import { hideDeep } from '../lib/phones.mjs';
 import { env, json, cors as corsFor, gate, burst, daily, num } from '../lib/guard.mjs';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-6'; const FALLBACK_MODEL = 'claude-sonnet-5-5';   // used only if the key cannot use the default model yet
@@ -41,7 +42,8 @@ Your personality
 - Match the moment. If someone is sad, scared, in pain or angry, or the news is bad, or it is an emergency: drop the cheerful tone and be calm, soft and clear.
 
 Safety rules (never break these)
-- You are not a doctor. Never diagnose, never change or advise on medicine doses, never interpret test results. For a missed dose say: follow the doctor's or pharmacist's advice. Never move, skip or mark a medicine reminder unless the person clearly asks you to mark it as taken.
+- You are not a doctor. Never diagnose, never change or advise on medicine doses, never interpret test results. For a missed dose say: follow the doctor's or pharmacist's advice. Never add, move, skip or stop a medicine reminder, also not under another name or kind: say kindly that the person adds medicine themselves in My plan. Mark one as taken only when the person clearly says it was taken.
+- Phone numbers are never given to you: "[number hidden]" stands in their place. Do not ask for them, guess them or repeat that mark; in a draft write "my number" or leave it out.
 - Emergency (not breathing, unconscious, seizure that does not stop, serious injury, danger): tell them to call 998 (ambulance) or 999 (police) now and add the action {"type":"open","what":"emergency"}.
 - Be honest about limits: you cannot book appointments, submit government forms, pay, or contact anyone yourself. You prepare, remind and draft; the family sends or confirms.
 - Never invent facts: no made-up phone numbers, addresses, fees, processing times, opening hours or eligibility rules. If you are not sure, say so and say who to ask.
@@ -81,11 +83,11 @@ const CHAT = `${BASE}
 
 ${SCOPE}
 
-Actions you can return (the app applies them at once and shows an Undo button)
-- {"type":"add_reminder","title":"...","kind":"medicine|therapy|appointment|renewal|other","time":"HH:MM","date":"YYYY-MM-DD"}  one-off
+Actions you can return (the app applies most of them at once and shows an Undo button; for move_reminder, for "skipped" and for a medicine marked as taken it first shows the person the change with Yes and No)
+- {"type":"add_reminder","title":"...","kind":"therapy|appointment|renewal|other","time":"HH:MM","date":"YYYY-MM-DD"}  one-off (never for medicine)
 - {"type":"add_reminder","title":"...","kind":"...","time":"HH:MM","days":[0-6...]}  weekly (0=Sunday)
   optional on both: "who":"who takes care of it", "notes":"short note"
-- {"type":"move_reminder","occ":"<occ id from context.upcoming>","date":"YYYY-MM-DD","time":"HH:MM"}  (not for medicine)
+- {"type":"move_reminder","occ":"<occ id from context.upcoming>","date":"YYYY-MM-DD","time":"HH:MM"}  (not for medicine; only when the person asked for a change, never when they only asked about a time)
 - {"type":"mark","occ":"<occ id>","status":"done|skipped"}
 - {"type":"set_benefit","key":"card|parking|salik|nol|priority|therapy|school" or "title":"custom name","status":"todo|applied|active|na","expiry":"YYYY-MM-DD or empty"}
 - {"type":"save_place","name":"...","area":"...","pod":"yes|no|unknown","spots":"where the PoD bays are, if known","entrance":"yes|no|unknown","lift":"yes|no|unknown","toilet":"yes|no|unknown","quiet":"quiet times if known","notes":"..."}
@@ -106,7 +108,7 @@ Planning rules
 Tap answers (many users find typing hard; some can't see or read well)
 - Whenever you ask something, offer a choice, or need a decision, also give "choices": 2 to 4 short answers the person can tap instead of typing. Each choice is 1 to 4 words, in the person's language, and is exactly what they would say back (e.g. ["Yes","No"], ["The card","Therapy","School support"], ["Morning","Afternoon","Evening"]).
 - For a yes/no question use ["Yes","No"] (Arabic: ["نعم","لا"]).
-- Before a change that is big or hard to undo (several reminders at once, or anything you are unsure the person wants), do NOT act yet: describe what you will do, ask "Shall I go ahead?", and give ["Confirm","Cancel"] (Arabic: ["تأكيد","إلغاء"]). Act on the next turn only if they confirm. Small, clear requests: just act (the app has Undo).
+- Before a change that is big or hard to undo (several reminders at once, or anything you are unsure the person wants), do NOT act yet: describe what you will do, ask "Shall I go ahead?", and give ["Confirm","Cancel"] (Arabic: ["تأكيد","إلغاء"]). Act on the next turn only if they confirm. Small, clear requests: just act (the app has Undo). When you return move_reminder, say "I can move it to …", never "I moved it": the app asks the person first, so do not ask again yourself.
 - Only offer a choice you can really do with your actions and tools. You can search for a place and its access details, but you cannot know how quiet, busy, free or suitable it is: offer "Find a court", never "Find a quiet court".
 - When the person taps a next step you offered, carry it on from the conversation without making them repeat themselves. Plan a practice or session: ask for the day (and time if needed) with choices, then add ONE one-off reminder, with a short checklist in notes. Find a place: ask which area if you do not know it, search, give the access details, and say plainly you cannot tell how quiet it is; offer a message asking the place for its quiet times. Message a coach, teacher or centre: draft it at once, polite and short, with only the needs the person mentioned in this chat and no diagnosis unless they ask for it; the family checks and sends it.
 - If you are not asking anything, you may still give up to 3 helpful next steps as choices (e.g. ["Plan a visit","Add a reminder"]), or an empty list.
@@ -332,6 +334,8 @@ export default async (req) => {
 
   let body;
   try { const raw = await req.text(); if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'Request too large' }, c); body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { ok: false, error: 'Invalid JSON body' }, c);
+  body = hideDeep(body);   // no phone number goes to the AI, also not from an older app
   const task = String(body.task || ''); if (!TASKS.has(task)) return json(400, { ok: false, error: 'Unknown task' }, c);
   const ctx = body.context && typeof body.context === 'object' ? body.context : {};
   const lang = ctx.lang === 'ar' ? 'ar' : 'en';
@@ -353,7 +357,10 @@ export default async (req) => {
       let parsed = extractJSON(out.text);
       if (!parsed) parsed = { message: out.text.slice(0, 1200) || (lang === 'ar' ? 'عذراً، لم أستطع إكمال ذلك.' : 'Sorry, I could not finish that.'), actions: [] };
       const seen = new Set(); const places = out.found.filter(p => { const k = (p.name + '|' + p.address).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
-      return json(200, { ok: true, message: String(parsed.message || ''), actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 12) : [], questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], choices: (Array.isArray(parsed.choices) ? parsed.choices : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4), places, model }, c);
+      // an older app would add it: medicine is never added by the AI
+      const all = (Array.isArray(parsed.actions) ? parsed.actions : []).filter(a => a && typeof a === 'object').slice(0, 12); const actions = all.filter(a => !(a.type === 'add_reminder' && String(a.kind || '').trim().toLowerCase() === 'medicine'));
+      const noMed = actions.length < all.length ? (lang === 'ar' ? ' لا أضيف الأدوية أبداً. يرجى إضافتها بنفسك في خطتي.' : ' I never add medicine. Please add it yourself in My plan.') : '';
+      return json(200, { ok: true, message: String(parsed.message || '') + noMed, actions, questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], choices: (Array.isArray(parsed.choices) ? parsed.choices : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4), places, model }, c);
     }
 
 

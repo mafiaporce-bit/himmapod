@@ -58,6 +58,17 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
 - **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
 
+## What is new in version 4.4.2: 29 bugs fixed after an agent team check
+
+A team of AI helpers used the app like a parent, a Person of Determination and a carer, tried to break it, and read the code. All 29 bugs were repeated on version 4.4.1 and fixed. A fresh reviewer then checked the fixes and found 13 more problems, and a screen checker found seven on small screens; those are fixed too. The record, with what is still open, is in `qa/atc/`.
+
+- **Medicine:** a reminder card goes away when its time changes, and stays when only its words change; a late medicine says "Not marked as done", never "It's time"; the AI never adds medicine, also not under another name.
+- **Privacy:** phone numbers are hidden in everything that goes to the AI, in digits of every language, on the phone and again on the server. Shared places and offers never show one. After the AI is switched off, nothing more is sent. A number printed on a photo or PDF still goes with it; the app says so.
+- **The family decides:** the chat asks before it moves a session. Undo takes back only what the agent changed.
+- **Nothing gets lost:** two tabs keep both changes and never work on the same job twice, a damaged backup never replaces the plan, long allergy lists are not cut silently, Arabic phone numbers can be called and shared.
+- **Emergency** words open the card at once, also while an answer is loading.
+- **Tests:** `test/atc_ui.py` (one check per bug), `test/phones.test.mjs`.
+
 ## What is new in version 4.4: clear benefits, My card, Please help me
 
 - **One benefit, one clear page** (`src/benefits.js`). Not yet: what it is, the papers and "Show me how", no date. I applied: Himmapod asks a week later on Today. I have it: the end date, and a reminder before it ends. The plan and the lists always say the same. The Salik guide is there for every emirate.
