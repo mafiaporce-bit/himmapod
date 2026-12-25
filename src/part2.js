@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.1.0'; APP.build = 'natural-voice';
+APP.version = '4.2.0'; APP.build = 'easy-layout';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {

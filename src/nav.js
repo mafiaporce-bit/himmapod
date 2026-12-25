@@ -40,6 +40,7 @@ const Overlays = (() => {
   window.addEventListener('popstate', () => {
     if (skip > 0) { skip--; return; }
     const name = stack.pop(); if (!name) return; const v = views[name];
+    if (name === 'ez') { if (UI.sheetOpen) { UI.closeSheet(); push('ez'); return; } Easy.back(true); return; }   // a small page ("Today's plan", "Settings"…): Back goes up one page
     // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
     if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
     // Family Support has screens inside it: Back goes up one screen, and only closes it from its dashboard
@@ -55,5 +56,8 @@ const Overlays = (() => {
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
   });
-  return { stack };
+  function push(name) { if (!useHistory()) return; try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
+  /** the page went back by itself: take its steps (or only the last n) out of the browser history too */
+  function drop(name, n = 99) { let k = 0; while (k < n && stack[stack.length - 1] === name) { stack.pop(); k++; } if (k && !fromPop && history.state && history.state.hpo === name) { skip++; history.go(-k); } }
+  return { stack, push, drop };
 })();

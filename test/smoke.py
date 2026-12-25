@@ -37,7 +37,7 @@ try:
         assert st["settings"]["textSize"] == 2, st["settings"]["textSize"]
         shot(p, "05-today-empty")
         # add reminders: weekly medicine + one-off appointment
-        p.click("#s-today .plancard [data-act=new-reminder]"); p.wait_for_timeout(250)
+        p.click("#s-today [data-sub=plan]"); p.wait_for_timeout(200); assert "Today's plan" in p.inner_text(".ezhead"); p.click("#s-today .plancard [data-act=new-reminder]"); p.wait_for_timeout(250)
         p.fill("#rTitle", "Morning medicine"); p.fill("#rTime", "08:00"); shot(p, "06-reminder-form")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         p.click("#s-today .plancard [data-act=new-reminder]"); p.wait_for_timeout(250)
@@ -57,7 +57,7 @@ try:
         assert len(st["moves"]) == 1
         p.click("[data-act=day-next]"); p.wait_for_timeout(150); p.click("[data-act=day-prev]"); p.wait_for_timeout(150)
         # letter reader: paste path
-        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(250); shot(p, "10-letter-start")
+        p.click(".tab.mid"); p.wait_for_timeout(200); p.click("#ezActs [data-act=read-letter]"); p.wait_for_timeout(250); shot(p, "10-letter-start")
         p.click("[data-act=doc-paste]"); p.wait_for_timeout(500)
         p.fill("#dText", "Dear parent,\nThe assessment is on 15/01/2027 at 10:30 am. Please also come on 3 February 2027.\nموعد المتابعة يوم ٢٠/٠٢/٢٠٢٧ الساعة 9:00 ص")
         p.wait_for_timeout(700); dates = p.locator("#dDates .row").count(); print("dates found:", dates)
@@ -67,11 +67,11 @@ try:
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(300)
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))"); assert len(st["docs"]) == 1 and any(r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]), "doc saved and reminder added"
         # OCR offline path (CDN blocked) -> graceful message
-        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(250)
+        p.click(".tab.mid"); p.wait_for_timeout(200); p.click("#ezActs [data-act=read-letter]"); p.wait_for_timeout(250)
         p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1200)
         txt = p.locator("#sheetBody").inner_text(); print("ocr offline msg:", txt[:80].replace("\n", " ")); shot(p, "12-ocr-offline"); close(p)
         # emergency card
-        p.click("#s-today .tiles [data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
+        p.click(".tab[data-tab=today]"); p.click("#s-today .eztile[data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
         # ask
         p.click(".tab[data-tab=ask]"); p.wait_for_timeout(250)
         p.fill("#askInput", "remind me about speech therapy"); p.click("[data-act=send]"); p.wait_for_timeout(1000)
@@ -87,14 +87,14 @@ try:
         p.locator("#s-places [data-act=open-place]").first.click(); p.wait_for_timeout(250); shot(p, "16-place")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
         assert p.input_value("#rTitle").startswith("Visit"), "plan visit prefilled"; close(p)
-        p.click("[data-act=place-filter][data-v=pod]"); p.wait_for_timeout(150); shot(p, "17-places")
+        assert p.locator("#s-places .ezp.yes").count() == 1; shot(p, "17-places")
         # family + settings
         p.click(".tab[data-tab=family]"); p.wait_for_timeout(250); shot(p, "18-family", True)
-        p.click("[data-act=add-contact]"); p.wait_for_timeout(200); p.fill("#cName", "Ahmed"); p.fill("#cPhone", "+971500000002"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
-        p.click("[data-act=edit-medical]"); p.wait_for_timeout(200); p.fill("#mAll", "Peanuts"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
-        p.click("[data-act=tog-contrast]"); p.wait_for_timeout(200); shot(p, "19-contrast")
+        p.click("[data-sub=people]"); p.wait_for_timeout(150); p.click("[data-act=add-contact]"); p.wait_for_timeout(200); p.fill("#cName", "Ahmed"); p.fill("#cPhone", "+971500000002"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
+        p.click("[data-act=ez-back]"); p.click("[data-act=edit-medical]"); p.wait_for_timeout(200); p.fill("#mAll", "Peanuts"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
+        p.click("[data-sub=settings]"); p.click("[data-sub=set-look]"); p.wait_for_timeout(150); p.click("[data-act=tog-contrast]"); p.wait_for_timeout(200); shot(p, "19-contrast")
         p.click("[data-act=tog-contrast]"); p.click("[data-act=tog-simple]"); p.wait_for_timeout(200)
-        p.click(".tab[data-tab=today]"); p.wait_for_timeout(200); shot(p, "20-simple"); p.click(".tab[data-tab=family]"); p.click("[data-act=tog-simple]")
+        p.click(".tab[data-tab=today]"); p.wait_for_timeout(200); shot(p, "20-simple"); p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-look')"); p.click("[data-act=tog-simple]"); p.click("[data-act=ez-back]"); assert "Settings" in p.inner_text("#s-family .ezhead"); p.click("[data-act=ez-back]"); assert p.locator("#s-family .ezperson").is_visible()
         # Arabic
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
         assert p.evaluate("document.documentElement.dir") == "rtl"
@@ -107,12 +107,12 @@ try:
         p.evaluate("State.get().settings.voice='phone'"); p.click("#readBtn"); p.wait_for_timeout(300); p.click("#readBtn")
         # reload persistence
         p.reload(); p.wait_for_timeout(600); assert p.locator("#onboard.show").count() == 0
-        assert p.locator("#s-today .list .item").count() >= 1, "persisted"
+        p.click("#s-today [data-sub=plan]"); assert p.locator("#s-today .list .item").count() >= 1, "persisted"
         # demo
-        p.click(".tab[data-tab=family]"); p.click("[data-act=demo]"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)
+        p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-help')"); p.click("[data-act=demo]"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)
         shot(p, "24-demo-today"); shot(p, "24b-demo-full", True)
         print("demo alerts:", p.locator("#s-today .alert").count(), "items:", p.locator("#s-today .list .item").count())
-        p.click(".tab[data-tab=family]"); p.locator("#s-family [data-act=open-doc]").first.click(); p.wait_for_timeout(500)
+        p.click(".tab[data-tab=family]"); p.click("[data-sub=letters]"); p.locator("#s-family [data-act=open-doc]").first.click(); p.wait_for_timeout(500)
         print("demo doc dates:", p.locator("#dDates .row").count()); shot(p, "25-demo-doc"); close(p)
         b.close()
 finally:

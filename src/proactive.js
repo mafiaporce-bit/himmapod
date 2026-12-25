@@ -4,7 +4,7 @@
    Both are built on this phone from the saved plan. Nothing is sent anywhere to make them.
    Limit, said honestly in the settings: a web page can only do this while Himmapod is open. */
 Object.assign(STR.en, {
-  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing', brMissed1: '1 was missed: see the plan below.', brMissedN: '{n} were missed: see the plan below.',
+  brTitle: "Today's briefing", brListen: 'Listen', brOk: 'OK, thanks', brOpen: 'Briefing', brMissed1: '1 was missed.', brMissedN: '{n} were missed.',
   brHello: '{greet}, {name}.', brHelloNo: '{greet}.', brDate: 'Today is {date}.',
   brCount1: '{who} has 1 thing today.', brCountN: '{who} has {n} things today.', brCount1You: 'You have 1 thing today.', brCountNYou: 'You have {n} things today.', brNone: 'Nothing is planned today.', brAllDone: 'Everything for today is done. Well done!',
   brLeft1: '1 thing is still to do.', brLeftN: '{n} things are still to do.', brAt: '{time}, {title}', brMore: 'and {n} more',
@@ -18,7 +18,7 @@ Object.assign(STR.en, {
   proNote: 'This works while Himmapod is open on the screen. A web page cannot wake a locked phone. Keep phone alarms for medicine.', proTry: 'Hear the briefing now',
 });
 Object.assign(STR.ar, {
-  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص', brMissed1: 'فات أمر واحد: انظر الخطة بالأسفل.', brMissedN: 'فاتت {n} أمور: انظر الخطة بالأسفل.',
+  brTitle: 'ملخص اليوم', brListen: 'استمع', brOk: 'حسناً، شكراً', brOpen: 'الملخص', brMissed1: 'فات أمر واحد.', brMissedN: 'فاتت {n} أمور.',
   brHello: '{greet} يا {name}.', brHelloNo: '{greet}.', brDate: 'اليوم {date}.',
   brCount1: 'لدى {who} أمر واحد اليوم.', brCountN: 'لدى {who} {n} أمور اليوم.', brCount1You: 'لديك أمر واحد اليوم.', brCountNYou: 'لديك {n} أمور اليوم.', brNone: 'لا يوجد شيء مخطط لليوم.', brAllDone: 'أُنجز كل شيء لليوم. أحسنت!',
   brLeft1: 'بقي أمر واحد.', brLeftN: 'بقي {n} أمور.', brAt: '{time}، {title}', brMore: 'و{n} أخرى',

@@ -75,7 +75,7 @@ try:
         assert posts == [], posts; say(p, "what can you do", 900); assert len(posts) == 1; sent = posts[0]
         for x in ["pick me up", "birthday", "0501234567", "0557654321", "+971"]: assert x not in sent, x
         # --- the family screen: the person can be edited, and put on the emergency card
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("[data-act=tog-sms]").count() == 0, "no SMS switch on the website"; assert "People to call and message" in p.inner_text("#s-family").replace("PEOPLE TO CALL AND MESSAGE", "People to call and message"); p.locator("#s-family [data-act=edit-contact]", has_text="Sara").click(); p.wait_for_timeout(350)
+        p.evaluate("UI.go('family'); Easy.open('set-voice')"); p.wait_for_timeout(200); assert p.locator("[data-act=tog-sms]").count() == 0, "no SMS switch on the website"; p.click("[data-act=ez-back]"); p.click("[data-act=ez-back]"); assert "Call or send a message" in p.inner_text("#s-family"); p.click("[data-sub=people]"); p.locator("#s-family [data-act=edit-contact]", has_text="Sara").click(); p.wait_for_timeout(350)
         assert p.get_attribute("#cEm", "aria-checked") == "false"; p.screenshot(path=str(OUT / f"{SCHEME}-mg-04-person.png")); p.click("#cEm"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); p.evaluate("ECard.open()"); assert "Sara" in p.inner_text("#ecardIn"); p.evaluate("ECard.close()"); p.context.close()
         # --- the hands-free talk in the Android app: everything by voice, with the phone's own voice
         a = page(b, True); reply["r"] = {"ok": True, "message": "Hello.", "actions": [], "questions": [], "choices": []}
@@ -109,7 +109,7 @@ try:
         q.evaluate("HimmaNative.onWake(false)"); q.wait_for_timeout(200); s = qh("tell my dad hello again"); qd(s); s = qh("yes"); assert "Sending" in s[1]; q.click("#handsBar"); q.wait_for_timeout(300); assert not qc("sendSms") and "Nothing was sent" in bot(q)["text"], "stopped in time: nothing goes out"
         assert q.evaluate("[Msg.parts('a'.repeat(160)), Msg.parts('a'.repeat(161)), Msg.parts('م'.repeat(70)), Msg.parts('م'.repeat(71))]") == [1, 2, 1, 2]
         say(q, "tell my mom " + "very long words " * 14); assert "counts as 2 SMS" in bot(q)["say"]; say(q, "cancel")
-        q.evaluate("UI.go('family')"); q.wait_for_timeout(200); assert q.get_attribute("[data-act=tog-sms]", "aria-checked") == "true"; q.click("[data-act=tog-sms]"); q.wait_for_timeout(200); assert q.get_attribute("[data-act=tog-sms]", "aria-checked") == "false"; say(q, "tell my mom hi"); assert "SMS" not in bot(q)["say"]
+        q.evaluate("UI.go('family'); Easy.open('set-voice')"); q.wait_for_timeout(200); assert q.get_attribute("[data-act=tog-sms]", "aria-checked") == "true"; q.click("[data-act=tog-sms]"); q.wait_for_timeout(200); assert q.get_attribute("[data-act=tog-sms]", "aria-checked") == "false"; say(q, "tell my mom hi"); assert "SMS" not in bot(q)["say"]
         q.context.close()
         # --- Arabic
         r = page(b); r.evaluate("State.get().settings.lang = 'ar'; State.save(); UI.applySettings(); UI.render()"); say(r, "أرسل رسالة إلى أمي"); assert "ماذا تريد أن تقول" in bot(r)["text"], bot(r); say(r, "أنا في المدرسة"); assert "هل أرسلها" in bot(r)["say"]; r.screenshot(path=str(OUT / f"{SCHEME}-mg-05-ar.png")); say(r, "نعم"); assert opened(r)[-1].startswith("https://wa.me/971500000001?text=")

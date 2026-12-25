@@ -64,7 +64,7 @@ const Scene = {
     return `<path d="${far}V${H}H0z" fill="var(--dune1)"/><path d="${mid}V${H}H0z" fill="var(--dune2)"/>`;
   },
   svg(W, H, hz, o = {}) {
-    const R = this.rtl(); const k = Math.max(1, Math.round(W / 420)); const step = W / k; let city = ''; for (let i = 0; i < k; i++) city += this.city(i * step + (step - 390) / 2, hz + 2);
+    const R = this.rtl(); const k = Math.max(1, Math.round(W / 420)); const step = W / k; let city = ''; for (let i = 0; i < k; i++) city += H < 300 ? `<g transform="translate(${i * step + (step - 390) / 2 + 142} ${hz + 2}) scale(.74 .56)">${this.city(0, 0)}</g>` : this.city(i * step + (step - 390) / 2, hz + 2);
     let road = ''; if (o.road) { const pts = []; for (let x = -20; x <= W + 20; x += 10) pts.push(`${x} ${this.roadY(x, W, H).toFixed(1)}`); const d = 'M' + pts.join('L'); road = `<path d="${d}" class="rk"/><path d="${d}" class="rd"/><path d="${d}" class="rl"/>`; }
     const inner = `${this.sun(W, hz)}${this.phase() === 'night' ? '' : this.cloud(W * .5, 34, .62, 'c1') + this.cloud(W * .95, 128, .5, 'c2')}${city}
       <rect x="0" y="${hz}" width="${W}" height="44" fill="var(--sea)"/><path d="M${W * .05} ${hz + 9}h34M${W * .3} ${hz + 14}h22M${W * .62} ${hz + 8}h40M${W * .8} ${hz + 15}h26M${W * .46} ${hz + 7}h18" stroke="var(--sea2)" stroke-width="2.400" stroke-linecap="round"/>
@@ -82,9 +82,9 @@ const Scene = {
   today() {
     const host = $('#s-today'); const hello = $('#s-today .hello'); if (!host || !hello) return;
     const el = document.createElement('div'); el.className = 'scene'; el.id = 'dayScene'; hello.before(el); el.appendChild(hello);
-    const W = Math.round(el.clientWidth) || 390; this.W = W; const H = W > 700 ? 380 : 356; const hz = H - 158; const R = this.rtl(); const px = (x) => R ? W - x : x;
+    const W = Math.round(el.clientWidth) || 390; this.W = W; const H = W > 700 ? 340 : 240; const hz = H - 158; const R = this.rtl(); const px = (x) => R ? W - x : x;
     const S = this.stops(W); const n = S.list.length; const a = 40, b = W - 96; const xs = S.list.map((_, i) => n === 1 ? (a + b) / 2 : a + 8 + (b - a - 8) * (i / Math.max(1, n - 1)) * (n === 2 ? .8 : .94) + (n === 2 ? (b - a) * .1 : 0));
-    const st = State.get(); const wheel = st.person.needs.includes('mobility'); const KH = W > 700 ? 158 : 122, KW = Math.round(KH * 150 / 266);
+    const st = State.get(); const wheel = st.person.needs.includes('mobility'); const KH = W > 700 ? 150 : 104, KW = Math.round(KH * 150 / 266);
     // where the person stands: just before the next sign, or home when nothing is left
     const li = S.nx < 0 ? n : S.nx - S.from; const xNow = !n ? W * .45 - 74 : li >= n ? W - 92 : Math.max(26, xs[li] - (li ? Math.min(62, (xs[li] - xs[li - 1]) * .66) : 58));
     const signs = S.list.map((o, i) => { const miss = Sched.isMissed(o); const s = o.status === 'done' ? 'done' : o.status === 'skipped' ? 'skip' : miss ? 'late' : i === li ? 'next' : ''; const y = this.roadY(xs[i], W, H);
@@ -93,7 +93,7 @@ const Scene = {
     const add = n ? '' : `<button class="stop add" style="left:${px(W * .45)}px;top:${this.roadY(W * .45, W, H) - 15}px" data-act="new-reminder" data-date="${h(todayKey())}" aria-label="${h(t('qRemind'))}"><span class="sg">${ICON.plus}</span><span class="tm" aria-hidden="true">${h(t('scAdd'))}</span></button>`;
     const more = S.rest > 0 ? `<span class="scmore">${h(t('scMore', { n: S.rest }))}</span>` : '';
     const after = this.palm(W - 78, hz + 74, .84) + this.house(W - 37, this.roadY(W - 37, W, H) - 13, .88) + (W > 700 ? this.palm(W * .34, hz + 70, .8, true) + this.palm(W * .38, hz + 74, 1) + this.palm(W * .66, hz + 66, .8) : '') + this.palm(12, hz + 84, .8, true);
-    el.insertAdjacentHTML('afterbegin', this.svg(W, H, hz, { road: true, after }));
+    el.insertAdjacentHTML('afterbegin', this.svg(W, H, hz, { road: true, after, boatX: .6 }));
     el.insertAdjacentHTML('beforeend', `<div class="road" role="group" aria-label="${h(st.user.role === 'self' || !st.person.name ? t('scRoadYou') : t('scRoad', { who: st.person.name }))}">${signs}${add}${more}</div><div class="me"><div class="flip">${Kid.svg({ h: KH, wheel, look: this.kidLook() })}</div></div>`);
     el.style.height = H + 'px';
     const me = el.querySelector('.me'); const put = (x) => { me.style.transform = `translate(${px(x) - KW / 2}px,${this.roadY(x, W, H) + 9 - KH * 256 / 266}px)`; };

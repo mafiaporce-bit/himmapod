@@ -71,7 +71,7 @@ try:
         assert p.evaluate("Object.getPrototypeOf(State.get().status) === Object.prototype && !('x' in {})")
         p.evaluate("ECard.open()"); p.wait_for_timeout(300); assert p.locator("#ecard.show a[href='tel:998']").count() == 1 and p.locator("#ecard .blk").count() >= 3, "full card, not just the fallback"; p.click("[data-act=close-ecard]")
         p.evaluate("Lost.open()"); p.wait_for_timeout(500); assert p.locator("#lost .lperson").count() == 3; p.click("[data-act=lost-close]")
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(300); assert "Mum" in p.locator("#s-family").inner_text(); p.evaluate("UI.go('today'); Act['open-doc']({ dataset: { id: 'd1' } })"); p.wait_for_timeout(300); p.evaluate("UI.closeSheet()")
+        p.evaluate("UI.go('family'); Easy.open('people')"); p.wait_for_timeout(300); assert "Mum" in p.locator("#s-family").inner_text(); p.evaluate("UI.go('today'); Act['open-doc']({ dataset: { id: 'd1' } })"); p.wait_for_timeout(300); p.evaluate("UI.closeSheet()")
         assert p.evaluate("typeof window.__xss") == "undefined"
         # even if the saved data is broken some other way, the safety screens still open
         p.evaluate("State.get().contacts = [{ id: 'z', name: 'X', phone: { bad: 1 } }]")

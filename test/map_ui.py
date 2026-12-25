@@ -25,8 +25,8 @@ def phone(b, name, leaflet=True):
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(); A = phone(b, "A")
-        A.evaluate("UI.go('places')"); A.wait_for_timeout(200); assert A.locator("#s-places .cmopen").count() == 1; shot(A, "00-places")
-        A.click(".cmopen"); A.wait_for_timeout(1200); assert A.locator("#cmap.show").count() == 1 and "No places yet" in A.locator("#cmList").inner_text()
+        A.evaluate("UI.go('places')"); A.wait_for_timeout(200); assert A.locator("#s-places .eztile[data-act=cmap-open]").count() == 1; shot(A, "00-places")
+        A.click("#s-places [data-act=cmap-open]"); A.wait_for_timeout(1200); assert A.locator("#cmap.show").count() == 1 and "No places yet" in A.locator("#cmList").inner_text()
         if LEAF: assert A.locator("#cmMap.leaflet-container").count() == 1, "real map library drew the map"
         # add a place: nothing can be sent without a position, a name and an answer
         A.click("[data-act=cmap-add]"); A.wait_for_timeout(350); A.click("#sheetFoot .btn.primary"); A.wait_for_timeout(150); assert A.locator("#sheet.show").count() == 1

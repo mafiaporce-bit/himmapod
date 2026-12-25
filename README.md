@@ -57,6 +57,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
 - **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
 
+## What is new in version 4.2: the easy layout
+
+- **One main thing on each page** (`src/easy.js`, `src/easy.css`). Today, Ask and the job sheet fit on one phone screen. The other files still draw every part; the easy layout keeps the main thing on the page and moves the rest to small pages (Today's plan, To check, People, Letters, Settings) with a big Back button. The phone's own Back button goes up one page.
+- **Himmapod in the middle of the bottom bar.** "Give me a job", "Read a letter" and "Send a message" are always there, also during a chat. A running job shows above the text box.
+- **Tests:** `test/easy_ui.py` checks page lengths, the job button, Back, search results, very big letters, a 320 px phone and six languages.
+
 ## What is new in version 3.5: Himmapod works as a real agent
 
 - **Give Himmapod a job** (Ask tab). The family gives a goal, for example "this letter changes the therapy days, set everything up". The agent works in steps: it **looks** (reads the plan, finds free times, checks benefits, searches places, checks the shared parking map, opens the checked guides), **acts** (adds reminders, saves places, drafts messages), **checks** each result and tries another way if something is refused, and ends with what only a person can do.
@@ -136,6 +142,7 @@ python3 test/agent_ui.py light    # the app talking to a mocked agent
 python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)
 python3 test/board_ui.py light    # talk board and picture schedule
 python3 test/safety_ui.py light   # I'm lost and the QR code (the code is decoded with OpenCV)
+python3 test/easy_ui.py light     # the easy layout
 python3 test/proactive_ui.py light# morning briefing and reminders at the right time
 python3 test/family_ui.py light   # two phones sharing through the real function on a pretend store
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store

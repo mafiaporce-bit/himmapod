@@ -48,7 +48,7 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         p.click("[data-act=ob-demo]"); p.wait_for_timeout(600); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
         p.evaluate("(() => { const st = State.get(); st.reminders.push({ id: 'physio1', title: 'Physiotherapy', kind: 'therapy', time: '09:00', once: false, days: [0,1,2,3,4,5,6], date: '', who: 'Dad', notes: 'Sample Therapy Centre', active: true, start: '2026-12-01' }); State.saveNow(); UI.render(); })()"); p.wait_for_timeout(300)
-        assert p.locator("#s-today [data-act=fix-missed]").count() == 1, "fix button on the missed therapy only (not on medicine)"
+        p.evaluate("Easy.open('needs')"); p.wait_for_timeout(200); assert p.locator("#s-today [data-act=fix-missed]").count() == 1, "fix button on the missed therapy only (not on medicine)"
         shot(p, "01-today-fix")
         # --- chat: consent first, then the agent acts
         p.click("#s-today [data-act=fix-missed]"); p.wait_for_timeout(500)
@@ -116,7 +116,7 @@ try:
         assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr
         assert p.locator("#sheetBody a.glink").get_attribute("target") is None, "opens the app, not a tab"; close(p)
         # --- letters: explain pasted text, add its date, save with the explanation
-        p.click(".tab[data-tab=today]"); p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300)
+        p.click(".tab[data-tab=ask]"); p.wait_for_timeout(200); p.click(".ezq [data-act=read-letter]"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")
         p.click("[data-act=doc-paste]"); p.wait_for_timeout(500); p.fill("#dText", "Dear parent, the yearly assessment is on 15/01/2027 at 10:30 am. Please bring the card.")
         p.click("[data-act=doc-explain]"); p.wait_for_timeout(700); assert "yearly assessment" in p.inner_text("#dExplain .explain") and posts[-1]["task"] == "explain_letter" and "upcoming" not in posts[-1]["context"]
@@ -124,12 +124,12 @@ try:
         p.click("#dExplain [data-act=ai-remind]"); p.wait_for_timeout(200); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); st = state(p)
         assert any(r["title"] == "Yearly assessment" and r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]) and st["docs"][-1]["explain"]["summary"].startswith("The centre")
         # --- letters: photo and PDF go through the agent
-        p.click("#s-today .tiles [data-act=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
+        p.click(".ezq [data-act=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
         assert posts[-1].get("image", {}).get("media_type") == "image/jpeg" and p.input_value("#dText") == "Letter text read by the AI." and p.input_value("#dTitle") == "Assessment letter"; close(p)
         pdf = OUT / "sample.pdf"; pdf.write_bytes(b"%PDF-1.4\n%sample\n"); p.set_input_files("#pdfFile", str(pdf)); p.wait_for_timeout(1500)
         assert "pdf" in posts[-1] and p.input_value("#dText") == "Letter text read by the AI."; close(p)
         # --- settings: test connection, turn the agent off -> basic mode, nothing sent
-        p.click(".tab[data-tab=family]"); p.wait_for_timeout(300); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(500)
+        p.click(".tab[data-tab=family]"); p.wait_for_timeout(300); p.click("[data-sub=settings]"); p.click("[data-sub=set-ai]"); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(500)
         assert "Connected" in p.inner_text("#agSt"); p.click("#sheetFoot .btn:has-text('Test connection')"); p.wait_for_timeout(500); assert "Connected" in p.inner_text("#agSt") and p.locator("#sheet.show").count() == 1
         shot(p, "09-agent-settings", True); p.click("#agAllow"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
         assert state(p)["settings"]["aiConsent"] is False; n = len(posts); p.click(".tab[data-tab=ask]"); say(p, "plan a trip", 600)

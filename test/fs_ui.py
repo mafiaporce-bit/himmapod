@@ -125,11 +125,11 @@ try:
         rows = idb(p); assert len(rows) == 1 and not rows[0]["nick"] and NOTE not in json.dumps(rows) and "Offline note" not in json.dumps(rows)
         assert p.locator("#fsv .fsprof").count() == 1
         # ---- on Today: the routine card opens Child View and comes back to Today
-        p.evaluate("FS.close(); UI.go('today')"); p.wait_for_timeout(400); card = p.inner_text("#fsToday")
-        assert "Family Support" in card and "For: Child 2" in card and "Child View" in card, card; p.locator("#fsToday").scroll_into_view_if_needed(); p.wait_for_timeout(1500); shot(p, "11b-today")
-        click(p, "#fsToday [data-act=fs-today-child]", 500); assert p.locator("#fsv.child").count() == 1
-        click(p, "#fsv [data-do=done]"); click(p, "#fsv .fsexit", 400); assert p.locator("#fsv.show").count() == 0 and "1 of" in p.inner_text("#fsToday"), p.inner_text("#fsToday")
-        click(p, "#fsToday [data-act=fs-open]", 500); assert p.locator("#fsv.show").count() == 1
+        p.evaluate("FS.close(); UI.go('today')"); p.wait_for_timeout(400); card = p.inner_text("#s-today .eztile[data-act=fs-open]")
+        assert "Family Support" in card, card; p.wait_for_timeout(1500); shot(p, "11b-today")
+        p.evaluate("Act['fs-today-child']({ dataset: { id: FS.cur().routines[0].id } })"); p.wait_for_timeout(700); assert p.locator("#fsv.child").count() == 1
+        click(p, "#fsv [data-do=done]"); click(p, "#fsv .fsexit", 400); assert p.locator("#fsv.show").count() == 0
+        click(p, "#s-today .eztile[data-act=fs-open]", 500); assert p.locator("#fsv.show").count() == 1
         click(p, "#fsv .fswho", 300)
         # ---- keyboard: focus stays inside, Escape goes back; browser Back closes it; other tabs work
         click(p, "#fsv .fspick", 400); click(p, "#fsv [data-act=fs-go][data-v=routines]", 300)

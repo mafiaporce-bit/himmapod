@@ -37,12 +37,12 @@ try:
                 p.evaluate(f"Scene.force = '{ph}'; UI.go('today')"); p.clock.run_for(200); assert p.evaluate("document.documentElement.dataset.phase") == ph
                 skies.add(p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--sky1')")); p.screenshot(path=str(OUT / f"{SCHEME}-scene-{lang}-{w}-{ph}.png"))
             assert len(skies) >= (4 if SCHEME == "light" else 1), skies
-            p.evaluate("Scene.force = null; UI.go('family')"); p.clock.run_for(200); p.evaluate("document.querySelector('[data-act=kid-look][data-v=g]').click()"); p.clock.run_for(200)
+            p.evaluate("Scene.force = null; UI.go('family'); Easy.open('set-look')"); p.clock.run_for(200); p.evaluate("document.querySelector('[data-act=kid-look][data-v=g]').click()"); p.clock.run_for(200)
             assert p.evaluate("State.get().settings.kid") == "g" and p.get_attribute("[data-act=kid-look][data-v=g]", "aria-pressed") == "true"
             p.evaluate("State.get().person.needs = ['mobility']; UI.go('today')"); p.clock.run_for(200); assert p.locator(".me .kd-w").count() == 1
             for t in ["today", "ask", "benefits", "places", "family"]:
                 p.evaluate(f"UI.go('{t}')"); p.clock.run_for(150); assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), t
-            p.evaluate("document.querySelector('[data-act=tog-moving]').click(); UI.go('today')"); p.clock.run_for(200)
+            p.evaluate("UI.go('family'); Easy.open('set-look'); document.querySelector('[data-act=tog-moving]').click(); UI.go('today')"); p.clock.run_for(200)
             assert p.evaluate("getComputedStyle(document.querySelector('.me .kd-head')).animationName") == "none", "pictures stand still when switched off"
             p.evaluate("document.querySelector('.hero [data-act=occ-done]').click()"); p.clock.run_for(100); assert p.get_attribute(".me", "class").strip() == "me" and p.locator(".party").count() == 0
             p.evaluate("State.get().reminders = []; UI.go('today')"); p.clock.run_for(200); assert p.locator("#dayScene .stop.add").count() == 1

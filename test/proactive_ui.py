@@ -20,13 +20,13 @@ try:
         p.clock.run_for(1500); assert "Daily medicine" in p.locator("#nowcard.show").inner_text(), "a medicine missed 1.5 hours ago still gets its card"; p.click("[data-act=now-close]")
         # --- briefing card
         # short card (each thing shows once, in the plan); the spoken briefing still has everything
-        assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 0, "no second Briefing button while the card shows"
-        txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 5 things today" in txt and "missed: see the plan below" in txt, txt
+        assert p.locator("#s-today .brpill").count() == 1; p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 0, "one Briefing button"
+        txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 5 things today" in txt and "was missed" in txt, txt
         assert "Speech therapy" not in txt and p.locator("#brief .brnote").count() == 0, "the card does not repeat the list"
-        assert p.locator("#s-today .alert.danger").count() == 0 and p.locator("#plan .tag.missed").count() >= 1 and "follow the doctor" in p.locator("#plan .mednote").inner_text(); shot(p, "00-brief", True)
-        p.click("[data-act=brief-listen]"); time.sleep(.5); s = said(p)[-1]; assert s.startswith("Good afternoon, Mariam. Today is Monday") and "Speech therapy" in s and "expires in 40 days" in s and "Daily medicine" in s, s
+        assert p.locator("#s-today .alert.danger").count() == 0; p.evaluate("Easy.open('plan')"); assert p.locator("#plan .tag.missed").count() >= 1 and "follow the doctor" in p.locator("#plan .mednote").inner_text(); shot(p, "00-brief", True)
+        p.evaluate("Easy.open('needs')"); p.click("[data-act=brief-listen]"); time.sleep(.5); s = said(p)[-1]; assert s.startswith("Good afternoon, Mariam. Today is Monday") and "Speech therapy" in s and "expires in 40 days" in s and "Daily medicine" in s, s
         p.click("[data-act=brief-ok]"); p.clock.run_for(200); assert p.locator("#brief").count() == 0
-        p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and len(said(p)) >= 2; p.click("[data-act=brief-ok]")
+        p.evaluate("UI.go('today')"); p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and len(said(p)) >= 2; p.click("[data-act=brief-ok]")
         # --- the reminder card at the right time: speech therapy at 2:45 PM
         assert p.locator("#nowcard.show").count() == 0; n0 = len(said(p)); p.clock.run_for(46 * 60000); 
         assert p.locator("#nowcard.show").count() == 1 and "Speech therapy" in p.locator("#nowcard").inner_text(), "card at 2:45"
@@ -39,14 +39,14 @@ try:
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))"); assert sum(1 for k, v in st["status"].items() if k.endswith("|2026-12-07") and v == "done") >= 1
         out = [u for u in sent if "fonts.g" not in u]; assert not out, f"nothing leaves the phone for briefings: {out[:2]}"
         # --- settings: turn the card off, change the time
-        p.evaluate("UI.go('family')"); p.clock.run_for(200); p.click("[data-act=pro-settings]"); p.clock.run_for(400); shot(p, "02-settings")
+        p.evaluate("UI.go('family'); Easy.open('set-voice')"); p.clock.run_for(200); p.click("[data-act=pro-settings]"); p.clock.run_for(400); shot(p, "02-settings")
         p.click("#prNow"); p.fill("#prTime", "06:30"); p.click("#sheetFoot .btn.primary"); p.clock.run_for(400)
         S = p.evaluate("State.get().settings"); assert S["nowCard"] is False and S["briefTime"] == "06:30" and S["brief"] is True
         # --- next morning: before the briefing time nothing, after it the card returns and is spoken once on opening
         p.evaluate("State.saveNow()"); p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 2, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.wait_for_timeout(1700)   # 6:00 AM
         assert p.locator("#brief").count() == 0
         p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 4, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.wait_for_timeout(600); p.mouse.click(5, 5); p.wait_for_timeout(1500)   # 8:00 AM
-        assert p.locator("#brief").count() == 1 and "Good morning" in p.locator("#brief").inner_text()
+        p.evaluate("Easy.open('needs')"); assert p.locator("#brief").count() == 1 and "Good morning" in p.locator("#brief").inner_text()
         # Arabic
         p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.render()"); p.wait_for_timeout(300); assert "صباح الخير" in p.locator("#brief").inner_text(); shot(p, "03-brief-ar", True)
         b.close()

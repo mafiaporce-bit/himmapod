@@ -34,8 +34,8 @@ try:
         for lang, (tab, direction, hello, ecard, voice) in want.items():
             p.evaluate(f"Act['set-lang']({{ dataset: {{ v: '{lang}' }} }}); UI.go('today')"); p.wait_for_timeout(300)
             assert p.locator(".tab[data-tab=today]").inner_text().strip().startswith(tab), (lang, p.locator(".tab[data-tab=today]").inner_text()); assert p.evaluate("document.documentElement.dir") == direction
-            brief = p.locator("#brief").inner_text(); assert hello in brief, (lang, brief[:120]); assert "Speech therapy" in p.locator("#plan").inner_text(), "reminder titles stay as typed"
-            p.click("[data-act=brief-listen]"); said = p.evaluate("window.__said")[-1]; assert said.startswith(voice + "|"), (lang, said[:60])
+            p.evaluate("Easy.open('needs')"); brief = p.locator("#brief").inner_text(); assert hello in brief, (lang, brief[:120]); assert "Speech therapy" in p.evaluate("(() => { Easy.open('plan'); const x = $('#plan').innerText; Easy.open('needs'); return x; })()"), "reminder titles stay as typed"
+            p.click("[data-act=brief-listen]"); p.wait_for_function("window.__said.length > 0"); p.wait_for_timeout(300); said = p.evaluate("window.__said")[-1]; assert said.startswith(voice + "|"), (lang, said[:60])
             p.evaluate("ECard.open()"); p.wait_for_timeout(200); assert ecard in p.locator("#ecard h1").inner_text(); assert p.locator("#ecard a[href='tel:998']").count() == 1
             p.click("#ecard [data-act=lost]"); p.wait_for_timeout(500); card = p.locator("#lost .lcard").inner_text(); assert "I am lost" in card and "أنا تائه" in card, "the card a stranger reads stays English + Arabic"
             if lang in ("tl", "ur"): shot(p, f"01-{lang}-lost", True)
@@ -49,7 +49,7 @@ try:
         assert p.evaluate("speechTag('Sige, naidagdag ko na ang paalala para sa iyo.')") == "fil-PH"
         ctx_sent = json.dumps(asked[-1]); st = p.evaluate("State.get()"); assert st["contacts"][0]["phone"] not in ctx_sent and st["person"]["allergies"] not in ctx_sent
         # back to English from the Family screen
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#s-family .langmore .chip.on").count() == 1; shot(p, "04-family-tl", True)
+        p.evaluate("UI.go('family'); Easy.open('set-lang')"); p.wait_for_timeout(200); assert p.locator("#s-family .langmore .chip.on").count() == 1; shot(p, "04-family-tl", True)
         p.click("#s-family .seg [data-act=set-lang][data-v=en]"); p.wait_for_timeout(200); assert p.evaluate("L()") == "en" and p.locator("#s-family .langmore .chip.on").count() == 0
         # --- guides: every guide is complete in English and Arabic, every link is a real web, phone or mail link
         bad = p.evaluate("""() => { const out = []; for (const [key, ems] of Object.entries(GUIDES)) for (const [em, g] of Object.entries(ems)) { const id = key + '/' + em;
@@ -66,7 +66,7 @@ try:
         assert "ZHO" in guide("Abu Dhabi", "therapy")["who"] and guide("Fujairah", "therapy")["links"][0].startswith("https://moce.gov.ae/")
         assert "ADEK" in guide("Abu Dhabi", "school")["who"] and "KHDA" in guide("Dubai", "school")["who"] and guide("Sharjah", "school") is None, "no checked school guide for Sharjah: the AI plan covers it"
         # open one from Benefits and walk through it
-        p.evaluate("State.get().person.emirate = 'Abu Dhabi'; State.save(); UI.go('benefits')"); p.wait_for_timeout(300); assert "Free bus travel (Hafilat)" in p.locator("#s-benefits").inner_text()
+        p.evaluate("State.get().person.emirate = 'Abu Dhabi'; State.save(); UI.go('benefits'); Easy.open('na')"); p.wait_for_timeout(300); assert "Free bus travel (Hafilat)" in p.locator("#s-benefits").inner_text()
         p.evaluate("Act['guide-open']({ dataset: { key: 'nol' } })"); p.wait_for_timeout(400); assert "Abu Dhabi Mobility" in p.locator("#sheetBody").inner_text(); shot(p, "05-hafilat-guide")
         p.evaluate("UI.closeSheet()"); p.evaluate("Act['guide-open']({ dataset: { key: 'school' } })"); p.wait_for_timeout(400); assert "ADEK" in p.locator("#sheetBody").inner_text(); shot(p, "06-school-guide")
         b.close()

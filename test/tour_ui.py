@@ -52,7 +52,7 @@ try:
             strip = lambda s: {k: v for k, v in json.loads(s).items() if k not in ("ui",)}
             assert strip(before)["reminders"] == strip(after)["reminders"] and strip(before)["benefits"] == strip(after)["benefits"]
             # ---- from the Family tab; the last step opens a job
-            p.evaluate("UI.go('family')"); p.wait_for_timeout(300); p.click("#s-family [data-act=tour-start]"); p.wait_for_timeout(500)
+            p.evaluate("UI.go('family'); Easy.open('set-help')"); p.wait_for_timeout(300); p.click("#s-family [data-act=tour-start]"); p.wait_for_timeout(500)
             assert p.evaluate("Tour.i") == 0; p.evaluate("Tour.go(7)"); p.wait_for_timeout(300); p.click("#tour [data-tour=job]"); p.wait_for_timeout(700)
             assert p.locator("#tour.show").count() == 0 and p.locator("#sheet.show #msGoal").count() == 1, "the job sheet opens"
             ctx.close()

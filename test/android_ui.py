@@ -67,7 +67,7 @@ try:
         clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200)
         assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1, "second silence ends the talk"
         # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
-        p.click(".tab[data-tab=today]"); clear(p); p.click("#s-today .tiles [data-act=talk]"); p.wait_for_timeout(500); assert last(p, "listen")
+        p.click(".tab[data-tab=today]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); p.click("#bigMic") if p.locator("#bigMic").count() else p.click("#micBtn"); p.wait_for_timeout(300); assert last(p, "listen")
         clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
         # --- tapping the bar stops at once
@@ -85,7 +85,7 @@ try:
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); clear(p); p.click("#readBtn"); p.wait_for_timeout(200); assert last(p, "speak")[2] == "ar"; p.click("#readBtn"); p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
         # --- Family: Kokoro choice hidden, wake-word settings work
         p.click(".tab[data-tab=family]"); p.wait_for_timeout(300)
-        assert not p.locator("#s-family [data-act=set-voice]").first.is_visible(); assert "2.1.7" in p.inner_text("#s-family [data-act=about]")
+        assert not p.locator("#s-family [data-act=set-voice]").first.is_visible(); p.evaluate("Easy.open('set-help')"); assert "2.1.7" in p.inner_text("#s-family [data-act=about]"); assert p.evaluate("HimmaNative.back()") and p.evaluate("Easy.sub") == "settings" and p.evaluate("HimmaNative.back()") and p.evaluate("[Easy.sub, UI.tab]") == ["", "family"], "the phone's Back button goes up one page"; p.evaluate("Easy.open('set-voice')")
         p.click("#s-family [data-act=wake-settings]"); p.wait_for_timeout(400); assert "Off" in p.inner_text("#wkState")
         clear(p); p.click("#wkOn"); p.wait_for_timeout(1800); assert last(p, "wakeSet") == ["wakeSet", True] and "Listening for" in p.inner_text("#wkState")
         p.click("#wkSens [data-v=low]"); p.wait_for_timeout(200); assert last(p, "wakeSens") == ["wakeSens", "low"]

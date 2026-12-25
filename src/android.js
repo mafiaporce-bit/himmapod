@@ -191,6 +191,7 @@ if (InApp) (() => {
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
     if ($('#ecard').classList.contains('show')) { ECard.close(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
+    if (Easy.back()) return true;
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;
   };

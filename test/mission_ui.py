@@ -69,13 +69,13 @@ try:
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         p.route("**/api/agent", handle); p.route("**/.netlify/functions/agent", handle); p.route("**/api/map**", maproute); p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
-        p.evaluate("UI.go('ask')"); p.wait_for_timeout(500); assert p.locator("#msStrip .msbtn").count() == 1; shot(p, "00-talk")
+        p.evaluate("UI.go('ask')"); p.wait_for_timeout(500); assert p.locator("#ezActs [data-act=ms-new]").is_visible(); shot(p, "00-talk")
         before = state(p); old = next(r for r in before["reminders"] if r["title"] == "Speech therapy"); n_rem = len(before["reminders"])
 
         # ---- the judges' demo job
-        p.click("[data-act=ms-new]"); p.wait_for_timeout(350); assert p.locator("#msDemoBtn").count() == 1; shot(p, "01-new")
+        p.click("[data-act=ms-new]"); p.wait_for_timeout(350); assert p.locator(".ezidea[data-k=demo]").count() == 1; shot(p, "01-new")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200); assert p.locator("#sheet.show").count() == 1, "needs a goal"
-        p.click("#msDemoBtn"); p.wait_for_timeout(700)
+        p.click(".ezidea[data-k=demo]"); p.wait_for_timeout(700)
         assert "AI" in p.locator("#sheetTitle").inner_text() or p.locator("#sheetFoot .btn.primary").count(), "consent first"; p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
         wait_for(p, "!!document.querySelector('#msView .msask')"); shot(p, "02-ask")
         ask = p.locator("#msView .msask").inner_text(); assert "Stop the regular reminder" in ask and "Speech therapy" in ask and "The old days end" in ask, ask
@@ -101,20 +101,20 @@ try:
         p.click("#msView [data-act=ms-undo]"); p.wait_for_timeout(300); st = state(p)
         assert next(r for r in st["reminders"] if r["id"] == old["id"]).get("active", True) is True and len(st["reminders"]) == n_rem, "undo restored the plan"
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
-        assert "Done" in p.locator("#msStrip .msrecent").inner_text(); shot(p, "04-strip")
+        p.evaluate("Mission.newSheet()"); p.wait_for_timeout(300); assert p.locator("#sheetBody [data-act=ms-open]").count() >= 1, "earlier jobs"; shot(p, "04-strip")
 
         # ---- a job waiting for an OK survives a reload, shows on Today, and can be stopped
         p.evaluate("Mission.start('My card application is sent, please update it.')"); wait_for(p, "!!document.querySelector('#msView .msask')")
         assert "People of Determination card" in p.locator("#msView .msask").inner_text()
         p.reload(); p.wait_for_timeout(2500); p.evaluate("UI.go('today')"); p.wait_for_timeout(300)
-        assert p.locator("#msToday .mswait").count() == 1; shot(p, "05-today-wait"); p.click("#msToday .mswait"); p.wait_for_timeout(400)
+        assert p.locator("#s-today .ezrow.need").is_visible(); p.click("#s-today .ezrow.need"); p.wait_for_timeout(200); assert p.locator("#msToday .mswait").count() == 1; shot(p, "05-today-wait"); p.click("#msToday .mswait"); p.wait_for_timeout(400)
         assert p.locator("#msView .msask").count() == 1; n0 = len(posts); p.click("#msView [data-act=ms-stop]"); p.wait_for_timeout(400)
         assert "Stopped" in p.locator("#msView .msstat").inner_text() and len(posts) == n0 and state(p)["missions"][-1]["status"] == "stopped"
         assert next(x for x in state(p)["benefits"] if x["key"] == "card")["status"] == "active", "nothing changed without the OK"
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
 
         # ---- the daily check-in: asks on Today, the person says no
-        p.evaluate("UI.go('today'); Mission.checkin(true)"); wait_for(p, "!!document.querySelector('#msToday .mscheck .msask')"); shot(p, "06-checkin-ask")
+        p.evaluate("UI.go('today'); Easy.open('needs'); Mission.checkin(true)"); wait_for(p, "!!document.querySelector('#msToday .mscheck .msask')"); shot(p, "06-checkin-ask")
         assert "Move Dentist appointment" in p.locator("#msToday .msask").inner_text()
         p.click("#msToday [data-act=ms-no]"); wait_for(p, "(document.querySelector('#msToday .mscheck') || {}).innerText && document.querySelector('#msToday .mscheck').innerText.includes('Himmapod checked your week')")
         assert "left the dentist" in p.locator("#msToday .mscheck").inner_text(); shot(p, "07-checkin-done")
@@ -123,7 +123,7 @@ try:
         assert p.evaluate("Mission.checkin(), Mission.list().filter(m => m.mode === 'checkin').length") == 1, "only once a day"
         p.click("#msToday [data-act=ms-hide]"); p.wait_for_timeout(200); assert p.locator("#msToday .mscheck").count() == 0
         # the switch in Family → AI agent
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(300); p.click("[data-act=agent-settings]"); p.wait_for_timeout(400); p.click("#agCheckin"); p.wait_for_timeout(100); assert state(p)["settings"]["checkin"] is False
+        p.evaluate("UI.go('family')"); p.wait_for_timeout(300); p.evaluate("Easy.open('set-ai')"); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(400); p.click("#agCheckin"); p.wait_for_timeout(100); assert state(p)["settings"]["checkin"] is False
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
 
         # ---- Arabic
