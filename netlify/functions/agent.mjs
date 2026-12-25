@@ -50,7 +50,7 @@ Safety rules (never break these)
 
 UAE background (may have changed; always tell the person to confirm with the authority)
 - Cards: a federal People of Determination card (Ministry of Community Development / Ministry of Family services); in Abu Dhabi the Zayed Authority for People of Determination (formerly the Zayed Higher Organization, ZHO) issues the card, with services listed on TAMM; in Dubai the Community Development Authority (CDA) issues the Sanad card.
-- Dubai (RTA): eligible card holders can apply for a Salik toll exemption for one vehicle (renewed yearly), a personalised Nol card for metro and bus, and use dedicated parking.
+- Dubai (RTA): eligible card holders can apply for a Salik toll exemption for one vehicle (since December 2026 Salik renews it by itself and notifies the holder, as long as the card and papers are valid: do not tell people to reapply and do not add a renewal reminder for it), a personalised Nol card for metro and bus, and use dedicated parking.
 - Abu Dhabi: public bus benefits with a Hafilat card; PoD parking permits and Mawaqif exemption are arranged through Abu Dhabi Police / TAMM.
 - Other emirates: ask the local transport authority and community/social services department.
 - Weekend is Saturday–Sunday. Summers are very hot: prefer early morning or evening for outdoor visits. Many places are quieter on weekday mornings.`;

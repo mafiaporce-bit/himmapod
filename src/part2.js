@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.4.0'; APP.build = 'my-card';
+APP.version = '4.4.1'; APP.build = 'my-card';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -137,7 +137,7 @@ const Agent = {
     const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const c = { lang: L(), simple: !!st.settings.simple, now: `${tk} ${pad(d.getHours())}:${pad(d.getMinutes())}`, weekday: DAYS[d.getDay()], user: { name: first(st.user.name), role: st.user.role }, person: { name: first(st.person.name), age: st.person.age || '', needs: st.person.needs, emirate: st.person.emirate } };
     if (kind === 'lite') return c;
-    c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: b.expiry || undefined }));
+    c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined }));
     if (kind === 'plan') return c;
     const up = [];
     for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.kind === 'medicine' ? 'Medicine' : o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }

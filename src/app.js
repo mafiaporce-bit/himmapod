@@ -82,6 +82,9 @@ const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ra
 const EMIRATES_AR = { 'Abu Dhabi': 'أبوظبي', 'Dubai': 'دبي', 'Sharjah': 'الشارقة', 'Ajman': 'عجمان', 'Umm Al Quwain': 'أم القيوين', 'Ras Al Khaimah': 'رأس الخيمة', 'Fujairah': 'الفجيرة' };
 const emName = (e) => L() === 'ar' ? (EMIRATES_AR[e] || e) : e;
 const BENEFIT_KEYS = ['card', 'parking', 'salik', 'nol', 'priority', 'therapy', 'school'];
+/** Salik renews the exemption by itself (since December 2026), so an end date typed earlier is not used any more */
+const AUTO_RENEW = ['salik'];
+const endOf = (b) => AUTO_RENEW.includes(b.key) ? '' : b.expiry || '';
 
 /* ------------------------------------------------------------ state */
 function defaultState() {
@@ -138,7 +141,7 @@ const Sched = {
   alerts() {
     const st = State.get(); const out = []; const tk = todayKey();
     this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
-    st.benefits.forEach(b => { if (!b.expiry || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
+    st.benefits.forEach(b => { if (!endOf(b) || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
     st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
     return out;
   },
@@ -354,7 +357,7 @@ const UI = {
     $('#s-benefits').innerHTML = `
       <div class="hello"><h1>${t('benefitsTitle')}</h1><p class="muted sub" style="margin-top:6px">${t('benefitsLead')}</p></div>
       <div class="stat3" role="group" aria-label="${h(t('progressL', { a: act, b: rel.length }))}"><div class="stat ok"><span>${t('stActive')}</span><b>${act}</b><i>${t('stActiveP')}</i></div><div class="stat"><span>${t('stApplied')}</span><b>${rel.filter(b => b.status === 'applied').length}</b><i>${t('stAppliedP')}</i></div><div class="stat todo"><span>${t('stTodo')}</span><b>${rel.filter(b => b.status === 'todo').length}</b><i>${t('stTodoP')}</i></div></div>
-      <div class="list">${list.map(b => { const exp = b.expiry ? ` · ${h(t('expiry'))}: ${h(fmtDate(b.expiry, { abs: true, year: true }))}` : ''; return this.item({ act: 'edit-benefit', id: b.id, icon: ICON.card, title: Benefits.title(b), sub: h(Benefits.desc(b)) + exp, end: `<span class="tag ${h(b.status)}">${h(t('st_' + b.status))}</span>`, extra: 'benefit' }); }).join('')}</div>
+      <div class="list">${list.map(b => { const exp = endOf(b) ? ` · ${h(t('expiry'))}: ${h(fmtDate(b.expiry, { abs: true, year: true }))}` : ''; return this.item({ act: 'edit-benefit', id: b.id, icon: ICON.card, title: Benefits.title(b), sub: h(Benefits.desc(b)) + exp, end: `<span class="tag ${h(b.status)}">${h(t('st_' + b.status))}</span>`, extra: 'benefit' }); }).join('')}</div>
       <button class="btn block" data-act="add-benefit">${ICON.plus}<span>${t('addBenefit')}</span></button>
       <div class="alert info" style="margin-top:14px">${ICON.info}<div>${h(t('benefitsNote'))}</div></div>`;
   },

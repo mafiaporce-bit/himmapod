@@ -133,7 +133,7 @@ const Mission = {
       }
       case 'get_benefits': {
         const tk = todayKey(); this.log(m, 'look', t('msLook_get_benefits'), why);
-        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: b.expiry || undefined, days_left: b.expiry ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
+        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); this.log(m, 'look', t('msLook_search_places', { q }), why);

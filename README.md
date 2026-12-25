@@ -63,6 +63,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **One benefit, one clear page** (`src/benefits.js`). Not yet: what it is, the papers and "Show me how", no date. I applied: Himmapod asks a week later on Today. I have it: the end date, and a reminder before it ends. The plan and the lists always say the same. The Salik guide is there for every emirate.
 - **My card** (`src/mycard.js`). A photo of the People of Determination card to show at a counter. It is only on the phone, in its own store (`himmapod-mycard`): never uploaded, not in the backup, family sharing or the AI. Hidden place details are removed. It closes when the phone locks. "Delete" and "Delete all" remove it.
 - **Please help me.** A big sign for staff in English and Arabic: pick up to three needs, show it or let the phone say it. It holds no name and no medical detail. Ask a native Arabic speaker to check the sentences (`HC` in `src/mycard.js`) before a public launch.
+- **4.4.1:** Salik now renews the toll exemption by itself (announced 3 December 2026), so the app no longer asks for an end date or reminds you to renew it. The steps, the offer and the AI say the same.
 - **Tests:** `test/benefits_ui.py`, `test/mycard_ui.py` (checks that no request carries the photo).
 
 ## What is new in version 4.3: offers for People of Determination

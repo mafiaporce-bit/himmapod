@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.0 (clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.1 (clear benefits, My card, Please help me; Salik renews by itself). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -40,6 +40,7 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 ## Key helpers (app.js unless named)
 - `State.get()`, `State.save()`; `UI.go(tab)`, `UI.render()`, `UI.toast()`, `UI.confirm()`.
 - `UI.sheet(title, html, buttons)`, `UI.closeSheet()`: a button's `onClick` returning `false` keeps the sheet open. Opening something after a sheet closes: wait about 280 ms.
+- A benefit's end date: read it with `endOf(b)`, not `b.expiry`. Keys in `AUTO_RENEW` (Salik) renew by themselves: no date and no reminder.
 - Buttons: `<button data-act="name">` runs `Act['name'](el)`. Add new ones to `Act`.
 - `t('key', { n })` text in the current language, `L()` language, `h(text)` escape. **Always `h()` anything a person or server typed.**
 - Dates are `YYYY-MM-DD` keys: `todayKey()`, `addDays()`, `dayDiff()`, `fmtDate()`, `fmtTime()`. One occurrence of a reminder = `occ` = `reminderId|date`.

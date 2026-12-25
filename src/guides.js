@@ -92,7 +92,7 @@ const GUIDES = {
         { en: 'Open the Salik website and find the exemption for People of Determination.', ar: 'افتح موقع سالك وابحث عن الإعفاء لأصحاب الهمم.', link: 'salik' },
         { en: 'Fill in the details and upload the documents. Or email everything to specialaccounts@salik.ae.', ar: 'أدخل البيانات وارفع المستندات. أو أرسلها كلها إلى specialaccounts@salik.ae.', link: 'salikMail' },
         { en: 'Salik checks your request. It usually takes about 5 working days, and they call or message you.', ar: 'يراجع سالك الطلب. يستغرق عادةً نحو 5 أيام عمل، وسيتواصلون معك.' },
-        { en: 'The exemption lasts one year. Add the date in Himmapod so we remind you to renew.', ar: 'الإعفاء صالح لسنة واحدة. أضف التاريخ في Himmapod لنذكّرك بالتجديد.' },
+        { en: 'After that, Salik renews it by itself and tells you when it is done. If one of your papers has expired, Salik asks you to update it.', ar: 'بعد ذلك يجدّد سالك الإعفاء تلقائياً ويبلغك عند الانتهاء. إذا انتهت صلاحية أحد مستنداتك فسيطلب منك سالك تحديثه.' },
       ],
       note: { en: 'Only one car can be exempt at a time. If you change car, the old exemption must be cancelled first.', ar: 'يمكن إعفاء سيارة واحدة فقط. عند تغيير السيارة يجب إلغاء الإعفاء القديم أولاً.' },
       help: [],
