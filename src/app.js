@@ -565,7 +565,7 @@ const Act = {
   'set-voice': (el) => { State.get().settings.voice = el.dataset.v; State.save(); UI.render(); },
   'test-voice': () => Speech.niceToggle(t('voiceTest')),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
-  'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice;   // codes stay on the phone: a backup file can be shared by mistake
+  'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; } delete copy.mapDevice; delete copy.offerMine;   // codes stay on the phone: a backup file can be shared by mistake
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },
   'import': () => $('#importFile').click(),
   'import-file': (f) => { const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !j.settings || !Array.isArray(j.reminders)) throw new Error('bad'); State.reset(j); State.load(); UI.closeSheet(); UI.applySettings(); UI.render(); UI.toast(t('restored')); } catch (e) { UI.toast(t('badFile')); } }; r.readAsText(f); },
@@ -583,6 +583,7 @@ const Ask = {
     if (has('read', 'letter', 'document', 'report', 'اقرأ', 'رسالة', 'مستند', 'تقرير')) return { text: t('rRead'), go: 'read-letter', auto: true };
     if (has('remind', 'medicine', 'therapy', 'session', 'appointment', 'dose', 'ذكر', 'دواء', 'علاج', 'جلسة', 'موعد', 'النطق')) return { text: t('rRemind'), go: 'new-reminder', auto: true };
     if (has('park', 'mall', 'trip', 'place', 'visit', 'موقف', 'مواقف', 'مول', 'زيارة', 'مكان')) return { text: t('rTrip'), go: 'go-places', auto: true };
+    if (has('offer', 'discount', 'free entry', 'free entrance', 'عروض', 'خصم', 'خصومات', 'دخول مجاني')) return { text: t('ofHere'), go: 'go-offers', auto: true };
     if (has('benefit', 'sanad', 'card', 'salik', 'nol', 'service', 'خدم', 'سند', 'بطاقة', 'سالك', 'نول')) return { text: t('rBenefits'), go: 'go-benefits', auto: true };
     return { text: t('rUnknown') };
   },

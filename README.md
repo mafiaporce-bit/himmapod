@@ -10,6 +10,7 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 | `netlify/functions/agent.mjs` | The AI agent's server side. Keeps the API key off the phone. |
 | `netlify/functions/family.mjs` | Family sharing. Stores only locked (encrypted) data in Netlify Blobs. |
 | `netlify/functions/map.mjs` | The shared PoD parking map. Stores only places and yes/no answers in Netlify Blobs. |
+| `netlify/functions/offers.mjs` | Offers shared by families. Stores only the place, the offer and yes/no answers. |
 | `feedback.html` | The tester form (`/feedback`) and the owner's private list (`/feedback#results`). Built from `src/feedback.html`. |
 | `netlify/functions/voice.mjs`, `src/natural.js` | The natural voice for the adult assistant. Children's screens, letters, medicine and the emergency card always use the phone's own voice. |
 | `netlify/functions/feedback.mjs` | Saves the testers' answers in Netlify Blobs. No names, phone numbers or IP addresses. |
@@ -56,6 +57,14 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **Appointment report:** choose dates and parts, preview, then **Save as PDF or print** (browser print; in the Android app, Android's print screen). The nickname and age group are left out unless switched on. The report says it holds a caregiver's observations, not a clinical assessment.
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
 - **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
+
+## What is new in version 4.3: offers for People of Determination
+
+- **Offers page** (Benefits tab, `src/offers.js`, `src/offers.css`). Free entry, free parking, discounts and road tolls. Every offer says where it comes from: **Official** (read on the organisation's own website, with the link and the date checked: `OFFERS`, `OFFERS_CHECKED`) or **shared by a family**.
+- **Shared by families with buttons only.** No names and no free text except the place name. New ones say "New, not checked yet" until three different connections say it worked; when at least two say "not anymore" and they are the majority, the offer leaves the list. For an official offer, the page shows a warning instead.
+- **The agent uses it.** In a job it looks for offers before a visit (`find_offers`), puts the visit in the plan and remembers the offer. The day after, Today asks "did the offer work?". The chat knows the offers in the family's emirate too.
+- **Server:** `netlify/functions/offers.mjs`, Netlify Blobs store `himmapod-offers`. To remove a bad entry, delete its record `o/...` there. Limits: `OFFERS_DAILY_PER_IP` (10), `OFFER_VOTES_PER_IP` (60).
+- **Check the official offers again every few months**, then change `OFFERS_CHECKED` (and the id list in `offers.mjs` if one is added or removed; a test compares them).
 
 ## What is new in version 4.2: the easy layout
 

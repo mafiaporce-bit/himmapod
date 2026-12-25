@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.2.0'; APP.build = 'easy-layout';
+APP.version = '4.3.0'; APP.build = 'offers';
 
 /* ------------------------------------------------------------ strings */
 Object.assign(STR.en, {
@@ -212,7 +212,7 @@ const Actions = {
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
-          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', places: 'go-places', today: 'go-today' })[a.what] || go;
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
       } catch (e) { console.warn('action skipped', a, e); }
     });
