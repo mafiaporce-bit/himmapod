@@ -82,7 +82,10 @@ try:
         ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai")
         ctx.add_init_script(SPEECH); p = ctx.new_page(); watch(p, "card"); p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
         p.clock.install(time=datetime.datetime(2026, 12, 7, 10, 40, tzinfo=datetime.timezone.utc))   # 2:40 PM
-        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.clock.run_for(600); p.evaluate("Act['brief-ok']()")
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.click("[data-act=hm-home]")
+        # Demo setup may finish after the first check. Include one full 15-second reminder cycle.
+        p.clock.run_for(15500); p.evaluate("Act['brief-ok']()")
+        assert "Daily medicine" in p.locator("#nowcard.show").inner_text()
         p.clock.run_for(1500); p.evaluate("Pro.hide()")
         p.clock.run_for(46 * 60000); assert p.locator("#nowcard.show").count() == 1 and "Speech therapy" in p.locator("#nowcard").inner_text()
         p.clock.run_for(23 * 60000)   # 3:09 PM: tapped late

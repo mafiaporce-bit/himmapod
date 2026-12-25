@@ -85,8 +85,8 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
   _r.apply(this, arguments); const strip = $('#msStrip'); if (strip) strip.remove(); $('#suggest').replaceChildren(); const st = State.get(); const empty = !st.chat.length && !Agent.busy; const S = $('#s-ask'); S.classList.toggle('ezempty', empty);
   let acts = $('#ezActs'); if (!acts) { acts = document.createElement('div'); acts.id = 'ezActs'; $('#chat').after(acts); }
   acts.innerHTML = empty ? `<button class="eztile wide blue" data-act="ms-new"><span class="art">${Easy.ART.job}</span><span class="ezt"><b>${h(t('ezJob'))}</b><span>${h(t('ezJobS'))}</span></span></button><div class="eztiles two">${Easy.tile('read-letter', 'mint', Scene.ART['read-letter'], t('ezLetter'), t('ezLetterS'))}${Easy.tile('ez-msg', 'sunny', Easy.ART.msg, t('ezMsg'), t('ezMsgS'))}</div>` : '';
-  const p = $('#askSky .talkhero p'); if (p) p.textContent = t('ezTap');
   Easy.dock(); Easy.typed();
+  if (UI.tab === 'ask') Himma.render();
 }; }
 /* above the text box, always in sight: the job that is running, and the three things Himmapod does */
 Easy.dock = () => {

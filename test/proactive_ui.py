@@ -16,7 +16,7 @@ try:
         ctx.add_init_script(FAKE); p = ctx.new_page(); p.clock.install(time=datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc))   # 2:00 PM in the UAE
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.route(lambda u: u.startswith("https://"), lambda r: (sent.append(r.request.url), r.abort()))
-        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.clock.run_for(600)
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(700); p.click("[data-act=ob-demo]"); p.click("[data-act=hm-home]"); p.clock.run_for(600)
         p.clock.run_for(1500); assert "Daily medicine" in p.locator("#nowcard.show").inner_text(), "a medicine missed 1.5 hours ago still gets its card"; p.click("[data-act=now-close]")
         # --- briefing card
         # short card (each thing shows once, in the plan); the spoken briefing still has everything
@@ -43,9 +43,9 @@ try:
         p.click("#prNow"); p.fill("#prTime", "06:30"); p.click("#sheetFoot .btn.primary"); p.clock.run_for(400)
         S = p.evaluate("State.get().settings"); assert S["nowCard"] is False and S["briefTime"] == "06:30" and S["brief"] is True
         # --- next morning: before the briefing time nothing, after it the card returns and is spoken once on opening
-        p.evaluate("State.saveNow()"); p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 2, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.wait_for_timeout(1700)   # 6:00 AM
+        p.evaluate("State.saveNow()"); p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 2, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.click("[data-act=hm-home]"); p.wait_for_timeout(1700)   # 6:00 AM
         assert p.locator("#brief").count() == 0
-        p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 4, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.wait_for_timeout(600); p.mouse.click(5, 5); p.wait_for_timeout(1500)   # 8:00 AM
+        p.clock.set_fixed_time(datetime.datetime(2026, 12, 8, 4, 0, tzinfo=datetime.timezone.utc)); p.reload(); p.click("[data-act=hm-home]"); p.wait_for_timeout(600); p.mouse.click(5, 5); p.wait_for_timeout(1500)   # 8:00 AM
         p.evaluate("Easy.open('needs')"); assert p.locator("#brief").count() == 1 and "Good morning" in p.locator("#brief").inner_text()
         # Arabic
         p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.render()"); p.wait_for_timeout(300); assert "صباح الخير" in p.locator("#brief").inner_text(); shot(p, "03-brief-ar", True)

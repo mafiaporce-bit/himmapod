@@ -42,6 +42,10 @@ const Overlays = (() => {
   window.addEventListener('popstate', () => {
     if (skip > 0) { skip--; return; }
     const name = stack.pop(); if (!name) return; const v = views[name];
+    if (name === 'hm') {
+      if (UI.sheetOpen) { UI.closeSheet(); push('hm'); return; }
+      Himma.back(true); return;
+    }
     if (name === 'ez') { if (UI.sheetOpen) { UI.closeSheet(); push('ez'); return; } Easy.back(true); return; }   // a small page ("Today's plan", "Settings"…): Back goes up one page
     if (name === 'mycard' && MyCard.turned && !UI.sheetOpen) { MyCard.turned = false; MyCard.paint(); push('mycard'); return; }   // the big turned photo: Back makes it small again
     // a form open over the board or the map: Back closes only the form, and the view keeps its Back step

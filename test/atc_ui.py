@@ -19,12 +19,16 @@ def agent(route):
     if task == "mission": return send({"ok": True, **reply["mission"](b)})
     if task == "explain_letter": return send({"ok": True, "title": "Meeting", "summary": "s", "points": [], "todo": [], "dates": [], **reply["letter"]})
     send({"ok": True, "places": []})
+def home(p):
+    # ATC_ROOT can point at an older build that already opens on Today.
+    if p.evaluate("UI.tab === 'ask'"): p.click("[data-act=hm-home]")
 def page(b, at="2026-12-25T14:00:00", w=390, hh=844, lang="en", ctx=None, consent=True, mobile=True, demo=True, live=False, card=False, scheme=None, ip=None):
     c = ctx or b.new_context(viewport={"width": w, "height": hh}, is_mobile=mobile, has_touch=mobile, color_scheme=scheme or SCHEME, timezone_id="Asia/Dubai", extra_http_headers={"x-forwarded-for": ip} if ip else {}); c.add_init_script(SPY); p = c.new_page()
     t0 = datetime.datetime.fromisoformat(at + "+04:00"); (p.clock.install(time=t0) if live else p.clock.set_fixed_time(t0))
     p.on("pageerror", lambda e: errors.append(str(e))); p.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load" not in m.text else None)
     p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", agent); p.goto(BASE + "/index.html"); wait(p, 500, live)
     if demo and p.locator("#onboard.show").count(): p.click("[data-act=ob-demo]"); wait(p, 500, live)
+    if demo: home(p)
     p.evaluate("([l, c, card]) => { const s = State.get().settings; s.lang = l; s.aiConsent = c; s.nowCard = card; if (!card) Pro.hide(); State.saveNow(); UI.applySettings(); UI.render(); }", [lang, consent, card]); wait(p, 150, live); return p
 def wait(p, ms, live=False): p.clock.run_for(ms) if live else p.wait_for_timeout(ms)
 def st(p): return p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
@@ -110,7 +114,7 @@ def _(b):
 def _(b):
     c = b.new_context(viewport={"width": 1440, "height": 844}, color_scheme=SCHEME, timezone_id="Asia/Dubai"); A = page(b, ctx=c); B = page(b, ctx=c)
     add = "t => { Rem.form(null); $('#rTitle').value = t; $('#sheetFoot .primary').click(); }"; B.evaluate("Rem.form(null); $('#rTitle').value = 'Omar swimming'"); A.evaluate(add, "Omar school"); A.wait_for_timeout(300)   # B's form was open all the time
-    B.evaluate("$('#sheetFoot .primary').click()"); B.wait_for_timeout(300); A.reload(); A.wait_for_timeout(500); t = [r["title"] for r in st(A)["reminders"]]; A.evaluate("Pro.hide(); Easy.open('plan')"); A.wait_for_timeout(200); pic(A, "C12"); assert "Omar school" in t and "Omar swimming" in t, t
+    B.evaluate("$('#sheetFoot .primary').click()"); B.wait_for_timeout(300); A.reload(); A.wait_for_timeout(500); home(A); t = [r["title"] for r in st(A)["reminders"]]; A.evaluate("Pro.hide(); Easy.open('plan')"); A.wait_for_timeout(200); pic(A, "C12"); assert "Omar school" in t and "Omar swimming" in t, t
     # editing one and deleting another, chat in both, and no events at all (a sleeping tab)
     A.evaluate("Chat.push({ role: 'me', text: 'from A' }); State.saveNow()"); B.wait_for_timeout(200); assert B.evaluate("State.get().chat.slice(-1)[0].text") == "from A"
     B.evaluate("window.addEventListener('storage', e => e.stopImmediatePropagation(), true)"); A.evaluate("(() => { const s = State.get(); s.reminders = s.reminders.filter(r => r.title !== 'Dentist appointment'); s.person.age = '8'; State.saveNow(); })()"); B.evaluate("(() => { State.get().reminders.find(r => r.title === 'Omar swimming').time = '17:30'; State.get().contacts[0].name = 'Mum'; State.saveNow(); })()"); s = st(B)
@@ -122,7 +126,7 @@ def _(b):
     p = page(b); good = st(p); f = PICS / "bk.json"
     for bad in [{**good, "reminders": [None]}, {**good, "reminders": good["reminders"] + [{"id": "x"}]}, {**good, "contacts": "x"}, {**good, "moves": {"a|b": None}}, {**good, "docs": [{"id": "1"}]}]:
         f.write_text(json.dumps(bad)); p.set_input_files("#importFile", str(f)); p.wait_for_timeout(250); s = st(p); pic(p, "C13"); assert s["reminders"] == good["reminders"] and s["contacts"] == good["contacts"], "the good plan was replaced"; assert "not changed" in p.inner_text("#toast")
-    n = len(errors); p.reload(); p.wait_for_timeout(500); assert len(errors) == n and "Speech therapy" in p.inner_text("#s-today")
+    n = len(errors); p.reload(); p.wait_for_timeout(500); home(p); assert len(errors) == n and "Speech therapy" in p.inner_text("#s-today")
     old = {k: v for k, v in good.items() if k not in ("missions", "board", "pro", "guides", "undo", "offerVotes", "benAsk", "helpCard")}; old["reminders"] = [{k: v for k, v in r.items() if k not in ("who", "notes", "start")} for r in good["reminders"]]; old["person"] = {"name": "Old demo"}
     f.write_text(json.dumps(old)); p.set_input_files("#importFile", str(f)); p.wait_for_timeout(300); assert st(p)["person"]["name"] == "Old demo" and "not changed" not in p.inner_text("#toast"), "a good older backup still opens"; f.unlink()
 @check("C14")

@@ -49,7 +49,11 @@ try:
         # the briefing, and a person under 18 who uses it alone
         p.evaluate("State.get().settings.naturalVoice = true; UI.go('today'); Act['brief-listen']()"); p.wait_for_timeout(400); assert posts and med not in json.dumps(posts); p.evaluate("Speech.stop()"); posts.clear(); p.evaluate("State.get().user.role = 'self'; State.get().person.age = '12'"); bot(p, "Hello again."); p.wait_for_timeout(300); assert not posts
         # a server that does not answer: the phone speaks after a short wait
-        slow = page(b); slow.unroute("**/api/voice"); slow.route("**/api/voice", lambda r: None); slow.wait_for_timeout(700); said(slow); slow.evaluate("Natural.on = null; State.get().settings.naturalVoice = true"); bot(slow, "Hello Mariam."); slow.wait_for_timeout(2100); assert said(slow) == ["Hello Mariam."]; slow.context.close()
+        held = []; slow = page(b); slow.unroute("**/api/voice"); slow.route("**/api/voice", lambda route: held.append(route)); slow.wait_for_timeout(700); said(slow); slow.evaluate("Natural.on = null; State.get().settings.naturalVoice = true"); bot(slow, "Hello Mariam."); slow.wait_for_timeout(2100); assert said(slow) == ["Hello Mariam."]
+        # Release the blocked requests only after the timeout and local voice have been checked.
+        assert held
+        for route in held: route.abort()
+        slow.context.close()
         # off at the server: never mentioned
         mode["on"] = False; q = page(b); q.wait_for_timeout(700); said(q); posts.clear(); bot(q, "Hello Mariam."); q.wait_for_timeout(500); assert not posts and said(q) == ["Hello Mariam."] and q.locator("#sheet.show").count() == 0; q.evaluate("UI.go('family'); Easy.open('set-voice')"); q.wait_for_timeout(400); assert q.locator("[data-act=tog-natural]").count() == 0; mode["on"] = True
         # the Android app: hands-free talk

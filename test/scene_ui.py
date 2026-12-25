@@ -16,7 +16,9 @@ try:
             p.on("pageerror", lambda e: errors.append(str(e))); p.on("request", lambda r: asked.append(r.url) if "fonts.g" in r.url else None)
             p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/**", lambda r: r.fulfill(status=503, body="{}"))
             p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(600)
-            assert p.locator(".obscene .kid").count() == 2, "two friends on the welcome screen"
+            assert p.locator("#onboard .hm-hero").is_visible() and p.locator("#onboard .hm-art").evaluate(
+                "img => img.complete && img.naturalWidth > 0"
+            ) and p.locator("#onboard .hm-art:visible, #onboard .hm-avatar:visible").count(), "Himma is visible on the welcome screen"
             p.click("[data-act=ob-demo]"); p.clock.run_for(500)
             p.evaluate(f"""(() => {{ Pro.hide(); const S = State.get(); S.settings.nowCard = false; S.settings.lang = '{lang}'; const D = [0,1,2,3,4,5,6];
               S.reminders = [['A','other','08:00'],['B','therapy','11:00'],['C','other','13:00']].map(([t,k,m]) => ({{ id: uid(), title: t, kind: k, time: m, once: false, days: D, date: '', who: '', notes: '', active: true, start: todayKey() }}));

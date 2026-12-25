@@ -98,13 +98,19 @@ if (InApp) (() => {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
-      const isAnswer = fromTap || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
+      const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
-      try { await Act.send(); } catch (e) { }
+      let response;
+      try { response = await Act.send(); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
+      // A local navigation question stays off the chat record and uses only the phone voice.
+      if (response && response.himma) {
+        this.say(response.himma, () => this.listen(), true);
+        return;
+      }
       const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
       const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
@@ -196,6 +202,7 @@ if (InApp) (() => {
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
     if ($('#ecard').classList.contains('show')) { ECard.close(); return true; }
     if (UI.sheetOpen) { UI.closeSheet(); return true; }
+    if ((Himma.pending || document.body.classList.contains('hm-writing')) && Himma.back()) return true;
     if (Easy.back()) return true;
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;

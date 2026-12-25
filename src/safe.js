@@ -106,7 +106,7 @@ function adopt(a, b) {
 }
 /** the other tab saved something: show it here too (an open form stays open) */
 function otherTab(was) {
-  if (!was && State.get().onboarded) { $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); return; }
+  if (!was && State.get().onboarded) { $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); return; }
   UI.applySettings(); Pro.recheck(); Notify.schedule(); if (UI.sheetOpen) return; if (Board.isOpen()) Board.render(); else UI.render();
 }
 window.addEventListener('storage', e => {

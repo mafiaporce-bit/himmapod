@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team check and the small-screen problems are fixed; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team check and the small-screen problems are fixed, Himma opens first; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,14 +11,15 @@ Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team chec
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, safe, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits. CSS: style, look, kid, easy, offers, mycard.
-Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` runs last on every page and decides what is on it.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, safe, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits, himma-actions, himma-face, himma. CSS: style, look, kid, easy, offers, mycard, himma.
+Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` lays out the main pages. `himma.js` adds the Ask and welcome views.
 
 ## Where each screen is
 | Screen | Code |
 | --- | --- |
 | Page skeleton (top bar, 5 tabs, sheet, toast) | `src/body.html`; sections `#s-today #s-ask #s-benefits #s-places #s-family` |
 | Today | `UI.renderToday` in app.js, part2.js, proactive.js (briefing, reminder card), scene.js (the road), easy.js (final layout) |
+| Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. Home goes to Today. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
 | Ask (chat) | `UI.renderAsk`, `Chat` in part2.js; `Easy.dock()` = Job / Letter / Message buttons; `Ask.route` in app.js = answers without the AI |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
@@ -93,9 +94,11 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 
 ## Tests
 - `npm install`, then `npm test` = all server functions with pretend services (7 files).
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 23 sets with `smoke.py`; about 14 minutes per colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 24 sets with `smoke.py`; allow time for each colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
+
+- `test/himma_ui.py` covers opening the agent, Home, choices, the local guide, speech through the fake Android bridge, stale prompts, consent and six languages. The picture and short sounds are embedded by build.py. No downloaded voice model.
 
 ## Release steps
 1. Change `src/`, run `python3 build.py`, add or update a test.

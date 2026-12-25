@@ -59,7 +59,8 @@ try:
         assert A.evaluate("!!document.activeElement.closest('#board')"), "focus stays in the board"
         A.go_back(); A.wait_for_timeout(300); assert not A.evaluate("Board.isOpen()") and A.url.endswith("/index.html")
         # the reminder card does not cover the message box on the Ask screen
-        A.evaluate("UI.go('ask'); Pro.show(Sched.on(todayKey())[0])"); A.wait_for_timeout(300)
+        A.evaluate("UI.go('ask')"); A.click("[data-act=hm-type]")
+        A.evaluate("Pro.show(Sched.on(todayKey())[0])"); A.wait_for_timeout(300)
         ok = A.evaluate("['#askInput', '[data-act=send]', '#micBtn'].every(s => { const r = document.querySelector(s).getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && !e.closest('#nowcard'); })"); assert ok, "message box, mic and Send stay tappable"
         A.evaluate("Pro.hide(); UI.go('today')")
         # ---------- Near me outside the UAE (the test phone is in London)
@@ -93,7 +94,9 @@ try:
         # ---------- reminder card waits while the Talk board is open
         C = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai"); C.add_init_script(SPEECH); c = C.new_page()
         c.on("pageerror", lambda e: errors.append(f"C pageerror: {e}")); c.route(lambda u: u.startswith("https://"), lambda r: r.abort())
-        c.clock.install(time=datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc)); c.goto(BASE + "/index.html"); c.clock.run_for(700); c.click("[data-act=ob-demo]"); c.clock.run_for(600); c.evaluate("Act['brief-ok']()")
+        c.clock.install(time=datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc)); c.goto(BASE + "/index.html"); c.clock.run_for(700); c.click("[data-act=ob-demo]"); c.click("[data-act=hm-home]")
+        # Demo setup may finish after the first check. Include one full 15-second reminder cycle.
+        c.clock.run_for(15500); c.evaluate("Act['brief-ok']()")
         assert c.locator("#nowcard.show").count() == 1, "the missed medicine card shows (it stays until answered)"
         c.evaluate("Board.open('talk')"); c.clock.run_for(16000); assert c.locator("#nowcard.show").count() == 0 and "Daily medicine" in c.locator("#board .nowchip").inner_text(), "a showing card moves to the bell"
         c.click("#board .nowchip"); c.clock.run_for(300); c.click("[data-act=now-done]"); c.clock.run_for(300); c.clock.run_for(46 * 60000)

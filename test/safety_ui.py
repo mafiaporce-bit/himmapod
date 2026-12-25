@@ -20,7 +20,7 @@ try:
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         p.route(lambda u: u.startswith("https://"), lambda r: (sent.append(r.request.url), r.abort()))
-        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.click("[data-act=hm-home]"); p.wait_for_timeout(500)
         # --- I'm lost, from the emergency card
         p.click("#s-today .eztile[data-act=open-ecard]"); p.wait_for_timeout(300); assert p.locator("#ecard .ecrow .btn").count() == 2; shot(p, "00-ecard", True)
         p.click("#ecard [data-act=lost]"); p.wait_for_timeout(900); assert p.locator("#lost.show").count() == 1
@@ -51,7 +51,13 @@ try:
         for good in ["i am lost", "Im lost please help", "أنا تائه", "ضعت"]: assert p.evaluate("Lost.heard(%r)" % good) is True, good
         # --- Family screen buttons, no contacts, no location
         p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#s-family .eztiles .eztile").count() == 3
-        p.evaluate("State.get().contacts = []; State.get().person.name=''; State.save()"); ctx.clear_permissions(); p.click("#s-family [data-act=lost]"); p.wait_for_timeout(700)
+        p.evaluate("State.get().contacts = []; State.get().person.name=''; State.saveNow()")
+        # Clearing permissions alone leaves Chrome's cached fix available in this document.
+        # Start a fresh document with explicit denial, on the same saved demo profile.
+        ctx.clear_permissions(); ctx.grant_permissions([], origin=f"http://127.0.0.1:{PORT}")
+        p.reload(); p.evaluate("UI.go('family')")
+        assert p.evaluate("async () => (await navigator.permissions.query({name:'geolocation'})).state") == "denied"
+        p.click("#s-family [data-act=lost]"); p.wait_for_timeout(700)
         assert p.locator("#lost [data-act=lost-add]").count() == 1 and p.locator("#lost .lloc.ok").count() == 0 and p.locator("#lost [data-act=lost-locate]").count() == 1; shot(p, "04-lost-empty", True)
         p.click("[data-act=lost-close]"); p.click("#s-family [data-act=qr-open]"); p.wait_for_timeout(300); assert p.locator("#qrCanvas").count() == 0 and "first" in p.locator("#ecardIn").inner_text().lower()
         p.click("[data-act=close-ecard]")

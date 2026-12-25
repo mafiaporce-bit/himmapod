@@ -89,7 +89,7 @@ const Agent = {
     // a site address like https://himma.netlify.app also works: the agent path is added for you
     let custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, '');
     if (custom && /^https:\/\//i.test(custom) && !/\/(api\/agent|\.netlify\/functions\/agent)$/i.test(custom)) custom += '/api/agent';
-    return [...(custom ? [custom] : []), ...(window.HimmaAndroid ? [] : ['/api/agent', '/.netlify/functions/agent'])];
+    return [...(custom ? [custom] : []), ...(window.HimmaAndroid || location.protocol === 'file:' ? [] : ['/api/agent', '/.netlify/functions/agent'])];
   },
   headers() { const code = P2.str(State.get().settings.agentCode, 80); return code ? { 'x-access-code': code } : {}; },
   async fetchT(url, opts, ms) { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(tm); } },
@@ -306,6 +306,9 @@ Act['send'] = async () => {
   // "Yes" or "No" to a change Himmapod asked about: decided here, nothing is sent
   const w = Chat.waiting(), yes = w && (Msg.is(text, 'msYes') || Msg.yes(text)), no = w && !yes && (Msg.is(text, 'msNo') || Msg.no(text) || Msg.stop(text));
   if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) { const m = c.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); } return; }
+  // Message, emergency, lost and existing change approvals always have priority.
+  const local = Himma.request(text, voice);
+  if (local) return local;
   Chat.push({ role: 'me', text });
   UI.renderAsk();
   let useAI = (await Agent.health()) === 'online'; if (useAI) useAI = await Agent.ensureConsent();
@@ -331,10 +334,12 @@ UI.renderAsk = function () {
   const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
   $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5', 'mgSugg'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
-  $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>${st.chat.length ? '' : `<div class="talkhero"><p>${h(t('speakHero'))}</p><button class="bigmic ${Mic.active ? 'on' : ''}" id="bigMic" data-act="mic" aria-label="${h(t('tTalkS'))}">${ICON.mic}</button><small>${h(t('speakHint'))}</small></div>`}<div class="msg bot" dir="auto">${h(t('askHello'))}</div>`
+  $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
     + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
-  setTimeout(() => window.scrollTo({ top: st.chat.length ? document.body.scrollHeight : 0 }), 30);
+  if (UI.tab === 'ask' && st.chat.length) setTimeout(() => {
+    if (UI.tab === 'ask' && !Himma.front && !UI.sheetOpen) window.scrollTo({ top: document.body.scrollHeight });
+  }, 30);
 };
 
 /* ------------------------------------------------------------ Today: let the agent fix a missed session */

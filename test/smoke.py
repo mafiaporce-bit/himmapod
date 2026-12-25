@@ -32,6 +32,7 @@ try:
         p.click("[data-act=text-size][data-d='1']"); p.wait_for_timeout(150); shot(p, "04-comfort")
         p.click("[data-act=ob-next]"); p.wait_for_timeout(400)
         assert p.locator("#onboard.show").count() == 0, "onboarding closes"
+        p.click("[data-act=hm-home]")
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
         assert st["person"]["name"] == "Omar" and set(st["person"]["needs"]) == {"autism", "speech"}, st["person"]
         assert st["settings"]["textSize"] == 2, st["settings"]["textSize"]
@@ -107,6 +108,7 @@ try:
         p.evaluate("State.get().settings.voice='phone'"); p.click("#readBtn"); p.wait_for_timeout(300); p.click("#readBtn")
         # reload persistence
         p.reload(); p.wait_for_timeout(600); assert p.locator("#onboard.show").count() == 0
+        p.click("[data-act=hm-home]")
         p.click("#s-today [data-sub=plan]"); assert p.locator("#s-today .list .item").count() >= 1, "persisted"
         # demo
         p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-help')"); p.click("[data-act=demo]"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)

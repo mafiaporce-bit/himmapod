@@ -284,6 +284,6 @@ Act['ob-join-back'] = () => { Onboard.d.uname = $('#obU') ? $('#obU').value.trim
 Act['ob-join-go'] = async (el) => {
   const name = $('#obU').value.trim().slice(0, 40); const code = Fam.norm($('#obCode').value); if (!name) { UI.toast(t('needName')); return; } if (code.length !== 12) { UI.toast(t('famBadCode')); return; }
   const st = State.get(); el.disabled = true; el.textContent = t('famJoining'); st.user = { role: 'parent', name };
-  try { await Fam.join(code); st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); Notify.schedule(); UI.toast(t('famJoined')); }
+  try { await Fam.join(code); st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); Notify.schedule(); UI.toast(t('famJoined')); }
   catch (err) { el.disabled = false; el.textContent = t('famJoin'); UI.toast(Fam.msg(err), 5000); }
 };

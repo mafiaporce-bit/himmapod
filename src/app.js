@@ -578,7 +578,7 @@ const Act = {
       const b = $('#delFs'); if (b) b.addEventListener('click', () => { withFs = !withFs; b.classList.toggle('on', withFs); b.setAttribute('aria-checked', withFs); }); });
     if (!ok) return; if (withFs) { const gone = await FS.wipeSilent().catch(() => false); if (gone === false && fs) { UI.toast(t('sfFsFail'), 6000); return; } }
     try { localStorage.removeItem(LS_KEY); localStorage.removeItem(Fam.BASE_KEY); } catch (e) { } await MyCard.wipe(); location.reload(); },
-  'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('today'); },
+  'demo': async () => { const ok = await UI.confirm(t('demoQ'), t('demoT'), t('demo'), 'primary'); if (!ok) return; Demo.load(); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); },
   'about': () => UI.sheet(t('about'), `<p class="muted">${L() === 'ar' ? 'اسم Himmapod مأخوذ من "همّة" أي العزيمة. مساعد لأصحاب الهمم وعائلاتهم في الإمارات: التذكيرات، قراءة الرسائل بصوت عالٍ، الأماكن المهيأة، والخدمات.' : 'Himmapod comes from Himma (همّة), which means determination. An assistant for People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and services.'}</p><div class="kv" style="margin-top:12px"><span>Version</span><b>${APP.version} (${APP.build})</b></div><div class="kv"><span>${t('voice')}</span><b>${L() === 'ar' ? 'صوت الجهاز' : 'This device'}</b></div><div class="kv"><span>OCR</span><b>Tesseract.js (on-device)</b></div><p class="small" style="margin-top:12px">${t('footer')}</p>`, [{ label: t('close'), cls: 'primary' }]),
 };
 
@@ -658,11 +658,11 @@ const Onboard = {
     $$('[data-need]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.need; if (d.needs.has(n)) d.needs.delete(n); else d.needs.add(n); b.classList.toggle('on'); b.setAttribute('aria-pressed', d.needs.has(n)); }));
   },
   collect() { const d = this.d; if ($('#obU')) d.uname = $('#obU').value.trim(); if ($('#obP')) d.pname = $('#obP').value.trim(); if ($('#obA')) d.age = $('#obA').value.trim(); if ($('#obE')) d.emirate = $('#obE').value; },
-  finish() { const st = State.get(); const d = this.d; st.user = { role: d.role, name: d.uname.slice(0, 40) }; st.person.name = (d.role === 'self' ? d.uname : d.pname).slice(0, 40); st.person.age = d.age.slice(0, 3); st.person.emirate = d.emirate; st.person.needs = [...d.needs]; st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.day = todayKey(); UI.go('today'); },
+  finish() { const st = State.get(); const d = this.d; st.user = { role: d.role, name: d.uname.slice(0, 40) }; st.person.name = (d.role === 'self' ? d.uname : d.pname).slice(0, 40); st.person.age = d.age.slice(0, 3); st.person.emirate = d.emirate; st.person.needs = [...d.needs]; st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.day = todayKey(); UI.go('ask'); },
 };
 Act['ob-next'] = () => { const O = Onboard; O.collect(); if (O.step === 1 && !O.d.uname) { UI.toast(t('needName')); return; } if (O.step === 2 && O.d.role !== 'self' && !O.d.pname) { UI.toast(t('needName')); return; } if (O.step < 3) { O.step++; O.render(); window.scrollTo({ top: 0 }); } else O.finish(); };
 Act['ob-back'] = () => { Onboard.collect(); Onboard.step = Math.max(0, Onboard.step - 1); Onboard.render(); };
-Act['ob-demo'] = () => { Demo.load(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('today'); };
+Act['ob-demo'] = () => { Demo.load(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); };
 // re-render onboarding after settings toggles made from inside it
 ['text-size', 'tog-contrast', 'tog-simple'].forEach(k => { const f = Act[k]; Act[k] = async (el) => { await f(el); if (!State.get().onboarded) { Onboard.collect(); Onboard.render(); } }; });
 
@@ -671,6 +671,6 @@ const LOGO = document.querySelector('.brand .mark') ? document.querySelector('.b
 function boot() {
   State.load(); UI.init(); UI.applySettings();
   if (!State.get().onboarded) { Onboard.start(); return; }
-  UI.day = todayKey(); UI.go('today'); Notify.schedule();
+  UI.day = todayKey(); UI.go('ask'); Notify.schedule();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

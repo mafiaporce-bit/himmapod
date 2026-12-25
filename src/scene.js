@@ -131,26 +131,14 @@ const Scene = {
     void k; box.insertAdjacentHTML('afterbegin', `<svg class="scsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gB${tab}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#gB${tab})"/><g class="art"${R ? ` transform="translate(${W} 0) scale(-1 1)"` : ''}>${this.phase() === 'night' ? '' : this.cloud(W - 60, 34, .5, 'c1')}<path d="M0 ${H - 16}C${W * .3} ${H - 40} ${W * .55} ${H - 2} ${W} ${H - 34}V${H}H0z" fill="var(--dune1)"/>${art}<path d="M0 ${H - 8}C${W * .35} ${H + 4} ${W * .6} ${H - 26} ${W} ${H - 12}V${H + 1}H0z" fill="var(--bg)"/></g></svg>`);
     void hz;
   },
-  ask() {
-    let sky = $('#askSky'); if (!sky) { sky = document.createElement('div'); sky.id = 'askSky'; $('#s-ask').prepend(sky); }
-    sky.innerHTML = ''; const th = $('#chat .talkhero'); sky.hidden = !th; if (!th) return; sky.appendChild(th);
-    const W = Math.round(sky.clientWidth) || 390; const H = 260;
-    sky.insertAdjacentHTML('afterbegin', `<svg class="scsvg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><linearGradient id="gAsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#gAsk)"/><g class="art">${this.phase() === 'night' ? '' : this.cloud(56, 92, .62, 'c1') + this.cloud(W - 54, 132, .52, 'c2')}<rect y="${H - 62}" width="${W}" height="40" fill="var(--sea)"/>${this.boat(W * .11, H - 48, .6)}<path d="M0 ${H - 30}C${W * .3} ${H - 58} ${W * .5} ${H - 22} ${W} ${H - 44}V${H}H0z" fill="var(--dune1)"/>${this.palm(W - 26, H - 26, .8)}<g transform="translate(${W * .14} ${H - 10})">${this.person(State.get().person.needs.includes('mobility'), 104)}</g><path d="M0 ${H - 10}C${W * .4} ${H + 2} ${W * .6} ${H - 26} ${W} ${H - 14}V${H + 1}H0z" fill="var(--bg)"/></g></svg>`);
-  },
-  /** the welcome screen */
-  welcome() {
-    const root = $('#obRoot'); if (!root) return; root.classList.toggle('first', Onboard.step === 0); if (Onboard.step !== 0) return;
-    const logo = root.querySelector('.ob-logo'); if (!logo) return; const box = document.createElement('div'); box.className = 'obscene'; root.prepend(box); const W = Math.round(box.clientWidth) || 390; const H = 320, hz = 176;
-    box.innerHTML = this.svg(W, H, hz, { road: true, boatX: .15, after: this.house(W - 40, this.roadY(W - 40, W, H) - 12, 1) + this.palm(W - 98, hz + 74, 1) + this.palm(18, hz + 80, .84, true), front: `<g transform="translate(${W * .52} ${this.roadY(W * .52, W, H) + 12})">${this.person(true, 130, 'b')}</g><g transform="translate(${W * .52 + 90} ${this.roadY(W * .52 + 90, W, H) + 14})">${this.person(false, 126, 'g')}</g>` }); box.appendChild(logo); box.appendChild(root.querySelector('.dots'));
-  },
+
 };
 
 /* ---------- hook the pictures into the screens ---------- */
 { const _t = UI.renderToday; UI.renderToday = function () { Scene.tint(); _t.apply(this, arguments); Scene.today(); }; }
-{ const _a = UI.renderAsk; UI.renderAsk = function () { _a.apply(this, arguments); Scene.ask(); }; }
 ['Benefits', 'Places', 'Family'].forEach(n => { const k = 'render' + n; const _r = UI[k]; UI[k] = function () { _r.apply(this, arguments); Scene.band(n.toLowerCase()); }; });
 { const _s = UI.applySettings; UI.applySettings = function () { _s.apply(this, arguments); Scene.tint(); }; }
-{ const _o = Onboard.render; Onboard.render = function () { Scene.tint(); _o.apply(this, arguments); Scene.welcome(); }; }
+{ const _o = Onboard.render; Onboard.render = function () { Scene.tint(); _o.apply(this, arguments); Himma.welcome(); }; }
 { let w = innerWidth, tm; addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 4) return; w = innerWidth; clearTimeout(tm); tm = setTimeout(() => { Scene.at = null; if (State.get().onboarded) { if (!UI.sheetOpen) UI.render(); } else if ($('#onboard').classList.contains('show') && Onboard.step === 0) Onboard.render(); }, 160); }); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Scene.tint());
 /* the switch, next to Easy mode in Family → Settings */
