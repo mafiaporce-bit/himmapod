@@ -9,8 +9,8 @@
 
    Approved and on by default (2026-12-13). It can be hidden on a phone with ?fs=0 (localStorage "himma.fs" = "off"); ?fs=1 shows it again.
 
-   TRANSLATIONS: FS_STR has one block per language ("en", "ar"). To add Filipino later, add a "fil" block with the
-   same keys (and "fil" entries in FS_TEMPLATES / FS_ACTS); anything missing falls back to English. */
+   TRANSLATIONS: FS_STR and the original caregiver instructions use English and Arabic.
+   FS_WORDS and FS_PLAY use all six app languages. */
 
 const FS_STR = {
   en: {
@@ -124,6 +124,121 @@ const FS_STR = {
     rLikes: 'يحب', rAvoids: 'يتجنب', rNotTried: 'لم يجربه بعد',
   },
 };
+// Short, child-facing prompts. Each row follows the same language order.
+const FS_WORDS = {
+  localOnly: ['No offline voice for this step.','لا يتوفر صوت من دون إنترنت لهذه الخطوة.','اس مرحلے کے لیے آف لائن آواز دستیاب نہیں ہے۔','इस कदम के लिए ऑफ़लाइन आवाज़ उपलब्ध नहीं है।','Walang offline na boses para sa hakbang na ito.','ഈ ഘട്ടത്തിന് ഓഫ്‌ലൈൻ ശബ്ദം ലഭ്യമല്ല.'],
+  parents: ['For parents and carers','للأهل ومقدّمي الرعاية','والدین اور دیکھ بھال کرنے والوں کے لیے','माता-पिता और देखभाल करने वालों के लिए','Para sa mga magulang at tagapag-alaga','മാതാപിതാക്കൾക്കും പരിചരിക്കുന്നവർക്കും'],
+  parentTools: ['Notes, goals and reports','الملاحظات والأهداف والتقارير','نوٹس، اہداف اور رپورٹس','नोट्स, लक्ष्य और रिपोर्ट','Mga tala, layunin at ulat','കുറിപ്പുകൾ, ലക്ഷ്യങ്ങൾ, റിപ്പോർട്ടുകൾ'],
+  private: ['Saved only on this phone','محفوظ على هذا الهاتف فقط','صرف اسی فون پر محفوظ ہے','केवल इस फ़ोन पर सेव है','Dito lang sa telepono naka-save','ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു'],
+  count: ['{n} steps','عدد الخطوات {n}','{n} قدم','{n} कदम','{n} hakbang','{n} ഘട്ടങ്ങൾ'],
+  turn: ['Your turn','دورك','آپ کی باری','आपकी बारी','Ikaw naman','നിങ്ങളുടെ ഊഴം'],
+  together: ['Try it together','جرّبا معاً','مل کر کریں','साथ में करें','Subukan nang magkasama','ഒരുമിച്ച് ശ്രമിക്കാം'],
+  cupHint: ['Take turns adding cups.','تناوبا على إضافة الأكواب.','باری باری کپ رکھیں۔','बारी-बारी से कप रखें।','Magsalitan sa pagdagdag ng tasa.','മാറിമാറി കപ്പുകൾ വയ്ക്കാം.'],
+  rest: ['Rest as long as you like.','خذ وقتك في الراحة.','جتنی دیر چاہیں آرام کریں۔','जितनी देर चाहो आराम करो।','Magpahinga hangga’t gusto mo.','ഇഷ്ടമുള്ളത്ര സമയം വിശ്രമിക്കാം.'],
+  playTogether: ['Start together','ابدآ معاً','مل کر شروع کریں','साथ शुरू करें','Magsimula nang magkasama','ഒരുമിച്ച് തുടങ്ങാം']
+};
+const fsLocal = row => row[['en','ar','ur','hi','tl','ml'].indexOf(L())] || row[0];
+const fsWord = (k, n) => fsLocal(FS_WORDS[k]).replace('{n}', n);
+// Four short prompts for the four steps of each activity. Parent directions stay available in full.
+const FS_PLAY = {
+  cups: [
+    'Put out the cups|Turn two cups over|Add one more cup|Build again if you like',
+    'ضع الأكواب أمامك|اقلب كوبين|أضف كوباً آخر|ابنِ من جديد إذا أردت',
+    'کپ سامنے رکھیں|دو کپ الٹے رکھیں|ایک اور کپ رکھیں|چاہیں تو پھر بنائیں',
+    'कप सामने रखो|दो कप उलटे रखो|एक और कप रखो|चाहो तो फिर बनाओ',
+    'Ihanda ang mga tasa|Itaob ang dalawang tasa|Magdagdag ng isang tasa|Ulitin kung gusto mo',
+    'കപ്പുകൾ എടുക്കാം|രണ്ട് കപ്പ് കമിഴ്ത്താം|ഒരു കപ്പ് കൂടി വയ്ക്കാം|ഇഷ്ടമെങ്കിൽ വീണ്ടും ഉണ്ടാക്കാം'
+  ],
+  dates: [
+    'Sit together|Put one in the bowl|Count together|Try again if you like',
+    'اجلسا معاً|ضع واحدة في الوعاء|عُدّا معاً|كرّر إذا أردت',
+    'ساتھ بیٹھیں|پیالے میں ایک ڈالیں|مل کر گنیں|چاہیں تو دہرائیں',
+    'साथ बैठो|कटोरे में एक डालो|साथ गिनो|चाहो तो फिर करो',
+    'Umupo nang magkasama|Maglagay ng isa sa mangkok|Sabay na magbilang|Ulitin kung gusto mo',
+    'ഒരുമിച്ച് ഇരിക്കാം|ഒരെണ്ണം പാത്രത്തിൽ ഇടാം|ഒരുമിച്ച് എണ്ണാം|ഇഷ്ടമെങ്കിൽ ആവർത്തിക്കാം'
+  ],
+  texture: [
+    'Fill the basket|Choose one thing|How does it feel?|Put it away if you like',
+    'املأ السلة|اختر شيئاً واحداً|ما ملمسه؟|أبعده إذا أردت',
+    'ٹوکری بھریں|ایک چیز چنیں|کیسا محسوس ہوتا ہے؟|چاہیں تو ہٹا دیں',
+    'टोकरी भरो|एक चीज़ चुनो|कैसा लगता है?|चाहो तो हटा दो',
+    'Punuin ang basket|Pumili ng isa|Ano ang pakiramdam?|Itabi kung gusto mo',
+    'കൊട്ട നിറയ്ക്കാം|ഒന്ന് തിരഞ്ഞെടുക്കാം|തൊട്ടാൽ എങ്ങനെ തോന്നുന്നു?|ഇഷ്ടമെങ്കിൽ മാറ്റിവയ്ക്കാം'
+  ],
+  pour: [
+    'Put two cups on a tray|Watch how to pour|Pour slowly together|Wipe up together',
+    'ضع كوبين على صينية|شاهد كيف نسكب|اسكبا ببطء معاً|امسحا معاً',
+    'ٹرے پر دو کپ رکھیں|دیکھیں کیسے انڈیلتے ہیں|مل کر آہستہ ڈالیں|مل کر صاف کریں',
+    'ट्रे पर दो कप रखो|देखो कैसे डालते हैं|साथ में धीरे डालो|साथ मिलकर पोंछो',
+    'Maglagay ng dalawang tasa sa tray|Tingnan kung paano magsalin|Sabay na magsalin nang dahan-dahan|Sabay na magpunas',
+    'ട്രേയിൽ രണ്ട് കപ്പ് വയ്ക്കാം|ഒഴിക്കുന്നത് കാണാം|ഒരുമിച്ച് പതുക്കെ ഒഴിക്കാം|ഒരുമിച്ച് തുടയ്ക്കാം'
+  ],
+  camel: [
+    'Walk like a camel|Tiptoe like a cat|Stop and stand still|Ready to walk again?',
+    'امشِ مثل الجمل|امشِ بهدوء مثل القطة|توقف واثبت|هل نمشي من جديد؟',
+    'اونٹ کی طرح چلیں|بلی کی طرح دبے پاؤں چلیں|رک کر ساکن کھڑے ہوں|پھر چلیں؟',
+    'ऊँट की तरह चलो|बिल्ली की तरह दबे पाँव चलो|रुककर खड़े रहो|फिर चलें?',
+    'Lumakad na parang kamelyo|Maglakad nang patiyad tulad ng pusa|Tumigil at huwag gumalaw|Lakad ulit?',
+    'ഒട്ടകത്തെപ്പോലെ നടക്കാം|പൂച്ചയെപ്പോലെ വിരൽത്തുമ്പിൽ നടക്കാം|അനങ്ങാതെ നിൽക്കാം|വീണ്ടും നടക്കാമോ?'
+  ],
+  scarf: [
+    'Toss the scarf up|Try to catch it|Take turns|Try your other hand',
+    'ارمِ الوشاح للأعلى|حاول التقاطه|تبادلا الأدوار|جرّب اليد الأخرى',
+    'اسکارف اوپر اچھالیں|پکڑنے کی کوشش کریں|باری باری کھیلیں|دوسرے ہاتھ سے پکڑیں',
+    'स्कार्फ़ उछालो|पकड़ने की कोशिश करो|बारी-बारी से खेलो|दूसरे हाथ से कोशिश करो',
+    'Ihagis pataas ang scarf|Subukang saluhin|Magsalitan|Gamitin ang kabilang kamay',
+    'സ്കാർഫ് മുകളിലേക്ക് എറിയാം|പിടിക്കാൻ നോക്കാം|മാറിമാറി കളിക്കാം|മറ്റേ കൈ കൊണ്ട് നോക്കാം'
+  ],
+  socks: [
+    'Make a pile of socks|Find a pair|Check the colours|Put the pair in a basket',
+    'اجمع الجوارب|ابحث عن جوربين متطابقين|انظر إلى الألوان|ضعهما في السلة',
+    'جرابیں جمع کریں|جوڑا ڈھونڈیں|رنگ دیکھیں|جوڑا ٹوکری میں ڈالیں',
+    'मोज़े इकट्ठे करो|जोड़ी ढूँढो|रंग देखो|जोड़ी टोकरी में रखो',
+    'Tipunin ang mga medyas|Hanapin ang magkapareho|Tingnan ang kulay|Ilagay ang pares sa basket',
+    'സോക്സുകൾ കൂട്ടിവയ്ക്കാം|ഒരു ജോഡി കണ്ടെത്താം|നിറങ്ങൾ നോക്കാം|ജോഡി കൊട്ടയിൽ ഇടാം'
+  ],
+  bag: [
+    'Lay out your things|Put them in the bag|Anything left?|Put the bag by the door',
+    'ضع أغراضك أمامك|ضعها في الحقيبة|هل بقي شيء؟|ضع الحقيبة قرب الباب',
+    'سامان سامنے رکھیں|بیگ میں ڈالیں|کچھ باقی ہے؟|بیگ دروازے کے پاس رکھیں',
+    'सामान सामने रखो|बैग में रखो|कुछ बचा है?|बैग दरवाज़े के पास रखो',
+    'Ilatag ang mga gamit|Ilagay sa bag|May naiwan ba?|Ilagay ang bag sa tabi ng pinto',
+    'സാധനങ്ങൾ നിരത്താം|ബാഗിൽ ഇടാം|എന്തെങ്കിലും ബാക്കിയുണ്ടോ?|ബാഗ് വാതിലിനരികിൽ വയ്ക്കാം'
+  ],
+  bubbles: [
+    'Blow one big bubble|Watch it float|Try small bubbles|Blow out pretend candles',
+    'انفخ فقاعة كبيرة|شاهدها تطفو|جرّب فقاعات صغيرة|أطفئ شموعاً خيالية',
+    'بڑا بلبلہ بنائیں|اسے اڑتے دیکھیں|چھوٹے بلبلے بنائیں|خیالی موم بتیاں بجھائیں',
+    'एक बड़ा बुलबुला बनाओ|उसे उड़ते देखो|छोटे बुलबुले बनाओ|काल्पनिक मोमबत्तियाँ बुझाओ',
+    'Gumawa ng malaking bula|Panooring lumutang|Gumawa ng maliliit na bula|Hipan ang kunwaring kandila',
+    'വലിയൊരു കുമിള ഊതാം|അത് പറക്കുന്നത് കാണാം|ചെറിയ കുമിളകൾ ഊതാം|മെഴുകുതിരികൾ ഊതിക്കെടുത്തുന്നതായി അഭിനയിക്കാം'
+  ],
+  colour: [
+    'Choose a colour|Look around|Point to a match|Try another colour',
+    'اختر لوناً|انظر حولك|أشر إلى اللون نفسه|جرّب لوناً آخر',
+    'رنگ چنیں|آس پاس دیکھیں|اسی رنگ کی طرف اشارہ کریں|دوسرا رنگ آزمائیں',
+    'रंग चुनो|चारों तरफ़ देखो|उसी रंग की ओर इशारा करो|दूसरा रंग चुनो',
+    'Pumili ng kulay|Tumingin sa paligid|Ituro ang kaparehong kulay|Pumili ng ibang kulay',
+    'ഒരു നിറം തിരഞ്ഞെടുക്കാം|ചുറ്റും നോക്കാം|അതേ നിറം ചൂണ്ടിക്കാണിക്കാം|മറ്റൊരു നിറം നോക്കാം'
+  ],
+  draw: [
+    'Draw a line|Add a shape|Take turns drawing|Name your picture',
+    'ارسم خطاً|أضف شكلاً|تناوبا على الرسم|سمِّ رسمتك',
+    'لکیر بنائیں|ایک شکل بنائیں|باری باری بنائیں|تصویر کو نام دیں',
+    'एक रेखा खींचो|एक आकार बनाओ|बारी-बारी से बनाओ|चित्र को नाम दो',
+    'Gumuhit ng linya|Magdagdag ng hugis|Magsalitan sa pagguhit|Pangalanan ang larawan',
+    'ഒരു വര വരയ്ക്കാം|ഒരു രൂപം വരയ്ക്കാം|മാറിമാറി വരയ്ക്കാം|ചിത്രത്തിന് പേരിടാം'
+  ],
+  road: [
+    'Make a road|Build a bridge|Drive the toy car|Where shall we go?',
+    'اصنع طريقاً|ابنِ جسراً|حرّك السيارة اللعبة|إلى أين نذهب؟',
+    'سڑک بنائیں|پل بنائیں|کھلونا گاڑی چلائیں|کہاں چلیں؟',
+    'सड़क बनाओ|पुल बनाओ|खिलौना कार चलाओ|कहाँ चलें?',
+    'Gumawa ng daan|Gumawa ng tulay|Paandarin ang laruang kotse|Saan tayo pupunta?',
+    'റോഡ് ഉണ്ടാക്കാം|പാലം പണിയാം|കളിപ്പാട്ട കാർ ഓടിക്കാം|നമ്മൾ എവിടെ പോകും?'
+  ]
+};
+
 const fsLang = () => (FS_STR[L()] ? L() : 'en');
 const ft = (k, v) => { let s = (FS_STR[fsLang()] || {})[k]; if (s == null) s = FS_STR.en[k]; if (s == null) s = k; if (v) Object.keys(v).forEach(x => { s = s.split(`{${x}}`).join(v[x]); }); return s; };
 const fl = (o) => (o && (o[fsLang()] || o.en)) || '';   // a { en, ar, … } text
@@ -277,7 +392,7 @@ const FS = {
   /** the only way to change the child: drafts typed for one child are never shown for another */
   setActive(id) { if (id !== this.pid) this.clearDrafts(); this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
   clearDrafts() {
-    this.stopTimer(); this.rep = null; this.draft = null; this.cv = null; this.from = ''; this.to = ''; this.cat = ''; this.actLeft = null; this.actFor = null;
+    this.stopRead(); this.stopTimer(); this.rep = null; this.draft = null; this.cv = null; this.from = ''; this.to = ''; this.cat = ''; this.actLeft = null; this.actFor = null;
     const doc = $('#fsReport'); if (doc) doc.remove(); document.body.classList.remove('fs-print');
   },
   /** for "Delete everything": is anything saved here? Promise<boolean>, never throws */
@@ -305,10 +420,11 @@ const FS = {
   async open(view, arg) {
     if (!this.el) { const d = document.createElement('div'); d.id = 'fsv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', ft('title')); document.body.appendChild(d); this.el = d; }
     this.el.classList.add('show'); document.body.classList.add('fs-open');   // shown at once (Back and focus handling see it open)
+    Pro.collapse();
     await this.load(); if (!this.isOpen()) return;
     this.go(view || (this.cur() ? 'home' : 'profiles'), arg);
   },
-  close() { if (!this.el) return; this.stopTimer(); this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; },
+  close() { if (!this.el) return; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
   go(view, arg) {
     this.stopTimer(); if (view !== 'child') this.fromToday = false; if (view !== 'report') document.body.classList.remove('fs-print');
     if (!this.cur() && !['profiles', 'profile-new'].includes(view)) view = 'profiles';
@@ -325,16 +441,33 @@ const FS = {
   },
   head(title, opts = {}) {
     const p = this.cur(); const who = p ? ft('forChild', { name: this.label(p) }) : '';
-    return `<div class="fshead"><button class="iconbtn" data-act="fs-back" aria-label="${h(this.view === 'home' ? ft('close') : ft('back'))}">${this.view === 'home' ? FS_SVG.x : FS_SVG.back}</button><h1>${h(title)}</h1>${p && !opts.noWho ? `<button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))}: ${h(this.label(p))}"><span>${h(who)}</span><span aria-hidden="true">▾</span></button>` : ''}</div>`;
+    return `<div class="fshead"><button class="iconbtn" data-act="fs-back" aria-label="${h(this.view === 'home' ? ft('close') : ft('back'))}">${this.view === 'home' ? FS_SVG.x : FS_SVG.back}</button><h1>${h(title)}</h1>${p && !opts.noWho ? `<button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))}: ${h(this.label(p))}"><span>${h(who)}</span>${Paper.icon('down')}</button>` : ''}</div>`;
   },
   render() {
-    if (!this.isOpen()) return; const v = this.view;
+    if (!this.isOpen()) return; this.stopRead(); const v = this.view;
     this.el.dir = document.dir || 'ltr';
     const html = v === 'profiles' ? this.profilesHTML() : v === 'routines' ? this.routinesHTML() : v === 'routine-edit' ? this.routineEditHTML() : v === 'child' ? this.childHTML()
       : v === 'acts' ? this.actsHTML() : v === 'act' ? this.actHTML() : v === 'notes' ? this.notesHTML() : v === 'sensory' ? this.sensoryHTML() : v === 'report' ? this.reportHTML() : this.homeHTML();
     this.el.classList.toggle('child', v === 'child');
     this.el.innerHTML = (FSDB.mem ? `<div class="alert warn fsnostore" role="alert">${ICON.warn}<div>${h(ft('noStore'))}</div></div>` : '') + html;
+    if (v === 'home') {
+      const parents = this.el.querySelector('.fsparents');
+      parents.addEventListener('toggle', () => {
+        if (parents.open) parents.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
+    }
+    Pro.paintChip();
     if (v === 'routine-edit') this.bindRoutineEdit(); if (v === 'sensory') this.bindSensory(); if (v === 'report') this.bindReport(); if (v === 'notes') this.bindNotes();
+  },
+
+  // Acknowledgements stay in the page, away from the buttons. Navigation removes them.
+  notice(message, after = '.fshead') {
+    const target = this.isOpen() && this.el.querySelector(after);
+    if (!target) return;
+    this.el.querySelector('.fsnotice')?.remove();
+    const note = document.createElement('p');
+    note.className = 'fsnotice'; note.setAttribute('role', 'status');
+    target.after(note); note.textContent = message;
   },
 
   /* ---------- dashboard ---------- */
@@ -343,32 +476,57 @@ const FS = {
     return p.routines.find(r => r.key === key) || p.routines[0] || null;
   },
   runToday(p, r) { const tk = todayKey(); return p.runs.slice().reverse().find(x => x.rid === r.id && x.date === tk) || null; },
+
+  // Saved pictures are still the same editor values. Only their presentation changes.
+  picture(icon, size) {
+    const known = FS_ICONS.some(([value]) => value === icon);
+    return Paper.art(known ? icon : '⭐', size);
+  },
+  routineArt(r, size) {
+    const original = FS_TEMPLATES.find(t => t.key === r.key && t.icon === r.icon);
+    if (original) return Paper.art(({ morning: 'school', after: 'pack', bed: 'moon' })[r.key], size);
+    return this.picture(r.icon, size);
+  },
   homeHTML() {
-    const p = this.cur(); const r = this.todayRoutine(p); const run = r ? this.runToday(p, r) : null;
-    const doneN = run ? run.steps.filter(s => s.s === 'done').length : 0;
-    const tile = (view, icon, title, sub) => `<button class="fstile" data-act="fs-go" data-v="${view}"><span class="fsi" aria-hidden="true">${icon}</span><span class="tx"><b>${h(title)}</b><span>${h(sub)}</span></span></button>`;
-    return `${this.head(ft('title'))}
-      <section class="card fstoday" aria-labelledby="fsTodayH"><h2 id="fsTodayH" class="lbl">${h(ft('todayRoutine'))}</h2>
-        ${r ? `<div class="fsrt"><span class="fsbig" aria-hidden="true">${h(r.icon || '⭐')}</span><div><b dir="auto">${h(this.rName(r))}</b><span class="small">${h(run ? ft('stepsDone', { done: doneN, all: r.steps.length }) : ft('notStarted'))}</span></div></div>
-        <div class="fsrow"><button class="btn primary" data-act="fs-child" data-id="${h(r.id)}" data-focus>${h('▶ ' + ft('childView'))}</button><button class="btn" data-act="fs-go" data-v="routine-edit" data-id="${h(r.id)}">${h(ft('editRoutine'))}</button></div>` : `<p>${h(ft('noRoutine'))}</p>`}
+    const p = this.cur(), r = this.todayRoutine(p), run = r && this.runToday(p, r);
+    const steps = run ? ft('stepsDone', { done: run.steps.filter(s => s.s === 'done').length, all: r.steps.length })
+      : r && (r.steps.length === 1 ? ft('stepOf', { n: 1, all: 1 }) : fsWord('count', r.steps.length));
+    const tool = (view, icon, title) => `<button class="fstool" ${view ? `data-act="fs-go" data-v="${view}"` : 'data-act="fs-note-new"'}>${Paper.icon(icon)}<span>${h(ft(title))}</span>${Paper.icon('go')}</button>`;
+    const who = this.label(p);
+    return `<div class="fshome">
+      <div class="fsbar"><button class="fsback" data-act="fs-back">${Paper.icon('back')}${h(UI.tab === 'today' ? t('hmHome') : ft('back'))}</button>
+        <button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))} ${h(who)}"><span>${h(ft('forChild', { name: who }))}</span>${Paper.icon('down')}</button></div>
+      <h1>${h(ft('title'))}</h1>
+      <div class="fsbar fslabel"><h2 id="fsTodayH">${h(ft('todayRoutine'))}</h2><button data-act="fs-go" data-v="routines">${h(ft('allRoutines'))}${Paper.icon('go')}</button></div>
+      <section aria-labelledby="fsTodayH" class="fstoday fspanel">
+        ${r ? `<div class="fscopy"><h2 dir="auto">${h(this.rName(r))}</h2><p>${h(steps)}</p>
+          <button class="btn primary" data-act="fs-child" data-id="${h(r.id)}" data-focus>${h(ft('start'))}${Paper.icon('next')}</button></div>
+          ${this.routineArt(r, 'var(--fs-hero)')}`
+           : `<div><h2>${h(ft('noRoutine'))}</h2><button class="btn primary" data-act="fs-go" data-v="routine-edit" data-id="new">${h(ft('newRoutine'))}</button></div>`}
       </section>
-      <div class="fsquick">
-        <button class="btn" data-act="fs-note-new">📝 <span>${h(ft('qNote'))}</span></button>
-        <button class="btn" data-act="fs-go" data-v="acts">🧩 <span>${h(ft('qAct'))}</span></button>
-        <button class="btn" data-act="fs-go" data-v="report">📄 <span>${h(ft('qReport'))}</span></button>
+      <div class="fsquick fsduo">
+        <button class="fspanel" data-act="fs-go" data-v="acts">${Paper.art('cups','var(--fs-duo)')}<span>${h(ft('acts'))}</span></button>
+        <button class="fspanel" data-act="fs-talk">${Paper.art('hand','var(--fs-duo)')}<span class="fsbubble">${Paper.icon('talk')}</span><span>${h(t('tBoard'))}</span></button>
       </div>
-      <div class="fstiles">${tile('routines', '🗓️', ft('tRoutines'), ft('tRoutinesSub'))}${tile('acts', '🧩', ft('tActs'), ft('tActsSub'))}${tile('notes', '📝', ft('tNotes'), ft('tNotesSub'))}${tile('sensory', '🎧', ft('tSensory'), ft('tSensorySub'))}${tile('profiles', '👧', ft('tProfiles'), ft('tProfilesSub'))}</div>
-      <p class="privacy fspriv">🔒 ${h(ft('privacy'))}</p>`;
+      <details class="fsparents fspanel"><summary><span class="fssquare">${Paper.icon('people')}</span><span><strong>${h(fsWord('parents'))}</strong><small>${h(fsWord('parentTools'))}</small></span>${Paper.icon('go')}</summary>
+        <div class="fsquick fstools">
+          ${tool('', 'add', 'qNote')}${tool('notes', 'file', 'tNotes')}${tool('sensory','heart','tSensory')}${tool('report','calendar','qReport')}
+          ${r ? `<button class="fstool" data-act="fs-go" data-v="routine-edit" data-id="${h(r.id)}">${Paper.icon('tune')}<span>${h(ft('editRoutine'))}</span>${Paper.icon('go')}</button>` : ''}
+          ${tool('profiles','people','tProfiles')}
+        </div>
+      </details>
+      <details class="fsprivate"><summary>${Paper.icon('lock')}${h(fsWord('private'))}</summary><p>${h(ft('privacy'))}</p></details>
+    </div>`;
   },
 
   /* ---------- children (profiles) ---------- */
   profilesHTML() {
     const list = this.profiles;
     return `${this.head(ft('profiles'), { noWho: true })}
-      ${list.length ? `<div class="list">${list.map((p, i) => `<div class="fsprof ${p.id === this.pid ? 'on' : ''}"><button class="fspick" data-act="fs-switch" data-id="${h(p.id)}" aria-pressed="${p.id === this.pid}" aria-label="${h(ft('switchTo', { name: this.label(p, i) }))}"><span class="fsav" aria-hidden="true">${h((this.label(p, i)[0] || '?').toUpperCase())}</span><span class="tx"><b dir="auto">${h(this.label(p, i))}</b><span class="sub">${h(ft('age_' + p.age))}${p.id === this.pid ? ' · ' + h(ft('active')) : ''}</span></span></button><button class="btn sm" data-act="fs-prof-edit" data-id="${h(p.id)}">${h(ft('edit'))}</button></div>`).join('')}</div>` : `<div class="card flat empty"><b>${h(ft('noChild'))}</b></div>`}
+      ${list.length ? `<div class="list">${list.map((p, i) => `<div class="fsprof ${p.id === this.pid ? 'on' : ''}"><button class="fspick" data-act="fs-switch" data-id="${h(p.id)}" aria-pressed="${p.id === this.pid}" aria-label="${h(ft('switchTo', { name: this.label(p, i) }))}"><span class="fsav" aria-hidden="true">${h((this.label(p, i)[0] || '?').toUpperCase())}</span><span class="tx"><b dir="auto">${h(this.label(p, i))}</b><span class="sub">${h(ft('age_' + p.age))}${p.id === this.pid ? ' · ' + h(ft('active')) : ''}</span></span></button><button class="btn sm" data-act="fs-prof-edit" data-id="${h(p.id)}">${h(ft('edit'))}</button></div>`).join('')}</div>` : `<section class="fswelcome">${Paper.art('school', 'min(215px,60vw)')}<h2>${h(ft('noChild'))}</h2><p>${h(ft('entrySub'))}</p></section>`}
       <button class="btn primary block" data-act="fs-prof-edit" data-focus style="margin-top:12px">＋ ${h(ft('addChild'))}</button>
       ${list.length ? `<button class="btn block danger-o" data-act="fs-wipe" style="margin-top:22px">${h(ft('delAll'))}</button>` : ''}
-      <p class="privacy fspriv">🔒 ${h(ft('privacy'))}</p>`;
+      <p class="privacy fspriv">${Paper.icon('lock')} ${h(ft('privacy'))}</p>`;
   },
   profileSheet(id) {
     const p = id ? this.profiles.find(x => x.id === id) : null; let age = p ? p.age : 'na'; let stars = p ? p.stars !== false : true;
@@ -406,7 +564,7 @@ const FS = {
   routinesHTML() {
     const p = this.cur(); const tk = todayKey();
     return `${this.head(ft('routines'))}
-      <div class="list">${p.routines.map(r => { const used = p.runs.some(x => x.rid === r.id && x.date === tk); return `<div class="fsroutine"><span class="fsbig" aria-hidden="true">${h(r.icon || '⭐')}</span><div class="tx"><b dir="auto">${h(this.rName(r))}</b><span class="sub">${h(r.steps.map(s => s.icon).join(' '))}${used ? ' · ' + h(ft('usedToday')) : ''}</span></div><div class="acts"><button class="btn sm primary" data-act="fs-child" data-id="${h(r.id)}" aria-label="${h(ft('childView'))}: ${h(this.rName(r))}">▶</button><button class="btn sm" data-act="fs-go" data-v="routine-edit" data-id="${h(r.id)}" aria-label="${h(ft('edit'))}: ${h(this.rName(r))}">${h(ft('edit'))}</button></div></div>`; }).join('')}</div>
+      <div class="list">${p.routines.map(r => { const used = p.runs.some(x => x.rid === r.id && x.date === tk); return `<div class="fsroutine">${this.routineArt(r,68)}<div class="tx"><b dir="auto">${h(this.rName(r))}</b><span class="sub">${h(r.steps.length === 1 ? ft('stepOf', { n: 1, all: 1 }) : fsWord('count', r.steps.length))}${used ? ' · ' + h(ft('usedToday')) : ''}</span></div><div class="acts"><button class="btn sm primary" data-act="fs-child" data-id="${h(r.id)}" aria-label="${h(ft('start'))} ${h(ft('childView'))}: ${h(this.rName(r))}">${h(ft('start'))}</button><button class="btn sm" data-act="fs-go" data-v="routine-edit" data-id="${h(r.id)}" aria-label="${h(ft('edit'))}: ${h(this.rName(r))}">${h(ft('edit'))}</button></div></div>`; }).join('')}</div>
       <button class="btn block" data-act="fs-go" data-v="routine-edit" data-id="new" style="margin-top:12px" data-focus>＋ ${h(ft('newRoutine'))}</button>`;
   },
   draft: null,
@@ -418,7 +576,7 @@ const FS = {
       <div class="field"><label for="fsRName">${h(ft('routineName'))}</label><input class="input" id="fsRName" maxlength="40" dir="auto" value="${h(d.name)}" data-focus></div>
       <div class="field"><label for="fsRIcon">${h(ft('icon'))}</label><select class="input" id="fsRIcon">${iconOpts(d.icon)}</select></div>
       <h2 class="lbl">${h(ft('steps'))}</h2>
-      <ol class="fssteps">${d.steps.map((s, i) => `<li class="fsstep" data-i="${i}"><div class="fsstep-h"><span class="fsbig" aria-hidden="true">${h(s.icon)}</span><b>${h(ft('step'))} ${i + 1}</b>
+      <ol class="fssteps">${d.steps.map((s, i) => `<li class="fsstep" data-i="${i}"><div class="fsstep-h"><span class="fsbig" aria-hidden="true">${this.picture(s.icon,40)}</span><b>${h(ft('step'))} ${i + 1}</b>
         <span class="sp"></span><button class="iconbtn sm" data-sact="up" ${i === 0 ? 'disabled' : ''} aria-label="${h(ft('up'))}: ${h(ft('step'))} ${i + 1}">↑</button><button class="iconbtn sm" data-sact="down" ${i === d.steps.length - 1 ? 'disabled' : ''} aria-label="${h(ft('down'))}: ${h(ft('step'))} ${i + 1}">↓</button><button class="iconbtn sm" data-sact="rm" aria-label="${h(ft('removeStep'))}: ${h(ft('step'))} ${i + 1}">✕</button></div>
         <div class="fsstep-f"><div class="field"><label for="fsSN${i}">${h(ft('stepName'))}</label><input class="input" id="fsSN${i}" data-sf="name" maxlength="40" dir="auto" value="${h(s.name)}"></div>
         <div class="fsstep-2"><div class="field"><label for="fsSI${i}">${h(ft('icon'))}</label><select class="input" id="fsSI${i}" data-sf="icon">${iconOpts(s.icon)}</select></div>
@@ -435,14 +593,14 @@ const FS = {
       if (a === 'down' && i < st.length - 1) { [st[i + 1], st[i]] = [st[i], st[i + 1]]; redraw(`.fsstep[data-i="${i + 1}"] [data-sact=down]`); return; }
       if (a === 'rm') { st.splice(i, 1); redraw('#fsAddStep'); }
     }));
-    $$('#fsv .fsstep [data-sf=icon]').forEach(sel => sel.addEventListener('change', () => { const li = sel.closest('.fsstep'); li.querySelector('.fsbig').textContent = sel.value; }));
+    $$('#fsv .fsstep [data-sf=icon]').forEach(sel => sel.addEventListener('change', () => { const li = sel.closest('.fsstep'); li.querySelector('.fsbig').innerHTML = this.picture(sel.value,40); }));
     $('#fsAddStep').addEventListener('click', () => { read(); d.steps.push({ id: uid(), icon: '⭐', name: '', mins: 0 }); redraw(`#fsSN${d.steps.length - 1}`); });
     $('#fsRSave').addEventListener('click', () => {
       // the draft itself is not touched here: after an error every step on the screen can still be corrected
       read(); const name = P2.str(d.name, 40); const steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
       if (!name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!steps.length) { UI.toast(ft('needStep')); ($('#fsSN0') || $('#fsAddStep')).focus(); return; }
       const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name, steps }; const i = p.routines.findIndex(x => x.id === d.id);
-      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; UI.toast(ft('saved')); this.go('routines');
+      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; this.go('routines'); this.notice(ft('saved'));
     });
     const del = $('#fsRDel'); if (del) del.addEventListener('click', () => UI.sheet(ft('delRoutineQ', { name: d.name }), '', [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => { const p = this.cur(); p.routines = p.routines.filter(x => x.id !== d.id); this.save(p); this.draft = null; setTimeout(() => this.go('routines'), 50); } }]));
   },
@@ -455,27 +613,139 @@ const FS = {
     this.cv = { rid: r.id, run: run.id, i: 0, pause: false, end: false, left: null, ticking: false };
     this.go('child');
   },
-  endChild() { this.cv = null; if (this.fromToday) { this.fromToday = false; this.close(); return; } this.go('home'); },   // started from Today: back to Today
+  startPlay(id) {
+    const a = FS_ACTS.find(x => x.id === id);
+    if (!a || this.view !== 'act' || this.arg !== id) return;
+    // Guided play is transient. Only a carer pressing “We tried it” can add to the log.
+    const timed = !!this.timer && this.actFor === a.id;
+    this.cv = { aid: a.id, i: 0, pause: false, end: false, timed };
+    this.go('child');
+    if (timed) this.actTimer(a.id);
+  },
+  endChild() { const aid = this.cv && this.cv.aid; this.cv = null; if (aid) { this.go('act', aid); return; } if (this.fromToday) { this.fromToday = false; this.close(); return; } this.go('home'); },   // started from Today: back to Today
   cvRun() { const p = this.cur(); return p && this.cv ? p.runs.find(x => x.id === this.cv.run) : null; },
+
   childHTML() {
-    const p = this.cur(); const c = this.cv; const r = c && p.routines.find(x => x.id === c.rid); if (!r) return this.homeHTML();
-    const exit = `<button class="btn sm fsexit" data-act="fs-child-exit">✕ <span>${h(ft('cvExit'))}</span></button>`;
-    if (c.end) { const run = this.cvRun(); const tried = run ? run.steps.filter(s => s.s === 'done').length : 0;
-      return `<div class="fscv">${exit}<div class="fscv-card fin" role="status"><span class="fscv-ic" aria-hidden="true">🎉</span><h1 tabindex="-1" data-focus>${h(ft('finishTitle'))}</h1><p>${h(p.stars !== false && tried ? ft('finishStars', { n: tried }) : ft('finishBody'))}</p></div><button class="btn primary block fscv-big" data-act="fs-child-exit">${h(ft('done'))}</button></div>`; }
-    if (c.pause) return `<div class="fscv">${exit}<div class="fscv-card brk" role="status"><span class="fscv-ic" aria-hidden="true">☕</span><h1 tabindex="-1" data-focus>${h(ft('breakTitle'))}</h1><p>${h(ft('breakBody'))}</p></div><button class="btn primary block fscv-big" data-act="fs-cv" data-do="ready">${h(ft('ready'))}</button></div>`;
-    const s = r.steps[c.i]; const nx = r.steps[c.i + 1]; const run = this.cvRun(); const stars = p.stars !== false ? (run ? run.steps.filter(x => x.s === 'done').length : 0) : 0;
-    const timer = s.mins ? `<div class="fscv-timer"><span id="fsTime" aria-live="off">${this.fmtLeft(c.left != null ? c.left : s.mins * 60)}</span><button class="btn sm" data-act="fs-cv" data-do="timer">${h(c.ticking ? ft('timerPause') : ft('timerStart'))}</button></div>` : '';
-    return `<div class="fscv">${exit}
-      <div class="fscv-top"><span>${h(ft('stepOf', { n: c.i + 1, all: r.steps.length }))}</span>${stars ? `<span aria-label="${stars} ⭐">${'⭐'.repeat(Math.min(stars, 10))}</span>` : ''}</div>
-      <div class="fscv-card" role="group" aria-label="${h(ft('now'))}: ${h(this.sName(r, s))}"><span class="fscv-now">${h(ft('now'))}</span><span class="fscv-ic" aria-hidden="true">${h(s.icon)}</span><h1 dir="auto" tabindex="-1" data-focus>${h(this.sName(r, s))}</h1>${timer}</div>
-      <div class="fscv-next">${nx ? `<span>${h(ft('next'))}:</span> <span aria-hidden="true">${h(nx.icon)}</span> <b dir="auto">${h(this.sName(r, nx))}</b>` : `<b>${h(ft('lastStep'))}</b>`}</div>
-      <div class="fscv-btns"><button class="fscv-b ok" data-act="fs-cv" data-do="done"><span aria-hidden="true">✓</span>${h(ft('cvDone'))}</button><button class="fscv-b" data-act="fs-cv" data-do="skip"><span aria-hidden="true">↷</span>${h(ft('cvSkip'))}</button><button class="fscv-b brk" data-act="fs-cv" data-do="break"><span aria-hidden="true">☕</span>${h(ft('cvBreak'))}</button></div>
-      ${c.i > 0 ? `<button class="link fscv-backstep" data-act="fs-cv" data-do="prev">↶ ${h(ft('cvBackStep'))}</button>` : ''}</div>`;
+    const p = this.cur(), c = this.cv;
+    const a = c && FS_ACTS.find(x => x.id === c.aid);
+    const r = c && p.routines.find(x => x.id === c.rid);
+    if (!r && !a) return this.homeHTML();
+    const name = a ? fl(a.name) : this.rName(r);
+    const prompts = a ? fsLocal(FS_PLAY[a.id]).split('|') : [];
+    const n = a ? prompts.length : r.steps.length;
+    const s = r && r.steps[c.i], nx = r && r.steps[c.i + 1];
+    const run = this.cvRun();
+    const stars = p.stars !== false && run ? run.steps.filter(x => x.s === 'done').length : 0;
+    const header = `<div class="fsbar fscv-nav">
+        <button class="fsexit fsback" data-act="fs-child-exit">${Paper.icon('back')}${h(ft('back'))}</button><b dir="auto">${h(name)}</b>
+        <button class="fsread" data-act="fs-read" aria-label="${h(t('listen'))}">${Paper.icon('sound')}</button>
+      </div>`;
+    if (c.end || c.pause) {
+      const title = c.pause ? ft('breakTitle') : ft('finishTitle');
+      const note = c.pause ? fsWord('rest') : stars ? ft('finishStars', { n: stars }) : ft('finishBody');
+      return `<div class="fscv">${header}<div class="fscv-card ${c.pause ? 'brk' : 'fin'}" role="status">
+          ${Paper.art(c.pause ? 'rest' : 'hand', 'min(302px,76vw,39dvh)')}
+          <h1 tabindex="-1" data-focus>${h(title)}</h1><p>${h(note)}</p></div>
+        <button class="btn primary block fscv-big" ${c.pause ? 'data-act="fs-cv" data-do="ready"' : 'data-act="fs-child-exit"'}>
+          ${h(ft(c.pause ? 'ready' : 'done'))}${Paper.icon(c.pause ? 'next' : 'yes')}</button></div>`;
+    }
+    const title = a ? prompts[c.i] : this.sName(r,s);
+    const timer = a && c.timed ? `<div class="fscv-timer"><span id="fsTime" aria-live="off">${this.fmtLeft(this.actLeft)}</span><button class="btn sm" data-act="fs-act-timer" data-id="${a.id}">${h(this.timer ? ft('timerPause') : ft('timerStart'))}</button></div>` : s && s.mins ? `<div class="fscv-timer"><span id="fsTime" aria-live="off">${this.fmtLeft(c.left != null ? c.left : s.mins * 60)}</span><button class="btn sm" data-act="fs-cv" data-do="timer">${h(c.ticking ? ft('timerPause') : ft('timerStart'))}</button></div>` : '';
+    const count = ft('stepOf', { n: c.i + 1, all: n });
+    const segments = Math.min(n, 14), current = Math.floor(c.i * segments / n);
+    const track = Array.from({ length: segments }, (_, j) => `<i class="${j < current ? 'past' : j === current ? 'on' : ''}"></i>`).join('');
+    const cue = a && c.i === 2 && a.id === 'cups'
+      ? `${Paper.icon('people')}<div><small>${h(fsWord('together'))}</small><b>${h(fsWord('cupHint'))}</b></div>`
+      : (a ? c.i + 1 < n : nx)
+        ? `${a ? Paper.icon('people') : this.picture(nx.icon,57)}<div><small>${h(ft('next'))}</small><b dir="auto">${h(a ? prompts[c.i+1] : this.sName(r,nx))}</b></div>`
+        : `${Paper.icon('flag')}<b>${h(ft('lastStep'))}</b>`;
+    return `<div class="fscv${a ? ' fsplaying' : ''}">${header}
+      <div class="fscv-top"><span>${h(count)}</span><span class="fstrack" aria-hidden="true">${track}</span>
+        ${stars ? `<span class="fsstars">⭐ ${stars}</span>` : ''}
+        ${c.i ? `<button class="fsprev" data-act="fs-cv" data-do="prev" title="${h(ft('cvBackStep'))}" aria-label="${h(ft('cvBackStep'))}">${Paper.icon('back')}</button>` : ''}</div>
+      <div class="fscv-card${timer ? ' fstimed' : ''}">
+        <span class="fscv-now">${h(a ? fsWord('turn') : ft('now'))}</span>
+        <h1 dir="auto" tabindex="-1" data-focus>${h(title)}</h1>
+        ${a ? Paper.art(a.id,'var(--fs-action)', c.i) : this.picture(s.icon,'var(--fs-action)')}${timer}
+      </div>
+      <div class="fscv-next">${cue}</div>
+      <div class="fscv-btns">
+        <button class="fscv-b ok" data-act="fs-cv" data-do="done">${Paper.icon('yes')}${h(ft('cvDone'))}</button>
+        <button class="fscv-b brk" data-act="fs-cv" data-do="break">${Paper.icon('pause')}${h(ft('cvBreak'))}</button>
+        <button class="fscv-b" data-act="fs-cv" data-do="skip">${Paper.icon('skip')}${h(ft('cvSkip'))}</button>
+      </div></div>`;
+  },
+  stopRead() {
+    if (!this.reading) return;
+    const button = this.reading; this.reading = null;
+    button.setAttribute('aria-label', t('listen')); button.innerHTML = Paper.icon('sound');
+    Speech.stop();
+  },
+  readStep(button) {
+    if (this.view !== 'child' || !this.isOpen()) return;
+    const show = on => {
+      button.setAttribute('aria-label', t(on ? 'stop' : 'listen'));
+      button.innerHTML = Paper.icon(on ? 'pause' : 'sound');
+    };
+    if (this.reading) { this.stopRead(); show(false); return; }
+    const title = this.el.querySelector('.fscv-card h1');
+    if (!title) return;
+    const text = title.textContent;
+    this.el.querySelector('.fsnotice')?.remove();
+    const finished = () => { if (this.reading === button) { this.reading = null; show(false); } };
+    // Child screens use only device speech. Never pass a step to the assistant or natural voice.
+    Speech.stop();
+    this.reading = button; show(true);
+    const missing = () => {
+      if (this.reading !== button) return;
+      finished(); this.notice(fsWord('localOnly'), '.fscv-nav');
+    };
+    const promptLang = this.cv?.aid && !this.cv.pause && !this.cv.end && L();
+    const lang = promptLang ? (promptLang === 'tl' ? 'fil' : promptLang) : speechTag(text).split('-')[0];
+    if (window.HimmaAndroid) {
+      if (!Speech.localStep) missing();
+      else Speech.localStep(text, lang, finished, missing);
+      return;
+    }
+    try {
+      if (Mic.active) {
+        if (!Mic.rec?.abort) { missing(); return; }
+        Mic.rec.onresult = null;
+        Mic.rec.abort();
+      }
+      const voice = window.speechSynthesis.getVoices().find(v => v.localService &&
+        (v.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && v.lang.toLowerCase().startsWith('tl'))));
+      if (voice) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = voice.lang; u.voice = voice; u.rate = .9;
+        u.onend = finished; u.onerror = missing;
+        window.speechSynthesis.speak(u); return;
+      }
+    } catch (e) { /* The browser has no usable local voice. */ }
+    missing();
   },
   fmtLeft(sec) { sec = Math.max(0, Math.round(sec)); return sec === 0 ? ft('timeUp') : `${Math.floor(sec / 60)}:${pad(sec % 60)}`; },
   stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } if (this.cv) this.cv.ticking = false; },
   cvDo(what) {
-    const p = this.cur(); const c = this.cv; if (!c) return; const r = p.routines.find(x => x.id === c.rid); const run = this.cvRun(); if (!r || !run) return;
+    const p = this.cur(), c = this.cv;
+    if (!c || this.view !== 'child' || c.end) return;
+    if (what === 'done' || what === 'skip') {
+      const now = performance.now();
+      if (now - (c.lastAdvance ?? -Infinity) < 300) return;
+      c.lastAdvance = now;
+    }
+    if (c.aid) {
+      if (what === 'break') { this.stopTimer(); c.pause = true; }
+      else if (what === 'ready') c.pause = false;
+      else if (what === 'prev') c.i = Math.max(0, c.i - 1);
+      else if (what === 'done' || what === 'skip') {
+        if (c.i + 1 >= fsLocal(FS_PLAY[c.aid]).split('|').length) { this.stopTimer(); c.end = true; }
+        else c.i++;
+      }
+      this.render(); this.focusFirst();
+      return;
+    }
+    const r = p.routines.find(x => x.id === c.rid); const run = this.cvRun(); if (!r || !run) return;
     const s = r.steps[c.i];
     if (what === 'timer') {
       if (c.ticking) { this.stopTimer(); this.render(); return; }
@@ -492,27 +762,29 @@ const FS = {
       this.save(p); this.render(); this.focusFirst();
     }
   },
-  focusFirst() { setTimeout(() => { const f = this.el.querySelector('[data-focus]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 30); },
+  focusFirst() { this.el.scrollTop = 0; setTimeout(() => { const f = this.el.querySelector('[data-focus]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 30); },
 
   /* ---------- activities ---------- */
   actsHTML() {
     const cat = this.cat; const list = FS_ACTS.filter(a => !cat || a.cat === cat); const p = this.cur();
     return `${this.head(ft('acts'))}<p class="muted">${h(ft('actIntro'))}</p>
       <div class="chips fscats" role="group" aria-label="${h(ft('acts'))}"><button class="chip ${!cat ? 'on' : ''}" data-act="fs-cat" data-v="" aria-pressed="${!cat}" data-focus>${h(ft('allCats'))}</button>${FS_CATS.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-act="fs-cat" data-v="${c}" aria-pressed="${cat === c}">${h(ft('cat_' + c))}</button>`).join('')}</div>
-      <div class="fsacts">${list.map(a => `<button class="fsact" data-act="fs-go" data-v="act" data-id="${a.id}"><span class="fsbig" aria-hidden="true">${a.icon}</span><span class="tx"><b dir="auto">${h(fl(a.name))}</b><span class="sub">${h(ft('cat_' + a.cat))} · ${h(ft('minShort', { n: a.mins }))}</span></span></button>`).join('')}</div>
+      <div class="fsacts">${list.map(a => `<button class="fsact" data-act="fs-go" data-v="act" data-id="${a.id}">${Paper.art(a.id, 'min(114px,28vw)')}<span class="tx"><b dir="auto">${h(fl(a.name))}</b><span class="sub">${h(ft('cat_' + a.cat))} · ${h(ft('minShort', { n: a.mins }))}</span></span></button>`).join('')}</div>
       <h2 class="lbl" style="margin-top:18px">${h(ft('actLog'))}</h2>
-      ${p.acts.length ? `<ul class="fslog">${p.acts.slice(-8).reverse().map(x => { const a = FS_ACTS.find(y => y.id === x.aid); return `<li><b>${h(fmtDate(x.date, { abs: true }))}</b> · ${a ? a.icon + ' ' + h(fl(a.name)) : ''}${x.note ? ` · <span dir="auto">${h(x.note)}</span>` : ''}</li>`; }).join('')}</ul>` : `<p class="small">${h(ft('noActLog'))}</p>`}`;
+      ${p.acts.length ? `<ul class="fslog">${p.acts.slice(-8).reverse().map(x => { const a = FS_ACTS.find(y => y.id === x.aid); return `<li><b>${h(fmtDate(x.date, { abs: true }))}</b> · ${a ? h(fl(a.name)) : ''}${x.note ? ` · <span dir="auto">${h(x.note)}</span>` : ''}</li>`; }).join('')}</ul>` : `<p class="small">${h(ft('noActLog'))}</p>`}`;
   },
   actHTML() {
     const a = FS_ACTS.find(x => x.id === this.arg) || FS_ACTS[0]; const steps = fl(a.steps); const mat = fl(a.mat); const sup = a.sup ? fl(a.sup) : '';
     return `${this.head(fl(a.name))}
-      <div class="fsacth"><span class="fsbig xl" aria-hidden="true">${a.icon}</span><span class="tag">${h(ft('cat_' + a.cat))}</span><span class="tag">${h(ft('about', { n: a.mins }))}</span></div>
+      <div class="fsacth fspanel">${Paper.art(a.id,'min(124px,30vw)')}<div><strong>${h(ft('cat_' + a.cat))}</strong><p>${h(ft('about', { n: a.mins }))}</p></div></div>
       <h2 class="lbl">${h(ft('materials'))}</h2><ul class="fsul">${mat.map(m => `<li>${h(m)}</li>`).join('')}</ul>
-      <h2 class="lbl">${h(ft('howTo'))}</h2><ol class="fsol">${steps.map(m => `<li>${h(m)}</li>`).join('')}</ol>
       ${sup ? `<div class="alert warn" role="note">${ICON.info}<div><b>${h(ft('supervision'))}</b><div>${h(sup)}</div></div></div>` : ''}
+      <button class="btn primary block fsplay" data-act="fs-play" data-id="${a.id}">${h(fsWord('playTogether'))}${Paper.icon('next')}</button>
+      <details class="fsdirections fspanel"><summary>${h(ft('howTo'))}${Paper.icon('down')}</summary><ol class="fsol">${steps.map(m => `<li>${h(m)}</li>`).join('')}</ol></details>
+
       <div class="alert info">${ICON.info}<div><b>${h(ft('simpler'))}</b><div>${h(fl(a.simpler))}</div></div></div>
       <div class="fscv-timer act"><span id="fsTime">${this.fmtLeft(this.actLeft != null && this.actFor === a.id ? this.actLeft : a.mins * 60)}</span><button class="btn sm" data-act="fs-act-timer" data-id="${a.id}">${h(this.timer ? ft('timerPause') : ft('timerStart'))}</button><button class="btn sm" data-act="fs-act-reset" data-id="${a.id}">${h(ft('timerReset'))}</button></div>
-      <div class="fsrow" style="margin-top:14px"><button class="btn primary" data-act="fs-act-tried" data-id="${a.id}" data-focus>✓ ${h(ft('tried'))}</button><button class="btn" data-act="fs-act-skip">${h(ft('skipAct'))}</button></div>`;
+      <div class="fsrow" style="margin-top:14px"><button class="btn primary" data-act="fs-act-tried" data-id="${a.id}">${Paper.icon('yes')} ${h(ft('tried'))}</button><button class="btn" data-act="fs-act-skip">${h(ft('skipAct'))}</button></div>`;
   },
   actTimer(id) {
     const a = FS_ACTS.find(x => x.id === id); if (!a) return;
@@ -530,10 +802,10 @@ const FS = {
     const items = [...p.notes.map(n => ({ ...n, k: 'note' })), ...p.moods.map(m => ({ ...m, k: 'mood' }))].filter(x => x.date >= from && x.date <= to).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     const line = (q, v) => v ? `<div class="fsq"><span>${h(q)}</span><p dir="auto">${h(v)}</p></div>` : '';
     return `${this.head(ft('notes'))}
-      <div class="fsrow"><button class="btn primary" data-act="fs-note-new" data-focus>📝 <span>${h(ft('addNote'))}</span></button><button class="btn" data-act="fs-mood-new">🙂 <span>${h(ft('addMood'))}</span></button></div>
+      <div class="fsrow"><button class="btn primary" data-act="fs-note-new" data-focus>${Paper.icon('add')} <span>${h(ft('addNote'))}</span></button><button class="btn" data-act="fs-mood-new">${Paper.icon('heart')} <span>${h(ft('addMood'))}</span></button></div>
       <div class="fsrange"><div class="field"><label for="fsFrom">${h(ft('from'))}</label><input class="input" type="date" id="fsFrom" value="${from}" max="${to}"></div><div class="field"><label for="fsTo">${h(ft('to'))}</label><input class="input" type="date" id="fsTo" value="${to}" min="${from}"></div></div>
-      ${items.length ? `<div class="fsnotes">${items.map(x => x.k === 'note' ? `<article class="card fsnote"><div class="fsnote-h"><span class="tag">📝 ${h(ft('observation'))}</span><span class="small">${h(fmtDate(x.date, { abs: true }))} · ${h(fmtTime(x.time))}</span><span class="sp"></span><button class="btn sm" data-act="fs-note-edit" data-id="${h(x.id)}">${h(ft('edit'))}</button></div>${line(ft('qBefore'), x.before)}${line(ft('qNoticed'), x.noticed)}${line(ft('qAfter'), x.after)}${line(ft('qHelped'), x.helped)}</article>`
-        : `<article class="card fsnote"><div class="fsnote-h"><span class="tag">${h((FS_MOODS.find(m => m[0] === x.mood) || ['', '🙂'])[1])} ${h(ft('moodCheck'))}: ${h(ft('m_' + x.mood))}</span><span class="small">${h(fmtDate(x.date, { abs: true }))} · ${h(fmtTime(x.time))}</span><span class="sp"></span><button class="btn sm" data-act="fs-mood-edit" data-id="${h(x.id)}">${h(ft('edit'))}</button></div>${x.note ? `<p dir="auto">${h(x.note)}</p>` : ''}</article>`).join('')}</div>` : `<div class="card flat empty"><b>${h(ft('noNotes'))}</b></div>`}`;
+      ${items.length ? `<div class="fsnotes">${items.map(x => x.k === 'note' ? `<article class="card fsnote"><div class="fsnote-h"><span class="tag">${Paper.icon('file')} ${h(ft('observation'))}</span><span class="small">${h(fmtDate(x.date, { abs: true }))} · ${h(fmtTime(x.time))}</span><span class="sp"></span><button class="btn sm" data-act="fs-note-edit" data-id="${h(x.id)}">${h(ft('edit'))}</button></div>${line(ft('qBefore'), x.before)}${line(ft('qNoticed'), x.noticed)}${line(ft('qAfter'), x.after)}${line(ft('qHelped'), x.helped)}</article>`
+        : `<article class="card fsnote"><div class="fsnote-h"><span class="tag">${Paper.art((FS_MOODS.find(m => m[0] === x.mood) || ['', '🙂'])[1],35)} ${h(ft('moodCheck'))}: ${h(ft('m_' + x.mood))}</span><span class="small">${h(fmtDate(x.date, { abs: true }))} · ${h(fmtTime(x.time))}</span><span class="sp"></span><button class="btn sm" data-act="fs-mood-edit" data-id="${h(x.id)}">${h(ft('edit'))}</button></div>${x.note ? `<p dir="auto">${h(x.note)}</p>` : ''}</article>`).join('')}</div>` : `<div class="card flat empty"><b>${h(ft('noNotes'))}</b></div>`}`;
   },
   bindNotes() {
     const upd = () => { const f = $('#fsFrom').value, t2 = $('#fsTo').value; if (isKey(f)) this.from = f; if (isKey(t2)) this.to = t2; if (this.from > this.to) [this.from, this.to] = [this.to, this.from]; this.render(); };
@@ -549,19 +821,19 @@ const FS = {
         const v = {}; ['before', 'noticed', 'after', 'helped'].forEach(k => { v[k] = P2.str($('#fsN_' + k).value, 1000); }); if (!Object.values(v).some(Boolean)) { UI.toast(ft('needOne')); return false; }
         const date = isKey($('#fsNDate').value) ? $('#fsNDate').value : todayKey(); const time = P2.time($('#fsNTime').value) || this.nowHM();
         if (n) Object.assign(n, v, { date, time }); else p.notes.push({ id: uid(), date, time, ...v });
-        this.save(p); UI.toast(ft('saved')); setTimeout(() => { if (this.view === 'notes' || !n) this.go('notes'); }, 50);
+        this.save(p); setTimeout(() => { if (this.view === 'notes' || !n) { this.go('notes'); this.notice(ft('saved')); } }, 50);
       } }]);
   },
   moodSheet(id) {
     const p = this.cur(); const m = id ? p.moods.find(x => x.id === id) : null; let mood = m ? m.mood : '';
     UI.sheet(ft('addMood'), `<div class="fsrange"><div class="field"><label for="fsMDate">${h(ft('date'))}</label><input class="input" type="date" id="fsMDate" value="${m ? m.date : todayKey()}" max="${todayKey()}"></div><div class="field"><label for="fsMTime">${h(ft('time'))}</label><input class="input" type="time" id="fsMTime" value="${m ? m.time : this.nowHM()}"></div></div>
-      <span class="lbl" id="fsMoodL">${h(ft('mood'))}</span><div class="fsmoods" role="radiogroup" aria-labelledby="fsMoodL">${FS_MOODS.map(([k, e]) => `<button class="fsmood ${k === mood ? 'on' : ''}" role="radio" aria-checked="${k === mood}" data-v="${k}"><span aria-hidden="true">${e}</span>${h(ft('m_' + k))}</button>`).join('')}</div>
+      <span class="lbl" id="fsMoodL">${h(ft('mood'))}</span><div class="fsmoods" role="radiogroup" aria-labelledby="fsMoodL">${FS_MOODS.map(([k, e]) => `<button class="fsmood ${k === mood ? 'on' : ''}" role="radio" aria-checked="${k === mood}" data-v="${k}">${Paper.art(e,55)}${h(ft('m_' + k))}</button>`).join('')}</div>
       <div class="field" style="margin-top:10px"><label for="fsMNote">${h(ft('moodNote'))}</label><textarea class="input" id="fsMNote" rows="2" maxlength="500" dir="auto">${h(m ? m.note : '')}</textarea></div>`,
       [...(m ? [{ label: ft('del'), cls: 'danger', onClick: () => { setTimeout(() => this.confirmDel(ft('delMoodQ'), () => { p.moods = p.moods.filter(x => x.id !== m.id); this.save(p); this.go('notes'); }), 250); } }] : []), { label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
         if (!mood) { UI.toast(ft('mood')); return false; }
         const date = isKey($('#fsMDate').value) ? $('#fsMDate').value : todayKey(); const time = P2.time($('#fsMTime').value) || this.nowHM(); const note = P2.str($('#fsMNote').value, 500);
         if (m) Object.assign(m, { mood, date, time, note }); else p.moods.push({ id: uid(), mood, date, time, note });
-        this.save(p); UI.toast(ft('saved')); setTimeout(() => this.go('notes'), 50);
+        this.save(p); setTimeout(() => { this.go('notes'); this.notice(ft('saved')); }, 50);
       } }]);
     $$('.fsmood').forEach(b => b.addEventListener('click', () => { mood = b.dataset.v; $$('.fsmood').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }));
   },
@@ -572,11 +844,11 @@ const FS = {
     const p = this.cur(); const sv = p.sensory || {}; const ta = (area, k) => `<div class="field"><label for="fsS_${area}_${k}">${h(ft(k === 'likes' ? 'likes' : k === 'avoids' ? 'avoids' : 'notTried'))}</label><textarea class="input" id="fsS_${area}_${k}" data-area="${area}" data-k="${k}" rows="2" maxlength="600" dir="auto">${h(((sv[area] || {})[k] || []).join('\n'))}</textarea></div>`;
     return `${this.head(ft('tSensory'))}
       <h2 class="lbl">${h(ft('sensory'))}</h2><p class="small">${h(ft('sensIntro'))}</p>
-      ${FS_SENSES.map(([a, e]) => `<details class="card fssense" ${Object.keys(sv[a] || {}).some(k => (sv[a][k] || []).length) ? 'open' : ''}><summary><span aria-hidden="true">${e}</span> ${h(ft('s_' + a))}</summary>${ta(a, 'likes')}${ta(a, 'avoids')}${ta(a, 'nottried')}</details>`).join('')}
+      ${FS_SENSES.map(([a, e]) => `<details class="card fssense" ${Object.keys(sv[a] || {}).some(k => (sv[a][k] || []).length) ? 'open' : ''}><summary>${Paper.icon(({ sound:'sound', light:'sun', touch:'stop', move:'next', tastesmell:'heart', places:'people' })[a])}<span>${h(ft('s_' + a))}</span>${Paper.icon('down')}</summary>${ta(a, 'likes')}${ta(a, 'avoids')}${ta(a, 'nottried')}</details>`).join('')}
       <div class="field"><label for="fsHelps">${h(ft('helps'))}</label><textarea class="input" id="fsHelps" rows="3" maxlength="1500" dir="auto" placeholder="${h(ft('helpsPh'))}">${h(p.helps || '')}</textarea></div>
       <button class="btn primary block" id="fsSensSave">${h(ft('save'))}</button>
       <h2 class="lbl" style="margin-top:22px">${h(ft('goals'))}</h2><p class="small">${h(ft('goalsIntro'))}</p>
-      ${p.goals.length ? p.goals.map(g => `<article class="card fsgoal"><div class="fsnote-h"><b dir="auto">🎯 ${h(g.title)}</b><span class="sp"></span><button class="btn sm" data-act="fs-goal-edit" data-id="${h(g.id)}">${h(ft('edit'))}</button></div>
+      ${p.goals.length ? p.goals.map(g => `<article class="card fsgoal"><div class="fsnote-h"><b dir="auto">${Paper.icon('flag')} ${h(g.title)}</b><span class="sp"></span><button class="btn sm" data-act="fs-goal-edit" data-id="${h(g.id)}">${h(ft('edit'))}</button></div>
         ${g.log.length ? `<ul class="fslog">${g.log.slice().reverse().map(x => `<li><b>${h(fmtDate(x.date, { abs: true }))}</b> · <span dir="auto">${h(x.note)}</span></li>`).join('')}</ul>` : ''}
         <button class="btn sm" data-act="fs-goal-log" data-id="${h(g.id)}">＋ ${h(ft('progressNote'))}</button></article>`).join('') : `<p class="small">${h(ft('noGoals'))}</p>`}
       <button class="btn block" data-act="fs-goal-edit" style="margin-top:10px">＋ ${h(ft('addGoal'))}</button>`;
@@ -586,7 +858,7 @@ const FS = {
     $('#fsSensSave').addEventListener('click', () => {
       const p = this.cur(); const sv = {};
       $$('#fsv textarea[data-area]').forEach(t2 => { const items = t2.value.split('\n').map(x => P2.str(x, 80)).filter(Boolean).slice(0, 20); if (!items.length) return; (sv[t2.dataset.area] = sv[t2.dataset.area] || {})[t2.dataset.k] = items; });
-      p.sensory = sv; p.helps = P2.str($('#fsHelps').value, 1500); this.save(p); UI.toast(ft('saved'));
+      p.sensory = sv; p.helps = P2.str($('#fsHelps').value, 1500); this.save(p); this.notice(ft('saved'), '#fsSensSave');
     });
   },
   goalSheet(id) {
@@ -620,7 +892,7 @@ const FS = {
       <fieldset class="fsparts"><legend class="lbl">${h(ft('include'))}</legend>${parts.map(k => `<label class="fscheck"><input type="checkbox" data-part="${k}" ${R.parts[k] ? 'checked' : ''}><span>${h(ft('r_' + k))}</span></label>`).join('')}</fieldset>
       ${R.parts.questions ? `<div class="field"><label for="fsRQ">${h(ft('r_questions'))}</label><textarea class="input" id="fsRQ" rows="3" maxlength="1500" dir="auto" placeholder="${h(ft('questionsPh'))}">${h(R.questions)}</textarea></div>` : ''}
       ${sw('fsRName', R.name, ft('incName'), ft('idHelp'))}${sw('fsRAge', R.age, ft('incAge'), '')}
-      <div class="fsrow" style="margin-top:14px"><button class="btn primary" id="fsRPrev">${h(ft('preview'))}</button>${R.shown ? `<button class="btn ok" id="fsRPdf">📄 <span>${h(ft('savePdf'))}</span></button>` : ''}</div>
+      <div class="fsrow" style="margin-top:14px"><button class="btn primary" id="fsRPrev">${h(ft('preview'))}</button>${R.shown ? `<button class="btn ok" id="fsRPdf">${Paper.icon('file')} <span>${h(ft('savePdf'))}</span></button>` : ''}</div>
       <p class="small" id="fsRHelp" role="status">${h(R.shown ? ft('pdfHelp') : R.stale ? ft('repStale') : '')}</p>
       ${R.shown ? this.reportDoc() : ''}`;
   },
@@ -676,32 +948,36 @@ const FS = {
 FS.todayHTML = function () {
   if (!this.enabled()) return '';
   if (!this.loaded) { this.load().then(() => { const c = $('#fsToday'); if (c) c.outerHTML = this.todayHTML(); }); return '<div id="fsToday"></div>'; }
-  const p = this.cur(); const head = `<div class="fstc-h"><span class="fsbig" aria-hidden="true">🧩</span><div class="tx"><b>${h(ft('title'))}</b><span class="small">${h(p ? ft('forChild', { name: this.label(p) }) : ft('entrySub'))}</span></div></div>`;
+  const p = this.cur(); const head = `<div class="fstc-h">${Paper.art('cups',52)}<div class="tx"><b>${h(ft('title'))}</b><span class="small">${h(p ? ft('forChild', { name: this.label(p) }) : ft('entrySub'))}</span></div></div>`;
   if (!p) return `<section id="fsToday" class="card fstc" aria-label="${h(ft('title'))}">${head}<button class="btn block" data-act="fs-open">${h(ft('openFs'))}</button></section>`;
   const r = this.todayRoutine(p); const run = r ? this.runToday(p, r) : null; const doneN = run ? run.steps.filter(x => x.s === 'done').length : 0;
   return `<section id="fsToday" class="card fstc" aria-label="${h(ft('title'))}">${head}
-    ${r ? `<div class="fsrt"><span class="fsbig" aria-hidden="true">${h(r.icon || '⭐')}</span><div><span class="lbl">${h(ft('todayRoutine'))}</span><b dir="auto">${h(this.rName(r))}</b><span class="small">${h(run ? ft('stepsDone', { done: doneN, all: r.steps.length }) : ft('notStarted'))}</span></div></div>` : ''}
-    <div class="fsrow">${r ? `<button class="btn primary" data-act="fs-today-child" data-id="${h(r.id)}">▶ ${h(ft('childView'))}</button>` : ''}<button class="btn" data-act="fs-open">${h(ft('openFs'))}</button></div></section>`;
+    ${r ? `<div class="fsrt">${this.routineArt(r,60)}<div><span class="lbl">${h(ft('todayRoutine'))}</span><b dir="auto">${h(this.rName(r))}</b><span class="small">${h(run ? ft('stepsDone', { done: doneN, all: r.steps.length }) : ft('notStarted'))}</span></div></div>` : ''}
+    <div class="fsrow">${r ? `<button class="btn primary" data-act="fs-today-child" data-id="${h(r.id)}">${h(ft('childView'))}${Paper.icon('next')}</button>` : ''}<button class="btn" data-act="fs-open">${h(ft('openFs'))}</button></div></section>`;
 };
 
 /* ---------- actions ---------- */
 Act['fs-today-child'] = async (el) => { const id = el.dataset.id; await FS.open(); if (FS.cur() && FS.cur().routines.some(r => r.id === id)) { FS.startChild(id); FS.fromToday = true; } };
 Act['fs-open'] = () => FS.open();
+document.addEventListener('visibilitychange', () => { if (document.hidden) FS.stopRead(); });
+Act['fs-talk'] = () => Paper.openTalk();
 Act['fs-back'] = () => FS.back();
 Act['fs-go'] = (el) => FS.go(el.dataset.v, el.dataset.id);
-Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); const p = FS.cur(); UI.toast(ft('switched', { name: FS.label(p) })); FS.go('home'); };
+Act['fs-switch'] = (el) => { FS.setActive(el.dataset.id); FS.go('home'); };
 Act['fs-prof-edit'] = (el) => FS.profileSheet(el.dataset.id);
 Act['fs-wipe'] = () => FS.wipeAll();
 Act['fs-child'] = (el) => FS.startChild(el.dataset.id);
 Act['fs-child-exit'] = () => FS.endChild();
+Act['fs-play'] = el => FS.startPlay(el.dataset.id);
+Act['fs-read'] = el => FS.readStep(el);
 Act['fs-cv'] = (el) => FS.cvDo(el.dataset.do);
 Act['fs-cat'] = (el) => { FS.cat = el.dataset.v; FS.render(); const b = FS.el.querySelector(`[data-act=fs-cat][data-v="${FS.cat}"]`); if (b) b.focus(); };
 Act['fs-act-timer'] = (el) => FS.actTimer(el.dataset.id);
 Act['fs-act-reset'] = (el) => { if (FS.timer) { clearInterval(FS.timer); FS.timer = null; } FS.actLeft = null; FS.actFor = el.dataset.id; FS.render(); };
-Act['fs-act-skip'] = () => { if (FS.timer) { clearInterval(FS.timer); FS.timer = null; } UI.toast(ft('skipOk')); FS.go('acts'); };
+Act['fs-act-skip'] = () => { if (FS.timer) { clearInterval(FS.timer); FS.timer = null; } FS.go('acts'); FS.notice(ft('skipOk')); };
 Act['fs-act-tried'] = (el) => {
   const id = el.dataset.id; UI.sheet(ft('tried'), `<div class="field"><label for="fsTNote">${h(ft('triedNote'))}</label><textarea class="input" id="fsTNote" rows="2" maxlength="300" dir="auto"></textarea></div>`,
-    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); FS.save(p); UI.toast(ft('triedSaved')); setTimeout(() => FS.go('acts'), 50); } }]);
+    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); FS.save(p); setTimeout(() => { FS.go('acts'); FS.notice(ft('triedSaved')); }, 50); } }]);
 };
 Act['fs-note-new'] = () => FS.noteSheet();
 Act['fs-note-edit'] = (el) => FS.noteSheet(el.dataset.id);
@@ -716,12 +992,12 @@ Act['fs-goal-log'] = (el) => FS.goalLogSheet(el.dataset.id);
   const _renderFamily = UI.renderFamily;
   UI.renderFamily = function () {
     _renderFamily.apply(this, arguments); if (!FS.enabled()) return;
-    const first = $('#s-family .list'); if (first) first.insertAdjacentHTML('beforebegin', `<div class="list fsentry">${this.item({ act: 'fs-open', icon: '<span class="fsemoji" aria-hidden="true">🧩</span>', cls: 'fsic', title: ft('title'), sub: h(ft('entrySub')), end: ICON.chev })}</div>`);
+    const first = $('#s-family .list'); if (first) first.insertAdjacentHTML('beforebegin', `<div class="list fsentry">${this.item({ act: 'fs-open', icon: Paper.icon('people'), cls: 'fsic', title: ft('title'), sub: h(ft('entrySub')), end: ICON.chev })}</div>`);
   };
   const _renderToday = UI.renderToday;
   UI.renderToday = function () { _renderToday.apply(this, arguments); const tiles = $('#s-today .tiles'); if (tiles) tiles.insertAdjacentHTML('afterend', FS.todayHTML()); };
   // coming back from Family Support: Today shows the new progress
   const _close = FS.close; FS.close = function () { _close.apply(this, arguments); const c = $('#fsToday'); if (c) c.outerHTML = FS.todayHTML(); };
   window.addEventListener('afterprint', () => document.body.classList.remove('fs-print'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.isOpen() && !UI.sheetOpen) { e.preventDefault(); FS.back(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.isOpen() && !Board.isOpen() && !UI.sheetOpen && !e.defaultPrevented) { e.preventDefault(); FS.back(); } });
 })();

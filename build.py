@@ -49,7 +49,7 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
+for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
@@ -57,7 +57,12 @@ if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n
 js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "natural.js").read_text()
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline portrait and opening sound go into the website and Android WebView.
-css += "\n" + (SRC / "himma.css").read_text()
+for sheet in ("himma.css", "paper.css", "support.css", "talk.css"):
+    css += "\n" + (SRC / sheet).read_text()
+# Each local sheet is embedded only once, including when it serves several pages.
+for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
+    img = (SRC / "art" / (name + ".webp")).read_bytes()
+    css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
 for source in ("himma-actions.js", "himma-face.js", "himma.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
 for asset, mime in [("himma-face.webp", "image/webp"), ("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg")]:

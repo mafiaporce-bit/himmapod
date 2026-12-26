@@ -1,0 +1,222 @@
+/* Family Support. The same local pictures and controls are used for routines and play. */
+@media screen {
+  #fsv {
+    --fs-pad:clamp(12px,4.6vw,18px);
+    --fs-top:calc(10px + env(safe-area-inset-top));
+    --fs-foot:calc(20px + env(safe-area-inset-bottom));
+    --fs-height:calc(100dvh - var(--fs-top) - var(--fs-foot));
+    --fs-hero:min(47vw,186px);
+    --fs-duo:min(32vw,125px);
+    --fs-action:min(72vw,279px,35dvh);
+    --fs-done:#057465;--fs-done-ink:white;
+    --fs-warm:color-mix(in srgb,var(--surface) 45%,var(--warn-bg));
+    --fs-cool:color-mix(in srgb,var(--surface) 32%,var(--ok-bg));
+    --fs-soft:color-mix(in srgb,var(--surface) 45%,var(--accent-soft));
+    --fs-line:color-mix(in srgb,var(--line) 67%,var(--info-ink) 33%);
+    overflow-wrap:anywhere;overscroll-behavior:contain;
+    padding:var(--fs-top) var(--fs-pad) var(--fs-foot);
+    padding-inline-start:max(var(--fs-pad),env(safe-area-inset-left));
+    padding-inline-end:max(var(--fs-pad),env(safe-area-inset-right));
+  }
+  :root:not([data-theme="dark"]):not([data-contrast="high"]) #fsv {
+    --bg:#fcf9f1;--ink:#142d49;--title:#142d49;--ink-2:#48627a;--line:#d9e2e6;
+    --accent:#075cb8;--accent-soft:#e4f0fc;--fs-cool:#e1f5f3;--fs-warm:#fff3d9;--fs-soft:#ecf6fb;
+  }
+  :root[data-theme="dark"] #fsv {
+    --fs-done:#93e3d2;--fs-done-ink:#082d30;
+  }
+}
+@media screen and (prefers-color-scheme:dark) {
+  :root:not([data-theme]):not([data-contrast="high"]) #fsv {
+    --bg:#0B1534;--ink:#f1f4fc;--title:#f1f4fc;--ink-2:#c6d1ea;--line:#365080;
+    --accent:#83b7ff;--accent-soft:#203a70;--fs-cool:#113d40;--fs-warm:#423623;--fs-soft:#192e54;
+    --fs-done:#93e3d2;--fs-done-ink:#082d30;
+  }
+}
+@media screen {
+  :root[data-contrast="high"] #fsv {
+    --fs-done:var(--accent);--fs-done-ink:var(--accent-ink);
+    --fs-cool:var(--surface);--fs-warm:var(--surface);--fs-soft:var(--surface);--fs-line:var(--line);
+  }
+  #fsv :is(button,summary,.input,.tx,.field,.btn,.tag) {min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+  #fsv .btn {padding-block:7px;line-height:1.3}
+  #fsv :is(.btn,.chip,.tag,.fstool,.fsbar button,.fscv-b,.fsprivate summary){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  #fsv :is(.fsbar,.fscv,.fshome) {line-height:1.34}
+  #fsv summary {list-style:none;cursor:pointer;min-height:48px}
+  #fsv summary::-webkit-details-marker {display:none}
+  #fsv :is(button,summary):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+  #fsv .paper-icon {flex:none}
+  #fsv :is(.fshead,.fsbar) {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;flex-wrap:wrap}
+  #fsv .fshead h1 {flex:1 1 6rem;line-height:1.2;letter-spacing:-.015em}
+  #fsv .fshead .iconbtn, #fsv .fsread {color:var(--accent);background:var(--surface);border:1px solid var(--line);min-width:46px;min-height:46px;border-radius:15px}
+  #fsv .fsbar button {font-size:.95rem;font-weight:600;color:var(--accent);min-height:46px;line-height:1.26}
+  #fsv .fsbar .fsback {gap:5px;align-self:center;justify-content:flex-start}
+  #fsv .fswho {color:var(--accent);border-radius:15px;max-width:min(100%,16rem);padding:6px 12px;font-weight:600;line-height:1.3}
+  #fsv .fswho span:first-child {white-space:normal;overflow-wrap:anywhere}
+  #fsv .fswho .paper-icon, #fsv .fslabel .paper-icon {width:18px;height:18px}
+  #fsv .fspanel {background:var(--surface);border:1px solid var(--line);border-radius:23px;box-shadow:0 2px 0 #17375009}
+  #fsv[dir="rtl"] :is(.fsback,.fslabel button,.fstoday button,.fsprev,.fsplay,.fscv-big,[data-do="skip"]) .paper-icon,
+  #fsv[dir="rtl"] :is(.fstool,.fsparents:not([open]) > summary) > .paper-icon:last-child {transform:scaleX(-1)}
+
+  /* One start button, two illustrated destinations, a separate space for carers. */
+  #fsv .fshome {display:flex;flex-direction:column;min-height:var(--fs-height);max-width:620px}
+  #fsv .fshome > h1 {font-size:1.82rem;line-height:1.17;margin:20px 0 18px;font-weight:650;letter-spacing:-.025em}
+  #fsv .fslabel {margin:0 0 9px}
+  #fsv .fslabel h2 {font-size:1.03rem}
+  #fsv .fslabel button {font-size:.9rem;gap:3px;font-weight:550}
+  #fsv .fstoday {display:flex;align-items:center;justify-content:space-between;min-height:221px;padding:15px 6px;padding-inline-start:18px;margin:0;gap:3px}
+  #fsv .fscopy {flex:1;min-width:0}
+  #fsv .fstoday h2 {font-size:1.58rem;line-height:1.17;letter-spacing:-.018em}
+  #fsv .fscopy p {font-size:.95rem;margin:8px 0 17px;color:var(--ink-2)}
+  #fsv .fstoday button {font-size:1.1rem;min-height:52px;padding-inline:10px;min-width:min(100%,128px);border-radius:17px;background:var(--accent);color:var(--accent-ink)}
+  #fsv .fsduo {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0 18px}
+  #fsv .fsduo button {position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 5px 17px;font-size:1.12rem;letter-spacing:-.013em;line-height:1.32;font-weight:600}
+  #fsv .fsduo button:first-child {background:var(--fs-warm)}
+  #fsv .fsduo button:nth-child(2) {background:var(--fs-cool)}
+  #fsv .fsbubble {position:absolute;inset-inline-end:12%;top:14px;color:#007065;transform:rotate(7deg)}
+  #fsv .fsbubble .paper-icon {height:34px;width:34px;fill:white;stroke-width:1.6}
+  #fsv .fsparents {margin-bottom:10px}
+  #fsv .fsparents summary {display:flex;align-items:center;gap:14px;min-height:90px;padding:11px 13px}
+  #fsv .fsparents summary strong {display:block;margin-bottom:3px;font-size:1rem}
+  #fsv .fsparents summary small {display:block;color:var(--ink-2);font-size:.84rem}
+  #fsv .fssquare {flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--info-ink);height:49px;width:45px;border-radius:17px}
+  #fsv :is(.fsparents summary,.fstool,.fsdirections summary,.fssense summary) > .paper-icon:last-child {margin-inline-start:auto;color:var(--ink-2);width:19px}
+  #fsv .fsparents[open] > summary > .paper-icon:last-child {transform:rotate(90deg)}
+  #fsv :is(.fsdirections,.fssense)[open] summary > .paper-icon:last-child {transform:rotate(180deg)}
+  #fsv .fstools {display:flex;flex-direction:column;gap:0;margin:0;padding-inline:14px}
+  #fsv .fstool {border-top:1px solid var(--line);font-size:1rem;text-align:start;min-height:60px;padding:8px 5px;gap:13px;font-weight:550}
+  #fsv .fstool > .paper-icon:first-child {color:var(--accent)}
+  #fsv .fsprivate {margin-top:auto;color:var(--ink-2);font-size:.82rem}
+  #fsv .fsprivate summary {width:100%;text-align:center;font-weight:500}
+  #fsv .fsprivate .paper-icon {height:16px;width:16px}
+  #fsv .fsprivate p {padding-inline:15px}
+  #fsv .fswelcome {text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:450px;margin-block:28px}
+  #fsv .fswelcome p {color:var(--ink-2)}
+  #fsv .fspriv .paper-icon {width:17px;height:17px;vertical-align:middle}
+  #fsv .fsprof,#fsv .fsroutine {flex-wrap:wrap;padding:12px;gap:12px}
+  #fsv .fsroutine .acts {display:flex;gap:8px;flex-wrap:wrap;max-width:100%;margin-inline-start:auto}
+  #fsv .fsroutine .tx,#fsv .fsprof .fspick {flex:1 1 7rem}
+  #fsv .fsstep-h {flex-wrap:wrap;gap:3px}
+  #fsv .fsstep-h .fsbig {width:40px}
+  #fsv .fsstep-2 {grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+
+  /* Match a child's routine and guided play so the actions stay in the same place. */
+  #fsv .fscv {max-width:580px;gap:0;min-height:var(--fs-height)}
+  #fsv .fscv-nav {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px}
+  #fsv .fscv-nav b {font-size:1rem;text-align:center;line-height:1.28}
+  #fsv .fsread {border-color:var(--fs-line)}
+  #fsv .fscv-top {align-items:center;gap:9px;font-size:.88rem;font-weight:470;color:var(--ink-2);margin:4px 0 8px;min-height:44px}
+  #fsv .fstrack {display:flex;flex:1;gap:4px;min-width:58px}
+  #fsv .fstrack i {flex:1;height:8px;border-radius:10px;background:var(--line)}
+  #fsv .fstrack i.past {background:var(--fs-done)}
+  #fsv .fstrack i.on {background:var(--accent)}
+  #fsv .fsprev {width:44px;height:44px;display:grid;place-items:center;background:var(--fs-soft);color:var(--accent);border-radius:15px}
+  #fsv .fsstars {font-size:.87rem}
+  #fsv .fscv-card {flex:auto;min-height:auto;padding:6px 0;border:none;background:none;gap:0}
+  #fsv .fscv-card h1 {font-size:1.88rem;line-height:1.19;font-weight:650;letter-spacing:-.024em}
+  #fsv .fsplaying h1 {font-size:1.64rem}
+  #fsv .fscv-now {font-size:1rem;color:var(--fs-done);letter-spacing:normal;font-weight:620;text-transform:none;margin-bottom:6px}
+  #fsv .fscv-card .paper-art {margin:14px auto 16px}
+  #fsv .fscv-card:is(.fin,.brk) .paper-art {margin:8px auto 32px}
+  #fsv .fscv-card p {font-size:1.16rem;color:var(--ink-2);max-width:19rem;margin:14px 0 32px}
+  #fsv .fscv-card.fstimed {--fs-action:min(56vw,244px,27dvh)}
+  #fsv .fscv-next {display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:13px;min-height:78px;margin:10px 0 18px;padding:10px 18px;border-radius:18px;background:var(--fs-soft)}
+  #fsv .fscv-next :is(small,b) {display:block;line-height:1.32}
+  #fsv .fscv-next small {font-size:.88rem;color:var(--ink-2)}
+  #fsv .fscv-next b {font-size:1.04rem}
+  #fsv .fsplaying .fscv-next {background:var(--fs-warm)}
+  #fsv .fscv-btns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  #fsv .fscv-b {border-radius:17px;flex-direction:row;gap:8px;min-height:55px;padding:6px;line-height:1.2;background:var(--surface);color:var(--accent);border:1.5px solid var(--fs-line);font-size:1.06rem;font-weight:620}
+  #fsv .fscv-b.ok {grid-column:1/-1;font-size:1.35rem;min-height:66px;background:var(--fs-done);color:var(--fs-done-ink);border-color:var(--fs-done)}
+  #fsv .fscv-b.ok .paper-icon {width:29px;height:29px;stroke-width:2.6}
+  #fsv .fscv-big {font-size:1.23rem;min-height:66px;margin-bottom:7px;border-radius:17px}
+  #fsv .fscv-timer {flex-wrap:wrap;font-size:1.32rem;gap:8px}
+  #fsv .fscv-timer .btn {padding-inline:12px}
+  #fsv .fscv-timer.act {padding:12px 0 4px;justify-content:center}
+  /* Caregiver pages use the same type and rhythm as the rest of the app. */
+  #fsv .fscats {display:flex;flex-wrap:wrap;gap:7px}
+  #fsv .fscats .chip {padding:5px 12px}
+  #fsv .fsacts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 22px}
+  #fsv .fsact {flex-direction:column;gap:4px;text-align:center;padding:10px 7px 16px;font-size:1.02rem;line-height:1.25}
+  #fsv .fsact b {font-weight:620}
+  #fsv .fsact .sub {font-size:.82rem;margin-top:4px}
+  #fsv .fsacth {padding:12px;gap:16px;flex-wrap:nowrap}
+  #fsv .fsacth strong {font-size:1.12rem}
+  #fsv .fsacth p {color:var(--ink-2);font-size:.95rem}
+  #fsv .fsplay {margin:18px auto 12px;min-height:57px}
+  #fsv .fsdirections {margin-block:12px}
+  #fsv .fsdirections summary, #fsv .fssense summary {display:flex;align-items:center;gap:8px;min-height:58px;padding:12px 15px;font-weight:600}
+  #fsv .fsdirections .fsol {padding-inline:2.4em 1.2em}
+  #fsv .fsdirections .fsol li {margin-bottom:12px}
+  #fsv .fsdirections .fsol li::marker {color:var(--accent);font-weight:650}
+  #fsv .alert {border-radius:18px}
+  #fsv .fsnote,#fsv .fsgoal,#fsv .fssense,#fsv .fsparts {border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+  #fsv .fsgoal .paper-icon {display:inline-block;vertical-align:middle;color:var(--accent)}
+  #fsv .fssense, #fsv .fsgoal {margin-top:10px}
+  #fsv .fssense summary > .paper-icon:first-child {color:var(--accent)}
+  #fsv .fsrange {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+  #fsv .fsrange input,.fsrange .field input {min-width:0;width:100%}
+  #fsv .fsparts {min-inline-size:0;padding:8px 16px}
+  #fsv .fscheck + .fscheck {border-top:1px solid var(--line)}
+  #fsv .fscheck {padding-block:10px;line-height:1.3}
+  #fsv .fscheck input {margin:0}
+  #fsv .switch .t {min-width:0}
+  #fsv .tag {padding-block:5px;line-height:1.3}
+  #fsv .small {color:var(--ink-2)}
+  #fsv h2.lbl {font-size:1rem;font-weight:600;color:var(--ink)}
+  #fsv .fslog li {background:var(--surface);line-height:1.45;padding:12px 14px}
+  #fsv :is(.fsnote,.fsstep,.fsgoal,.fssense) {box-shadow:none}
+  :root[data-contrast="high"] #fsv :is(.fsbar button,.fspanel,.fsprev,.fscv-next,.fscv-b,.fsact,.fstool,.fscheck) {border:2px solid var(--line)}
+  :root[data-contrast="high"] #fsv .fsbar button {border-radius:12px}
+  :root[data-contrast="high"] #fsv .fstrack i {background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+  :root[data-contrast="high"] #fsv .fstrack i.past {background:var(--ink)}
+  :root[data-contrast="high"] #fsv .fstrack i.on {background:var(--accent)}
+  :root[lang="ur"] #fsv :is(button,h1,h2,b,strong,summary,.small) {line-height:1.82;letter-spacing:0}
+}
+@media screen and (min-width:630px) {
+  #fsv .fsacts {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #fsv .fsact {padding-block:18px}
+  #fsv .fscheck {min-height:56px}
+  #fsv .fstoday {padding-inline:28px 20px}
+}
+@media screen and (max-width:370px) {
+  #fsv {--fs-hero:42vw;--fs-duo:30vw}
+  #fsv .fstoday {padding-inline:13px 5px;min-height:184px}
+  #fsv .fsparents summary {gap:9px;padding-inline:11px}
+  #fsv .fsbubble {inset-inline-end:8%;top:8px}
+  #fsv .fsbubble .paper-icon {width:26px;height:26px}
+  #fsv .fscv-next {padding:8px 12px;gap:8px}
+  #fsv .fsstep {padding-inline:8px}
+  #fsv .fscv-b {gap:5px}
+  #fsv .fscv-nav {gap:4px}
+  #fsv .fslabel {gap:5px}
+}
+@media screen and (max-height:735px) {
+  #fsv {--fs-action:min(65vw,29dvh);--fs-duo:min(28vw,103px);--fs-hero:min(43vw,160px)}
+  #fsv .fscv-card.fstimed {--fs-action:min(52vw,23dvh)}
+  #fsv .fscv-card .paper-art {margin-block:8px}
+  #fsv .fscv-next {margin-block:6px 10px;min-height:65px;padding:7px 12px}
+  #fsv .fscv-btns {gap:8px}
+  #fsv .fscv-b.ok {min-height:55px}
+  #fsv .fscv-b {min-height:49px}
+  #fsv .fsduo {margin:11px 0}
+  #fsv .fstoday {min-height:180px;padding-block:9px}
+  #fsv .fshome > h1 {margin:10px 0}
+}
+@media screen {
+  #fsv .fsnotice {font-size:.92rem;line-height:1.4;text-align:center;margin-block:8px;padding:8px 12px;color:var(--ok-ink);background:var(--ok-bg);border-radius:14px}
+  #fsv .fscv .fsnotice {color:var(--ink);background:var(--fs-soft)}
+  #fsv .fsnote .paper-icon {width:18px;height:18px}
+  #fsv .fswho .paper-icon {flex-shrink:0}
+  .fsmoods .fsmood {justify-content:flex-start;min-width:0;overflow-wrap:anywhere}
+  #fsv .fsparents[open] {scroll-margin-block:12px}
+  #fsv .fslabel .paper-icon,#fsv .fscv-nav .paper-icon {flex-shrink:0}
+  #fsv .fsprivate summary {min-height:44px}
+  #fsv .fsacth strong {line-height:1.3}
+  #fsv .fscv .fsread {width:46px;height:46px}
+}
+/* A due reminder is reachable without shifting focus off the current picture. */
+#fsv .nowchip{animation:none;max-width:100%;width:46px;min-height:46px;padding:0;justify-content:center}
+#fsv .nowchip span{display:none}
+#fsv .fscv-nav:has(.nowchip){grid-template-columns:auto minmax(0,1fr) auto auto}
+#fsv .fspriv .paper-icon{display:inline-flex}

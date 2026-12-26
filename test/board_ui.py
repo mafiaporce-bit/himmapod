@@ -20,11 +20,15 @@ try:
         assert p.locator("#s-today .eztiles .eztile").count() == 3; shot(p, "00-today")
         # --- talk board
         p.click("#s-today .eztile[data-act=open-board]"); p.wait_for_timeout(300); assert p.locator("#board.show").count() == 1
+        assert p.locator("#board .bgrid .bb").count() == 6
+        assert p.locator("#board .bgrid .pa-needs").count() >= 4
+        p.click("#board [data-act=board-next]"); assert p.locator("#board .bgrid .bb").first.inner_text() == "Sick"
+        p.click("#board [data-act=board-prev]")
         p.click("#board .bgrid .bb >> nth=0"); p.wait_for_timeout(100); assert said(p)[-1] == "I need the toilet|en-US", said(p)
         p.click("#board .bcore .bb >> nth=0"); assert said(p)[-1] == "Yes|en-US" and p.locator("#bWords .chipw").count() == 2
         p.click("[data-act=board-speak]"); assert said(p)[-1] == "I need the toilet. Yes|en-US"
         p.click("[data-act=board-back]"); assert p.locator("#bWords .chipw").count() == 1; shot(p, "01-talk")
-        p.click("[data-act=board-cat][data-c=food]"); p.wait_for_timeout(100); p.click("#board .bgrid .bb >> nth=1"); assert said(p)[-1] == "I want milk|en-US"
+        p.click("[data-act=board-all]"); p.click("[data-act=board-cat][data-c=food]"); p.wait_for_timeout(100); p.click("#board .bgrid .bb >> nth=1"); assert said(p)[-1] == "I want milk|en-US"
         p.click("[data-act=board-cat][data-c=hurt]"); p.wait_for_timeout(100); p.click("#board .bgrid .bb >> nth=1"); assert said(p)[-1] == "My tummy hurts|en-US"; shot(p, "02-hurts")
         # Arabic board (the app itself stays in English), and wording for a girl
         p.click("[data-act=board-lang]"); p.wait_for_timeout(200); assert p.get_attribute("#board", "dir") == "rtl" and p.evaluate("document.documentElement.dir") == "ltr"
@@ -33,7 +37,7 @@ try:
         p.click("#board .bgrid .bb >> nth=2"); assert said(p)[-1] == "أنا جائعة|ar-SA", said(p)[-1]; assert p.locator("#board .bgrid.big").count() == 1; shot(p, "03-arabic-big")
         p.click("[data-act=board-lang]"); p.wait_for_timeout(200)
         # own button
-        p.click("[data-act=board-add]"); p.wait_for_timeout(350); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(150); assert p.locator("#sheet.show").count() == 1, "needs a word"
+        p.click("[data-act=board-all]"); p.click("[data-act=board-add]"); p.wait_for_timeout(350); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(150); assert p.locator("#sheet.show").count() == 1, "needs a word"
         p.fill("#bcLabel", "Teddy <b>"); p.fill("#bcSay", "I want my teddy"); p.fill("#bcEmoji", "🧸"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350)
         assert p.locator("[data-act=board-cat][data-c=mine].on").count() == 1 and p.locator("#board .bgrid .bb.c-mine b").inner_text() == "Teddy <b>"
         p.click("#board .bgrid .bb.c-mine"); assert said(p)[-1] == "I want my teddy|en-US"; shot(p, "04-mine")
@@ -42,17 +46,19 @@ try:
         p.click("[data-act=pic-add]"); p.wait_for_timeout(350); p.click("#sheetBody .pg >> nth=2"); p.fill("#paTime", "06:30"); p.click("#paEvery"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350)
         assert p.locator("#board .prow").count() == n0 + 1 and "Brush teeth" in p.locator("#board .pcardx.first").inner_text(), p.locator("#board .pcardx.first").inner_text(); shot(p, "05-pics", True)
         p.click("[data-act=pic-speak]"); assert said(p)[-1].startswith("First Brush teeth. Then "), said(p)[-1]
-        p.click("[data-act=pic-done]"); p.wait_for_timeout(200); assert p.locator("#board .prow.done").count() >= 1 and "Brush teeth" not in p.locator("#board .pcardx.first").inner_text()
+        p.locator("#board .prow").first.locator("[data-act=pic-say]").click()
+        assert p.locator("#board .pcardx.first").inner_text().find("Brush teeth") >= 0
+        p.click("[data-act=pic-done]"); p.wait_for_timeout(370); assert p.locator("#board .prow.done").count() >= 1 and "Brush teeth" not in p.locator("#board .pcardx.first").inner_text()
         for _ in range(12):
             if p.locator("[data-act=pic-done]").count() == 0: break
-            p.click("[data-act=pic-done]"); p.wait_for_timeout(150)
+            p.click("[data-act=pic-done]"); p.wait_for_timeout(370)
         assert p.locator("#board .pempty.win").count() == 1 and "All done" in said(p)[-1]; shot(p, "06-all-done")
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))"); assert len(st["board"]["routine"]) == 1 and len(st["board"]["custom"]) == 1 and st["board"]["girl"] is True
         assert any(v == "done" for v in st["status"].values()), "reminders marked done from the pictures"
-        p.locator("#board .prow.done").first.click(); p.wait_for_timeout(200); assert p.locator("#board .pempty.win").count() == 0, "tap again to undo"
+        p.locator("#board .prow.done [data-act=pic-toggle]").first.click(); p.wait_for_timeout(200); assert p.locator("#board .pempty.win").count() == 0, "tap again to undo"
         p.click("[data-act=pic-manage]"); p.wait_for_timeout(350); p.click("[data-act=pic-del]"); p.wait_for_timeout(350); assert p.evaluate("State.get().board.routine.length") == 0
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); p.click("[data-act=board-close]"); p.wait_for_timeout(200); assert p.locator("#board.show").count() == 0
-        p.reload(); p.click("[data-act=hm-home]"); p.wait_for_timeout(600); assert p.locator("#s-today .eztiles .eztile").count() == 3; p.click("#s-today .eztile[data-act=open-board]"); p.wait_for_timeout(200); p.click("#board .bseg [data-v=pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
+        p.reload(); p.click("[data-act=hm-home]"); p.wait_for_timeout(600); assert p.locator("#s-today .eztiles .eztile").count() == 3; p.click("#s-today .eztile[data-act=open-board]"); p.wait_for_timeout(200); p.click("#board [data-v=pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
         b.close()
 finally:
     srv.terminate()

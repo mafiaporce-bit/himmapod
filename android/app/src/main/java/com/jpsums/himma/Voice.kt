@@ -38,8 +38,8 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             }
             override fun onDone(utteranceId: String?) { finished(utteranceId) }
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) { finished(utteranceId) }
-            override fun onError(utteranceId: String?, errorCode: Int) { finished(utteranceId) }
+            override fun onError(utteranceId: String?) { failedSpeech(utteranceId) }
+            override fun onError(utteranceId: String?, errorCode: Int) { failedSpeech(utteranceId) }
         })
         pending?.let { speak(it.first, it.second, it.third) }
         pending = null
@@ -54,6 +54,13 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val index = offset + start
         if (index == 0) act.js("HimmaNative.onSpeakStart && HimmaNative.onSpeakStart($id)")
         else act.js("HimmaNative.onSpeakRange && HimmaNative.onSpeakRange($id, $index)")
+    }
+
+    private fun failedSpeech(uid: String?) {
+        if (uid != null && uid.startsWith("step")) {
+            val id = JSONObject.quote(uid.substringBefore(':'))
+            act.js("HimmaNative.noLocalStep($id)")
+        } else finished(uid)
     }
 
     private fun finished(uid: String?) {
@@ -92,6 +99,28 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             if (result == TextToSpeech.ERROR) finished(uid)
             offset += p.length
         }
+    }
+
+    /** Child routine titles may contain private text. Do not fall back to the default engine voice. */
+    fun speakLocal(text: String, lang: String, id: String) {
+        val engine = tts
+        val spoken = try {
+            if (!ready || engine == null || text.isBlank()) false else {
+                val local = engine.voices?.firstOrNull { voice ->
+                    !voice.isNetworkConnectionRequired &&
+                        !voice.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
+                        (voice.locale.language == lang || (lang == "fil" && voice.locale.language == "tl"))
+                }
+                if (local == null || engine.setVoice(local) != TextToSpeech.SUCCESS ||
+                    engine.voice?.name != local.name || engine.voice?.isNetworkConnectionRequired != false) false
+                else {
+                    if (listening) stopListening()
+                    WakeWordService.current?.pause()
+                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "$id:0:last") == TextToSpeech.SUCCESS
+                }
+            }
+        } catch (_: Exception) { false }
+        if (!spoken) act.js("HimmaNative.noLocalStep(${JSONObject.quote(id)})")
     }
 
     private fun chunk(s: String, max: Int): List<String> {

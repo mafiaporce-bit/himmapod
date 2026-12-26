@@ -1,0 +1,145 @@
+/* Speak with pictures and My day. Keep the vocabulary in the same places on every page. */
+#board {
+  --tb-line: color-mix(in srgb,var(--surface) 81%,var(--ink-2));
+  --tb-panel: color-mix(in srgb,var(--accent-soft) 82%,var(--surface));
+  --tb-edge: color-mix(in srgb,var(--accent) 40%,var(--surface));
+  --day-size:clamp(76px,27vw,138px);
+  background:color-mix(in srgb,var(--surface) 40%,var(--bg));
+  color:var(--ink);
+  padding-inline:clamp(10px,calc(7vw - 12px),20px);
+  overscroll-behavior:contain;
+}
+#board .bpage {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:700px;
+  min-height:100%;
+  container:talkBoard / inline-size;
+}
+#board .bpage>* {flex:none;min-width:0}
+#board button {line-height:1.25;min-width:0;overflow-wrap:anywhere}
+#board button:focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+#board button .paper-icon {flex:none;width:23px;height:23px}
+#board[dir=rtl] :is(.bexit,.berase,.badvance button,.arrow) .paper-icon,
+#board[dir=rtl] .bmyday .paper-icon:last-child {transform:scaleX(-1)}
+#board .bhead {min-height:52px;gap:8px;margin-bottom:7px}
+#board .bhead h1 {flex:1 1 4rem;min-width:0;margin:0;font-size:1.3rem;line-height:1.25;letter-spacing:-.025em;color:var(--ink);font-weight:650}
+#board :is(.bexit,.berase,.btool,.bmyday,.badvance button,.bcats button) {display:flex;align-items:center;justify-content:center;font-weight:600;gap:6px;min-height:46px}
+#board :is(.bexit,.berase,.btool) {color:var(--accent);min-width:44px;flex:none}
+#board .bexit {justify-content:flex-start}
+#board .bexit .paper-icon {width:26px;height:26px}
+#board .btool {border-radius:15px;background:var(--surface);border:1px solid var(--tb-line);min-width:46px}
+#board .btalk {flex:0 1 auto;max-width:47%;font-size:.89rem;padding:5px 9px}
+#board .bhead .nowchip {max-width:100%;animation:none;min-width:44px}
+#board .bstrip {gap:3px;border:1.5px solid var(--tb-edge);min-height:77px;padding:9px;padding-inline-start:15px;background:var(--tb-panel);margin-bottom:14px}
+#board .bstrip .words {
+  display:block;min-height:0;min-width:0;max-height:2.95em;overflow:auto;
+  font-size:1.06rem;font-weight:650;line-height:1.45;overflow-wrap:anywhere;scrollbar-width:thin;
+}
+#board .chipw {display:inline;white-space:normal;line-height:inherit;padding:0;background:none;border:0;font-weight:inherit}
+#board .bstrip .hint {font-weight:500;color:var(--ink-2);padding:0;font-size:.94rem}
+#board .bspeak {font-size:.94rem;font-weight:620;padding:5px 11px;gap:6px;border-radius:13px}
+#board .berase {color:var(--ink-2)}
+#board :is(.bspeak,.berase):disabled {background:transparent;color:var(--ink-2);cursor:default}
+#board .bcore {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px;margin-bottom:15px}
+#board .bb {position:relative;transition:none;transform:none;border:1px solid var(--tb-line);color:var(--ink);background:var(--surface)}
+#board .bb b {font-weight:600;line-height:1.23;min-width:0}
+#board .bcore .bb {flex-direction:row;flex-wrap:wrap;min-height:57px;border-radius:15px;padding:6px 2px;gap:4px 6px}
+#board .bcore .bb b {font-size:.94rem;letter-spacing:-.025em}
+#board .bcore .bb:last-child b {font-size:.89rem}
+#board .bcore .paper-icon {stroke-width:2.6;color:var(--accent)}
+#board .bcore .bb:is(:first-child,:last-child) .paper-icon {color:var(--ok-ink)}
+#board .bcore .bb:is(:nth-child(2),:nth-child(4)) .paper-icon {color:var(--danger-ink)}
+#board .bcore .bb:first-child {background:color-mix(in srgb,var(--ok-bg) 64%,var(--surface));border-color:color-mix(in srgb,var(--ok-ink) 19%,var(--ok-bg))}
+#board .bcore .bb:nth-child(2) {background:color-mix(in srgb,var(--danger-bg) 70%,var(--surface));border-color:color-mix(in srgb,var(--danger-ink) 17%,var(--danger-bg))}
+#board .bcats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:none;padding:0;overflow:visible;background:none;margin-bottom:13px}
+#board .bcats button {padding:5px 3px;white-space:normal;overflow:visible;border-radius:14px;border:1px solid var(--tb-line);color:var(--ink-2);background:var(--surface);font-size:.88rem;letter-spacing:-.017em}
+#board .bcats button.on {background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#board .bcats .paper-icon {width:18px;height:18px}
+#board .bcats .bshow[aria-expanded=true] {background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+#board .bcats .badd {grid-column:span 2;color:var(--accent)}
+#board .bcats .bshow[aria-expanded=false] ~ .extra.on {grid-column:1/-1}
+#board .bgrid {--word-size:84px;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#board .bgrid.big {--word-size:106px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#board .bgrid .bb {min-height:133px;gap:2px;padding:8px 5px 11px;border-radius:19px;box-shadow:0 2px 0 #17375009}
+#board .bgrid .bb :is(.paper-art,img) {max-width:100%}
+#board .bgrid .bb img {width:var(--word-size);height:var(--word-size);margin:2px 0 4px}
+#board .bgrid .bb b {font-size:1rem;letter-spacing:-.014em}
+#board .bgrid.big .bb b {font-size:1.15rem}
+#board .bgrid .bb .em {font-size:3rem;line-height:1.5}
+#board .bgrid.big .bb .em {font-size:3.6rem}
+#board .bb.chosen, #board .bb:active {border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+#board .bgrid .bb.chosen {background:color-mix(in srgb,var(--accent-soft) 40%,var(--surface))}
+#board .bgrid .bb.chosen::after {content:"";position:absolute;inset-block-start:10px;inset-inline-end:10px;background:var(--accent);width:8px;height:8px;border-radius:50%}
+#board .badvance {display:flex;align-items:center;justify-content:center;gap:8px 16px;min-height:62px;flex-wrap:wrap}
+#board .badvance button {color:var(--accent);font-size:.94rem;font-weight:550}
+#board .badvance .paper-icon {width:20px;height:20px}
+#board .badvance span {display:flex;gap:6px}
+#board .badvance i {width:8px;height:8px;border-radius:50%;background:var(--tb-line)}
+#board .badvance i.on {background:var(--accent)}
+#board .bmyday {margin-top:auto;min-height:57px;padding:10px 15px;gap:10px;justify-content:flex-start;text-align:start;color:var(--ink);background:var(--surface);border:1px solid var(--tb-line);border-radius:15px}
+#board .bgrid + .bmyday {margin-top:16px}
+#board .bmyday .paper-icon {color:var(--accent)}
+#board .bmyday .paper-icon:last-child {margin-inline-start:auto;color:var(--ink-2)}
+/* Day cards read aloud. Only labelled actions change the plan. */
+#board .pft {margin:9px 0 15px}
+#board .pft .arrow {display:grid;place-items:center}
+#board .pcardx {min-width:0;border-radius:22px;border:1px solid var(--tb-line);padding:15px 7px;gap:8px}
+#board .pcardx.first {border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+#board .pcardx.none {opacity:1}
+#board .pcardx.none .paper-icon,#board .pempty .paper-icon {width:58px;height:58px;color:var(--ok-ink)}
+#board .pcardx .plbl {text-transform:none;letter-spacing:0;line-height:1.3;font-weight:600;font-size:1.07rem}
+#board .pcardx b {font-size:1.15rem;overflow-wrap:anywhere;line-height:1.25;font-weight:650}
+#board .pcardx i {font-size:.95rem;color:var(--ink-2);font-weight:500}
+#board .pacts {grid-template-columns:1fr 1.35fr}
+#board .pacts button {flex-wrap:wrap;font-weight:600;padding:7px}
+#board .pacts .btn.big {font-size:1.18rem}
+#board .pacts .btn:not(.primary) {color:var(--accent);background:var(--surface);border:1px solid var(--tb-edge)}
+#board .pempty.win {border:1px solid var(--tb-line)}
+#board .prow {gap:6px;padding:6px 8px}
+#board .prow :is(.psay,.ptoggle) {display:flex;align-items:center;min-height:50px;border-radius:12px}
+#board .prow .psay {flex:1;gap:8px;text-align:start}
+#board .prow .tx b {overflow-wrap:anywhere;font-size:1rem;font-weight:600}
+#board .prow .ptoggle {padding-inline:9px;color:var(--accent);background:var(--accent-soft);font-size:.88rem;font-weight:600;gap:6px}
+#board .prow .ck {height:24px;width:24px;border:0;color:var(--accent);background:transparent}
+#board .prow .ck .paper-icon {width:18px;height:18px;stroke-width:2.5}
+#board .prow.done .ck {color:var(--ok-bg);background:var(--ok-ink)}
+#board .prow.done .ptoggle {color:var(--ok-ink);background:var(--ok-bg)}
+#board .prow.done .tx b {color:var(--ink-2)}
+#board .prow .tx i {color:var(--ink-2)}
+#board .pfoot button {min-width:0;white-space:normal;padding:8px}
+.picgrid {grid-template-columns:repeat(auto-fit,minmax(min(5.2rem,100%),1fr))}
+.picgrid .pg {min-width:0;justify-content:center}
+.picgrid .pg b {overflow-wrap:anywhere;max-width:100%;font-size:.86rem}
+:root[data-contrast=high] #board {--tb-line:var(--line);--tb-edge:var(--line);background:var(--bg)}
+:root[data-contrast=high] #board :is(.bb,.ptoggle,.pcardx,.pacts .btn,.bmyday,.bcats button,.btool,.bstrip) {border:2px solid currentColor}
+:root[data-contrast=high] #board .bb.chosen {outline:3px solid var(--accent);outline-offset:-5px}
+@container talkBoard (max-width:20rem) {
+  #board .bgrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #board .bcore .bb {flex-direction:column;gap:3px}
+  #board .bcats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #board .bstrip {padding:8px}
+  #board .bstrip .bspeak {padding:8px}
+  #board .bcore .bb b {letter-spacing:-.018em}
+  #board .bhead .btalk {font-size:.85rem;max-width:43%}
+  #board .pacts .btn {font-size:1rem}
+}
+@container talkBoard (max-width:16rem) {
+  #board .bstrip {display:grid;grid-template-columns:1fr 2fr;gap:4px}
+  #board .bstrip .words {grid-column:1/-1}
+  #board .bcore .bb b {font-size:.85rem}
+  #board .bhead h1 {font-size:1.08rem}
+  #board .btalk .paper-icon {display:none}
+  #board .pft {gap:4px}
+  #board .pft .arrow .paper-icon {width:16px}
+  #board .pcardx b {font-size:1rem}
+  #board .pacts .btn {padding-inline:3px;font-size:.94rem}
+  #board .prow .ptoggle {flex-direction:column;font-size:.82rem;font-weight:600;padding:5px 8px}
+  #board .bgrid.big {--word-size:96px}
+}
+@container talkBoard (min-width:550px) {
+  #board .bgrid {--word-size:108px}
+  #board .bgrid.big {--word-size:124px}
+  #board .bgrid .bb {padding-block:13px 17px}
+}

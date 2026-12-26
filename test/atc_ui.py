@@ -342,7 +342,7 @@ def _(b):
 @check("S05")
 def _(b):
     for lang in ["en", "ar"]:
-        p = page(b, w=320, hh=640, lang=lang); p.evaluate("Board.open('talk')"); p.wait_for_timeout(120); p.evaluate("document.querySelectorAll('.bcat')[5].click()"); p.wait_for_timeout(200); assert p.evaluate("(() => { const r = document.querySelector('.bcat.on').getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && document.activeElement.classList.contains('on'); })()"), lang
+        p = page(b, w=320, hh=640, lang=lang); p.evaluate("Board.open('talk')"); p.wait_for_timeout(120); p.click("#board [data-act=board-all]"); p.locator("#board .bcat").nth(5).click(); p.wait_for_timeout(200); assert p.evaluate("(() => { const r = document.querySelector('.bcat.on').getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && document.activeElement.classList.contains('on'); })()"), lang
         p = big(b, "Board.open('pics')", lang=lang); assert not p.evaluate(OUTSIDE), p.evaluate(OUTSIDE)
 @check("S06")
 def _(b):

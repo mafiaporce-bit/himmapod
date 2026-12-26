@@ -68,6 +68,22 @@ if (InApp) (() => {
     utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
     Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
   };
+  // Private step text may only reach an installed, non-network voice.
+  // This path never passes its contents to Himma's speech or animation callbacks.
+  Speech.localStep = function (text, lang, done, missing) {
+    if (typeof Native.speakLocal !== 'function' || document.hidden || Lock.on) { missing(); return; }
+    if (Hands.on || Mic.active) Hands.stop();
+    const id = 'step' + (++seq);
+    utterance = { id, onDone: () => { done(); if (!Hands.on) Native.endConversation(); }, onMissing: missing, text: '', size: 0 };
+    this.speaking = true;
+    try { Native.speakLocal(text, lang, id); } catch (e) { HimmaNative.noLocalStep(id); }
+  };
+  HimmaNative.noLocalStep = id => {
+    if (id !== utterance?.id || !utterance.onMissing) return;
+    const missing = utterance.onMissing;
+    clearVoice(); Speech.speaking = false; missing();
+    if (!Hands.on) Native.endConversation();
+  };
   Speech.stop = function () {
     this.run++; const was = this.speaking; this.speaking = false; clearVoice();
     try { Native.stopSpeaking(); } catch (e) { }
@@ -191,6 +207,7 @@ if (InApp) (() => {
       this.on = !!on; document.body.classList.toggle('phone-locked', this.on);
       if (!this.el) { const d = document.createElement('div'); d.id = 'lockCover'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
       this.el.hidden = !this.on; if (!this.on) return;
+      FS.stopRead();
       if (UI.sheetOpen) UI.closeSheet();
       if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close(); if (MyCard.isOpen()) MyCard.close(); if (HelpCard.isOpen()) HelpCard.close();
       if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
@@ -217,7 +234,7 @@ if (InApp) (() => {
     if (!State.get().onboarded) return;
     if ($('#ecard').classList.contains('show')) ECard.close();
     let lk = locked === true; try { if (locked === undefined) lk = !!Native.isLocked(); } catch (e) { }
-    Lock.set(lk); Hands.stop(); Hands.start();
+    FS.stopRead(); Lock.set(lk); Hands.stop(); Hands.start();
   };
   HimmaNative.back = () => {
     if (Lock.on && $('#ecard').classList.contains('show')) { ECard.close(); return true; }
@@ -229,8 +246,8 @@ if (InApp) (() => {
     if (MyCard.isOpen() && HelpCard.isOpen()) { if (MyCard.el.compareDocumentPosition(HelpCard.el) & 4) HelpCard.close(); else MyCard.close(); return true; }   // the one on top
     if (MyCard.isOpen()) { MyCard.close(); return true; }
     if (HelpCard.isOpen()) { if (HelpCard.view === 'show') Act['hc-edit'](); else HelpCard.close(); return true; }
-    if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
+    if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
     if ($('#ecard').classList.contains('show')) {

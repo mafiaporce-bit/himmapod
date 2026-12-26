@@ -23,6 +23,9 @@ class Bridge(private val a: MainActivity) {
     }
 
     @JavascriptInterface fun speak(text: String, lang: String, id: String) { a.runOnUiThread { a.voice.speak(text.take(20000), lang, id) } }
+    @JavascriptInterface fun speakLocal(text: String, lang: String, id: String) {
+        a.runOnUiThread { a.voice.speakLocal(text.take(500), lang, id) }
+    }
     /** The page plays the natural voice itself: stop listening for "Hey Himma" meanwhile (endConversation starts it again). */
     @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause() } }
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }

@@ -77,7 +77,7 @@ const Pro = {
       <div class="bracts"><button class="btn" data-act="brief-listen">${ICON.speak}<span>${h(t('brListen'))}</span></button><button class="btn primary" data-act="brief-ok">${ICON.check}<span>${h(t('brOk'))}</span></button></div></section>`;
   },
   /** speak the briefing once a day, when the app is opened (never on every screen change) */
-  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show')) return; m.briefSpoken = todayKey(); State.save(); if (!this.talking()) this.sayBrief(); },   // never over a conversation: the briefing stays on the screen
+  autoSpeak() { const m = this.mem(); if (!this.cfg().speakOut || !this.briefDue() || m.briefSpoken === todayKey() || !this.canSpeak() || document.visibilityState !== 'visible') return; if (UI.sheetOpen || this.blocked()) return; m.briefSpoken = todayKey(); State.save(); if (!this.talking()) this.sayBrief(); },   // never over a conversation: the briefing stays on the screen
 
   /* ---------- reminder at the right time ---------- */
   /** a reminder that was changed to another time counts as a new one */
@@ -93,7 +93,7 @@ const Pro = {
     const st = State.get(); const n = this.first(st.user.role === 'self' ? st.user.name : (st.user.name || st.person.name)); return n ? t('nowSay', { name: n, title: o.r.title }) : t('nowSayNo', { title: o.r.title });
   },
   /** Himmapod is talking or listening already: a reminder does not speak over it */
-  talking() { return !!((window.Hands && window.Hands.on) || Mic.active || Speech.speaking || Natural.playing); },
+  talking() { return !!((window.Hands && window.Hands.on) || Mic.active || Speech.speaking || Natural.playing || FS.reading); },
   speakUp(o) { if (!this.cfg().speakOut || !this.canSpeak()) return; if (this.talking()) { this.late = o.occ; return; } this.late = null; this.say(this.sayText(o)); },
   title(o) { return t(Sched.isMissed(o) ? 'sfMiss' : 'nowTitle'); },
   face(o) { return `${L()}|${Sched.isMissed(o)}`; },
@@ -113,17 +113,22 @@ const Pro = {
     const m = this.mem(), k = this.key(o); m.said[k] = Date.now(); delete m.snooze[k];
     if (!this.el) { const d = document.createElement('div'); d.id = 'nowcard'; d.setAttribute('role', 'alertdialog'); document.body.appendChild(d); this.el = d; }
     this.draw(o); State.save(); this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
-    setTimeout(() => { const a = document.activeElement; if (this.cur && this.cur.occ === o.occ && !UI.sheetOpen && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); buzz([120, 60, 120]);
+    setTimeout(() => { const a = document.activeElement; if (this.cur && this.cur.occ === o.occ && (!this.blocked() || this.el.classList.contains('over')) && !UI.sheetOpen && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); buzz([120, 60, 120]);
     setTimeout(() => { if (this.cur && this.cur.occ === o.occ) this.speakUp(this.cur); }, 450);
     if (document.visibilityState !== 'visible') Notify.show(o.r.title, `${this.title(o)} · ${fmtTime(o.time)}`);
   },
   hide() { this.cur = null; if (this.el) this.el.classList.remove('show', 'over'); },
   /** while the Talk board, the map, "I'm lost" or the emergency card is open, the card waits: a small bell in their header opens it */
-  blocked() { return MyCard.isOpen() || HelpCard.isOpen() || (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
+  blocked() { return FS.isOpen() || MyCard.isOpen() || HelpCard.isOpen() || (typeof Board !== 'undefined' && Board.isOpen()) || (typeof CMap !== 'undefined' && CMap.isOpen()) || (typeof Lost !== 'undefined' && Lost.isOpen()) || $('#ecard').classList.contains('show'); },
+  collapse() {
+    if (!this.cur || !this.el || this.el.classList.contains('over')) return;
+    this.waiting = this.cur; this.waitSig = this.curSig; this.cur = null;
+    this.el.classList.remove('show'); this.paintChip();
+  },
   defer(o) { if (!this.waiting || this.waiting.occ !== o.occ) { this.waiting = o; this.waitSig = this.sig(o); this.chime(); } this.paintChip(); },
   paintChip() {
     $$('.nowchip').forEach(x => x.remove()); const o = this.waiting; if (!o || !this.blocked()) return;
-    const head = $('#board.show .bhead') || $('#cmap.show .cmhead'); if (!head) return;
+    const head = $('#board.show .bhead') || $('#cmap.show .cmhead') || $('#fsv.show :is(.fsbar,.fshead)'); if (!head) return;
     head.insertAdjacentHTML('beforeend', `<button class="nowchip" data-act="now-peek" aria-label="${h(t('nowTitle'))}: ${h(o.r.title)}">${ICON.bell}<span dir="auto">${h(o.r.title)}</span></button>`);
   },
   tick() {
@@ -140,7 +145,7 @@ const Pro = {
       }
     }
     // a card that is showing when the Talk board (or the map, I'm lost, the emergency card) opens moves to the bell in its header
-    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.waiting = this.cur; this.waitSig = this.curSig; this.cur = null; this.el.classList.remove('show'); this.paintChip(); }
+    if (this.cur && this.blocked() && this.el && !this.el.classList.contains('over')) { this.collapse(); }
     if (S.nowCard && !this.cur) {
       const w = this.waiting;   // recheck() has dropped it if it changed or is done
       const o = w || this.due()[0];
@@ -156,7 +161,7 @@ Act['brief-open'] = () => { Pro.forced = true; UI.renderToday(); const b = $('#b
 Act['br-fix'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brFixMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['br-visit'] = (el) => { const o = Rem.find(el.dataset.occ, el.dataset.day); if (o) Chat.ask(t('brVisitMsg', { title: o.r.title, time: fmtTime(o.time) })); };
 Act['now-close'] = () => Pro.hide();
-Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; Pro.show(o); Pro.el.classList.add('over'); };
+Act['now-peek'] = () => { const o = Pro.waiting; if (!o) return; FS.stopRead(); Pro.show(o); Pro.el.classList.add('over'); };
 if (typeof Board !== 'undefined') { const _bRender = Board.render; Board.render = function () { _bRender.apply(this, arguments); Pro.paintChip(); }; }
 /* a change anywhere (a form, the family's other phone, another tab) reaches the card at once */
 { const _q = State.save; State.save = function () { const r = _q.apply(this, arguments); Pro.recheck(); return r; }; }

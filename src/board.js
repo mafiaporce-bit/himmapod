@@ -1,7 +1,7 @@
 /* Himmapod — Talk board and "My day in pictures".
    Talk board: big picture buttons that speak for a child or adult who can't speak (English and Arabic).
    My day in pictures: the day as picture cards, with a big "First → Then".
-   Everything here works offline and stays on the phone. Pictures are emoji, so nothing is downloaded. */
+   Everything here works offline and stays on the phone. The drawings are part of the app. No downloads. */
 Object.assign(STR.en, { pShort: 'My day',
   tBoard: 'Talk board', tBoardS: 'Tap to speak', tPics: 'My day in pictures', tPicsS: 'First, then',
   bTitle: 'Talk board', bSpeak: 'Speak', bClear: 'Clear', bBack: 'Delete last', bEmpty: 'Tap a picture. I will say it out loud.', bAdd: 'Add my own', bEdit: 'Edit', bMine: 'Mine',
@@ -80,7 +80,7 @@ const BOARD = {
   ],
 };
 const BOARD_CATS = ['needs', 'feel', 'hurt', 'food', 'play', 'people', 'talk'];
-const BOARD_CAT_ICON = { mine: '⭐', needs: '🙋', feel: '😊', hurt: '🤕', food: '🍽️', play: '🧸', people: '👨‍👩‍👧', talk: '💬' };
+
 
 /* picture library for "My day in pictures" */
 const PICS = [
@@ -93,10 +93,24 @@ const PICS = [
 ];
 const KIND_EMOJI = { medicine: '💊', therapy: '🗣️', appointment: '🏥', renewal: '📄', other: '⭐' };
 
+/* The board can be English or Arabic independently of the family language.
+   Settings use the adult's language even when the child uses the other one. */
+const BOARD_COPY = {
+  en: { all:'All', more:'More words', prev:'Previous', again:'Again', tap:'Tap a picture to speak.', emoji:'Use the original emoji', undo:'Undo' },
+  ar: { all:'الكل', more:'كلمات أكثر', prev:'السابق', again:'مرة أخرى', tap:'اضغط على صورة لتتكلم.', emoji:'استخدام الرموز التعبيرية الأصلية', undo:'تراجع' },
+  ur: { all:'سب', more:'مزید الفاظ', prev:'پچھلا', again:'دوبارہ', tap:'بولنے کے لیے تصویر پر دبائیں۔', emoji:'پہلے والے ایموجی استعمال کریں', undo:'واپس لیں' },
+  hi: { all:'सभी', more:'और शब्द', prev:'पिछला', again:'फिर से', tap:'बोलने के लिए चित्र पर टैप करें।', emoji:'पहले वाले इमोजी इस्तेमाल करें', undo:'पहले जैसा करें' },
+  tl: { all:'Lahat', more:'Iba pang salita', prev:'Nakaraan', again:'Ulit', tap:'Pindutin ang larawan para magsalita.', emoji:'Gamitin ang orihinal na emoji', undo:'Ibalik' },
+  ml: { all:'എല്ലാം', more:'കൂടുതൽ വാക്കുകൾ', prev:'മുമ്പത്തേത്', again:'വീണ്ടും', tap:'സംസാരിക്കാൻ ചിത്രത്തിൽ തൊടുക.', emoji:'പഴയ ഇമോജികൾ ഉപയോഗിക്കുക', undo:'പഴയപടിയാക്കുക' },
+};
+const BOARD_QUICK = ['yes', 'no', 'add', 'stop', 'help', 'flag'];
+const BOARD_NEEDS = ['toilet', 'water', 'food', 'tired', 'rest', 'loud'];
+const BOARD_PAGE = 6;
+
 const Board = {
-  el: null, view: 'talk', cat: 'needs', strip: [],
+  el: null, view: 'talk', cat: 'needs', strip: [], page: 0, expanded: false, lastCheck: -Infinity,
   cfg() { const st = State.get(); st.board = st.board || {}; const b = st.board; b.custom = b.custom || []; return b; },
-  lang() { return this.cfg().lang || (L() === 'ar' ? 'ar' : 'en'); },   // the board's words are English or Arabic
+  lang() { const own = this.cfg().lang; return own === 'ar' || own === 'en' ? own : L() === 'ar' ? 'ar' : 'en'; },
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   word(it) { return it.label || (this.lang() === 'ar' ? it.ar[0] : it.en[0]); },
   phrase(it, cat) {
@@ -112,30 +126,135 @@ const Board = {
     catch (e) { Speech.speak(text); }
   },
   open(view) {
-    if (!this.el) { const d = document.createElement('div'); d.id = 'board'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); document.body.appendChild(d); this.el = d; }
-    this.view = view || 'talk'; if (this.view === 'talk' && this.cat !== 'mine' && this.cfg().custom.length && !this.touched) this.cat = 'mine';
-    this.el.classList.add('show'); document.body.classList.add('board-open'); Speech.stop(); this.render();
+    if (!this.el) {
+      const d = document.createElement('div');
+      d.id = 'board'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      d.setAttribute('aria-labelledby', 'boardName');
+      d.addEventListener('keydown', e => this.moveFocus(e));
+      document.body.appendChild(d); this.el = d;
+    }
+    this.view = view || 'talk';
+    if (this.view === 'talk' && this.cfg().custom.length && !this.touched) this.cat = 'mine';
+    this.expanded = false;
+    this.el.classList.add('show'); document.body.classList.add('board-open');
+    Speech.stop(); Pro.collapse(); this.render(); this.el.scrollTop = 0;
   },
-  close() { if (!this.el) return; this.el.classList.remove('show'); document.body.classList.remove('board-open'); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } UI.render(); },
-  render() { if (!this.isOpen()) return; this.el.dir = this.lang() === 'ar' ? 'rtl' : 'ltr'; this.el.innerHTML = this.view === 'pics' ? this.picsHTML() : this.talkHTML();
-    const on = $('#board .bcat.on'), row = on && on.parentNode; if (row) { const a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2; } },   // the chosen group stays in view
-  bt(k) { return (STR[this.lang()] && STR[this.lang()][k]) || t(k); },   // board words follow the board language
-  btn(it, cat, i) { return `<button class="bb c-${cat}" data-act="bb" data-c="${cat}" data-i="${i}">${it.img ? `<img src="${h(it.img)}" alt="">` : `<span class="em" aria-hidden="true">${h(it.e || '⭐')}</span>`}<b dir="auto">${h(this.word(it))}</b></button>`; },
+  close() {
+    if (!this.el) return;
+    this.el.classList.remove('show'); document.body.classList.remove('board-open');
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { }
+    if (window.HimmaAndroid) Speech.stop();
+    Pro.paintChip(); UI.render();
+  },
+  // Arrow keys follow the visible rows and their actual column count, including RTL.
+  moveFocus(e) {
+    if (UI.sheetOpen || e.altKey || e.ctrlKey || e.metaKey) return;
+    const group = e.target.closest('.bcore, .bcats, .bgrid');
+    if (!group || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+    const nodes = $$('button', group).filter(x => x.offsetWidth && !x.disabled);
+    const i = nodes.indexOf(e.target);
+    if (i < 0) return;
+    const cols = getComputedStyle(group).gridTemplateColumns.split(' ').length;
+    const step = this.el.dir === 'rtl' ? -1 : 1;
+    const j = { ArrowLeft:i-step, ArrowRight:i+step, ArrowUp:i-cols, ArrowDown:i+cols, Home:0, End:nodes.length-1 }[e.key];
+    e.preventDefault();
+    if (nodes[j]) nodes[j].focus();
+  },
+  render() {
+    if (!this.isOpen()) return;
+    if (this.el.lang && this.el.lang !== this.lang()) this.strip = [];
+    this.el.dir = this.lang() === 'ar' ? 'rtl' : 'ltr'; this.el.lang = this.lang();
+    this.el.innerHTML = `<div class="bpage">${this.view === 'pics' ? this.picsHTML() : this.talkHTML()}</div>`;
+    if (this.view === 'talk') this.refreshWords();
+    // A settings sheet can replace the button that opened it.
+    if (UI.sheetOpen && UI.opener && !UI.opener.isConnected) {
+      const act = UI.opener.dataset.act;
+      UI.opener = $$('button', this.el).find(b => b.dataset.act === act && b.offsetWidth) || $('.bhead button', this.el);
+    }
+  },
+  bt(k) { return (STR[this.lang()] && STR[this.lang()][k]) || t(k); },
+  copy() { return BOARD_COPY[this.lang()] || BOARD_COPY.en; },
+  groups() { return this.cfg().custom.length ? [...BOARD_CATS, 'mine'] : BOARD_CATS; },
   items(cat) { return cat === 'mine' ? this.cfg().custom : BOARD[cat] || []; },
-  talkHTML() {
-    const b = this.cfg(); const cats = [...(b.custom.length ? ['mine'] : []), ...BOARD_CATS]; if (!cats.includes(this.cat)) this.cat = cats[0];
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="false" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button><button class="iconbtn" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${ICON.gear}</button></div>
-      <div class="bstrip" aria-live="polite"><div class="words" id="bWords">${this.stripHTML()}</div><button class="iconbtn" data-act="board-back" aria-label="${h(this.bt('bBack'))}">⌫</button><button class="bspeak" data-act="board-speak">${ICON.speak}<span>${h(this.bt('bSpeak'))}</span></button></div>
-      <div class="bcore">${BOARD.core.map((it, i) => this.btn(it, 'core', i)).join('')}</div>
-      <div class="bcats" role="tablist">${cats.map(c => `<button class="bcat ${c === this.cat ? 'on' : ''}" role="tab" aria-selected="${c === this.cat}" data-act="board-cat" data-c="${c}"><span aria-hidden="true">${BOARD_CAT_ICON[c]}</span>${h(c === 'mine' ? this.bt('bMine') : this.bt('bcat_' + c))}</button>`).join('')}</div>
-      <div class="bgrid ${b.big ? 'big' : ''}">${this.items(this.cat).map((it, i) => this.btn(it, this.cat, i)).join('')}<button class="bb add" data-act="board-add"><span class="em" aria-hidden="true">➕</span><b>${h(this.bt('bAdd'))}</b></button></div>`;
+  picture(e, size, key) {
+    return this.cfg().emoji === true ? `<span class="em" aria-hidden="true">${h(e)}</span>` : Paper.art(key || e, size);
   },
-  stripHTML() { return this.strip.length ? this.strip.map(s => `<span class="chipw">${s.img ? `<img src="${h(s.img)}" alt="">` : `<i aria-hidden="true">${h(s.e)}</i>`}${h(s.w)}</span>`).join('') : `<span class="hint">${h(this.bt('bEmpty'))}</span>`; },
+  head() {
+    const talk = this.view === 'talk';
+    return `<div class="bhead">
+      <button class="bexit" data-act="board-close" aria-label="${h(this.bt('close'))}">${Paper.icon('back')}</button>
+      <h1 id="boardName">${h(this.bt(talk ? 'bTitle' : 'pShort'))}</h1>
+      ${talk ? '' : `<button class="btool btalk" data-act="board-view" data-v="talk">${Paper.icon('talk')}${h(this.bt('bTitle'))}</button>`}
+      <button class="btool" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button>
+      ${talk ? `<button class="btool" data-act="board-settings" aria-label="${h(this.bt('bSet'))}">${Paper.icon('tune')}</button>` : ''}
+    </div>`;
+  },
+  btn(it, cat, i) {
+    let art;
+    if (it.img) art = `<img src="${h(it.img)}" alt="">`;
+    else if (cat === 'mine') art = `<span class="em" aria-hidden="true">${h(it.e || '⭐')}</span>`;
+    else if (cat === 'core' && !this.cfg().emoji) art = Paper.icon(BOARD_QUICK[i]);
+    else art = this.picture(it.e, 'var(--word-size)', cat === 'needs' && BOARD_NEEDS[i]);
+    return `<button class="bb c-${cat}" data-act="bb" data-c="${cat}" data-i="${i}">${art}<b dir="auto">${h(this.word(it))}</b></button>`;
+  },
+  talkHTML() {
+    const b = this.cfg(), copy = this.copy(), cats = this.groups();
+    if (!cats.includes(this.cat)) { this.cat = 'needs'; this.page = 0; }
+    const list = this.items(this.cat), pages = Math.ceil(list.length / BOARD_PAGE);
+    this.page = Math.min(this.page, pages - 1);
+    const first = this.page * BOARD_PAGE;
+    const group = (c, extra = false) => {
+      const on = c === this.cat;
+      return `<button class="bcat${on ? ' on' : ''}${extra ? ' extra' : ''}" data-act="board-cat" data-c="${c}" aria-pressed="${on}"${extra && !this.expanded && !on ? ' hidden' : ''}>${h(this.bt(c === 'mine' ? 'bMine' : 'bcat_' + c))}</button>`;
+    };
+    return `${this.head()}
+      <div class="bstrip">
+        <div class="words" id="bWords" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
+        <button class="berase" data-act="board-back" aria-label="${h(this.bt('bBack'))}">${Paper.icon('undo')}</button>
+        <button class="bspeak" data-act="board-speak">${Paper.icon('sound')}<span>${h(copy.again)}</span></button>
+      </div>
+      <div class="bcore" role="group" aria-label="${h(this.bt('bcat_core'))}">${BOARD.core.map((it,i) => this.btn(it,'core',i)).join('')}</div>
+      <div class="bcats bseg" role="group" aria-label="${h(this.bt('bTitle'))}">
+        ${cats.slice(0,3).map(c => group(c)).join('')}
+        <button class="bshow" data-act="board-all" aria-expanded="${this.expanded}">${Paper.icon('all')}${h(copy.all)}</button>
+        ${cats.slice(3).map(c => group(c, true)).join('')}
+        <button class="badd" data-act="board-add"${this.expanded ? '' : ' hidden'}>${Paper.icon('add')}${h(this.bt('bAdd'))}</button>
+      </div>
+      <div class="bgrid ${b.big ? 'big' : ''}">${list.slice(first, first + BOARD_PAGE).map((it,i) => this.btn(it,this.cat,first+i)).join('')}</div>
+      ${pages > 1 ? `<div class="badvance">
+        ${this.page > 0 ? `<button data-act="board-prev">${Paper.icon('back')}${h(copy.prev)}</button>` : ''}
+        <span aria-hidden="true">${Array.from({length:pages}, (_,i) => `<i class="${i === this.page ? 'on' : ''}"></i>`).join('')}</span>
+        ${this.page + 1 < pages ? `<button data-act="board-next">${h(copy.more)}${Paper.icon('next')}</button>` : ''}
+      </div>` : ''}
+      <button class="bmyday" data-act="board-view" data-v="pics">${Paper.icon('calendar')}${h(this.bt('pTitle'))}${Paper.icon('go')}</button>`;
+  },
+  refreshWords() {
+    const w = $('#bWords', this.el); if (!w) return;
+    const last = this.strip[this.strip.length - 1];
+    w.innerHTML = last ? this.strip.map(s => `<span dir="auto" class="chipw">${h(s.p)}${/[.?!؟۔。…]$/u.test(s.p) ? '' : '.'}</span>`).join(' ') : `<span class="hint">${h(this.copy().tap)}</span>`;
+    w.scrollTop = w.scrollHeight;
+    w.tabIndex = w.scrollHeight > w.clientHeight ? 0 : -1;
+    $('.bspeak', this.el).disabled = $('.berase', this.el).disabled = !last;
+    $$('.bb', this.el).forEach(btn => {
+      const on = !!last && last.cat === btn.dataset.c && last.i === +btn.dataset.i && (last.cat !== 'mine' || this.items('mine')[last.i]?.id === last.id);
+      btn.classList.toggle('chosen', on);
+      if (on) btn.setAttribute('aria-current','true'); else btn.removeAttribute('aria-current');
+    });
+  },
   tap(cat, i) {
-    const it = this.items(cat)[i]; if (!it) return; const p = this.phrase(it, cat); this.say(p);
-    this.strip.push({ e: it.e || '⭐', img: it.img || '', w: this.word(it), p }); if (this.strip.length > 8) this.strip.shift();
-    buzz(15); const w = $('#bWords'); if (w) { w.innerHTML = this.stripHTML(); w.scrollLeft = this.lang() === 'ar' ? -w.scrollWidth : w.scrollWidth; }
+    const it = this.items(cat)[i]; if (!it) return;
+    const p = this.phrase(it, cat); this.say(p);
+    this.strip.push({ cat, i, id:it.id, p });
+    if (this.strip.length > 8) this.strip.shift();
+    buzz(15); this.refreshWords();
+  },
+  pageBy(step) {
+    const next = this.page + step;
+    if (next < 0 || next * BOARD_PAGE >= this.items(this.cat).length) return;
+    this.page = next; this.render();
+    const start = $('.bgrid .bb', this.el);
+    start?.focus({preventScroll:true});
+    $('.bgrid', this.el)?.scrollIntoView({block:'nearest', behavior:'instant'});
   },
 
   /* ---------- my day in pictures ---------- */
@@ -150,46 +269,113 @@ const Board = {
     ];
     return items.map((x, k) => ({ ...x, k })).sort((a, c) => (a.time || '99:99').localeCompare(c.time || '99:99') || a.k - c.k);
   },
+  dayPicture(x, size) {
+    let symbol = x.e;
+    // A generic reminder can still use the picture for an exact activity name.
+    if (x.src === 'rem' && x.e === '⭐') {
+      const name = String(x.label).trim().toLowerCase();
+      const match = PICS.find(p => p[1].toLowerCase() === name || p[2] === name);
+      if (match) symbol = match[0];
+      else if (['story time', 'وقت القصة'].includes(name)) symbol = '📖';
+      else if (['play in the park', 'اللعب في الحديقة'].includes(name)) symbol = '🛝';
+    }
+    return this.picture(symbol, size);
+  },
   picsHTML() {
-    const items = this.day(); const todo = items.filter(x => !x.done); const first = todo[0], then = todo[1];
-    const card = (x, cls, lbl) => x ? `<button class="pcardx ${cls}" data-act="pic-say" data-id="${h(x.id)}"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">${h(x.e)}</span><b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}</button>` : `<div class="pcardx ${cls} none"><span class="plbl">${h(lbl)}</span><span class="em" aria-hidden="true">🏁</span><b>${h(this.bt('pNothingThen'))}</b></div>`;
-    return `<div class="bhead"><button class="iconbtn" data-act="board-close" aria-label="${h(this.bt('close'))}">✕</button><div class="bseg" role="tablist"><button role="tab" aria-selected="false" data-act="board-view" data-v="talk">💬 ${h(this.bt('bTitle'))}</button><button role="tab" aria-selected="true" class="on" data-act="board-view" data-v="pics">🖼️ ${h(this.bt('pShort'))}</button></div><span class="sp"></span>
-        <button class="iconbtn wide" data-act="board-lang" aria-label="${h(this.bt('bLang'))}"><b>${this.lang() === 'ar' ? 'EN' : 'ع'}</b></button></div>
-      ${!items.length ? `<div class="pempty"><span aria-hidden="true">🖼️</span><p>${h(this.bt('pNone'))}</p></div>`
-        : !todo.length ? `<div class="pempty win"><span aria-hidden="true">🎉</span><p>${h(this.bt('pAll'))}</p></div>`
-          : `<div class="pft">${card(first, 'first', this.bt('pFirst'))}<span class="arrow" aria-hidden="true">${this.lang() === 'ar' ? '←' : '→'}</span>${card(then, 'then', this.bt('pThen'))}</div>
-             <div class="pacts"><button class="btn" data-act="pic-speak">${ICON.speak}<span>${h(this.bt('listen'))}</span></button><button class="btn primary big" data-act="pic-done" data-id="${h(first.id)}">${ICON.check}<span>${h(this.bt('pDone'))}</span></button></div>`}
-      ${items.length ? `<h2 class="ph2">${h(this.bt('pToday'))}</h2><div class="plist">${items.map(x => `<button class="prow ${x.done ? 'done' : ''}" data-act="pic-toggle" data-id="${h(x.id)}" aria-pressed="${x.done}"><span class="em" aria-hidden="true">${h(x.e)}</span><span class="tx"><b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}</span><span class="ck" aria-hidden="true">${x.done ? '✓' : ''}</span></button>`).join('')}</div>` : ''}
-      <div class="pfoot"><button class="btn block primary" data-act="pic-add">${ICON.plus}<span>${h(this.bt('pAdd'))}</span></button>${(this.cfg().routine.length || (this.cfg().extras[todayKey()] || []).length) ? `<button class="btn block" data-act="pic-manage">${h(this.bt('pManage'))}</button>` : ''}</div>`;
+    const items = this.day(), todo = items.filter(x => !x.done), first = todo[0], then = todo[1];
+    const card = (x, cls, lbl) => x ?
+      `<button class="pcardx ${cls}" data-act="pic-say" data-id="${h(x.id)}">
+        <span class="plbl">${h(lbl)}</span>${this.dayPicture(x, 'var(--day-size)')}
+        <b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}
+      </button>` :
+      `<div class="pcardx ${cls} none"><span class="plbl">${h(lbl)}</span>${Paper.icon('flag')}<b>${h(this.bt('pNothingThen'))}</b></div>`;
+    // Listening and checking off a real reminder must be different actions.
+    const row = x => {
+      const action = x.done ? this.copy().undo : this.bt('pDone');
+      return `<div class="prow${x.done ? ' done' : ''}">
+        <button class="psay" data-act="pic-say" data-id="${h(x.id)}">
+          ${this.dayPicture(x, 48)}
+          <span class="tx"><b dir="auto">${h(x.label)}</b>${x.time ? `<i>${h(fmtTime(x.time))}</i>` : ''}</span>
+        </button>
+        <button class="ptoggle" data-act="pic-toggle" data-id="${h(x.id)}" data-done="${x.done}" aria-label="${h(action)} · ${h(x.label)}">
+          <span class="ck" aria-hidden="true">${Paper.icon('yes')}</span>${h(action)}
+        </button>
+      </div>`;
+    };
+    return `${this.head()}
+      ${!items.length ? `<div class="pempty">${Paper.icon('calendar')}<p>${h(this.bt('pNone'))}</p></div>`
+        : !todo.length ? `<div class="pempty win" role="status">${Paper.icon('flag')}<p>${h(this.bt('pAll'))}</p></div>`
+          : `<div class="pft">${card(first, 'first', this.bt('pFirst'))}<span class="arrow" aria-hidden="true">${Paper.icon('next')}</span>${card(then, 'then', this.bt('pThen'))}</div>
+            <div class="pacts"><button class="btn" data-act="pic-speak">${Paper.icon('sound')}<span>${h(this.bt('listen'))}</span></button>
+              <button class="btn primary big" data-act="pic-done" data-id="${h(first.id)}" aria-label="${h(this.bt('pDone'))} · ${h(first.label)}">${Paper.icon('yes')}<span>${h(this.bt('pDone'))}</span></button></div>`}
+      ${items.length ? `<h2 class="ph2">${h(this.bt('pToday'))}</h2><div class="plist">${items.map(row).join('')}</div>` : ''}
+      <div class="pfoot"><button class="btn block" data-act="pic-add">${Paper.icon('add')}<span>${h(this.bt('pAdd'))}</span></button>${(this.cfg().routine.length || (this.cfg().extras[todayKey()] || []).length) ? `<button class="btn block" data-act="pic-manage">${h(this.bt('pManage'))}</button>` : ''}</div>`;
   },
   setDone(id, val) {
     const b = this.cfg(); const tk = todayKey(); const it = this.day().find(x => x.id === id); if (!it) return;
     const on = val == null ? !it.done : val;
+    // The next step gets its Done button in the same place. Do not let a
+    // double tap finish the next reminder or undo the one just completed.
+    const now = performance.now();
+    if (on === it.done || now - this.lastCheck < 300) return;
+    this.lastCheck = now;
+    const here = document.activeElement?.dataset.act;
     if (it.src === 'rem') { Sched.setStatus(id, on ? 'done' : null); Notify.schedule(); }
     else { const d = b.done[tk] = (b.done[tk] || []).filter(x => x !== id); if (on) d.push(id); State.save(); }
     if (on) { buzz([20, 40, 20]); }
-    this.render(); if (on && !this.day().some(x => !x.done)) this.say(this.bt('pAll'));
+    this.render();
+    const row = $$('#board .ptoggle').find(x => x.dataset.id === id);
+    if (here === 'pic-done' || here === 'pic-toggle') {
+      const next = here === 'pic-done' && $('#board .pcardx.first');
+      (next || row)?.focus();
+    }
+    if (on && !this.day().some(x => !x.done)) this.say(this.bt('pAll'));
   },
 };
 
 Act['open-board'] = () => Board.open('talk');
 Act['open-pics'] = () => Board.open('pics');
 Act['board-close'] = () => Board.close();
-Act['board-view'] = (el) => { Board.view = el.dataset.v; Board.render(); };
-Act['board-lang'] = () => { const b = Board.cfg(); b.lang = Board.lang() === 'ar' ? 'en' : 'ar'; State.save(); Board.strip = []; Board.render(); };
-Act['board-cat'] = (el) => { Board.cat = el.dataset.c; Board.touched = true; Board.render(); const on = $('#board .bcat.on'); if (on) on.focus({ preventScroll: true }); };
+Act['board-view'] = (el) => {
+  Board.view = el.dataset.v;
+  Board.expanded = false; Board.render(); Board.el.scrollTop = 0;
+  $('#board .bhead button').focus({preventScroll:true});
+};
+Act['board-lang'] = () => {
+  const b = Board.cfg();
+  b.lang = Board.lang() === 'ar' ? 'en' : 'ar';
+  State.save(); Board.strip = []; Board.render();
+  $('#board [data-act=board-lang]').focus({preventScroll:true});
+};
+Act['board-all'] = () => {
+  Board.expanded = !Board.expanded; Board.render();
+  $('#board [data-act=board-all]').focus({preventScroll:true});
+  $('#board .bcats').scrollIntoView({block:'nearest', behavior:'instant'});
+};
+Act['board-cat'] = (el) => {
+  Board.cat = el.dataset.c; Board.page = 0; Board.expanded = false; Board.touched = true;
+  Board.render(); $('#board .bcat.on').focus({preventScroll:true});
+  $('#board .bcat.on').scrollIntoView({block:'nearest', behavior:'instant'});
+};
+Act['board-prev'] = () => Board.pageBy(-1);
+Act['board-next'] = () => Board.pageBy(1);
 Act['bb'] = (el) => Board.tap(el.dataset.c, +el.dataset.i);
 Act['board-speak'] = () => { if (Board.strip.length) Board.say(Board.strip.map(s => s.p).join('. ')); };
-Act['board-back'] = () => { Board.strip.pop(); const w = $('#bWords'); if (w) w.innerHTML = Board.stripHTML(); };
+Act['board-back'] = () => {
+  Board.strip.pop(); Board.refreshWords();
+  if (!Board.strip.length) $('#bWords').focus({preventScroll:true});
+};
 Act['board-settings'] = () => {
+  const familiar = (BOARD_COPY[L()] || BOARD_COPY.en).emoji;
   const b = Board.cfg(); const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${h(l)}</button>`).join('')}</div>`;
   UI.sheet(t('bSet'), `<div class="field"><span class="lbl">${t('bLang')}</span>${seg('bsLang', [['en', 'English'], ['ar', 'العربية']], Board.lang())}</div>
     <div class="field"><span class="lbl">${t('bVoice')}</span>${seg('bsGirl', [['0', t('bBoy')], ['1', t('bGirl')]], b.girl ? 1 : 0)}</div>
     <div class="switch"><div class="t"><b>${t('bBig')}</b><span class="sub">${t('bBigSub')}</span></div><button class="toggle ${b.big ? 'on' : ''}" id="bsBig" role="switch" aria-checked="${!!b.big}" aria-label="${h(t('bBig'))}"></button></div>
+    <div class="switch"><div class="t"><b>${h(familiar)}</b></div><button class="toggle ${b.emoji ? 'on' : ''}" id="bsEmoji" role="switch" aria-checked="${!!b.emoji}" aria-label="${h(familiar)}"></button></div>
     ${b.custom.length ? `<div class="sect"><h2>${t('bMine')}</h2></div><div class="list">${b.custom.map((c, i) => UI.item({ act: 'board-edit', id: String(i), icon: c.img ? `<img src="${h(c.img)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : `<span style="font-size:1.4rem">${h(c.e || '⭐')}</span>`, title: c.label, sub: h(c.say || ''), end: ICON.chev })).join('')}</div>` : ''}`,
-    [{ label: t('bAdd'), keep: true, onClick: () => { setTimeout(() => Act['board-add'](), 0); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { b.lang = $('#bsLang .on').dataset.v; b.girl = $('#bsGirl .on').dataset.v === '1'; b.big = $('#bsBig').classList.contains('on'); State.save(); Board.strip = []; Board.render(); } }]);
+    [{ label: t('bAdd'), keep: true, onClick: () => { setTimeout(() => Act['board-add'](), 0); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { b.lang = $('#bsLang .on').dataset.v; b.girl = $('#bsGirl .on').dataset.v === '1'; b.big = $('#bsBig').classList.contains('on'); b.emoji = $('#bsEmoji').classList.contains('on'); State.save(); Board.strip = []; Board.render(); } }]);
   ['bsLang', 'bsGirl'].forEach(id => $$(`#${id} button`).forEach(x => x.addEventListener('click', () => { $$(`#${id} button`).forEach(y => y.classList.toggle('on', y === x)); })));
-  $('#bsBig').addEventListener('click', e => { e.currentTarget.classList.toggle('on'); e.currentTarget.setAttribute('aria-checked', e.currentTarget.classList.contains('on')); });
+  for (const sw of $$('#bsBig, #bsEmoji')) sw.addEventListener('click', () => { sw.setAttribute('aria-checked', sw.classList.toggle('on')); });
 };
 Board.form = function (idx) {
   const b = this.cfg(); const cur = idx != null ? b.custom[idx] : null; let img = cur ? cur.img || '' : '';
@@ -199,7 +385,7 @@ Board.form = function (idx) {
     <label class="btn block" for="bcPhoto">${ICON.cam || ''}<span id="bcPhotoL">${img ? t('bPhotoSet') : t('bPhoto')}</span></label><input type="file" id="bcPhoto" accept="image/*" hidden>
     <button class="btn block" data-act="bc-try" style="margin-top:10px">${ICON.speak}<span>${t('listen')}</span></button>`,
     [...(cur ? [{ label: t('delete'), cls: 'danger', onClick: () => { b.custom.splice(idx, 1); State.save(); Board.render(); } }] : []),
-    { label: t('save'), cls: 'primary', onClick: () => { const label = $('#bcLabel').value.trim().slice(0, 30); if (!label) { UI.toast(t('bNeedLabel')); return false; } const o = { id: cur ? cur.id : uid(), label, say: $('#bcSay').value.trim().slice(0, 120), e: $('#bcEmoji').value.trim().slice(0, 8) || '⭐', img }; if (cur) b.custom[idx] = o; else { if (b.custom.length >= 40) b.custom.shift(); b.custom.push(o); } State.save(); Board.cat = 'mine'; Board.render(); UI.toast(t('saved')); } }]);
+    { label: t('save'), cls: 'primary', onClick: () => { const label = $('#bcLabel').value.trim().slice(0, 30); if (!label) { UI.toast(t('bNeedLabel')); return false; } const o = { id: cur ? cur.id : uid(), label, say: $('#bcSay').value.trim().slice(0, 120), e: $('#bcEmoji').value.trim().slice(0, 8) || '⭐', img }; if (cur) b.custom[idx] = o; else { if (b.custom.length >= 40) b.custom.shift(); b.custom.push(o); } State.save(); Board.cat = 'mine'; Board.expanded = false; Board.page = Math.floor(b.custom.indexOf(o) / BOARD_PAGE); Board.render(); UI.toast(t('saved')); } }]);
   $('#bcPhoto').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { const c = await Reader.shrink(f, 220); img = c.toDataURL('image/jpeg', 0.8); $('#bcPhotoL').textContent = t('bPhotoSet'); } catch (err) { } });
 };
 Act['board-add'] = () => Board.form(null);
@@ -209,10 +395,10 @@ Act['bc-try'] = () => Board.say($('#bcSay').value.trim() || $('#bcLabel').value.
 Act['pic-say'] = (el) => { const x = Board.day().find(y => y.id === el.dataset.id); if (x) Board.say(x.label); };
 Act['pic-speak'] = () => { const todo = Board.day().filter(x => !x.done); if (!todo.length) return; Board.say(todo[1] ? Board.bt('pSayFirst').replace('{a}', todo[0].label).replace('{b}', todo[1].label) : Board.bt('pSayOnly').replace('{a}', todo[0].label)); };
 Act['pic-done'] = (el) => Board.setDone(el.dataset.id, true);
-Act['pic-toggle'] = (el) => Board.setDone(el.dataset.id);
+Act['pic-toggle'] = (el) => Board.setDone(el.dataset.id, el.dataset.done !== 'true');
 Act['pic-add'] = () => {
   let pick = -1;
-  UI.sheet(t('pAdd'), `<span class="lbl">${t('pPick')}</span><div class="picgrid">${PICS.map((p, i) => `<button class="pg" data-i="${i}"><span aria-hidden="true">${p[0]}</span><b>${h(L() === 'ar' ? p[2] : p[1])}</b></button>`).join('')}</div>
+  UI.sheet(t('pAdd'), `<span class="lbl">${t('pPick')}</span><div class="picgrid">${PICS.map((p, i) => `<button class="pg" data-i="${i}">${Board.picture(p[0], 54)}<b>${h(L() === 'ar' ? p[2] : p[1])}</b></button>`).join('')}</div>
     <div class="field" style="margin-top:14px"><label for="paOwn">${t('pOwn')}</label><input class="input" id="paOwn" dir="auto" maxlength="40"></div>
     <div class="field"><label for="paTime">${t('pTime')}</label><input class="input" id="paTime" type="time"></div>
     <div class="switch"><div class="t"><b>${t('pEvery')}</b><span class="sub">${t('pEverySub')}</span></div><button class="toggle" id="paEvery" role="switch" aria-checked="false" aria-label="${h(t('pEvery'))}"></button></div>`,
@@ -224,7 +410,7 @@ Act['pic-add'] = () => {
 };
 Act['pic-manage'] = () => {
   const b = Board.cfg(); const tk = todayKey(); const lab = (x) => x.label || (L() === 'ar' ? x.ar : x.en) || '';
-  const row = (x, src) => `<div class="item"><div class="ic"><span style="font-size:1.4rem">${h(x.e)}</span></div><div class="txt"><b dir="auto">${h(lab(x))}</b><span class="sub">${h(src === 'rt' ? t('pEvery') : t('pToday'))}${x.time ? ' · ' + h(fmtTime(x.time)) : ''}</span></div><div class="end"><button class="btn sm danger" data-act="pic-del" data-src="${src}" data-id="${h(x.id)}" aria-label="${h(t('delete'))}: ${h(lab(x))}">${ICON.trash}</button></div></div>`;
+  const row = (x, src) => `<div class="item"><div class="ic">${Board.picture(x.e, 38)}</div><div class="txt"><b dir="auto">${h(lab(x))}</b><span class="sub">${h(src === 'rt' ? t('pEvery') : t('pToday'))}${x.time ? ' · ' + h(fmtTime(x.time)) : ''}</span></div><div class="end"><button class="btn sm danger" data-act="pic-del" data-src="${src}" data-id="${h(x.id)}" aria-label="${h(t('delete'))}: ${h(lab(x))}">${ICON.trash}</button></div></div>`;
   const rows = [...(b.routine || []).map(x => row(x, 'rt')), ...((b.extras || {})[tk] || []).map(x => row(x, 'ex'))].join('');
   UI.sheet(t('pManage'), rows ? `<div class="list">${rows}</div>` : `<p class="muted">${t('pNone')}</p>`, [{ label: t('close'), cls: 'primary' }]);
 };

@@ -30,6 +30,7 @@ const Overlays = (() => {
     obj.close = function () {
       const was = v.open(); const r = _close.apply(this, arguments);
       if (was && !v.open()) {
+        if (name === 'board' && FS.el?.inert) FS.el.inert = false;
         const i = stack.lastIndexOf(name);
         if (i >= 0) { stack.splice(i, 1); ask(); }
         const o = openers[name]; delete openers[name];
@@ -89,7 +90,8 @@ const Overlays = (() => {
   // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || (typeof Tour !== 'undefined' && Tour.isOpen() && !UI.sheetOpen)) return;
-    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'fs', 'cmap', 'board'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#nowcard.show.over') ? { el: () => $('#nowcard') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'board', 'fs', 'cmap'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     if (i === -1 && el.contains(document.activeElement) && !e.shiftKey) return;   // the sheet itself has the focus: the browser goes to its first button

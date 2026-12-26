@@ -58,17 +58,19 @@ Also set a monthly spending limit on your Anthropic (and Google) key in their ow
 
 ## Family Support
 
-An optional toolkit for parents and carers of children with autism, ADHD or other support needs: **Family** tab → **Family Support**.
+Open **Family** and choose **Family Support** or **Talk board**. The board works without a child profile.
+In Family Support, add a child and pick a routine or an activity. Open **For parents and carers** for notes, goals and reports.
 It is on for everyone. On a phone it can be hidden by opening the site once with `?fs=0`; `?fs=1` shows it again.
 
 - **Children:** an optional nickname and an age group only (no legal name, diagnosis, birth date or photo). Each child's records are kept apart; switching is always labelled "For: …".
 - **Picture routines:** editable School morning, After school and Bedtime; add, rename, reorder (↑ ↓), choose a picture, optional timer. **Child View** shows one big step with Now and Next, and Done, Skip and Break. Optional stars for trying (never taken away; breaks are always fine).
-- **Activities:** 12 original, low-risk activities at home (movement, hand skills, sensory, daily living, focus, playing together) with what you need, steps, "stay close" notes, a simpler version and a timer. Any activity can be skipped. Not therapy.
+- **Listen** reads the current step using an installed offline voice. If one is unavailable, the instruction and picture stay visible.
+- **Activities** includes 12 games to try together at home. Check the materials and safety notes, then choose **Start together**. Each game has four illustrated steps. Pause for a break or skip a step at any time. Only a carer choosing **We tried it** adds a record.
 - **Notes and mood:** what happened before, what you noticed, what happened afterward, what helped; date and time; a separate mood check-in; edit, delete, filter by dates. No judging labels.
 - **Sensory and goals:** likes, avoids and not tried yet for sound, light, touch, movement, taste and smell, places and crowds; "What helps"; everyday goals with dated notes (no scores).
 - **Appointment report:** choose dates and parts, preview, then **Save as PDF or print** (browser print; in the Android app, Android's print screen). The nickname and age group are left out unless switched on. The report says it holds a caregiver's observations, not a clinical assessment.
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
-- **Languages:** English and Arabic (right to left). Texts are in `FS_STR`, `FS_TEMPLATES` and `FS_ACTS` in `src/familysupport.js`; add a `fil` block for Filipino later.
+- **Languages** include English and Arabic for the full toolkit. New play prompts also support Urdu, Hindi, Tagalog and Malayalam. See `FS_PLAY` and `FS_WORDS` in `src/familysupport.js`.
 
 ## What is new in version 4.4.2: 29 bugs fixed after an agent team check
 
@@ -116,7 +118,7 @@ A team of AI helpers used the app like a parent, a Person of Determination and a
 
 ## What is new in version 3
 
-- **Talk board and My day in pictures.** Big picture buttons that speak (English and Arabic), and the day as "First, then" picture cards. Works offline.
+- **Talk board** speaks English or Arabic. Six quick words stay in place. Tap a picture to hear its phrase. **Again** repeats it. **All** opens more groups and personal words. Settings offer larger buttons and the original emoji. **My day in pictures** keeps listening separate from marking an item done.
 - **Messages and people by voice** (`src/messages.js`). "Send a message to my mum" → what to say → Himmapod reads it back with the name → only a clear yes opens WhatsApp with the message ready. "Save my sister's number" works the same way. This runs on the phone: the words, names and numbers are not sent to the AI, and only the phone's own voice reads them. Himmapod says nothing on a locked phone.
 - **SMS after a yes** (Android app only, off until someone switches it on). `Sms.kt` sends one message after the read-back and the yes, with its own limits (5 in 5 minutes, full numbers only, never on a locked phone). The app can't read messages. On newer Android versions a sideloaded app may need Settings → Apps → Himmapod → ⋮ → Allow restricted settings first.
 - **I'm lost.** A calm screen to show a safe adult, with call / WhatsApp / text buttons that carry the location. This screen never sends anything by itself.
@@ -192,11 +194,12 @@ python3 test/family_ui.py light   # two phones sharing through the real function
 python3 test/map_ui.py light      # the shared map through the real function on a pretend store
 python3 test/more_ui.py light     # new guides and the four carer languages
 python3 test/fs_ui.py light       # Family Support (made-up data only)
+python3 test/paper_ui.py light    # play steps, private speech, big letters, contrast and board navigation
 python3 test/natural_ui.py light  # the natural voice and what must stay on the phone
 python3 test/feedback_ui.py light # the tester form and the private list
 python3 test/scene_ui.py light    # the Living day look: road, walk, four skies, boy/girl, wheelchair
 python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the daily check-in (pretend AI)
-npm test                          # the three server functions
+npm test                          # the seven server test files
 ```
 
 Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by **JPSums**
