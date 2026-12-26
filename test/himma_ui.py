@@ -49,7 +49,11 @@ def demo(browser, posts, errors, native=False):
         module = ast.parse((ROOT / "test/android_ui.py").read_text())
         fake = next(ast.literal_eval(n.value) for n in module.body
                     if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "FAKE")
-        p.add_init_script(fake)
+        p.add_init_script(fake + "\nwindow.HimmaAndroid.setSystemBars=rec('bars');")
+    else:
+        p.add_init_script("""window.sounds = [];
+            Object.defineProperty(window,'speechSynthesis',{value:{
+                speak(u){ sounds.push(u) }, cancel(){}, getVoices(){return []} }});""")
     p.goto(BASE + "index.html")
     expect(p.locator("#onboard.show .hm-hero")).to_be_visible()
     expect(p.locator("#obRoot [data-act=set-lang]")).to_have_count(6)
@@ -68,6 +72,80 @@ def send(p, message):
     expect(p.locator("#askInput")).to_be_focused()
     p.fill("#askInput", message)
     p.click("#composer [data-act=send]")
+
+
+def navigation(p, native):
+    # A real browser history traversal on the web, the page bridge in the APK.
+    def back():
+        if native:
+            assert p.evaluate("HimmaNative.back()")
+        else:
+            p.go_back()
+    p.evaluate("Scene.force='day';Scene.tint()")
+    if native:
+        assert p.evaluate("""__calls.filter(c=>c[0]==='bars').at(-1).slice(1).join() ===
+            ['--sky1','--surface'].map(k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()).join()""")
+    assert p.evaluate("""getComputedStyle($('.topbar')).backgroundColor ===
+        (()=>{const b=document.createElement('div');b.style.background='var(--sky1)';
+        document.body.append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")
+    p.click("[data-act=hm-type]")
+    p.fill("#askInput", "An unfinished question")
+    back()
+    expect(p.locator("body.hm-front #bigMic")).to_be_visible()
+    assert not p.evaluate("document.activeElement === $('#askInput')")
+    p.click("[data-act=hm-type]")
+    expect(p.locator("#askInput")).to_have_value("An unfinished question")
+    p.fill("#askInput", "")
+    back()
+    expect(p.locator("body.hm-front #bigMic")).to_be_visible()
+    back()
+    expect(p.locator("#s-today.active")).to_be_visible()
+    p.click(".tab[data-tab=ask]")
+    p.click("[data-act=hm-more]")
+    expect(p.locator("#sheet.show")).to_be_visible()
+    back()
+    expect(p.locator("#sheet.show")).to_have_count(0)
+    expect(p.locator("body.hm-front #bigMic")).to_be_visible()
+    p.evaluate("scrollTo(0,document.body.scrollHeight)")
+    expect(p.locator("[data-act=hm-home]")).to_be_in_viewport()
+    p.click("[data-act=hm-home]")
+    expect(p.locator("#s-today.active")).to_be_visible()
+    p.click(".tab[data-tab=ask]")
+
+
+def replies(p, native):
+    # Two identical answers must still have separate play and stop controls.
+    p.evaluate("""Speech.stop(); Pro.hide(); State.get().settings.nowCard=false;
+        State.get().chat=[{role:'bot',text:'First reply.'},{role:'bot',text:'First reply.'}];
+        UI.renderAsk();""")
+    buttons = p.locator("#chat [data-act=msg-speak]")
+    expect(buttons).to_have_count(2)
+    buttons.first.click()
+    expect(buttons.first).to_have_accessible_name("Stop")
+    expect(buttons.last).to_have_accessible_name("Listen")
+    if native:
+        p.evaluate("window.firstVoice = __calls.filter(c=>c[0]==='speak').at(-1)[3]")
+    else:
+        p.wait_for_function("sounds.length>0")
+        p.evaluate("window.firstVoice = sounds.at(-1)")
+    buttons.last.click()
+    p.evaluate("HimmaNative.onSpeakDone(firstVoice)" if native else "firstVoice.onend()")
+    expect(buttons.first).to_have_accessible_name("Listen")
+    expect(buttons.last).to_have_accessible_name("Stop")
+    buttons.last.click()
+    assert not p.evaluate("Speech.speaking || Speech.reply || window.Hands?.on")
+    buttons.last.click()
+    expect(buttons.last).to_have_accessible_name("Stop")
+    p.click("[data-act=hm-home]")
+    assert not p.evaluate("Speech.speaking || Speech.reply")
+    p.evaluate("State.get().chat=[];UI.go('ask')")
+    p.click(PARK)
+    p.click("#hmAgent #readBtn")
+    expect(p.locator("#hmAgent #readBtn")).to_have_accessible_name("Stop")
+    p.click("#hmAgent #readBtn")
+    assert p.evaluate("!Speech.speaking && !!Himma.pending")
+    p.click(NO)
+    p.evaluate("UI.go('ask')")
 
 
 def web(p, posts):
@@ -190,12 +268,18 @@ with ThreadingHTTPServer(("127.0.0.1", PORT), partial(QuietHandler, directory=st
             browser = playwright.chromium.launch()
             requests, errors = [], []
             page = demo(browser, requests, errors)
+            navigation(page, False)
+            replies(page, False)
+            assert not requests
             web(page, requests)
             languages(page)
             assert len(requests) == 1
             page.close()
             requests.clear()
-            android(demo(browser, requests, errors, native=True), requests)
+            phone = demo(browser, requests, errors, native=True)
+            navigation(phone, True)
+            replies(phone, True)
+            android(phone, requests)
             assert not errors, errors
             browser.close()
     finally:

@@ -4,9 +4,11 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 
 ## Meet Himma
 
-On first use, choose a language. Set up a profile, try the demo family, take the tour or join a family. After setup the app opens on Himma. **Home** opens Today. Tap **Ask** to come back.
+On first use, choose a language. Set up a profile, try the demo family, take the tour or join a family. After setup the app opens on Himma. The blue **Home** button stays at the top and opens Today. Tap **Ask** to come back. The agent uses the same sky and colors as Today.
+- While typing, the phone may hide its keyboard first. Back then returns to the portrait and the next Back goes Home. A draft stays in the text box while you move around. Closing or reloading the page can clear the draft.
+- Each reply has **Listen**. Tap **Stop** on the speaking reply to silence it. Tap another reply to hear that one instead. Stopping a spoken reply also ends hands-free listening.
 
-- Tap the speaker to hear the greeting. Tap **Talk to Himma** to use the existing microphone controls, or use **Type**. A short musical introduction plays once when the greeting is requested. The English demo has a recording for Mariam. Other greetings and local questions use the device voice.
+- Tap **Listen** under the greeting to hear it. Tap **Talk to Himma** to use the existing microphone controls, or use **Type**. A short musical introduction plays once when the greeting is requested. The English demo has a recording for Mariam. Other greetings and local questions use the device voice.
 - Try “Can you help me find parking?” or “How do I get a People of Determination card?” Himma asks before opening the saved parking details, shared map or card guide. Reply **Yes** or **No** by voice, by typing or by tapping. A saved place cannot confirm that a space is free.
 - **More** offers other tasks. The original agent handles open questions and jobs with its existing permissions. The emergency card stays available without a network connection. A due reminder has its own space on the agent screen.
 - Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The portrait uses a local picture and speech timing. It has no camera or microphone access. Easy mode, reduced motion and the moving pictures switch give a still portrait.

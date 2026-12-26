@@ -19,7 +19,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | --- | --- |
 | Page skeleton (top bar, 5 tabs, sheet, toast) | `src/body.html`; sections `#s-today #s-ask #s-benefits #s-places #s-family` |
 | Today | `UI.renderToday` in app.js, part2.js, proactive.js (briefing, reminder card), scene.js (the road), easy.js (final layout) |
-| Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. Home goes to Today. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
+| Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. Home stays at the top and goes to Today. Listen and Stop follow each reply through Speech.reply. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
 | Ask (chat) | `UI.renderAsk`, `Chat` in part2.js; `Easy.dock()` = Job / Letter / Message buttons; `Ask.route` in app.js = answers without the AI |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
@@ -47,7 +47,7 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 - `t('key', { n })` text in the current language, `L()` language, `h(text)` escape. **Always `h()` anything a person or server typed.**
 - Dates are `YYYY-MM-DD` keys: `todayKey()`, `addDays()`, `dayDiff()`, `fmtDate()`, `fmtTime()`. One occurrence of a reminder = `occ` = `reminderId|date`.
 - `Easy.frame(tab, main, subs)`, `Easy.row()`, `Easy.tile()`: the page, list rows and big buttons. `Easy.ART`, `Easy.I`, `ICON`: drawings.
-- `Overlays.push('ez')` / `drop` in nav.js: the browser's Back. In the APK, Back is handled in android.js.
+- `Overlays.push('ez')` / `drop` in nav.js: the browser's Back. Overlays.ask() keeps one history step above Today and below dialogs. Never store drafts in history. In the APK, Back is handled in MainActivity.kt and android.js.
 - `Actions.apply(list, { ask: true })` in part2.js: changes made by the AI. In the chat, moving, skipping or marking a medicine comes back in `asks` and waits for a yes (`Chat.decide`). Undo: `Undo.diff(before)` after a change, `Undo.revert(ops)`; it takes back only what the agent changed.
 - `Agent.call()` is the only way to the AI: it refuses without consent and hides phone numbers (`hideDeep`). `Agent.context()` = what goes with it.
 - Phone numbers: save with `cleanPhone()`, call with `dial()`. Vibrate with `buzz()`.

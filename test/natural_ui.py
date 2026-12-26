@@ -20,7 +20,11 @@ def voice(r):
 def page(b, android=False):
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai"); c.add_init_script(ANDROID if android else SPY); p = c.new_page()
     p.on("pageerror", lambda e: errors.append(str(e))); p.route(lambda u: u.startswith("https://") and "/api/voice" not in u, lambda r: r.abort()); p.route("**/api/voice", voice)
-    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(500); p.click("[data-act=ob-demo]"); p.wait_for_timeout(400)
+    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(500)
+    # The Android call recorder must start without unrelated demo alerts. Keep
+    # the separate briefing check on the web page below, including its privacy check.
+    if android: p.evaluate("Object.assign(State.get().settings, {brief:false, nowCard:false})")
+    p.click("[data-act=ob-demo]"); p.wait_for_timeout(400)
     p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.voice = 'phone'"); return p
 def bot(p, text): p.evaluate("(x) => { State.get().chat.push({ role: 'bot', ai: true, text: x }); State.save(); UI.go('ask'); UI.renderAsk(); }", text); p.wait_for_timeout(150); p.locator("#chat [data-act=msg-speak]").last.click()
 def idle(p): p.wait_for_function("!Speech.speaking", timeout=9000)

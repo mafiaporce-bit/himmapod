@@ -55,7 +55,13 @@ try:
         p.click("#s-today [data-act=fix-missed]"); p.wait_for_timeout(500)
         assert p.locator("#sheet.show").count() == 1 and "Before the AI agent helps" in p.inner_text("#sheetTitle"), "consent asked before anything is sent"
         assert len(posts) == 0, "nothing posted before consent"; shot(p, "02-consent")
-        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(1200)
+        p.click("#sheetFoot .btn.primary")
+        # Saving the conversation is debounced. Wait for the actual saved reply,
+        # then check every card, privacy filter and consent condition as before.
+        p.wait_for_function("""() => {
+            const chat = JSON.parse(localStorage.getItem('himma.v1')).chat;
+            return !Agent.busy && chat.length >= 2 && chat[chat.length - 1].role === 'bot';
+        }""", timeout=12000)
         assert len(posts) == 1 and posts[0]["task"] == "chat"
         sent = json.dumps(posts[0], ensure_ascii=False)
         for secret in ["+971", "50 000", "Peanuts", "Autism spectrum", "as prescribed", "O+"]: assert secret not in sent, f"must not leave the phone: {secret}"

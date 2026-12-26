@@ -264,12 +264,11 @@ Act['send'] = function () {
   const hide = step === 'snum' || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(text); Chat.push({ role: 'me', local: true, text: hide ? '•••' + Msg.digits(text).slice(-3) : text });
   Msg.post(r); UI.render(); const hands = window.Hands && window.Hands.on;
   if (hands) { Msg.next = r.sms || r.smsAsk ? r : null; return; }   // the hands-free talk reads it, then sends or opens WhatsApp
-  if (voice) { const m = State.get().chat.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); }
+  if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]);
   if (r.open) Msg.open(r.open);
-  if (r.sms || r.smsAsk) Msg.after(r).then(x => { if (!x) return; Msg.post(x); UI.render(); if (voice) Speech.speak(Msg.speech(State.get().chat.slice(-1)[0])); if (x.open) Msg.open(x.open); });
+  if (r.sms || r.smsAsk) Msg.after(r).then(x => { if (!x) return; Msg.post(x); UI.render(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); if (x.open) Msg.open(x.open); });
 };
 /* Family → Settings: "Send SMS by voice" (only in the Android app, on a phone that can send SMS) */
 { const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=test-voice]'); if (!e || Msg.smsState() === 'none') return; const on = Msg.smsOn(); e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('mgSmsT'))}</b><span class="sub">${h(t('mgSmsL'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-sms" aria-label="${h(t('mgSmsT'))}"></button></div>`); }; }
 Act['tog-sms'] = async () => { const S = State.get().settings; if (Msg.smsOn()) S.smsSend = false; else { S.smsSend = Msg.smsState() === 'ok' || await Msg.smsPermission(); if (!S.smsSend) UI.toast(t('mgSmsHelp'), 12000); } State.save(); UI.render(); };
 const _clearMsg = Act['chat-clear']; Act['chat-clear'] = function () { Msg.cur = null; return _clearMsg.apply(this, arguments); };
-const _speakMsg = Act['msg-speak']; Act['msg-speak'] = function (el) { const m = State.get().chat[+el.dataset.i]; if (m && m.local) return Speech.toggle(m.say || m.text); return _speakMsg.apply(this, arguments); };

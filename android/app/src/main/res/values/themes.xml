@@ -2,11 +2,15 @@
 <resources>
     <style name="Theme.Himma" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/sky</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
         <item name="android:colorAccent">@color/blue</item>
     </style>
-    <color name="bg">#EEF3FC</color>
-    <color name="blue">#1B5BE0</color>
+    <color name="bg">#FCF4E4</color>
+    <color name="sky">#B4DDFB</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="blue">#0059C1</color>
+    <bool name="light_bars">true</bool>
 </resources>

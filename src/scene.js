@@ -20,6 +20,7 @@ const Scene = {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
     const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
     const m = $('meta[name=theme-color]'); const c = getComputedStyle(r).getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
+    try { window.HimmaAndroid?.setSystemBars?.(c, getComputedStyle(r).getPropertyValue('--surface').trim()); } catch (e) { }
   },
   still() { return document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches; },
   rtl() { return document.documentElement.dir === 'rtl'; },

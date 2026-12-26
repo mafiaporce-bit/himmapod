@@ -155,13 +155,13 @@ const Sched = {
 
 /* ------------------------------------------------------------ speech */
 const Speech = {
-  speaking: false, run: 0, audio: null,
+  speaking: false, run: 0, audio: null, reply: null, preparingRun: -1,
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
-  async speak(text) {
+  async speak(text, onDone, reply) {
     text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
-    this.speaking = true; this.paint();
+    this.reply = reply || null; this.speaking = true; this.paint();
     this.phone(text, speechTag(text), run);
   },
   phone(text, lang, run) {
@@ -173,7 +173,11 @@ const Speech = {
   },
   stop() { this.run++; this.speaking = false; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
-  paint() { const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
+  paint() {
+    // One reply owns the Stop button, including the brief wait for a voice.
+    if (!this.speaking && this.preparingRun !== this.run) this.reply = null;
+    Chat.paintSpeech();
+    const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
 };
 const Mic = {
   rec: null, active: false,

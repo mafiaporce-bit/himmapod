@@ -267,9 +267,36 @@ const Chat = {
   },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
   local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
+  // Compare message objects, not text or positions. Replies can repeat, and
+  // adding a message to a full chat moves every remaining button by one.
+  speechLabel(active) { return (active ? ICON.stop : ICON.speak) + '<span>' + h(t(active ? 'stop' : 'listen')) + '</span>'; },
+  paintSpeech() {
+    const chat = State.get()?.chat;
+    if (!chat) return;
+    $$('#chat [data-act=msg-speak]').forEach(b => {
+      const active = !!Speech.reply && chat[+b.dataset.i] === Speech.reply;
+      if (active === b.classList.contains('is-speaking')) return;
+      b.classList.toggle('is-speaking', active);
+      b.setAttribute('aria-label', t(active ? 'stop' : 'listen'));
+      b.innerHTML = this.speechLabel(active);
+    });
+  },
+  say(m, tapped) {
+    if (m.local) return Speech.speak(tapped ? m.say || m.text : Msg.speech(m), null, m);
+    if (!m.ai) return Speech.speak(m.text, null, m);
+    const q = !tapped && m.asks?.find(x => !x.done);
+    return Speech.nice(q ? [m.text, t('msAskT'), q.text].join(' ') : m.text, null, tapped, m);
+  },
+  saySoon(m) {
+    const run = Speech.run;
+    setTimeout(() => {
+      if (run !== Speech.run || UI.tab !== 'ask' || Himma.front || window.Lock?.on || $('#ecard').classList.contains('show')) return;
+      if (m && State.get().chat.slice(-1)[0] === m) this.say(m, false);
+    }, 200);
+  },
   html(m, i) {
     if (m.role === 'me') return `<div class="msg me" dir="auto">${h(m.text)}</div>`;
-    const st = State.get(); let x = `<div class="msg bot" dir="auto">${h(m.text)}`;
+    const st = State.get(); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(m.text)}</span>`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
@@ -283,15 +310,32 @@ const Chat = {
     const acts = [];
     if (m.undoId && st.undo && st.undo.ops && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
-    if (m.ai || m.local) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
+    const active = Speech.reply === m;
+    if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
 
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
-Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
-Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.niceToggle(m.text); };
+Act['chat-clear'] = () => { if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
+Act['msg-speak'] = (el) => {
+  const m = State.get().chat[+el.dataset.i];
+  if (!m || m.role !== 'bot' || window.Lock?.on) return;
+  const stopping = Speech.reply === m;
+  // Do not read a message into a listening mic or resume hands-free actions
+  // when a person switches to a different message.
+  if (window.Hands?.on) window.Hands.stop();
+  else {
+    if (Mic.active && Mic.rec) {
+      Mic.rec.onresult = null;
+      try { Mic.rec.abort(); } catch (_) {}
+      Mic.active = false;
+    }
+    Speech.stop();
+  }
+  if (!stopping) Chat.say(m, true);
+};
 Act['chat-yes'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, true); UI.renderAsk(); };
 Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.renderAsk(); };
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
@@ -305,7 +349,7 @@ Act['send'] = async () => {
   if (help) { Chat.push({ role: 'me', text }); Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
   // "Yes" or "No" to a change Himmapod asked about: decided here, nothing is sent
   const w = Chat.waiting(), yes = w && (Msg.is(text, 'msYes') || Msg.yes(text)), no = w && !yes && (Msg.is(text, 'msNo') || Msg.no(text) || Msg.stop(text));
-  if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) { const m = c.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); } return; }
+  if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) Chat.saySoon(c.slice(-1)[0]); return; }
   // Message, emergency, lost and existing change approvals always have priority.
   const local = Himma.request(text, voice);
   if (local) return local;
@@ -322,7 +366,7 @@ Act['send'] = async () => {
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
-    if (voice && !$('#ecard').classList.contains('show')) setTimeout(() => { if (!$('#ecard').classList.contains('show')) Speech.nice([msg.text, ...(msg.asks ? [t('msAskT'), msg.asks[0].text] : [])].join(' ')); }, 200);
+    if (voice && !out.emergency) Chat.saySoon(msg);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
@@ -338,7 +382,7 @@ UI.renderAsk = function () {
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
     + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
   if (UI.tab === 'ask' && st.chat.length) setTimeout(() => {
-    if (UI.tab === 'ask' && !Himma.front && !UI.sheetOpen) window.scrollTo({ top: document.body.scrollHeight });
+    Himma.revealReply();
   }, 30);
 };
 

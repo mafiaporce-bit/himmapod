@@ -226,7 +226,14 @@ def _(b):
         for tab in ["ask", "benefits", "places", "family", "today"]:
             p = page(b, w=w, hh=640); p.evaluate("t => { State.get().settings.textSize = 3; UI.applySettings(); UI.go(t); }", tab); p.wait_for_timeout(150)
             if tab == "ask" and w == 320: pic(p, "L01")
-            g = p.evaluate("(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.topbar .wm')); return $('#readBtn').getBoundingClientRect().left - r.getBoundingClientRect().right; })()"); assert g >= 4, (w, tab, g); p.context.close()
+            # Listen now sits under the greeting. Check both neighbours of the brand on Ask.
+            g = p.evaluate("""() => {
+              const r = document.createRange(); r.selectNodeContents(document.querySelector('.topbar .wm'));
+              const word = r.getBoundingClientRect();
+              const next = $('#readBtn').closest('.topbar') ? $('#readBtn') : $('#langBtn');
+              const gap = next.getBoundingClientRect().left - word.right;
+              return UI.tab === 'ask' ? Math.min(gap, word.left - $('.hm-home').getBoundingClientRect().right) : gap;
+            }"""); assert g >= 4, (w, tab, g); p.context.close()
 # ---------------------------------------------------------------- the 6 test runs that stopped
 # ---------------------------------------------------------------- found by the fresh reviewer of the fixes (F01-F13)
 def two(b, **k): c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, timezone_id="Asia/Dubai"); return page(b, ctx=c, **k), page(b, ctx=c, **k)

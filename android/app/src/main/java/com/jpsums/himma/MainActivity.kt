@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
 import java.lang.ref.WeakReference
 
@@ -64,8 +65,15 @@ class MainActivity : Activity() {
         voice = Voice(this)
         sms = Sms(this)
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#EEF3FC"))
+        web.setBackgroundColor(getColor(R.color.bg))
         setContentView(web)
+        setSystemBars(getColor(R.color.sky), getColor(R.color.surface))
+        // At default priority Android hides an open keyboard before asking the page to go back.
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { handleBack() }
+        }
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -121,6 +129,16 @@ class MainActivity : Activity() {
         web.loadUrl(START)
         handleIntent(intent)
         askFirstPermissions()
+    }
+
+    /** App theme and time of day can change independently. Choose readable icons for each bar. */
+    fun setSystemBars(top: Int, bottom: Int) {
+        if (gone || isFinishing) return
+        window.statusBarColor = top
+        window.navigationBarColor = bottom
+        val controller = WindowCompat.getInsetsController(window, web)
+        controller.isAppearanceLightStatusBars = Color.luminance(top) > 0.179f
+        controller.isAppearanceLightNavigationBars = Color.luminance(bottom) > 0.179f
     }
 
     private fun askGeo() {
@@ -291,9 +309,14 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        web.evaluateJavascript("(function(){try{return HimmaNative.back()}catch(e){return false}})()") { r ->
-            if (r != "true") moveTaskToBack(true)
+    override fun onBackPressed() = handleBack()
+
+    private fun handleBack() {
+        if (gone) return
+        if (!pageReady) { moveTaskToBack(true); return }
+        // Only an explicit "false" from the app means we have reached the root.
+        web.evaluateJavascript("window.HimmaNative && HimmaNative.back()") { r ->
+            if (!gone && r == "false") moveTaskToBack(true)
         }
     }
 

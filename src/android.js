@@ -38,10 +38,10 @@ if (InApp) (() => {
 
   /* ---------- the phone's voice ---------- */
   const cbs = {}; let seq = 0;
-  Speech.speak = function (text, onDone) {
+  Speech.speak = function (text, onDone, reply) {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
     this.run++; Object.keys(cbs).forEach(k => delete cbs[k]);
-    const id = 's' + (++seq); cbs[id] = onDone || null; this.speaking = true; this.paint(); Hands.paint();
+    const id = 's' + (++seq); cbs[id] = onDone || null; this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
     Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
   };
   Speech.stop = function () {
@@ -93,7 +93,7 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f); else Speech.nice(text, f); },   // messages, names and numbers: only the phone's own voice
+    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
@@ -114,26 +114,26 @@ if (InApp) (() => {
       const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
       const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
-      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
+      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); const draft = st.chat.slice(-1)[0]; this.say(Msg.speech(draft), () => this.listen(), true, draft); return; }
       if (last && last.local) {
         const act = Msg.next; Msg.next = null;
-        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true);
+        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true, m);
         if (!act) return tell(last);
         // SMS: say it, let the phone send it (or ask for the permission), then say how it went
-        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true); return;
+        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true, last); return;
       }
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
       const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
-      this.say(reply, () => this.listen());
+      this.say(reply, () => this.listen(), false, last);
     },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
-      if (Speech.speaking) Speech.stop();
+      if (Speech.speaking || Speech.reply) Speech.stop();
       this.paint(); if (was) Native.endConversation();
     },
     paint() {
@@ -146,7 +146,7 @@ if (InApp) (() => {
   window.Hands = Hands;
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
-  Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking) { Object.keys(cbs).forEach(k => delete cbs[k]); try { Native.stopSpeaking(); } catch (e) { } Speech.speaking = false; } Hands.heard(text, true); } else Chat.ask(text); };
+  Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };
   const _renderAsk = UI.renderAsk; UI.renderAsk = function () { _renderAsk.call(this); Hands.paint(); };
 
   /* ---------- locked phone: voice only ----------
@@ -200,9 +200,14 @@ if (InApp) (() => {
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
-    if ($('#ecard').classList.contains('show')) { ECard.close(); return true; }
-    if (UI.sheetOpen) { UI.closeSheet(); return true; }
-    if ((Himma.pending || document.body.classList.contains('hm-writing')) && Himma.back()) return true;
+    if ($('#ecard').classList.contains('show')) {
+      ECard.close();
+      // An emergency response opens the card as its only task. Return to the portrait directly.
+      if (UI.tab === 'ask' && !Himma.front && !$('#askInput').value && State.get().chat.slice(-1)[0]?.text === t('rEmergency')) Himma.back();
+      return true;
+    }
+    // A sent message is still a conversation even after the typing flag has been cleared.
+    if (UI.tab === 'ask' && Himma.back()) return true;
     if (Easy.back()) return true;
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;

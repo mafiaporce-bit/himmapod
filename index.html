@@ -2,10 +2,10 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Himmapod — Support for People of Determination</title>
 <meta name="description" content="Himma helps People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and benefits.">
-<meta name="theme-color" content="#EEF3FC">
+<meta name="theme-color" content="#B4DDFB">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Himma">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1558,74 +1558,80 @@ body[data-tab=ask] .ezq{flex-wrap:wrap}
 #helpcard.sign.long .mchead{margin-bottom:0}#helpcard.sign.long section{padding:11px 16px 13px;margin-top:9px;border-radius:24px}#helpcard.sign.long section h2{font-size:1.34rem;margin-bottom:2px}#helpcard.sign.long section p{font-size:1.06rem;margin-top:7px;line-height:1.32}#helpcard.sign.long section p.first{font-size:.98rem;margin-top:0}
 @media (min-height:780px) and (min-width:400px){#helpcard.sign.long section{padding:15px 18px 17px}#helpcard.sign.long section h2{font-size:1.55rem}#helpcard.sign.long section p{font-size:1.2rem;margin-top:9px}#helpcard.sign.long section p.first{font-size:1.05rem}}
 
-/* A single local stage. Use the same colour pair in both themes, as in the preview. */
+/* The same sky, paper, primary buttons and high contrast settings as Today. */
 .hm-home{display:none}
 :is(body[data-tab=ask],.hm-start){
-  --hm-ink:#f3fbff;--hm-ice:#7bf7ff;--hm-soft:#c4dff5;--hm-edge:#355675;
-  --hm-bg:#051225;--hm-pad:clamp(15px,5.65vw,25px);
-  --hm-head:calc(65px + env(safe-area-inset-top));--hm-width:500px
+  --hm-ink:var(--ink);--hm-ice:var(--accent);--hm-soft:var(--ink-2);--hm-edge:var(--line);
+  --hm-pad:clamp(15px,5.2vw,24px);--hm-head:calc(68px + env(safe-area-inset-top));--hm-width:528px;
 }
-body.hm-front,#onboard.hm-start{background:#030d1c}
-.hm-shell,body[data-tab=ask] .topbar{font-family:"Readex Pro",sans-serif;color:var(--hm-ink);line-height:1.4}
+body[data-tab=ask],#onboard.hm-start{background:linear-gradient(var(--sky1) 8%,var(--sky2) 23%,var(--bg) min(58dvh,530px)) fixed}
+.hm-shell,body[data-tab=ask] .topbar{font-family:var(--font);color:var(--hm-ink);line-height:1.4}
 .hm-shell button,body[data-tab=ask] .topbar button{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:8px;line-height:1.35;touch-action:manipulation;overflow-wrap:anywhere}
-.hm-shell button:focus-visible,body[data-tab=ask] .topbar button:focus-visible{outline:3px solid white;outline-offset:3px}
-.hm-shell svg,.hm-home svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.hm-shell button:focus-visible,body[data-tab=ask] .topbar button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.hm-shell svg,.hm-home svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .hm-shell button:active{transform:scale(.978)}
-.hm-shell{background:radial-gradient(ellipse 64% 42% at 50% 21%,#065e8b54,transparent 96%),radial-gradient(ellipse 44% 18% at 50% 100%,#06346b55,transparent 100%),linear-gradient(#051225,#06162a 40%,#051023 98%);position:relative;isolation:isolate;display:flex;flex-direction:column;margin:0 auto;width:100%;overflow-x:clip}
-.hm-line{display:flex;align-items:center;justify-content:space-between;min-height:48px}
-.hm-brand,body[data-tab=ask] .topbar .brand{display:flex;flex:1;gap:0;font-size:min(1.17rem,5.3vw);font-weight:650;letter-spacing:-.04em;align-items:center;direction:ltr;visibility:visible}
-.hm-brand span,body[data-tab=ask] .topbar .brand .wm i{color:#75edff!important}
-.hm-brand i,body[data-tab=ask] .topbar .brand:before{content:"";display:block;width:1.3em;height:1.75em;flex:none;margin-right:6px;background:linear-gradient(#53c2ff,#99fafa 55%,#4ce8d9);mask:url("data:image/png;base64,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") center/contain no-repeat}
-body[data-tab=ask] .topbar .mark{display:none}
-body[data-tab=ask] .topbar .wm{font-size:inherit;letter-spacing:inherit}
-body[data-tab=ask] .topbar .brand .wm b{color:var(--hm-ink)!important}
-body[data-tab=ask] .topbar{display:flex;position:relative;padding:calc(10px + env(safe-area-inset-top)) var(--hm-pad) 6px;gap:7px;background:var(--hm-bg);width:100%;max-width:var(--hm-width);margin-inline:auto;min-height:var(--hm-head);align-items:center;z-index:12}
-body[data-tab=ask] #langBtn,body[data-tab=ask] #readBtn,body[data-tab=ask] .hm-home,.hm-round{
-  display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;border-radius:100px;background:#94b8ff0b;border:1px solid #86c9f34d;color:var(--hm-soft);font-size:.86rem}
-body[data-tab=ask] #langBtn{min-width:45px;width:auto;padding:2px 5px;background:transparent;border:0}
-body[data-tab=ask] .hm-home{padding:6px 14px;color:var(--hm-ink);font-weight:500;max-width:41%}
-.hm-home svg{width:17px;height:17px}
-body[data-tab=ask] #readBtn{width:44px;height:44px;position:absolute;top:calc(100% + 12px);inset-inline-end:var(--hm-pad);color:var(--hm-ice);background:#06192dd9}
-body[data-tab=ask] #readBtn svg,.hm-shell button.hm-round svg{width:19px;height:19px}
-body[data-tab=ask] #readBtn.hm-playing,.hm-shell button.hm-playing{color:#031629;background:#91f8ff}
+.hm-shell{position:relative;isolation:isolate;display:flex;flex-direction:column;margin:0 auto;width:100%;overflow-x:clip}
+.hm-line{display:flex;align-items:center;justify-content:center;min-height:48px}
+.hm-brand,body[data-tab=ask] .topbar .brand{display:flex;gap:0;font-size:min(1.17rem,5.3vw);font-weight:650;letter-spacing:-.04em;align-items:center;direction:ltr;visibility:visible;color:var(--on-sky)}
+.hm-brand span,body[data-tab=ask] .topbar .brand .wm i{color:var(--slogan-green)!important}
+.hm-brand i{display:block;width:1.65em;height:1.7em;margin-right:5px;background:var(--on-sky);mask:url("data:image/png;base64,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") center/contain no-repeat}
+body[data-tab=ask] .topbar .brand{justify-content:center;flex:1;gap:6px}
+body[data-tab=ask] .topbar .brand .mark{width:34px;height:34px;border-radius:11px;flex:none}
+body[data-tab=ask] .topbar .brand .wm{font-size:inherit;letter-spacing:inherit}
+body[data-tab=ask] .topbar{display:flex;position:sticky;top:0;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;gap:7px;background:var(--sky1);width:100%;max-width:var(--hm-width);margin-inline:auto;min-height:var(--hm-head);align-items:center;z-index:20}
+body[data-tab=ask] #langBtn,body[data-tab=ask] .topbar #readBtn,.hm-round{
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:46px;border-radius:100px;background:var(--surface);border:1px solid var(--hm-edge);color:var(--ink);font-size:.86rem}
+body[data-tab=ask] #langBtn{width:auto;padding:2px 9px;font-weight:550}
+body[data-tab=ask] .topbar .hm-home{padding:8px 16px;min-height:50px;min-width:88px;max-width:40%;border-radius:18px;color:var(--accent-ink);background:var(--accent);font-weight:600;font-size:1rem;box-shadow:0 3px 8px #08265417}
+.hm-home svg{width:22px;height:22px;stroke-width:2}
+body[data-tab=ask] .topbar #readBtn{width:46px;height:46px}
+body[data-tab=ask] .topbar #readBtn.on{background:var(--accent);color:var(--accent-ink)}
+body[data-tab=ask] #readBtn svg,.hm-shell button.hm-round svg,.hm-shell .hm-listen svg{width:21px;height:21px}
+.hm-shell .hm-listen,#chat [data-act=msg-speak]{align-self:center;min-height:44px;height:auto;width:auto;max-width:100%;padding:6px 15px;border:1px solid var(--line);color:var(--accent);background:var(--surface);border-radius:24px;font-size:.9rem;gap:7px;font-weight:550;line-height:1.45}
+.hm-shell .hm-listen{margin:10px auto 0}
+.hm-shell .hm-listen.hm-playing,#chat [data-act=msg-speak].is-speaking{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 body[data-tab=ask] #s-ask{max-width:none}
 body[data-tab=ask] main{padding-top:0}
-.hm-hero{position:relative;flex:1 1 auto;isolation:auto;pointer-events:auto;touch-action:pan-y pinch-zoom;min-height:142px;max-height:470px;height:min(40dvh,92vw);margin-inline:calc(-1 * var(--hm-pad));direction:ltr;user-select:none}
-.hm-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;mix-blend-mode:screen;overflow-x:clip}
-.hm-art,.hm-avatar{display:block;position:absolute;height:100%;width:auto;max-width:110%;object-fit:contain;aspect-ratio:1/1;mask-image:linear-gradient(black 0% 70%,#0009 82%,transparent 95%);-webkit-user-drag:none}
+.hm-hero{position:relative;flex:1 1 auto;isolation:auto;pointer-events:auto;touch-action:pan-y pinch-zoom;min-height:142px;max-height:min(390px,86vw);height:min(40dvh,86vw);margin-inline:calc(-1 * var(--hm-pad));direction:ltr;user-select:none}
+.hm-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:visible;isolation:isolate}
+.hm-stage:before{content:"";height:93%;aspect-ratio:1;position:absolute;top:3%;border-radius:50%;background:radial-gradient(circle at 50% 42%,#064d7d,#07264b 60%,#09203b);box-shadow:0 0 0 2px #f5ffffd9,0 0 0 8px #edfaff75,0 7px 36px #2673ab55}
+.hm-stage:after{content:"";position:absolute;top:0;height:99%;aspect-ratio:1;border-radius:50%;border:1px solid #ecffffa8;pointer-events:none}
+.hm-stage :is(.hm-avatar,.hm-art,.hm-dust){mix-blend-mode:screen}
+.hm-stage :is(.hm-avatar,.hm-art){clip-path:circle(46.5% at 50% 49.5%)}
+.hm-art,.hm-avatar{display:block;position:absolute;height:100%;width:auto;max-width:none;object-fit:contain;aspect-ratio:1/1;mask-image:linear-gradient(black 0% 70%,#0009 82%,transparent 95%);-webkit-user-drag:none}
 .hm-dust{position:absolute;inset:-5% 0 0;width:100%;height:110%}
 .hm-ripple{position:absolute;inset:auto 0 0;width:100%;height:39%;mix-blend-mode:screen}
-.hm-hero button.hm-round{position:absolute;top:12px;left:var(--hm-pad);z-index:1;color:#cef5ff;background:#06192dd9}
+.hm-hero button.hm-round{position:absolute;top:8px;left:var(--hm-pad);z-index:1;color:var(--accent);background:var(--surface)}
 [dir=rtl] .hm-hero button.hm-round{left:auto;right:var(--hm-pad)}
 [dir=rtl] .hm-hero [data-act=hm-back] svg,[dir=rtl] .hm-end{transform:scaleX(-1)}
-.hm-copy{position:relative;text-align:center;display:grid;gap:8px;margin-top:clamp(-13px,-1.4dvh,-6px);z-index:1;overflow-wrap:anywhere}
+.hm-copy{position:relative;text-align:center;display:grid;gap:5px;margin-top:15px;z-index:1;overflow-wrap:anywhere}
 .hm-shell .hm-copy h1{font-size:min(1.65rem,7.2vw);font-weight:550;letter-spacing:-.036em;line-height:1.26;text-wrap:balance;color:var(--hm-ink);margin:0}
 .hm-copy h1 span{color:var(--hm-ice)}
 .hm-copy p{font-size:1rem;line-height:1.48;letter-spacing:-.01em;color:var(--hm-soft);text-wrap:pretty}
 .hm-shell>*:not(.hm-hero){flex-shrink:0}
-.hm-choices{display:grid;gap:10px;margin:clamp(16px,3.2dvh,32px) 0 0;width:100%}
+.hm-choices{display:grid;gap:10px;margin:clamp(14px,2.2dvh,22px) 0 0;width:100%}
 .hm-shell .hm-choices button{font-size:.95rem;color:var(--hm-ink);border:1px solid var(--hm-edge);border-radius:19px;letter-spacing:-.014em;min-height:61px;font-weight:450;
-  text-align:start;background:linear-gradient(103deg,#3869a526,#2d588c16);gap:13px;padding:12px 16px;width:100%;justify-content:start;transition:background-color .15s}
-.hm-shell .hm-choices button:hover{background-color:#12406977}
+  text-align:start;background:var(--surface);box-shadow:0 3px 9px #193c6510;gap:13px;padding:12px 16px;width:100%;justify-content:start;transition:background-color .15s}
+.hm-shell .hm-choices button:hover{background-color:var(--accent-soft)}
 .hm-choices svg{color:var(--hm-ice);width:25px;height:25px}
-.hm-choices .hm-end{margin-inline-start:auto;color:#a4c9ea;width:19px;height:19px}
+.hm-choices .hm-end{margin-inline-start:auto;color:var(--ink-2);width:19px;height:19px}
 .hm-prompt .hm-hero{height:min(35dvh,82vw)}
 .hm-prompt .hm-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .hm-prompt .hm-copy h1{font-size:1.33rem}
 .hm-prompt .hm-choices button{justify-content:center;font-size:1.08rem;gap:8px;font-weight:600;padding:10px}
-.hm-prompt .hm-choices button[data-act=hm-yes]{background:linear-gradient(119deg,#90f9fa,#54d6fc);color:#042039}
+.hm-prompt .hm-choices button[data-act=hm-yes]{background:var(--accent);color:var(--accent-ink)}
 .hm-prompt .hm-choices svg{color:inherit;width:21px;height:21px}
 .hm-prompt .hm-choices small{grid-column:1/-1;font-size:.84rem;color:var(--hm-soft);text-align:center}
-.hm-controls{position:relative;display:grid;grid-template-columns:1fr 1.38fr 1fr;align-items:end;gap:5px;margin:clamp(28px,5.8dvh,56px) auto clamp(3px,1.15dvh,12px);width:100%;max-width:402px}
+.hm-controls{position:relative;display:grid;grid-template-columns:1fr 1.38fr 1fr;align-items:end;gap:5px;margin:clamp(23px,3.5dvh,44px) auto clamp(3px,1.15dvh,12px);width:100%;max-width:402px}
 .hm-shell .hm-controls button{flex-direction:column;justify-content:flex-end;gap:11px;min-height:109px;font-size:.84rem;color:var(--hm-soft);letter-spacing:-.01em}
 .hm-controls .hm-round{width:53px;height:53px}
 .hm-controls button:not(#bigMic) .hm-round{margin-bottom:5px}
-.hm-shell .hm-controls #bigMic{font-size:.9rem;font-weight:500;color:#dff8ff;gap:15px}
-.hm-controls #bigMic .hm-round{position:relative;width:78px;height:78px;background:radial-gradient(ellipse at 28% 19%,#a2fbff,#59e4ff 45%,#39a3ed 110%);box-shadow:0 0 0 6px #218bcf26,0 0 0 7px #5cd8ff50,0 0 0 14px #218ad416,0 0 34px 12px #159ef143,0 0 100px #2693ff29,inset 0 1px 8px #bffaff6e;color:#031d38}
+.hm-shell .hm-controls #bigMic{font-size:.9rem;font-weight:500;color:var(--ink);gap:15px}
+.hm-controls #bigMic .hm-round{position:relative;width:78px;height:78px;background:var(--accent);box-shadow:0 0 0 6px var(--surface),0 0 0 12px color-mix(in srgb,var(--accent) 12%,transparent),0 6px 26px #0459b52e;color:var(--accent-ink)}
 #bigMic .hm-round svg{width:36px;height:36px}
 #bigMic.hm-listening .hm-round:after{content:"";border:2px solid var(--hm-ice);border-radius:50%;position:absolute;inset:-10px;animation:hmPulse 1s infinite alternate}
 @keyframes hmPulse{to{transform:scale(1.15);opacity:.18}}
-body.hm-front #app{background:var(--bg);padding-inline:0;max-width:var(--hm-width)}
+body.hm-front #app{background:transparent;padding-inline:0;max-width:var(--hm-width)}
 body.hm-front main{padding:0}
 body.hm-front #hmAgent{overflow-y:visible;padding:0 var(--hm-pad) calc(22px + env(safe-area-inset-bottom))}
 body.hm-front #composer{position:relative;inset:auto;max-width:100%;z-index:1}
@@ -1633,12 +1639,12 @@ body.hm-front #ezActs{padding:18px 14px 0}
 body.hm-front .tabbar{display:flex;position:relative;inset:auto;width:100%;flex-direction:row;max-width:100%;padding:15px 0 0}
 body.hm-front .tabbar .inner{flex-direction:row;gap:3px;padding:5px 7px;flex-wrap:wrap;justify-content:center}
 body.hm-front .tabbar .side-brand,body.hm-front .tabbar .side-foot{display:none}
-body.hm-front .credit{padding:15px;color:#bcd3e8}
+body.hm-front .credit{padding:15px;color:var(--ink-2)}
 body.hm-front #chat{padding:15px 14px}
 body.hm-front #s-ask:not(.ezempty) #ezActs{display:none}
 body.hm-front #s-ask.ezempty .composer:not(.typed) #micBtn{display:inline-flex}
 .hm-shell button.hm-round{min-width:44px;width:44px;flex:none}
-body[data-tab=ask]:not(.hm-front) .topbar{max-width:calc(var(--hm-width) - 32px);border-radius:0}
+body[data-tab=ask]:not(.hm-front) .topbar{max-width:none}
 body[data-tab=ask]:not(.hm-front) #s-ask #hmAgent{max-width:calc(var(--hm-width) - 32px)}
 body[data-tab=ask]:not(.hm-front) main{padding-inline:0}
 body[data-tab=ask]:not(.hm-front) :is(#ezActs,#chat){padding-inline:16px}
@@ -1651,8 +1657,8 @@ body[data-tab=ask] #s-ask #ezActs .eztile .ezt{min-width:0}
 body[data-tab=ask] .hm-round svg{flex-shrink:0}
 body[data-tab=ask]:not(.hm-front) #hmAgent{width:100%;padding-inline:var(--hm-pad);position:sticky;top:0;z-index:10;border-radius:0 0 28px 28px;max-width:var(--hm-width)}
 body[data-tab=ask]:not(.hm-front) .topbar{position:sticky;top:0}
-body[data-tab=ask]:not(.hm-front) #hmAgent{top:var(--hm-head)}
-body[data-tab=ask]:not(.hm-front) .hm-hero{flex:none;min-height:0;height:clamp(82px,16dvh,155px)}
+body[data-tab=ask]:not(.hm-front) #hmAgent{top:var(--hm-head);padding-block:3px 10px;background:linear-gradient(var(--sky1),var(--sky2))}
+body[data-tab=ask]:not(.hm-front) .hm-hero{flex:none;min-height:0;height:clamp(74px,13dvh,132px)}
 body[data-tab=ask]:not(.hm-front) #hmAgent :is(.hm-controls,.hm-choices,.hm-copy){display:none}
 body.hm-writing #hmAgent.hm-prompt{position:relative;top:auto}
 body.hm-writing #hmAgent.hm-prompt .hm-copy{display:grid;padding:8px 0 16px}
@@ -1675,14 +1681,14 @@ body.hm-front .tabbar .tab.mid svg{top:-15px}
 body.hm-front .tabbar .tab.mid{padding-bottom:7px}
 body[data-tab=ask] .hm-shell button span{min-width:0;overflow-wrap:anywhere}
 #obRoot.hm-shell{padding:calc(10px + env(safe-area-inset-top)) var(--hm-pad) calc(18px + env(safe-area-inset-bottom));max-width:var(--hm-width);min-height:100vh;min-height:100dvh;justify-content:center}
-#obRoot.hm-shell .hm-hero{height:clamp(170px,33dvh,330px);max-height:382px;flex:1 0 auto}
+#obRoot.hm-shell .hm-hero{height:clamp(155px,29dvh,320px);max-height:min(360px,84vw);flex:1 0 auto}
 #obRoot.hm-shell .hm-copy p{font-size:.95rem;text-wrap:balance}
 .hm-welcome-actions{display:grid;gap:10px;margin:19px 0 12px}
-#obRoot.hm-shell .btn{width:100%;border:1px solid var(--hm-edge);color:var(--hm-ink);border-radius:18px;background:#13426d42;text-align:center;margin:0!important;min-height:53px;font-size:.94rem;line-height:1.35;font-weight:500;padding:10px;box-shadow:none}
-#obRoot.hm-shell .btn.primary{background:linear-gradient(119deg,#90f9fa,#54d6fc);color:#042039}
+#obRoot.hm-shell .btn{width:100%;border:1px solid var(--hm-edge);color:var(--hm-ink);border-radius:18px;background:var(--surface);text-align:center;margin:0!important;min-height:53px;font-size:.94rem;line-height:1.35;font-weight:500;padding:10px;box-shadow:none}
+#obRoot.hm-shell .btn.primary{background:var(--accent);color:var(--accent-ink)}
 .hm-languages{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px}
 #obRoot.hm-shell .hm-languages button{flex:1 0 28%;font-size:.87rem;border-radius:15px;max-width:140px;padding:7px 3px;border:1px solid transparent;color:var(--hm-soft);min-height:44px;background:none;box-shadow:none}
-#obRoot.hm-shell .hm-languages [aria-pressed=true]{color:var(--hm-ice);background:#2a89cc29;border-color:var(--hm-edge)}
+#obRoot.hm-shell .hm-languages [aria-pressed=true]{color:var(--hm-ice);background:var(--accent-soft);border-color:var(--hm-edge)}
 .hm-links{display:flex;gap:10px;margin-top:11px}
 #obRoot.hm-shell .hm-links .btn{flex:1;min-height:47px;font-size:.82rem;font-weight:400;background:none;border:0;color:var(--hm-soft);padding:5px}
 .hm-links svg{width:18px;height:18px}
@@ -1708,49 +1714,40 @@ body[data-tab=ask] .hm-shell button span{min-width:0;overflow-wrap:anywhere}
 }
 @media(max-height:500px){
  body[data-tab=ask]:not(.hm-front) #hmAgent{display:none}
- body[data-tab=ask]:not(.hm-front) .topbar{position:relative}
+ body[data-tab=ask]:not(.hm-front) .topbar{position:sticky}
  body[data-tab=ask]:not(.hm-front) #readBtn{position:static}
 }
-:root[data-contrast=high] :is(#obRoot.hm-shell,body[data-tab=ask] .topbar,#hmAgent){background:#000;color:#fff;--hm-ink:#fff;--hm-edge:#fff;--hm-soft:#fff}
+:root[data-contrast=high] :is(#onboard.hm-start,body[data-tab=ask],#obRoot.hm-shell,body[data-tab=ask] .topbar,#hmAgent){background:var(--bg);color:var(--ink)}
 :root[data-contrast=high] :is(.hm-shell button,body[data-tab=ask] .topbar button){border:2px solid currentColor!important}
 @media(forced-colors:active){.hm-shell button{border:2px solid ButtonText}}
 .hm-languages.langmore{margin:0}
 .hm-copy:focus{outline:none}
-#hmJob{color:var(--hm-ice);border:1px solid var(--hm-edge);background:#0d243c;border-radius:18px;margin-top:12px;min-height:46px;font-size:.92rem;padding:8px 15px}
+#hmJob{color:var(--hm-ice);border:1px solid var(--hm-edge);background:var(--surface);border-radius:18px;margin-top:12px;min-height:46px;font-size:.92rem;padding:8px 15px}
 body[data-tab=ask] .hm-hero [data-act=hm-sos] svg{width:21px;height:21px}
 body[data-tab=ask] #hmAgent{min-width:0}
 body.hm-front #hmAgent .hm-hero{height:auto;flex:1 0 148px}
 body.hm-front #hmAgent{min-height:calc(100vh - var(--hm-head));min-height:min(990px,calc(100dvh - var(--hm-head)));justify-content:center}
 body.hm-front #s-ask .hm-copy h1{overflow-wrap:anywhere}
 body[data-tab=ask] .hm-shell .hm-controls button{max-width:100%}
-body[data-tab=ask] .hm-shell{--font:"Readex Pro",sans-serif}
+
 body[data-tab=ask] #s-ask :is(button,textarea){scroll-margin-block:calc(var(--hm-head) + 16dvh + 12px) 245px}
 body[data-tab=ask] #s-ask .hm-shell button{scroll-margin-block:4px}
-:root:not([data-contrast=high]) body[data-tab=ask] #app{
-  --bg:#051225;--surface:#102744;--surface-2:#0b2039;--ink:#f2faff;--ink-2:#c7e4f8;--ink-3:#aacde8;--line:#315574;
-  --accent:#73e6ff;--accent-2:#9ff3ff;--accent-ink:#052138;--accent-soft:#1a4264;--title:#c0f5ff;
-  --ok-bg:#0d3534;--ok-ink:#aff8de;--warn-bg:#403311;--warn-ink:#ffe09d;--danger-bg:#45142c;--danger-ink:#ffc6db;--info-bg:#1d3858;--info-ink:#c6eaff;
-  background:var(--bg);color:var(--ink)
-}
-:root:not([data-contrast=high]) body[data-tab=ask]{background:#030d1c}
-:root:not([data-contrast=high]) body[data-tab=ask] .credit{color:#aecbe8}
-:root:not([data-contrast=high]) body[data-tab=ask] #ezActs .eztile{background:#102744;color:#e6f6ff}
 :root:not([data-contrast=high]) body[data-tab=ask] #ezActs .art{display:none}
 :root:not([data-contrast=high]) body[data-tab=ask] #ezActs .eztile.wide{justify-content:center;text-align:center;min-height:72px;padding-block:12px}
 :root:not([data-contrast=high]) body[data-tab=ask] #ezActs .eztile.wide b{font-size:1.06rem}
 :root:not([data-contrast=high]) body[data-tab=ask] #ezActs .eztile>span{color:inherit}
 :root:not([data-contrast=high]) body[data-tab=ask] #ezActs .eztile{justify-content:center;min-height:75px;border:1px solid var(--line);border-radius:17px}
-:root:not([data-contrast=high]) body[data-tab=ask] #askInput::placeholder{color:#aacbe4}
+:root:not([data-contrast=high]) body[data-tab=ask] #askInput::placeholder{color:var(--ink-3)}
 :root:not([data-contrast=high]) body[data-tab=ask] .tab.mid.active svg{color:var(--accent-ink)!important;background:var(--accent)!important}
 @media(max-width:899px){
  body[data-tab=ask] .tab.mid.active svg{top:-8px;width:50px!important;height:50px!important;margin:0 0 0 -25px!important;padding:12px!important}
 }
 @media(min-width:900px){
- :root:not([data-contrast=high]) body[data-tab=ask] .tab.active{color:var(--accent-ink)}
+ :root:not([data-contrast=high]) body[data-tab=ask] .tab.active{color:var(--accent)}
 }
 @media(max-height:570px){
  body[data-tab=ask]:not(.hm-front) #hmAgent{position:relative;top:0}
- body[data-tab=ask]:not(.hm-front) .topbar{position:relative}
+ body[data-tab=ask]:not(.hm-front) .topbar{position:sticky}
 }
 @media(max-width:355px){
  body.hm-front .tabbar .inner{padding-inline:0;gap:2px}
@@ -1758,17 +1755,68 @@ body[data-tab=ask] #s-ask .hm-shell button{scroll-margin-block:4px}
  body.hm-front .tabbar .tab span:not(.badge){font-size:clamp(12px,.66rem,4.2vw)}
 }
 
+body.hm-front #s-ask :is(#chat,#composer,#ezActs){background:var(--bg)}
+body.hm-front #s-ask #chat:empty{padding:0}
+body[data-tab=ask] .hm-hero [data-act=hm-sos]{color:var(--sos)}
+body[data-tab=ask] .topbar .hm-home svg{flex-shrink:0}
+body[data-tab=ask] .hm-hero [data-act=hm-back]{position:absolute}
+.hm-shell .hm-controls button:not(#bigMic){font-weight:500}
+.hm-shell button.hm-round{width:46px;min-width:46px;min-height:46px}
+body[data-tab=ask] .topbar .brand small{display:none}
+@media(max-width:420px) {
+ body[data-tab=ask]:not(.hm-front) .topbar .brand .mark{display:none}
+ body[data-tab=ask]:not(.hm-front) .topbar .brand .wm{font-size:min(1rem,4.5vw)}
+ body[data-tab=ask] .topbar .hm-home{font-size:min(1rem,4.6vw);padding-inline:12px;gap:7px}
+}
+@media(max-width:360px) {
+ body[data-tab=ask] .topbar .brand .mark{display:none}
+ body[data-tab=ask] .topbar{padding-inline:9px;gap:4px}
+ body[data-tab=ask] .topbar .hm-home{min-width:0;padding-inline:10px}
+ body[data-tab=ask] #langBtn{font-size:min(.82rem,4.5vw);padding-inline:4px}
+}
+@media(max-height:720px) {
+ .hm-shell .hm-listen{margin-top:5px}
+ .hm-copy{margin-top:9px}
+ .hm-choices{margin-top:10px;gap:7px}
+ .hm-shell .hm-choices button{min-height:50px;padding-block:8px}
+ .hm-controls{margin-top:21px}
+}
+
+/* Keep space for the answer when a small screen or a keyboard leaves little height. */
+@media(max-width:365px){
+  body[data-tab=ask] .ezq button:not(.new) svg{display:none}
+  body[data-tab=ask] .ezq button:not(.new){padding-inline:7px}
+}
+@media(max-height:690px){
+  body[data-tab=ask]:not(.hm-front) #hmAgent{position:relative;top:auto}
+}
+@media(max-height:570px) and (max-width:899px){
+  body[data-tab=ask]:not(.hm-front) #app{min-height:0}
+  body[data-tab=ask]:not(.hm-front) main{padding-bottom:0}
+  body[data-tab=ask]:not(.hm-front) #s-ask{padding-bottom:0}
+  body[data-tab=ask]:not(.hm-front) #s-ask #chat{padding-bottom:12px}
+  body[data-tab=ask]:not(.hm-front) #composer{position:static;padding:8px 12px;background:transparent}
+  body[data-tab=ask]:not(.hm-front) #composer .inner{
+    position:fixed;bottom:0;inset-inline:0;z-index:26;padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+    background:var(--bg);border-top:1px solid var(--line);max-width:none
+  }
+  body[data-tab=ask]:not(.hm-front) .tabbar{position:relative;inset:auto}
+  body[data-tab=ask]:not(.hm-front) footer.credit{padding-bottom:calc(155px + env(safe-area-inset-bottom))}
+  body[data-tab=ask]:not(.hm-front) #s-ask :is(button,textarea){scroll-margin-block:78px 92px}
+}
+@media(hover:none){.hm-shell .hm-choices:not(:has([data-act=hm-yes])) button:hover{background:var(--surface)}}
+
 </style>
 </head>
 <body>
 <a href="#main" class="sr">Skip to content</a>
 <div id="app">
   <header class="topbar">
+    <button class="hm-home" data-act="hm-home"></button>
     <div class="brand"><img class="mark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAwFBMVEX+/v4BWMIAAAAEtZcCV74xdcoVZcVpmtivyerT5vFKh9DG2fDj7PeTt+NPyrV01cQDwaC80u3W8u0ww6qN3M9bktR2pNys5dsjbMeCq90Eo50JvqBAfsuDreAVYb4lvaNi0r6c4ta86+MNqKNe0LsDwJ8/gdGNsd+fwOkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACx0MG3AAAAQHRSTlP//wD//////////////////////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3xpjvwAABGRJREFUeNrtW9myoyAQxREQcY9mmyR3n+X/v3BE0duJMYmIdB6mq27VNQ+eQ++0QH6MCbEq4zAOwG+SIM7gRygQd+jXORDH+AMGxDH8gAJxj3/OgCDgnzEgGPiQAUHBBwwIDv43A4KE3zMgWPgdA4KGrxk8BwFC8BgQRPyGgTmBOIpCRAKJ5B71uBQWCJjAc68TGc5jYEQg8IDwaCaBmfg1gzk6MCGQeLX1oUjHBLh3KcIpgWSAP0cFBh4ghwS40+zFLzxASeQQP/SuEChcEqADAtSpBuKBCWpGoUsfYEMnZE6dcDMkEDglcMULI6cE6lJAgf1rWbvuY4AXUOraA5pAYBpa/XksJO4laFdPMfTfSrHmSgMvsiBoEgkR4SCHAWPBH7ylh7oh4WyPQ0D2iYgHKAR0MWrCECMCI5iEMBxBwDQcIxDYA3yG5INIZfhKP8I2wRVJnHUDw+Z0/k7pfhHw7gtfUgcJ7AQ8BBUEneZrArSRgT3oos7J+lb8hg2WrJIcLPjlhWuBJuFMLIgftTWgQdqBPBj3Ei6bHUW/UrpstN3blSgaG4RepE7EtC/GwjV8wRIVBB0B7roZCBQkiHfHpTBkahITgTzothQWvFlzAupQ4hJf6DUHYCgRuV2/SvoJOeJMxsIGX02CODCBPEp5PB7Zhex2O7a2rB1dgF7UgOpeM6LVI+zGH23ivlCJ2HtQLCaJQhdfoTriBwlYLRSsfeP+Yjhzh4C9RC1aezNylcA4IWZRAbRrcsQlIr22di0bqwqQYDTj1g/X7bK6XWgi2W0Bg1w7fsgnGlQAFfy1txc+Ge0duZUk1JShCak1BCqw4IftPIZP5Wxvg8C/k8CjEnOLyUDvhadNQ+FntbldS9QSCCbnrt4P47lBQA0mIcLeEEWYvUVa80NNYD3dcpb8MDJ8SWDLD8N2EzY5pcFQnJcPd+1nicmGTEB9ntWaSFM1MksENqaeJPr+hMYWwsAgmGTXGMz8qqAbDGlqPT73q4Y0zydisw6S2X2ZmJhPwmq7zGDwkUBYbbNX3/dT/ZiVqY2+NHkoqW+ztKzBc19Jq4oy9/PUpgrGZ0KreuG//F5K9dvHQf37ZWlnoN1gJKArH0peKqLb9mFlb2vgjX6mTs/wXzP123v7YMsf+a1tf5p/6z6tWopZq4vM4gZ9tNHOOvzyvdP3R9n8lr/ZC0XQZl6Mwnv796sN37QvpDaTwQlse38DClmHr9FWVecR+ZfddHQ6mwCtkyhWaOWht3/6lqZllwigRhawQltnP33/cBZ+OXg4vD/+5kfP04mLY4Sf/qgcytUE+IcP9MWw2ab05ziBipAlCNRK2AEGowTSSelv4onKE79HIP2Y5ltTj/XGJ3aLwOT6a3KuWASNJYYE0mp67TE82l3sJTsnkGZbk8o353D7KtxWmZKq2hpX3Wc53o9+weH/HZMnuOaDf9EJ/6oX/mU3/Ot++Bce8a984l96xb/2+wQXn/Gvfj/D5Xen1///AaJvLDAPqy08AAAAAElFTkSuQmCC" alt="" aria-hidden="true"><div><span class="wm" aria-label="Himmapod"><b>Himma</b><i>pod</i></span><small data-t="tagline"></small><small class="tag2" data-t="tagline2"></small></div></div>
     <div class="spacer"></div>
     <button class="iconbtn wide" id="readBtn" data-act="read-screen" aria-label="Read this screen aloud" data-tl="readScreen"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span data-t="listen">Listen</span></button>
     <button class="iconbtn" data-act="lang-toggle" aria-label="العربية / English" id="langBtn"><b style="font-size:.9rem">ع</b></button>
-    <button class="hm-home" data-act="hm-home"></button>
   </header>
   <main id="main">
     <section class="screen" id="s-today"></section>
@@ -2175,13 +2223,13 @@ const Sched = {
 
 /* ------------------------------------------------------------ speech */
 const Speech = {
-  speaking: false, run: 0, audio: null,
+  speaking: false, run: 0, audio: null, reply: null, preparingRun: -1,
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
-  async speak(text) {
+  async speak(text, onDone, reply) {
     text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
-    this.speaking = true; this.paint();
+    this.reply = reply || null; this.speaking = true; this.paint();
     this.phone(text, speechTag(text), run);
   },
   phone(text, lang, run) {
@@ -2193,7 +2241,11 @@ const Speech = {
   },
   stop() { this.run++; this.speaking = false; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
-  paint() { const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
+  paint() {
+    // One reply owns the Stop button, including the brief wait for a voice.
+    if (!this.speaking && this.preparingRun !== this.run) this.reply = null;
+    Chat.paintSpeech();
+    const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
 };
 const Mic = {
   rec: null, active: false,
@@ -2965,9 +3017,36 @@ const Chat = {
   },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
   local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
+  // Compare message objects, not text or positions. Replies can repeat, and
+  // adding a message to a full chat moves every remaining button by one.
+  speechLabel(active) { return (active ? ICON.stop : ICON.speak) + '<span>' + h(t(active ? 'stop' : 'listen')) + '</span>'; },
+  paintSpeech() {
+    const chat = State.get()?.chat;
+    if (!chat) return;
+    $$('#chat [data-act=msg-speak]').forEach(b => {
+      const active = !!Speech.reply && chat[+b.dataset.i] === Speech.reply;
+      if (active === b.classList.contains('is-speaking')) return;
+      b.classList.toggle('is-speaking', active);
+      b.setAttribute('aria-label', t(active ? 'stop' : 'listen'));
+      b.innerHTML = this.speechLabel(active);
+    });
+  },
+  say(m, tapped) {
+    if (m.local) return Speech.speak(tapped ? m.say || m.text : Msg.speech(m), null, m);
+    if (!m.ai) return Speech.speak(m.text, null, m);
+    const q = !tapped && m.asks?.find(x => !x.done);
+    return Speech.nice(q ? [m.text, t('msAskT'), q.text].join(' ') : m.text, null, tapped, m);
+  },
+  saySoon(m) {
+    const run = Speech.run;
+    setTimeout(() => {
+      if (run !== Speech.run || UI.tab !== 'ask' || Himma.front || window.Lock?.on || $('#ecard').classList.contains('show')) return;
+      if (m && State.get().chat.slice(-1)[0] === m) this.say(m, false);
+    }, 200);
+  },
   html(m, i) {
     if (m.role === 'me') return `<div class="msg me" dir="auto">${h(m.text)}</div>`;
-    const st = State.get(); let x = `<div class="msg bot" dir="auto">${h(m.text)}`;
+    const st = State.get(); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(m.text)}</span>`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
@@ -2981,15 +3060,32 @@ const Chat = {
     const acts = [];
     if (m.undoId && st.undo && st.undo.ops && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
-    if (m.ai || m.local) acts.push(`<button class="btn sm" data-act="msg-speak" data-i="${i}" aria-label="${h(t('listen'))}">${ICON.speak}<span>${t('listen')}</span></button>`);
+    const active = Speech.reply === m;
+    if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
 
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
-Act['chat-clear'] = () => { const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
-Act['msg-speak'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (m) Speech.niceToggle(m.text); };
+Act['chat-clear'] = () => { if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
+Act['msg-speak'] = (el) => {
+  const m = State.get().chat[+el.dataset.i];
+  if (!m || m.role !== 'bot' || window.Lock?.on) return;
+  const stopping = Speech.reply === m;
+  // Do not read a message into a listening mic or resume hands-free actions
+  // when a person switches to a different message.
+  if (window.Hands?.on) window.Hands.stop();
+  else {
+    if (Mic.active && Mic.rec) {
+      Mic.rec.onresult = null;
+      try { Mic.rec.abort(); } catch (_) {}
+      Mic.active = false;
+    }
+    Speech.stop();
+  }
+  if (!stopping) Chat.say(m, true);
+};
 Act['chat-yes'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, true); UI.renderAsk(); };
 Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.renderAsk(); };
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
@@ -3003,7 +3099,7 @@ Act['send'] = async () => {
   if (help) { Chat.push({ role: 'me', text }); Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
   // "Yes" or "No" to a change Himmapod asked about: decided here, nothing is sent
   const w = Chat.waiting(), yes = w && (Msg.is(text, 'msYes') || Msg.yes(text)), no = w && !yes && (Msg.is(text, 'msNo') || Msg.no(text) || Msg.stop(text));
-  if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) { const m = c.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); } return; }
+  if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) Chat.saySoon(c.slice(-1)[0]); return; }
   // Message, emergency, lost and existing change approvals always have priority.
   const local = Himma.request(text, voice);
   if (local) return local;
@@ -3020,7 +3116,7 @@ Act['send'] = async () => {
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
-    if (voice && !$('#ecard').classList.contains('show')) setTimeout(() => { if (!$('#ecard').classList.contains('show')) Speech.nice([msg.text, ...(msg.asks ? [t('msAskT'), msg.asks[0].text] : [])].join(' ')); }, 200);
+    if (voice && !out.emergency) Chat.saySoon(msg);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
@@ -3036,7 +3132,7 @@ UI.renderAsk = function () {
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
     + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
   if (UI.tab === 'ask' && st.chat.length) setTimeout(() => {
-    if (UI.tab === 'ask' && !Himma.front && !UI.sheetOpen) window.scrollTo({ top: document.body.scrollHeight });
+    Himma.revealReply();
   }, 30);
 };
 
@@ -6316,7 +6412,7 @@ const Overlays = (() => {
     ecard: { get: () => ECard, open: () => $('#ecard').classList.contains('show'), el: () => $('#ecard') },
     fs: { get: () => typeof FS !== 'undefined' ? FS : null, open: () => FS.isOpen(), el: () => FS.el },
   };
-  const stack = []; const openers = {}; let skip = 0, fromPop = false;
+  const stack = []; const openers = {}; let moving = false, fromPop = false;
   const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
   const focusIn = (el) => setTimeout(() => { if (!el) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
   Object.entries(views).forEach(([name, v]) => {
@@ -6326,7 +6422,7 @@ const Overlays = (() => {
       const was = v.open(); const active = document.activeElement; const r = _open.apply(this, arguments);
       if (!was && v.open()) {
         openers[name] = active && active !== document.body ? { el: active, act: active.dataset && active.dataset.act } : null; focusIn(v.el());
-        if (useHistory()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
+        push(name);
       }
       return r;
     };
@@ -6334,28 +6430,59 @@ const Overlays = (() => {
       const was = v.open(); const r = _close.apply(this, arguments);
       if (was && !v.open()) {
         const i = stack.lastIndexOf(name);
-        if (i >= 0) { stack.splice(i, 1); if (!fromPop && history.state && history.state.hpo === name) { skip++; history.back(); } }
+        if (i >= 0) { stack.splice(i, 1); ask(); }
         const o = openers[name]; delete openers[name];
         // the screen behind may have been drawn again, so find the same button again if needed
-        if (o) setTimeout(() => { let el = o.el && document.contains(o.el) && o.el.offsetParent !== null ? o.el : null; if (!el && o.act) el = $$(`[data-act="${o.act}"]`).find(x => x.offsetParent !== null) || null; if (el) try { el.focus({ preventScroll: true }); } catch (e) { } }, 60);
+        if (o) setTimeout(() => {
+          let el = o.el && document.contains(o.el) && o.el.offsetParent !== null ? o.el : null;
+          if (!el && o.act) el = $$(`[data-act="${o.act}"]`).find(x => x.offsetParent !== null) || null;
+          // An emergency can return directly to the portrait. Do not reopen the keyboard.
+          if (el?.id === 'askInput' && Himma.front) el = $('#bigMic');
+          if (el) try { el.focus({ preventScroll: true }); } catch (e) { }
+        }, 60);
       }
       return r;
     };
   });
+  // Ask and the tabs it opens share one browser step above Home, below their overlays.
+  // A form on Home uses that step only until it closes. No text enters history.
+  const needsStep = () => State.get()?.onboarded && !Tour.isOpen() &&
+    (UI.tab !== 'today' || (UI.sheetOpen && !stack.length));
+  function ask() {
+    if (!useHistory() || moving || fromPop) return;
+    const base = needsStep() ? 1 : 0, total = base + stack.length;
+    const current = history.state;
+    const depth = current?.hpDepth || (current?.hpo ? 1 : 0);
+    // A prompt can close and open a map in one tap. Let history.go finish before
+    // pushing the new view, or the browser may undo that view's Back step.
+    try {
+      if (depth > total) { moving = true; history.go(total - depth); return; }
+      const step = i => i <= base ? { hpDepth: i, himma: true } : { hpDepth: i, hpo: stack[i - base - 1] };
+      if (depth && current.hpo !== step(depth).hpo) history.replaceState(step(depth), '');
+      for (let i = depth + 1; i <= total; ++i) history.pushState(step(i), '');
+    } catch (e) { moving = false; }
+  }
   window.addEventListener('popstate', () => {
-    if (skip > 0) { skip--; return; }
-    const name = stack.pop(); if (!name) return; const v = views[name];
-    if (name === 'hm') {
-      if (UI.sheetOpen) { UI.closeSheet(); push('hm'); return; }
-      Himma.back(true); return;
-    }
-    if (name === 'ez') { if (UI.sheetOpen) { UI.closeSheet(); push('ez'); return; } Easy.back(true); return; }   // a small page ("Today's plan", "Settings"…): Back goes up one page
-    if (name === 'mycard' && MyCard.turned && !UI.sheetOpen) { MyCard.turned = false; MyCard.paint(); push('mycard'); return; }   // the big turned photo: Back makes it small again
-    // a form open over the board or the map: Back closes only the form, and the view keeps its Back step
-    if (UI.sheetOpen) { UI.closeSheet(); if (v && v.get() && v.open()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
-    // Family Support has screens inside it: Back goes up one screen, and only closes it from its dashboard
-    if (name === 'fs' && v && v.get() && v.open() && FS.view !== 'home' && FS.cur()) { FS.back(); if (FS.isOpen()) { try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } } return; }
-    if (v && v.get() && v.open()) { fromPop = true; try { v.get().close(); } finally { fromPop = false; } }
+    if (moving) { moving = false; ask(); return; }
+    fromPop = true;
+    try {
+      const name = stack.pop();
+      if (!name) {
+        if (!needsStep()) return;
+        if (UI.sheetOpen) UI.closeSheet();
+        else if (UI.tab !== 'ask' || !Himma.back(true)) Act['hm-home']();
+        return;
+      }
+      // Closing a sheet leaves its parent view open, including an unanswered prompt.
+      if (UI.sheetOpen) { UI.closeSheet(); push(name); return; }
+      if (name === 'hm') { Himma.back(true); return; }
+      if (name === 'ez') { Easy.back(true); return; }
+      if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
+      const v = views[name];
+      if (!v || !v.get() || !v.open()) return;
+      if (name === 'fs' && FS.view !== 'home' && FS.cur()) { FS.back(); if (FS.isOpen()) push(name); return; }
+      v.get().close();
+    } finally { fromPop = false; ask(); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !UI.sheetOpen && typeof Board !== 'undefined' && Board.isOpen()) { e.preventDefault(); Board.close(); } });
   // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
@@ -6369,11 +6496,17 @@ const Overlays = (() => {
   });
   // a button in a row of choices says if it is the chosen one (screen readers)
   const press = () => $$('.seg button:not([role]), #rKind .chip').forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); });
-  document.addEventListener('click', () => setTimeout(press, 0)); { const _s = UI.sheet; UI.sheet = function () { const r = _s.apply(this, arguments); press(); return r; }; }
-  function push(name) { if (!useHistory()) return; try { history.pushState({ hpo: name }, ''); stack.push(name); } catch (e) { } }
-  /** the page went back by itself: take its steps (or only the last n) out of the browser history too */
-  function drop(name, n = 99) { let k = 0; while (k < n && stack[stack.length - 1] === name) { stack.pop(); k++; } if (k && !fromPop && history.state && history.state.hpo === name) { skip++; history.go(-k); } }
-  return { stack, push, drop };
+  document.addEventListener('click', () => setTimeout(press, 0));
+  const sheet = UI.sheet, closeSheet = UI.closeSheet;
+  UI.sheet = function () { const r = sheet.apply(this, arguments); press(); ask(); return r; };
+  UI.closeSheet = function () { const r = closeSheet.apply(this, arguments); ask(); return r; };
+  function push(name) { if (useHistory()) { stack.push(name); ask(); } }
+  /** Remove the page's own steps when it closes without a browser Back. */
+  function drop(name, n = 99) {
+    while (n-- > 0 && stack[stack.length - 1] === name) stack.pop();
+    ask();
+  }
+  return { stack, push, drop, ask };
 })();
 
 /* ================= kid.js ================= */
@@ -6477,6 +6610,7 @@ const Scene = {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
     const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
     const m = $('meta[name=theme-color]'); const c = getComputedStyle(r).getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
+    try { window.HimmaAndroid?.setSystemBars?.(c, getComputedStyle(r).getPropertyValue('--surface').trim()); } catch (e) { }
   },
   still() { return document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches; },
   rtl() { return document.documentElement.dir === 'rtl'; },
@@ -6875,15 +7009,14 @@ Act['send'] = function () {
   const hide = step === 'snum' || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(text); Chat.push({ role: 'me', local: true, text: hide ? '•••' + Msg.digits(text).slice(-3) : text });
   Msg.post(r); UI.render(); const hands = window.Hands && window.Hands.on;
   if (hands) { Msg.next = r.sms || r.smsAsk ? r : null; return; }   // the hands-free talk reads it, then sends or opens WhatsApp
-  if (voice) { const m = State.get().chat.slice(-1)[0]; setTimeout(() => Speech.speak(Msg.speech(m)), 200); }
+  if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]);
   if (r.open) Msg.open(r.open);
-  if (r.sms || r.smsAsk) Msg.after(r).then(x => { if (!x) return; Msg.post(x); UI.render(); if (voice) Speech.speak(Msg.speech(State.get().chat.slice(-1)[0])); if (x.open) Msg.open(x.open); });
+  if (r.sms || r.smsAsk) Msg.after(r).then(x => { if (!x) return; Msg.post(x); UI.render(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); if (x.open) Msg.open(x.open); });
 };
 /* Family → Settings: "Send SMS by voice" (only in the Android app, on a phone that can send SMS) */
 { const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=test-voice]'); if (!e || Msg.smsState() === 'none') return; const on = Msg.smsOn(); e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('mgSmsT'))}</b><span class="sub">${h(t('mgSmsL'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-sms" aria-label="${h(t('mgSmsT'))}"></button></div>`); }; }
 Act['tog-sms'] = async () => { const S = State.get().settings; if (Msg.smsOn()) S.smsSend = false; else { S.smsSend = Msg.smsState() === 'ok' || await Msg.smsPermission(); if (!S.smsSend) UI.toast(t('mgSmsHelp'), 12000); } State.save(); UI.render(); };
 const _clearMsg = Act['chat-clear']; Act['chat-clear'] = function () { Msg.cur = null; return _clearMsg.apply(this, arguments); };
-const _speakMsg = Act['msg-speak']; Act['msg-speak'] = function (el) { const m = State.get().chat[+el.dataset.i]; if (m && m.local) return Speech.toggle(m.say || m.text); return _speakMsg.apply(this, arguments); };
 
 /* ================= ANDROID APP ================= */
 /* Himmapod inside the Android app (APK).
@@ -6926,10 +7059,10 @@ if (InApp) (() => {
 
   /* ---------- the phone's voice ---------- */
   const cbs = {}; let seq = 0;
-  Speech.speak = function (text, onDone) {
+  Speech.speak = function (text, onDone, reply) {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
     this.run++; Object.keys(cbs).forEach(k => delete cbs[k]);
-    const id = 's' + (++seq); cbs[id] = onDone || null; this.speaking = true; this.paint(); Hands.paint();
+    const id = 's' + (++seq); cbs[id] = onDone || null; this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
     Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
   };
   Speech.stop = function () {
@@ -6981,7 +7114,7 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f); else Speech.nice(text, f); },   // messages, names and numbers: only the phone's own voice
+    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
@@ -7002,26 +7135,26 @@ if (InApp) (() => {
       const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
       const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
-      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); this.say(Msg.speech(st.chat.slice(-1)[0]), () => this.listen(), true); return; }
+      if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); const draft = st.chat.slice(-1)[0]; this.say(Msg.speech(draft), () => this.listen(), true, draft); return; }
       if (last && last.local) {
         const act = Msg.next; Msg.next = null;
-        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true);
+        const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(); }, true, m);
         if (!act) return tell(last);
         // SMS: say it, let the phone send it (or ask for the permission), then say how it went
-        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true); return;
+        Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true, last); return;
       }
       let reply = last ? last.text : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
       const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
-      this.say(reply, () => this.listen());
+      this.say(reply, () => this.listen(), false, last);
     },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
-      if (Speech.speaking) Speech.stop();
+      if (Speech.speaking || Speech.reply) Speech.stop();
       this.paint(); if (was) Native.endConversation();
     },
     paint() {
@@ -7034,7 +7167,7 @@ if (InApp) (() => {
   window.Hands = Hands;
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
-  Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking) { Object.keys(cbs).forEach(k => delete cbs[k]); try { Native.stopSpeaking(); } catch (e) { } Speech.speaking = false; } Hands.heard(text, true); } else Chat.ask(text); };
+  Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };
   const _renderAsk = UI.renderAsk; UI.renderAsk = function () { _renderAsk.call(this); Hands.paint(); };
 
   /* ---------- locked phone: voice only ----------
@@ -7088,9 +7221,14 @@ if (InApp) (() => {
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
-    if ($('#ecard').classList.contains('show')) { ECard.close(); return true; }
-    if (UI.sheetOpen) { UI.closeSheet(); return true; }
-    if ((Himma.pending || document.body.classList.contains('hm-writing')) && Himma.back()) return true;
+    if ($('#ecard').classList.contains('show')) {
+      ECard.close();
+      // An emergency response opens the card as its only task. Return to the portrait directly.
+      if (UI.tab === 'ask' && !Himma.front && !$('#askInput').value && State.get().chat.slice(-1)[0]?.text === t('rEmergency')) Himma.back();
+      return true;
+    }
+    // A sent message is still a conversation even after the typing flag has been cleared.
+    if (UI.tab === 'ask' && Himma.back()) return true;
     if (Easy.back()) return true;
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;
@@ -7209,14 +7347,14 @@ const Natural = {
   },
   halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
-  async say(text, lang, done) {
+  async say(text, lang, done, reply) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; this.ctl = new AbortController(); Speech.speaking = this.playing = true; this.paint();
+    const run = ++Speech.run; this.ctl = new AbortController(); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
     const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
       try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b); if (run !== Speech.run) return; }
-      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done); return; }   // the phone says the rest
+      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
     this.playing = false; Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
@@ -7229,18 +7367,22 @@ const Natural = {
   },
 
 };
-const phoneSay = (text, done) => { if (Native) Speech.speak(text, done); else Speech.speak(text); };
+const phoneSay = (text, done, reply) => Speech.speak(text, done, reply);
 /* anything else that speaks or stops also ends the natural voice */
 { const _s = Speech.speak; Speech.speak = function () { Natural.halt(); return _s.apply(this, arguments); }; const _x = Speech.stop; Speech.stop = function () { Natural.halt(); return _x.apply(this, arguments); }; }
 /** say something from the adult assistant. tapped: the person pressed a button, so Himmapod may ask about the natural voice once */
-Speech.nice = async function (text, done, tapped) {
+Speech.nice = async function (text, done, tapped, reply) {
   text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'ar-AE' ? 'ar' : tag === 'en-US' ? 'en' : '';
-  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done);
-  const s = Natural.safe(text); if (!s) return phoneSay(text, done);
-  this.unlock(); const run = this.run; const on = await Natural.ready(); if (run !== this.run) return;
-  if (!on) return phoneSay(text, done);
-  if (S.naturalVoice !== true && !(await Natural.offer())) return phoneSay(text, done);
-  return Natural.say(s, lang, done);
+  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done, reply);
+  const s = Natural.safe(text); if (!s) return phoneSay(text, done, reply);
+  this.unlock(); const run = this.run;
+  if (reply) { this.reply = reply; this.preparingRun = run; Chat.paintSpeech(); }
+  const on = await Natural.ready();
+  if (run !== this.run) return;
+  const accepted = on && (S.naturalVoice === true || await Natural.offer());
+  if (run !== this.run) return; // Stop, another reply or leaving the chat cancelled this request
+  if (!accepted) return phoneSay(text, done, reply);
+  return Natural.say(s, lang, done, reply);
 };
 Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.nice(text, null, true); };
 Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.naturalVoice === true) { S.naturalVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.naturalVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
@@ -8394,7 +8536,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const locked = () => !!window.Lock?.on;
   const inAsk = () => !!State.get()?.onboarded && UI.tab === 'ask';
   const reduced = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pending = null, front = true, declined = false, editing = false, oldCount = 0;
+  let returned = false, pending = null, front = true, declined = false, editing = false, oldCount = 0;
   let opening = null, demo = null, watch = null, heard = false;
   const name = () => Pro.first(State.get().user.name || '');
   const greeting = first => {
@@ -8413,9 +8555,9 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const setup = btn('ob-next'), sample = btn('ob-demo'), tour = btn('tour-start'), join = btn('ob-join');
     setup.textContent = t('hmSetup'); sample.textContent = t('hmDemo');
     const langs = $$('[data-act=set-lang]', root);
-    root.innerHTML = `<div class="hm-line">${brand}${heroButton('hm-hear','sound',t('hmHear'))}</div>
+    root.innerHTML = `<div class="hm-line">${brand}</div>
       ${portrait}<div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
-      <div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
+      <button class="hm-listen" data-act="hm-hear"></button><div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
     $('.hm-welcome-actions',root).append(setup, sample);
     for (const b of langs) {
       b.lang = b.dataset.v; b.setAttribute('aria-pressed', String(b.lang === L()));
@@ -8444,7 +8586,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function text(node,value) { if (node.textContent !== value) node.textContent = value; }
   function html(node,value) { if (node._hm !== value) { node.innerHTML = value; node._hm = value; } }
   function paint() {
-    const playing = !!demo || Speech.speaking;
+    const playing = !!demo || Speech.speaking || !!Speech.reply;
     HimmaFace.setSpeaking(playing); HimmaFace.setListening(Mic.active);
     if (!inAsk() && State.get()) {
       const pageRead = $('#readBtn');
@@ -8453,7 +8595,9 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
     const read = inAsk() ? $('#readBtn') : $('#obRoot [data-act=hm-hear]');
     if (read) {
-      const label = playing ? t('stop') : t(!inAsk() || front ? 'hmHear' : 'readScreen');
+      const local = !inAsk() || front;
+      const label = playing ? t('stop') : t(local ? 'hmHear' : 'readScreen');
+      if (local) html(read,ico(playing ? 'stop' : 'sound') + '<span>' + h(t(playing ? 'stop' : 'listen')) + '</span>');
       read.setAttribute('aria-label',label); read.title = label;
       read.classList.toggle('hm-playing', playing);
     }
@@ -8483,10 +8627,28 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     positionReminder();
     return result;
   };
+  // Reuse the existing read button next to the current question, with one focus target.
+  let screenIcon = null;
+  function placeReader(byQuestion) {
+    const read = $('#readBtn');
+    if (byQuestion) {
+      if (!screenIcon) screenIcon = read.innerHTML;
+      if (!read.classList.contains('hm-listen')) {
+        read.classList.add('hm-listen');
+        $('#hmAgent .hm-copy').after(read);
+      }
+    } else if (read.classList.contains('hm-listen')) {
+      read.classList.remove('hm-listen','hm-playing');
+      read.innerHTML = screenIcon; read._hm = null;
+      $('span',read).textContent = t('listen');
+      read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title');
+      $('#langBtn').before(read);
+    }
+  }
   function render() {
     const root = shell(), st = State.get(), count = st.chat.length;
     if (locked()) { HimmaFace.stop(); return; }
-    if (count !== oldCount || Agent.busy || Msg.live() || Chat.waiting()) {
+    if (!returned && (count !== oldCount || Agent.busy || Msg.live() || Chat.waiting())) {
       clear(); editing = false; front = !count && !Agent.busy;
     }
     oldCount = count;
@@ -8518,16 +8680,18 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : row('park','haFindParking') + row('card','haHelpCard'));
     text($('[data-act=hm-type]',root).lastElementChild,t('hmType'));
     text($('[data-act=hm-more]',root).lastElementChild,t('hmMore'));
+    placeReader(front);
     positionReminder();
     HimmaFace.mount(root); paint();
+    Overlays.ask();
   }
   function stopAudio() {
     if (opening) { opening.pause(); opening = null; }
     if (demo) { demo.onended = demo.onerror = null; demo.pause(); demo = null; }
   }
   function hear() {
-    if (locked() || Mic.active || window.Hands?.on) return;
-    if (demo || Speech.speaking) { Speech.stop(); return; }
+    if (locked()) return;
+    if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); return; }
     const st = State.get(), first = !st.onboarded;
     const message = $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
     if (!message) return;
@@ -8560,19 +8724,33 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       try { Mic.rec.abort(); } catch (_) {}
       Mic.active = false;
     }
-    if (demo || opening || Speech.speaking) Speech.stop();
+    if (demo || opening || Speech.speaking || Speech.reply) Speech.stop();
     paint();
   }
+  // Align the newest reply with the top of the composer, excluding the footer.
+  // Short conversations keep the question and the start of the answer visible.
+  function revealReply() {
+    if (!inAsk() || front || UI.sheetOpen || locked()) return;
+    const last = $('#chat .msg:last-child');
+    const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
+    const bar = $('#composer');
+    const dock = (getComputedStyle(bar).position === 'static' ? $('.inner', bar) : bar).getBoundingClientRect().top;
+    scrollTo(0, Math.max(0, Math.ceil(bottom - dock + 16)));
+  }
+  window.addEventListener('resize', () => {
+    if (document.activeElement === $('#askInput')) requestAnimationFrame(revealReply);
+  });
   function back(fromPop = false) {
     if (!inAsk() || locked() || (!pending && !editing && !declined && front)) return false;
-    interrupt(); clear(fromPop); front = true; editing = false;
+    interrupt(); clear(fromPop); returned = front = true; editing = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true}); return true;
   }
   function select(key, speak) {
     if (locked() || !inAsk() || UI.sheetOpen) return;
+    returned = false;
     if (Chat.waiting() || Msg.live() || Agent.busy) {
-      front = false; render(); scrollTo(0,document.body.scrollHeight); return;
+      front = false; render(); revealReply(); return;
     }
     const prompt = HimmaActions.describe(key);
     if (!prompt) return;
@@ -8620,14 +8798,22 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       [{label:t('close')}]);
   }
   Act['hm-hear'] = hear;
-  Act['hm-home'] = () => { if (locked()) return; UI.day = todayKey(); UI.go('today'); };
+  Act['hm-home'] = () => {
+    if (locked()) return;
+    UI.day = todayKey(); UI.go('today');
+    const day = $('#s-today'); day.tabIndex = -1; day.focus({preventScroll:true});
+  };
   Act['hm-back'] = () => back();
   Act['hm-sos'] = () => { interrupt(); clear(); ECard.open(); };
   Act['hm-type'] = () => {
-    interrupt(); editing = true; front = false;
+    interrupt(); returned = false; editing = true; front = false;
     render(); $('#askInput').focus({preventScroll:true});
-    scrollTo(0,State.get().chat.length ? document.body.scrollHeight : 0);
+    revealReply();
   };
+  // Someone can also scroll down to type directly without tapping Type.
+  $('#askInput').addEventListener('focus', () => {
+    if (inAsk() && front && !locked() && !UI.sheetOpen) Act['hm-type']();
+  });
   Act['hm-more'] = more;
   Act['hm-msg'] = () => { UI.closeSheet(); Act['ez-msg'](); };
   Act['hm-pick'] = b => { UI.closeSheet(); select(b.dataset.key, false); };
@@ -8639,18 +8825,24 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const go = UI.go;
   UI.go = function(tab) {
     if (inAsk() && tab !== 'ask') interrupt();
+    returned = false;
     if (tab !== 'ask') {
+      placeReader(false);
+      if (inAsk()) $('#askInput').blur();
       if (Pro.el && Pro.el.parentElement !== document.body) document.body.appendChild(Pro.el);
       document.body.classList.remove('hm-front','hm-writing');
       $('#langBtn').textContent = L() === 'ar' ? 'EN' : 'ع';
       HimmaFace.stop();
     }
     clear(); editing = false; front = true; oldCount = State.get().chat.length;
-    return go.apply(this,arguments);
+    const result = go.apply(this,arguments);
+    if (tab !== 'ask') Overlays.ask();
+    return result;
   };
   const send = Act.send;
   Act.send = function() {
     const s = $('#askInput').value.trim();
+    if (s) returned = false;
     if (s && (Chat.isEmergency(s) || Lost.heard(s) || Msg.live() || Chat.waiting())) clear();
     if (s && (demo || opening)) stopAudio();
     return send.apply(this,arguments);
@@ -8660,7 +8852,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Speech.stop = function() { stopAudio(); return stopSpeech.apply(this,arguments); };
   const mic = Act.mic;
   Act.mic = function(el) {
-    if (demo || opening || (Speech.speaking && !window.Hands?.on)) Speech.stop();
+    if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();
     mic(el); paint();
     clearInterval(watch);
     if (!window.Hands && Mic.active) watch = setInterval(() => {
@@ -8695,7 +8887,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (e.key === 'Escape' && inAsk() && !UI.sheetOpen && !Overlays.stack.some(x=>x !== 'hm') &&
         !Tour.isOpen() && !$('#ecard.show') && !locked() && back()) e.preventDefault();
   }, true);
-  return {welcome, render, back, request, get pending(){return pending;}, get front(){return front;}};
+  return {welcome, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();
 
 </script>

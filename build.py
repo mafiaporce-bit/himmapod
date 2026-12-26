@@ -65,7 +65,7 @@ for asset, mime in [("himma-face.webp", "image/webp"), ("himma-intro.mp3", "audi
     js = js.replace("@@" + asset + "@@", uri)
 css = css.replace("@@symbol@@", data_uri(fit(SYMBOL, 96, 96)))
 manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
-            "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#EEF3FC", "theme_color": "#0059C1",
+            "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#B4DDFB", "theme_color": "#B4DDFB",
             "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}]}
 # a real file (not a data: link), so "Share → Himmapod" from Google Maps works once the site is added to the home screen
 (ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, separators=(",", ":")))
@@ -74,10 +74,10 @@ html = f"""<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Himmapod — Support for People of Determination</title>
 <meta name="description" content="Himma helps People of Determination and their families in the UAE: reminders, letters read aloud, accessible places and benefits.">
-<meta name="theme-color" content="#EEF3FC">
+<meta name="theme-color" content="#B4DDFB">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Himma">
 <link rel="manifest" href="{mf}">

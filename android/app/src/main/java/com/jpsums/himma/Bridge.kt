@@ -1,6 +1,7 @@
 package com.jpsums.himma
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -8,6 +9,19 @@ import android.webkit.JavascriptInterface
 
 /** What the Himma page can ask the phone to do (window.HimmaAndroid in JavaScript). */
 class Bridge(private val a: MainActivity) {
+    /** The page's sky and bottom edge. Accept only opaque CSS hex colours, including #fff and #000. */
+    private fun barColor(value: String?): Int? {
+        if (value == null || !value.matches(Regex("#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?"))) return null
+        val hex = if (value.length == 4) "#" + value.drop(1).map { "$it$it" }.joinToString("") else value
+        return Color.parseColor(hex)
+    }
+
+    @JavascriptInterface fun setSystemBars(top: String?, bottom: String?) {
+        val sky = barColor(top) ?: return
+        val base = barColor(bottom) ?: return
+        a.runOnUiThread { a.setSystemBars(sky, base) }
+    }
+
     @JavascriptInterface fun speak(text: String, lang: String, id: String) { a.runOnUiThread { a.voice.speak(text.take(20000), lang, id) } }
     /** The page plays the natural voice itself: stop listening for "Hey Himma" meanwhile (endConversation starts it again). */
     @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause() } }

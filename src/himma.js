@@ -38,7 +38,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const locked = () => !!window.Lock?.on;
   const inAsk = () => !!State.get()?.onboarded && UI.tab === 'ask';
   const reduced = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pending = null, front = true, declined = false, editing = false, oldCount = 0;
+  let returned = false, pending = null, front = true, declined = false, editing = false, oldCount = 0;
   let opening = null, demo = null, watch = null, heard = false;
   const name = () => Pro.first(State.get().user.name || '');
   const greeting = first => {
@@ -57,9 +57,9 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const setup = btn('ob-next'), sample = btn('ob-demo'), tour = btn('tour-start'), join = btn('ob-join');
     setup.textContent = t('hmSetup'); sample.textContent = t('hmDemo');
     const langs = $$('[data-act=set-lang]', root);
-    root.innerHTML = `<div class="hm-line">${brand}${heroButton('hm-hear','sound',t('hmHear'))}</div>
+    root.innerHTML = `<div class="hm-line">${brand}</div>
       ${portrait}<div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
-      <div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
+      <button class="hm-listen" data-act="hm-hear"></button><div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
     $('.hm-welcome-actions',root).append(setup, sample);
     for (const b of langs) {
       b.lang = b.dataset.v; b.setAttribute('aria-pressed', String(b.lang === L()));
@@ -88,7 +88,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function text(node,value) { if (node.textContent !== value) node.textContent = value; }
   function html(node,value) { if (node._hm !== value) { node.innerHTML = value; node._hm = value; } }
   function paint() {
-    const playing = !!demo || Speech.speaking;
+    const playing = !!demo || Speech.speaking || !!Speech.reply;
     HimmaFace.setSpeaking(playing); HimmaFace.setListening(Mic.active);
     if (!inAsk() && State.get()) {
       const pageRead = $('#readBtn');
@@ -97,7 +97,9 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
     const read = inAsk() ? $('#readBtn') : $('#obRoot [data-act=hm-hear]');
     if (read) {
-      const label = playing ? t('stop') : t(!inAsk() || front ? 'hmHear' : 'readScreen');
+      const local = !inAsk() || front;
+      const label = playing ? t('stop') : t(local ? 'hmHear' : 'readScreen');
+      if (local) html(read,ico(playing ? 'stop' : 'sound') + '<span>' + h(t(playing ? 'stop' : 'listen')) + '</span>');
       read.setAttribute('aria-label',label); read.title = label;
       read.classList.toggle('hm-playing', playing);
     }
@@ -127,10 +129,28 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     positionReminder();
     return result;
   };
+  // Reuse the existing read button next to the current question, with one focus target.
+  let screenIcon = null;
+  function placeReader(byQuestion) {
+    const read = $('#readBtn');
+    if (byQuestion) {
+      if (!screenIcon) screenIcon = read.innerHTML;
+      if (!read.classList.contains('hm-listen')) {
+        read.classList.add('hm-listen');
+        $('#hmAgent .hm-copy').after(read);
+      }
+    } else if (read.classList.contains('hm-listen')) {
+      read.classList.remove('hm-listen','hm-playing');
+      read.innerHTML = screenIcon; read._hm = null;
+      $('span',read).textContent = t('listen');
+      read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title');
+      $('#langBtn').before(read);
+    }
+  }
   function render() {
     const root = shell(), st = State.get(), count = st.chat.length;
     if (locked()) { HimmaFace.stop(); return; }
-    if (count !== oldCount || Agent.busy || Msg.live() || Chat.waiting()) {
+    if (!returned && (count !== oldCount || Agent.busy || Msg.live() || Chat.waiting())) {
       clear(); editing = false; front = !count && !Agent.busy;
     }
     oldCount = count;
@@ -162,16 +182,18 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : row('park','haFindParking') + row('card','haHelpCard'));
     text($('[data-act=hm-type]',root).lastElementChild,t('hmType'));
     text($('[data-act=hm-more]',root).lastElementChild,t('hmMore'));
+    placeReader(front);
     positionReminder();
     HimmaFace.mount(root); paint();
+    Overlays.ask();
   }
   function stopAudio() {
     if (opening) { opening.pause(); opening = null; }
     if (demo) { demo.onended = demo.onerror = null; demo.pause(); demo = null; }
   }
   function hear() {
-    if (locked() || Mic.active || window.Hands?.on) return;
-    if (demo || Speech.speaking) { Speech.stop(); return; }
+    if (locked()) return;
+    if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); return; }
     const st = State.get(), first = !st.onboarded;
     const message = $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
     if (!message) return;
@@ -204,19 +226,33 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       try { Mic.rec.abort(); } catch (_) {}
       Mic.active = false;
     }
-    if (demo || opening || Speech.speaking) Speech.stop();
+    if (demo || opening || Speech.speaking || Speech.reply) Speech.stop();
     paint();
   }
+  // Align the newest reply with the top of the composer, excluding the footer.
+  // Short conversations keep the question and the start of the answer visible.
+  function revealReply() {
+    if (!inAsk() || front || UI.sheetOpen || locked()) return;
+    const last = $('#chat .msg:last-child');
+    const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
+    const bar = $('#composer');
+    const dock = (getComputedStyle(bar).position === 'static' ? $('.inner', bar) : bar).getBoundingClientRect().top;
+    scrollTo(0, Math.max(0, Math.ceil(bottom - dock + 16)));
+  }
+  window.addEventListener('resize', () => {
+    if (document.activeElement === $('#askInput')) requestAnimationFrame(revealReply);
+  });
   function back(fromPop = false) {
     if (!inAsk() || locked() || (!pending && !editing && !declined && front)) return false;
-    interrupt(); clear(fromPop); front = true; editing = false;
+    interrupt(); clear(fromPop); returned = front = true; editing = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true}); return true;
   }
   function select(key, speak) {
     if (locked() || !inAsk() || UI.sheetOpen) return;
+    returned = false;
     if (Chat.waiting() || Msg.live() || Agent.busy) {
-      front = false; render(); scrollTo(0,document.body.scrollHeight); return;
+      front = false; render(); revealReply(); return;
     }
     const prompt = HimmaActions.describe(key);
     if (!prompt) return;
@@ -264,14 +300,22 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       [{label:t('close')}]);
   }
   Act['hm-hear'] = hear;
-  Act['hm-home'] = () => { if (locked()) return; UI.day = todayKey(); UI.go('today'); };
+  Act['hm-home'] = () => {
+    if (locked()) return;
+    UI.day = todayKey(); UI.go('today');
+    const day = $('#s-today'); day.tabIndex = -1; day.focus({preventScroll:true});
+  };
   Act['hm-back'] = () => back();
   Act['hm-sos'] = () => { interrupt(); clear(); ECard.open(); };
   Act['hm-type'] = () => {
-    interrupt(); editing = true; front = false;
+    interrupt(); returned = false; editing = true; front = false;
     render(); $('#askInput').focus({preventScroll:true});
-    scrollTo(0,State.get().chat.length ? document.body.scrollHeight : 0);
+    revealReply();
   };
+  // Someone can also scroll down to type directly without tapping Type.
+  $('#askInput').addEventListener('focus', () => {
+    if (inAsk() && front && !locked() && !UI.sheetOpen) Act['hm-type']();
+  });
   Act['hm-more'] = more;
   Act['hm-msg'] = () => { UI.closeSheet(); Act['ez-msg'](); };
   Act['hm-pick'] = b => { UI.closeSheet(); select(b.dataset.key, false); };
@@ -283,18 +327,24 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const go = UI.go;
   UI.go = function(tab) {
     if (inAsk() && tab !== 'ask') interrupt();
+    returned = false;
     if (tab !== 'ask') {
+      placeReader(false);
+      if (inAsk()) $('#askInput').blur();
       if (Pro.el && Pro.el.parentElement !== document.body) document.body.appendChild(Pro.el);
       document.body.classList.remove('hm-front','hm-writing');
       $('#langBtn').textContent = L() === 'ar' ? 'EN' : 'ع';
       HimmaFace.stop();
     }
     clear(); editing = false; front = true; oldCount = State.get().chat.length;
-    return go.apply(this,arguments);
+    const result = go.apply(this,arguments);
+    if (tab !== 'ask') Overlays.ask();
+    return result;
   };
   const send = Act.send;
   Act.send = function() {
     const s = $('#askInput').value.trim();
+    if (s) returned = false;
     if (s && (Chat.isEmergency(s) || Lost.heard(s) || Msg.live() || Chat.waiting())) clear();
     if (s && (demo || opening)) stopAudio();
     return send.apply(this,arguments);
@@ -304,7 +354,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Speech.stop = function() { stopAudio(); return stopSpeech.apply(this,arguments); };
   const mic = Act.mic;
   Act.mic = function(el) {
-    if (demo || opening || (Speech.speaking && !window.Hands?.on)) Speech.stop();
+    if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();
     mic(el); paint();
     clearInterval(watch);
     if (!window.Hands && Mic.active) watch = setInterval(() => {
@@ -339,5 +389,5 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (e.key === 'Escape' && inAsk() && !UI.sheetOpen && !Overlays.stack.some(x=>x !== 'hm') &&
         !Tour.isOpen() && !$('#ecard.show') && !locked() && back()) e.preventDefault();
   }, true);
-  return {welcome, render, back, request, get pending(){return pending;}, get front(){return front;}};
+  return {welcome, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();

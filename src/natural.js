@@ -50,14 +50,14 @@ const Natural = {
   },
   halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
-  async say(text, lang, done) {
+  async say(text, lang, done, reply) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; this.ctl = new AbortController(); Speech.speaking = this.playing = true; this.paint();
+    const run = ++Speech.run; this.ctl = new AbortController(); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
     const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
       try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b); if (run !== Speech.run) return; }
-      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done); return; }   // the phone says the rest
+      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
     this.playing = false; Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
@@ -70,18 +70,22 @@ const Natural = {
   },
 
 };
-const phoneSay = (text, done) => { if (Native) Speech.speak(text, done); else Speech.speak(text); };
+const phoneSay = (text, done, reply) => Speech.speak(text, done, reply);
 /* anything else that speaks or stops also ends the natural voice */
 { const _s = Speech.speak; Speech.speak = function () { Natural.halt(); return _s.apply(this, arguments); }; const _x = Speech.stop; Speech.stop = function () { Natural.halt(); return _x.apply(this, arguments); }; }
 /** say something from the adult assistant. tapped: the person pressed a button, so Himmapod may ask about the natural voice once */
-Speech.nice = async function (text, done, tapped) {
+Speech.nice = async function (text, done, tapped, reply) {
   text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'ar-AE' ? 'ar' : tag === 'en-US' ? 'en' : '';
-  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done);
-  const s = Natural.safe(text); if (!s) return phoneSay(text, done);
-  this.unlock(); const run = this.run; const on = await Natural.ready(); if (run !== this.run) return;
-  if (!on) return phoneSay(text, done);
-  if (S.naturalVoice !== true && !(await Natural.offer())) return phoneSay(text, done);
-  return Natural.say(s, lang, done);
+  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done, reply);
+  const s = Natural.safe(text); if (!s) return phoneSay(text, done, reply);
+  this.unlock(); const run = this.run;
+  if (reply) { this.reply = reply; this.preparingRun = run; Chat.paintSpeech(); }
+  const on = await Natural.ready();
+  if (run !== this.run) return;
+  const accepted = on && (S.naturalVoice === true || await Natural.offer());
+  if (run !== this.run) return; // Stop, another reply or leaving the chat cancelled this request
+  if (!accepted) return phoneSay(text, done, reply);
+  return Natural.say(s, lang, done, reply);
 };
 Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.nice(text, null, true); };
 Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.naturalVoice === true) { S.naturalVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.naturalVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
