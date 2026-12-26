@@ -64,6 +64,20 @@ try:
         assert p.locator(".tab.active[data-tab=ask]").count() == 1 and last(p, "listen") == ["listen", "en"] and not calls(p, "speak")
         p.evaluate("HimmaNative.onListening()"); assert calls(p, "beep"), "beep when listening"
         assert p.locator("#handsBar:not([hidden])").count() == 1 and "Listening" in p.inner_text("#handsBar"); shot = OUT / f"{SCHEME}-and-01-listening.png"; p.screenshot(path=str(shot))
+        # The same microphone drives the circle. Only a real playback cue means speaking.
+        assert p.evaluate("document.querySelector('#bigMic .hm-orb').dataset.mode === 'listening'")
+        p.evaluate("HimmaNative.onMicLevel(7); HimmaNative.onHeard('Hello, Himma.')")
+        p.wait_for_function("window.__calls.some(c=>c[0]==='speak')")
+        greeting = last(p, 'speak')
+        assert 'Mariam' in greeting[1] and 'help' in greeting[1] and not p.evaluate("State.get().chat.length")
+        p.evaluate("id=>HimmaNative.onSpeakStart(id)", greeting[3])
+        assert p.evaluate("document.querySelector('#bigMic .hm-orb').dataset.mode === 'speaking'")
+        p.evaluate("id=>HimmaNative.onSpeakError(id)", greeting[3])
+        assert not p.evaluate("Hands.on || Mic.active || Speech.speaking")
+        assert 'read aloud' in p.locator('#toast').inner_text()
+        p.click('#bigMic')
+        p.evaluate("id=>HimmaNative.onSpeakDone(id)", greeting[3])
+        assert p.evaluate("Hands.on && Mic.active")
         # --- something heard -> answered out loud -> listens again
         clear(p); p.evaluate("HimmaNative.onHeard('what is the weather')"); p.wait_for_timeout(1500)
         sp = last(p, "speak"); assert sp and sp[2] == "en" and len(sp[1]) > 10, sp

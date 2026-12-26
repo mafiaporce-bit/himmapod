@@ -66,7 +66,8 @@ if (InApp) (() => {
     this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
     // Old APKs can report only completion. Ignore late starts after Stop or another reply.
     utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
-    Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
+    const lang = ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en';
+    try { Native.speak(text, lang, id); } catch (e) { HimmaNative.onSpeakError(id); }
   };
   // Private step text may only reach an installed, non-network voice.
   // This path never passes its contents to Himma's speech or animation callbacks.
@@ -95,6 +96,13 @@ if (InApp) (() => {
     Speech.speaking = false; Speech.paint(); Hands.paint();
     if (cb) cb(); else if (!Hands.on) Native.endConversation();
   };
+  HimmaNative.onSpeakError = id => {
+    if (!utterance || utterance.id !== id) return;
+    if (utterance.onMissing) { HimmaNative.noLocalStep(id); return; }
+    // A failed read-back must never resume listening or trigger a pending action.
+    if (Hands.on) Hands.stop(); else Speech.stop();
+    voiceNotice('playback');
+  };
   let warnedAr = false;
   HimmaNative.onNoArabicVoice = () => { if (!warnedAr) { warnedAr = true; UI.toast(t('noArabicVoice'), 6000); } };
   const warnedLang = {}; const LNAME = { ur: 'اردو (Urdu)', hi: 'हिन्दी (Hindi)', tl: 'Tagalog', ml: 'മലയാളം (Malayalam)' };
@@ -103,16 +111,26 @@ if (InApp) (() => {
   /* ---------- the phone's ears ---------- */
   Mic.ok = () => true;
   Mic.listen = function (onText, onEnd) {
-    if (this.active) { try { Native.stopListening(); } catch (e) { } this.active = false; return; }
+    if (this.active) { try { Native.stopListening(); } catch (e) { } micDone(); return; }
     this.active = true; this._t = onText; this._e = onEnd; Hands.paint();
-    Native.listen(L());
+    try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
   };
   const micDone = () => { Mic.active = false; const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
-  HimmaNative.onListening = () => { if (Hands.on) Native.beep(); };
+  HimmaNative.onListening = () => { if (Hands.on && Mic.active) Native.beep(); };
+  HimmaNative.onMicLevel = level => {
+    if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
+    if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
+  };
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
+    if (!Mic.active) return;  // late callback after Stop
     const [, e] = micDone();
-    if (why === 'denied') UI.toast(t('micNeeded'), 5000); else if (why === 'unavailable') UI.toast(t('micNo'), 5000); else if (why === 'language') UI.toast(t('noListenLang'), 7000);
+    if (why === 'denied') voiceNotice('denied');
+    else if (why === 'language') UI.toast(t('noListenLang'), 7000);
+    else if (why === 'nomatch' || why === 'busy') {
+      // On the first miss Hands already asks aloud for another try.
+      if (!Hands.on || Hands.misses > 0) voiceNotice('missed');
+    } else voiceNotice('unsupported');
     if (e) e(why); else if (!Hands.on) Native.endConversation();
   };
 

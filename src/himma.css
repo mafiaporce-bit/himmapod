@@ -32,17 +32,6 @@ body[data-tab=ask] #readBtn svg,.hm-shell button.hm-round svg,.hm-shell .hm-list
 .hm-shell .hm-listen.hm-playing,#chat [data-act=msg-speak].is-speaking{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 body[data-tab=ask] #s-ask{max-width:none}
 body[data-tab=ask] main{padding-top:0}
-.hm-hero{position:relative;flex:1 1 auto;isolation:auto;pointer-events:auto;touch-action:pan-y pinch-zoom;min-height:142px;max-height:min(390px,86vw);height:min(40dvh,86vw);margin-inline:calc(-1 * var(--hm-pad));direction:ltr;user-select:none}
-.hm-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:visible;isolation:isolate}
-.hm-stage:before{content:"";height:93%;aspect-ratio:1;position:absolute;top:3%;border-radius:50%;background:radial-gradient(circle at 50% 42%,#064d7d,#07264b 60%,#09203b);box-shadow:0 0 0 2px #f5ffffd9,0 0 0 8px #edfaff75,0 7px 36px #2673ab55}
-.hm-stage:after{content:"";position:absolute;top:0;height:99%;aspect-ratio:1;border-radius:50%;border:1px solid #ecffffa8;pointer-events:none}
-.hm-stage :is(.hm-avatar,.hm-art,.hm-dust){mix-blend-mode:screen}
-.hm-stage :is(.hm-avatar,.hm-art){clip-path:circle(46.5% at 50% 49.5%)}
-.hm-art,.hm-avatar{display:block;position:absolute;height:100%;width:auto;max-width:none;object-fit:contain;aspect-ratio:1/1;mask-image:linear-gradient(black 0% 70%,#0009 82%,transparent 95%);-webkit-user-drag:none}
-.hm-dust{position:absolute;inset:-5% 0 0;width:100%;height:110%}
-.hm-ripple{position:absolute;inset:auto 0 0;width:100%;height:39%;mix-blend-mode:screen}
-.hm-hero button.hm-round{position:absolute;top:8px;left:var(--hm-pad);z-index:1;color:var(--accent);background:var(--surface)}
-[dir=rtl] .hm-hero button.hm-round{left:auto;right:var(--hm-pad)}
 [dir=rtl] .hm-hero [data-act=hm-back] svg,[dir=rtl] .hm-end{transform:scaleX(-1)}
 .hm-copy{position:relative;text-align:center;display:grid;gap:5px;margin-top:15px;z-index:1;overflow-wrap:anywhere}
 .hm-shell .hm-copy h1{font-size:min(1.65rem,7.2vw);font-weight:550;letter-spacing:-.036em;line-height:1.26;text-wrap:balance;color:var(--hm-ink);margin:0}
@@ -55,22 +44,12 @@ body[data-tab=ask] main{padding-top:0}
 .hm-shell .hm-choices button:hover{background-color:var(--accent-soft)}
 .hm-choices svg{color:var(--hm-ice);width:25px;height:25px}
 .hm-choices .hm-end{margin-inline-start:auto;color:var(--ink-2);width:19px;height:19px}
-.hm-prompt .hm-hero{height:min(35dvh,82vw)}
 .hm-prompt .hm-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .hm-prompt .hm-copy h1{font-size:1.33rem}
 .hm-prompt .hm-choices button{justify-content:center;font-size:1.08rem;gap:8px;font-weight:600;padding:10px}
 .hm-prompt .hm-choices button[data-act=hm-yes]{background:var(--accent);color:var(--accent-ink)}
 .hm-prompt .hm-choices svg{color:inherit;width:21px;height:21px}
 .hm-prompt .hm-choices small{grid-column:1/-1;font-size:.84rem;color:var(--hm-soft);text-align:center}
-.hm-controls{position:relative;display:grid;grid-template-columns:1fr 1.38fr 1fr;align-items:end;gap:5px;margin:clamp(23px,3.5dvh,44px) auto clamp(3px,1.15dvh,12px);width:100%;max-width:402px}
-.hm-shell .hm-controls button{flex-direction:column;justify-content:flex-end;gap:11px;min-height:109px;font-size:.84rem;color:var(--hm-soft);letter-spacing:-.01em}
-.hm-controls .hm-round{width:53px;height:53px}
-.hm-controls button:not(#bigMic) .hm-round{margin-bottom:5px}
-.hm-shell .hm-controls #bigMic{font-size:.9rem;font-weight:500;color:var(--ink);gap:15px}
-.hm-controls #bigMic .hm-round{position:relative;width:78px;height:78px;background:var(--accent);box-shadow:0 0 0 6px var(--surface),0 0 0 12px color-mix(in srgb,var(--accent) 12%,transparent),0 6px 26px #0459b52e;color:var(--accent-ink)}
-#bigMic .hm-round svg{width:36px;height:36px}
-#bigMic.hm-listening .hm-round:after{content:"";border:2px solid var(--hm-ice);border-radius:50%;position:absolute;inset:-10px;animation:hmPulse 1s infinite alternate}
-@keyframes hmPulse{to{transform:scale(1.15);opacity:.18}}
 body.hm-front #app{background:transparent;padding-inline:0;max-width:var(--hm-width)}
 body.hm-front main{padding:0}
 body.hm-front #hmAgent{overflow-y:visible;padding:0 var(--hm-pad) calc(22px + env(safe-area-inset-bottom))}
@@ -121,7 +100,6 @@ body.hm-front .tabbar .tab.mid svg{top:-15px}
 body.hm-front .tabbar .tab.mid{padding-bottom:7px}
 body[data-tab=ask] .hm-shell button span{min-width:0;overflow-wrap:anywhere}
 #obRoot.hm-shell{padding:calc(10px + env(safe-area-inset-top)) var(--hm-pad) calc(18px + env(safe-area-inset-bottom));max-width:var(--hm-width);min-height:100vh;min-height:100dvh;justify-content:center}
-#obRoot.hm-shell .hm-hero{height:clamp(155px,29dvh,320px);max-height:min(360px,84vw);flex:1 0 auto}
 #obRoot.hm-shell .hm-copy p{font-size:.95rem;text-wrap:balance}
 .hm-welcome-actions{display:grid;gap:10px;margin:19px 0 12px}
 #obRoot.hm-shell .btn{width:100%;border:1px solid var(--hm-edge);color:var(--hm-ink);border-radius:18px;background:var(--surface);text-align:center;margin:0!important;min-height:53px;font-size:.94rem;line-height:1.35;font-weight:500;padding:10px;box-shadow:none}
@@ -140,9 +118,6 @@ body[data-tab=ask] .hm-shell button span{min-width:0;overflow-wrap:anywhere}
 }
 @media(max-height:750px){
  .hm-choices{gap:9px;margin-top:17px}.hm-shell .hm-choices button{min-height:53px}
- .hm-controls{margin-top:26px;margin-bottom:3px}.hm-controls #bigMic .hm-round{height:65px;width:65px}
- .hm-shell .hm-controls button{min-height:93px}.hm-controls .hm-round{width:48px;height:48px}
- #obRoot.hm-shell .hm-hero{height:28dvh}
  .hm-shell .hm-copy h1{font-size:1.38rem}
  .hm-copy p{font-size:.95rem}
 }
@@ -165,7 +140,6 @@ body[data-tab=ask] .hm-shell button span{min-width:0;overflow-wrap:anywhere}
 #hmJob{color:var(--hm-ice);border:1px solid var(--hm-edge);background:var(--surface);border-radius:18px;margin-top:12px;min-height:46px;font-size:.92rem;padding:8px 15px}
 body[data-tab=ask] .hm-hero [data-act=hm-sos] svg{width:21px;height:21px}
 body[data-tab=ask] #hmAgent{min-width:0}
-body.hm-front #hmAgent .hm-hero{height:auto;flex:1 0 148px}
 body.hm-front #hmAgent{min-height:calc(100vh - var(--hm-head));min-height:min(990px,calc(100dvh - var(--hm-head)));justify-content:center}
 body.hm-front #s-ask .hm-copy h1{overflow-wrap:anywhere}
 body[data-tab=ask] .hm-shell .hm-controls button{max-width:100%}
@@ -219,7 +193,6 @@ body[data-tab=ask] .topbar .brand small{display:none}
  .hm-copy{margin-top:9px}
  .hm-choices{margin-top:10px;gap:7px}
  .hm-shell .hm-choices button{min-height:50px;padding-block:8px}
- .hm-controls{margin-top:21px}
 }
 
 /* Keep space for the answer when a small screen or a keyboard leaves little height. */
@@ -250,7 +223,7 @@ body[data-tab=ask] .topbar .brand small{display:none}
    at the original job and letter shortcuts, and Home keeps all five tabs. */
 body.hm-chat {
   --hm-space:clamp(12px,4.6vw,18px);
-  --hm-size:clamp(116px,min(26.6dvh,56vw),214px);
+  --hm-size:clamp(96px,min(16dvh,39vw),144px);
   --hm-sky:color-mix(in srgb,var(--sky1) 73%,var(--surface));
   --hm-cloud:color-mix(in srgb,var(--sky2) 47%,var(--surface));
   --hm-bubble:color-mix(in srgb,var(--accent-soft) 90%,var(--accent));
@@ -261,7 +234,7 @@ body.hm-chat main{padding:0}
 body.hm-chat[data-tab=ask] #s-ask{padding-bottom:calc(var(--hm-dock,100px) + var(--hm-hands,0px) + 16px)}
 body.hm-chat footer.credit{padding:8px 14px calc(var(--hm-dock,100px) + var(--hm-hands,0px) + 15px);max-width:var(--hm-width)}
 body.hm-chat .topbar :is(#langBtn,#readBtn,.mark),
-body.hm-chat :is(.tabbar,#ezActs,.ezq),body.hm-chat #hmAgent .hm-hero :is(button,.hm-dust,.hm-ripple){display:none}
+body.hm-chat :is(.tabbar,#ezActs,.ezq),body.hm-chat #hmAgent .hm-hero button.hm-round{display:none}
 body.hm-chat .topbar {
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;
   padding:calc(14px + env(safe-area-inset-top)) var(--hm-space) 6px;min-height:calc(66px + env(safe-area-inset-top));
@@ -282,15 +255,6 @@ body.hm-chat[data-tab=ask] #s-ask #hmAgent{
 }
 body.hm-chat #s-ask #hmAgent .hm-hero{
   flex:none;min-height:0;margin-inline:auto;width:var(--hm-size);height:var(--hm-size)
-}
-body.hm-chat #hmAgent .hm-stage{
-  display:block;overflow:hidden;border-radius:50%;border:3px solid #fff;
-  background:radial-gradient(closest-side,#113b65,#04192f);
-  box-shadow:0 0 0 6px #ffffff59,0 5px 22px #3469ae21
-}
-body.hm-chat #hmAgent .hm-stage::before,body.hm-chat #hmAgent .hm-stage::after{content:none}
-body.hm-chat #hmAgent .hm-stage :is(.hm-art,.hm-avatar){
-  clip-path:none;mask-image:none;position:absolute;top:-3.75%;left:-28%;width:156%;height:156%;max-width:none;aspect-ratio:1
 }
 body.hm-chat[data-tab=ask] #s-ask #chat{padding:0 var(--hm-space);gap:14px}
 body.hm-chat #s-ask #chat .msg{
@@ -357,7 +321,7 @@ body.hm-chat #hmAgent.hm-prompt .hm-copy :is(h1,p){color:var(--ink)}
   body.hm-chat #s-ask #chat .msg.bot{max-width:100%;width:100%;padding:12px 14px 8px}
 }
 @media(max-height:690px){
-  body.hm-chat{--hm-size:clamp(96px,21dvh,142px)}
+  body.hm-chat{--hm-size:clamp(82px,15dvh,110px)}
 }
 @media(max-height:570px){
   body.hm-chat[data-tab=ask] #s-ask #hmAgent{position:relative;top:0}
@@ -389,3 +353,104 @@ body.hm-chat #toast{
 
 /* The tour measures its spotlight on the next page. Keep targets still during the switch. */
 body.touring .screen.active{animation:none}
+
+/* One voice control on the welcome screen, Ask and in a conversation. */
+.hm-hero{display:flex;align-items:center;justify-content:center;position:relative;isolation:isolate}
+.hm-shell button.hm-voice{
+  max-width:100%;min-height:48px;flex-direction:column;background:none;
+  padding:0;margin:0;gap:0;border:0;border-radius:32px;line-height:1.2;touch-action:manipulation;
+  color:var(--hm-ink);font-weight:550;text-align:center;box-shadow:none
+}
+.hm-voice .hm-stage{display:grid;place-items:center;position:relative;pointer-events:none;width:100%;max-width:100%;aspect-ratio:1}
+.hm-stage canvas.hm-orb{display:block;width:100%;height:100%;position:absolute;inset:0;aspect-ratio:1}
+.hm-stage svg.hm-fallback{display:none}
+.hm-no-canvas::before{content:"";background:radial-gradient(circle at 38% 35%,#238cba,#064881 53%,#38cde1);position:absolute;inset:15%;border-radius:50%}
+.hm-stage.hm-no-canvas .hm-fallback{display:block;color:white;width:31%;height:31%;position:relative}
+.hm-stage.hm-no-canvas canvas{visibility:hidden}
+.hm-state{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:7px 17px;
+  border:1px solid var(--hm-edge);border-radius:30px;color:var(--hm-ice);background:var(--surface);
+  font-size:1.05rem;letter-spacing:-.015em;font-weight:600}
+.hm-state i{flex:none;width:10px;height:10px;background:currentColor;border-radius:50%}
+.hm-voice[data-mode=listening] .hm-state{color:var(--slogan-green)}
+.hm-voice .hm-stop{min-height:1.85rem;font-size:.86rem;font-weight:450;color:var(--ink-2);padding-top:.4rem}
+.hm-voice .hm-stop:empty{padding-top:0}
+.hm-hero .hm-round,.hm-hero #readBtn.hm-listen{
+  display:flex;align-items:center;justify-content:center;position:absolute;z-index:2;inset-block-start:2px;
+  margin:0;width:46px;height:46px;min-height:46px;min-width:46px;padding:0;border-radius:50%;
+  color:var(--accent);border:1px solid var(--hm-edge);background:var(--surface)
+}
+.hm-hero .hm-round{inset-inline-start:0}
+.hm-hero #readBtn.hm-listen{inset-inline-end:0}
+.hm-hero #readBtn.hm-listen span{display:none}
+.hm-hero #readBtn.hm-playing{color:var(--accent-ink);background:var(--accent)}
+#obRoot.hm-shell .hm-hero{margin-top:6px;flex:1 0 auto}
+#obRoot.hm-shell .hm-voice{width:min(64vw,27dvh,270px);min-width:min(100%,188px)}
+#obRoot.hm-shell .hm-stop:empty{display:none}
+#obRoot.hm-shell .hm-state{font-size:.97rem}
+body.hm-front #hmAgent .hm-hero{margin-block:clamp(10px,2.5dvh,28px) 6px;flex:1 0 auto}
+body.hm-front #hmAgent .hm-voice{width:clamp(148px,min(84vw,38dvh),354px)}
+body.hm-front #hmAgent.hm-prompt .hm-voice{width:clamp(146px,min(70vw,28dvh),260px)}
+body.hm-front #hmAgent .hm-copy{margin-top:clamp(14px,4.6dvh,45px)}
+body.hm-front #hmAgent .hm-copy h1{font-size:min(1.58rem,7.2vw);font-weight:630}
+body.hm-front #hmAgent.hm-prompt .hm-copy h1{font-size:1.3rem}
+body.hm-front #hmAgent .hm-copy h1 span{color:var(--slogan-green)}
+body.hm-front #hmAgent .hm-copy p{margin:0}
+body.hm-front .topbar .brand .mark,body.hm-front .topbar .spacer{display:none}
+body.hm-front .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+body.hm-front .topbar .hm-home{max-width:100%;justify-self:start;font-size:min(.94rem,4.3vw);padding-inline:12px;gap:6px}
+body.hm-front .topbar #langBtn{justify-self:end;border-radius:17px;min-height:48px;font-size:1rem;padding-inline:13px}
+body.hm-front .topbar .wm b{color:var(--accent)}
+body.hm-front #hmAgent:not(.hm-prompt) .hm-choices{
+  margin-top:clamp(10px,2.4dvh,26px);border-radius:22px;gap:0;padding:0 15px;border:1px solid var(--line);background:var(--surface)
+}
+body.hm-front #hmAgent:not(.hm-prompt) .hm-choices button{
+  background:none;padding:10px 0;box-shadow:none;border:none;border-radius:0;min-height:clamp(52px,8dvh,68px);font-weight:510
+}
+body.hm-front #hmAgent:not(.hm-prompt) .hm-choices button+button{border-top:1px solid var(--line)}
+body.hm-front #hmAgent .hm-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin:14px 0 0}
+body.hm-front .hm-shell .hm-controls button{
+  background:var(--surface);color:var(--hm-ink);border:1px solid var(--line);min-height:54px;border-radius:18px;
+  font-weight:530;font-size:.95rem;padding:8px;gap:8px
+}
+.hm-controls .hm-round{min-width:0;min-height:0;border:none;background:none;color:var(--accent)}
+body.hm-chat #s-ask #hmAgent .hm-voice{width:100%;max-width:none;height:100%;border-radius:50%}
+body.hm-chat .hm-hero .hm-voice .hm-stage{height:100%;flex:1 0 auto}
+body.hm-chat #hmAgent .hm-voice :is(.hm-state,.hm-stop){display:none}
+body.hm-chat #s-ask #hmAgent{padding:2px 0 9px}
+body.hm-chat #s-ask #hmAgent .hm-hero .hm-voice{display:flex}
+body.hm-front:not(.phone-locked) #handsBar{display:none}
+@media(max-width:365px){
+  body.hm-front .topbar .hm-home{padding-inline:8px;gap:4px}
+  body.hm-front .topbar #langBtn{font-size:.9rem;padding-inline:9px}
+}
+@media(max-height:710px){
+  body.hm-front #hmAgent .hm-copy{margin-top:12px}
+  body.hm-front #hmAgent .hm-hero{margin:9px 0 0}
+  body.hm-front #hmAgent .hm-voice{width:min(73vw,34dvh);min-width:134px}
+  body.hm-front #hmAgent .hm-controls{margin-top:9px}
+  body.hm-front #hmAgent:not(.hm-prompt) .hm-choices{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){.hm-shell button:active{transform:none}}
+body.still .hm-shell button:active{transform:none}
+body.hm-front .topbar .hm-home{grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+body.hm-front .topbar .brand{grid-area:1/2;min-width:0}
+body.hm-front .topbar #langBtn{grid-area:1/3}
+body.hm-front .topbar .hm-home span{min-width:0}
+body.hm-front .topbar #langBtn,body.hm-front .topbar .hm-home{order:0}
+:root[data-contrast=high] :is(#obRoot,#hmAgent).hm-shell button.hm-voice{border:0!important}
+:root[data-contrast=high] .hm-shell .hm-state{border:2px solid currentColor}
+:root[data-contrast=high] .hm-shell .hm-voice[data-mode=listening] .hm-state{color:var(--accent)}
+:root[data-contrast=high] body.hm-front #hmAgent:not(.hm-prompt) .hm-choices{
+  border:none;padding:0;gap:8px;background:none
+}
+:root[data-contrast=high] body.hm-front #hmAgent:not(.hm-prompt) .hm-choices button{
+  background:var(--surface);border-radius:18px;padding:8px 12px
+}
+:root:not([data-contrast=high]) body.hm-front{
+  background:linear-gradient(var(--sky1) 8%,var(--sky2) 27%,color-mix(in srgb,var(--sky2) 42%,var(--bg)) 51%,var(--bg) 82%) fixed
+}
+@media(max-width:370px){
+  body.hm-front .topbar .hm-home{font-size:min(.91rem,4.4vw)}
+  [lang=ar] body.hm-front .topbar .hm-home svg{display:none}
+  body.hm-front .hm-state{font-size:.91rem;padding-inline:12px}
+}

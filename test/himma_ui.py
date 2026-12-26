@@ -63,7 +63,7 @@ def demo(browser, posts, errors, native=False):
     expect(p.locator("body.hm-front #s-ask.active .hm-hero")).to_be_visible()
     expect(p.locator(COPY)).to_contain_text("Mariam")
     expect(p.locator(COPY)).to_have_attribute("aria-live", "polite")
-    expect(p.get_by_role("button", name="Talk to Himma", exact=True)).to_be_visible()
+    expect(p.get_by_role("button", name="Tap to talk", exact=True)).to_be_visible()
     return p
 
 

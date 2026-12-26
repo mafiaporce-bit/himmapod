@@ -5,13 +5,15 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 ## Meet Himma
 
 On first use, choose a language. Set up a profile, try the demo family, take the tour or join a family. After setup the app opens on Himma. The blue **Home** button stays at the top and opens Today. Tap **Ask** to come back. The agent uses the same sky and colors as Today.
-- While typing, the phone may hide its keyboard first. Back then returns to the portrait and the next Back goes Home. A draft stays in the text box while you move around. Closing or reloading the page can clear the draft.
+- While typing, the phone may hide its keyboard first. Back then returns to the voice circle and the next Back goes Home. A draft stays in the text box while you move around. Closing or reloading the page can clear the draft.
 - During a chat, **Home** and **More** stay at the top. **More** opens jobs, letters, messages, language and other tools. Extra suggestions can expand below a reply. Each reply has **Listen**. Tap **Stop** on the speaking reply to silence it. Tap another reply to hear that one instead. Stopping a spoken reply also ends hands-free listening.
 
-- Tap **Listen** under the greeting to hear it. Tap **Talk to Himma** to use the existing microphone controls, or use **Type**. A short musical introduction plays once when the greeting is requested. The English demo has a recording for Mariam. Other greetings and local questions use the device voice.
+- On the welcome screen, **Hear Himma** reads the introduction. It does not start the microphone. After setup, tap the blue circle or **Tap to talk**. Tap again to stop listening or speaking. The speaker beside the circle reads the greeting or current question.
+- Say “Hello, Himma” on the main circle to hear the greeting already on screen. The English demo uses a recording for Mariam on the web. Android uses its device voice during a hands-free conversation.
+- In basic mode a spoken question can now get a spoken answer. **Type** keeps ordinary text replies quiet until **Listen** is tapped. If the microphone or speaker fails, a short notice explains what happened.
 - Try “Can you help me find parking?” or “How do I get a People of Determination card?” Himma asks before opening the saved parking details, shared map or card guide. Reply **Yes** or **No** by voice, by typing or by tapping. A saved place cannot confirm that a space is free.
 - **More** offers other tasks. The original agent handles open questions and jobs with its existing permissions. The emergency card stays available without a network connection. A due reminder has its own space on the agent screen.
-- Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The portrait uses a local picture and speech timing. The recorded greeting follows the audio clock. For new replies, Himma estimates lip shapes on the device and adjusts them at word boundaries when the voice supplies them. A simpler animation works without WebGL. The portrait has no camera or microphone access. Easy mode, reduced motion and the moving pictures switch give a still portrait.
+- Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The circle follows the timing of the recorded greeting. Device voices give playback events and, when available, word timing. During listening the app uses the existing recognizer’s volume or speech activity events. The animation does not open a second microphone or save audio. Reduced motion, easy mode and the moving pictures switch keep the circle still and update its status.
 
 ## What is in this folder
 
@@ -182,7 +184,7 @@ Version 3.1 fixes what an independent review found (three helper agents, then a 
 python3 build.py
 node test/agent.test.mjs          # the server function, with every outside service mocked
 python3 test/smoke.py light       # the app without the agent (basic mode)
-python3 test/portrait_ui.py light # animated face with and without WebGL, simulated voice and reduced motion
+python3 test/portrait_ui.py light # voice circle, simulated speech, graphics fallback and reduced motion
 python3 test/himma_ui.py light    # agent launch, parking, the card guide, voice and consent
 python3 test/agent_ui.py light    # the app talking to a mocked agent
 python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)

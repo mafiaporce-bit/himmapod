@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -13,17 +14,19 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import org.json.JSONObject
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * The phone's own voice (Android text-to-speech) and ears (Android speech recognition).
  * Everything here runs on the main thread; results go back to the page through MainActivity.js().
  */
 class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
-    private var tts: TextToSpeech? = TextToSpeech(act, this)
     private var ready = false
     private var failed = false
     private var pending: Triple<String, String, String>? = null
+    private var tts: TextToSpeech? = try { TextToSpeech(act, this) } catch (_: Exception) { null }
     private var rec: SpeechRecognizer? = null
+    private var lastLevelAt = 0L
     var listening = false
         private set
     private val tone: ToneGenerator? = try { ToneGenerator(AudioManager.STREAM_MUSIC, 70) } catch (_: Exception) { null }
@@ -57,10 +60,10 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     }
 
     private fun failedSpeech(uid: String?) {
-        if (uid != null && uid.startsWith("step")) {
-            val id = JSONObject.quote(uid.substringBefore(':'))
-            act.js("HimmaNative.noLocalStep($id)")
-        } else finished(uid)
+        if (uid.isNullOrEmpty()) return
+        val id = JSONObject.quote(uid.substringBefore(':'))
+        if (uid.startsWith("step")) act.js("HimmaNative.noLocalStep($id)")
+        else act.js("HimmaNative.onSpeakError($id)")
     }
 
     private fun finished(uid: String?) {
@@ -70,10 +73,14 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
 
     /** Speaks the text in English or Arabic. Long text is split so nothing is cut off. */
     fun speak(text: String, lang: String, id: String) {
-        val t = tts ?: return
-        if (failed) { finished("$id:0:last"); return }
+        val t = tts
+        if (failed || t == null) { failedSpeech(id); return }
         act.js("HimmaNative.onSpeakQueued && HimmaNative.onSpeakQueued(${JSONObject.quote(id)})")
         if (!ready) { pending = Triple(text, lang, id); return }
+        try { speakReady(t, text, lang, id) } catch (_: Exception) { failedSpeech(id) }
+    }
+
+    private fun speakReady(t: TextToSpeech, text: String, lang: String, id: String) {
         WakeWordService.current?.pause()   // so Himma does not hear herself say her name
         // English and Arabic, plus the carers' languages: Urdu, Hindi, Tagalog, Malayalam
         val locale = when (lang) {
@@ -87,8 +94,12 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val res = t.setLanguage(locale)
         if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
             // no voice for that language on this phone: tell the page, so it can say so (Arabic has its own message)
-            if (lang == "ar") { act.js("HimmaNative.onNoArabicVoice()"); t.setLanguage(Locale.getDefault()) }
-            else { act.js("HimmaNative.onNoVoice(${JSONObject.quote(lang)})"); t.setLanguage(Locale.US) }
+            if (lang == "en" || t.setLanguage(if (lang == "ar") Locale.getDefault() else Locale.US) < 0) {
+                failedSpeech(id)
+                return
+            }
+            if (lang == "ar") act.js("HimmaNative.onNoArabicVoice()")
+            else act.js("HimmaNative.onNoVoice(${JSONObject.quote(lang)})")
         }
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val parts = chunk(text.ifBlank { " " }, max)
@@ -96,7 +107,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         parts.forEachIndexed { i, p ->
             val uid = "$id:$offset" + if (i == parts.lastIndex) ":last" else ""
             val result = t.speak(p, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), uid)
-            if (result == TextToSpeech.ERROR) finished(uid)
+            if (result == TextToSpeech.ERROR) { failedSpeech(uid); return }
             offset += p.length
         }
     }
@@ -143,6 +154,13 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }
 
     fun listen(lang: String) {
+        try { startListening(lang) } catch (_: Exception) {
+            listening = false
+            act.js("HimmaNative.onListenEnd('error')")
+        }
+    }
+
+    private fun startListening(lang: String) {
         if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             act.askMic()
             act.js("HimmaNative.onListenEnd('denied')"); return
@@ -158,26 +176,36 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
         listening = true
-        try { r.startListening(i) } catch (e: Exception) { listening = false; act.js("HimmaNative.onListenEnd('error')") }
+        r.startListening(i)
     }
 
-    fun stopListening() { try { rec?.cancel() } catch (_: Exception) { }; listening = false }
+    fun stopListening() { listening = false; try { rec?.cancel() } catch (_: Exception) { } }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) { act.js("HimmaNative.onListening()") }
+        override fun onReadyForSpeech(params: Bundle?) { if (listening) act.js("HimmaNative.onListening()") }
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) {
+            // Use only the level already supplied by the recognizer. No audio buffers.
+            if (!listening || !rmsdB.isFinite()) return
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastLevelAt < 100L) return
+            lastLevelAt = now
+            val level = rmsdB.roundToInt().coerceIn(0, 10)
+            act.js("HimmaNative.onMicLevel && HimmaNative.onMicLevel($level)")
+        }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onPartialResults(partialResults: Bundle?) {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onResults(results: Bundle?) {
+            if (!listening) return
             listening = false
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
             if (text.isEmpty()) act.js("HimmaNative.onListenEnd('nomatch')")
             else act.js("HimmaNative.onHeard(${JSONObject.quote(text)})")
         }
         override fun onError(error: Int) {
+            if (!listening) return
             listening = false
             val why = when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "nomatch"

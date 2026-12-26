@@ -44,9 +44,22 @@ const icons={
  chat:'<path d="M4 18a3 3 0 0 1-1-2.2V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 3z"/><path d="M7.5 8h9m-9 5H14"/>'
 };
 function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 0 24 24">'+icons[i]+'</svg>'}
-  const portrait = `<div class="hm-hero"><div class="hm-stage" aria-hidden="true">
-    <canvas class="hm-dust"></canvas><img class="hm-art" src="@@himma-face.webp@@" alt="" draggable="false">
-    <canvas class="hm-avatar" hidden></canvas><canvas class="hm-ripple"></canvas></div></div>`;
+  const speechLabels = {
+    en: ['Tap to talk', 'Listening…', 'Thinking…', 'Speaking', 'Tap to stop'],
+    ar: ['اضغط للتحدث', 'أستمع…', 'أفكّر…', 'أتحدث', 'اضغط للإيقاف'],
+    ur: ['بولنے کے لیے دبائیں', 'سن رہی ہوں…', 'سوچ رہی ہوں…', 'بول رہی ہوں', 'روکنے کے لیے دبائیں'],
+    hi: ['बोलने के लिए टैप करें', 'सुन रही हूँ…', 'सोच रही हूँ…', 'बोल रही हूँ', 'रोकने के लिए टैप करें'],
+    tl: ['Pindutin para magsalita', 'Nakikinig…', 'Nag-iisip…', 'Nagsasalita', 'Pindutin para ihinto'],
+    ml: ['സംസാരിക്കാൻ തൊടൂ', 'കേൾക്കുന്നു…', 'ആലോചിക്കുന്നു…', 'സംസാരിക്കുന്നു', 'നിർത്താൻ തൊടൂ']
+  };
+  // A single, keyboard-accessible action. Before setup it only reads the introduction.
+  const orb = first => `<div class="hm-hero">
+    <button type="button" class="hm-voice" ${first ? 'data-act="hm-hear"' : 'id="bigMic" data-act="mic"'}>
+      <span class="hm-stage" aria-hidden="true"><canvas width="540" height="540" class="hm-orb"></canvas>${ico('wave','hm-fallback')}</span>
+      <span class="hm-state"></span><span class="hm-stop"></span>
+    </button>
+    <span class="sr hm-announcement" role="status" aria-atomic="true"></span>
+  </div>`;
   const locked = () => !!window.Lock?.on;
   const inAsk = () => !!State.get()?.onboarded && UI.tab === 'ask';
   const reduced = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -70,8 +83,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     setup.textContent = t('hmSetup'); sample.textContent = t('hmDemo');
     const langs = $$('[data-act=set-lang]', root);
     root.innerHTML = `<div class="hm-line">${brand}</div>
-      ${portrait}<div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
-      <button class="hm-listen" data-act="hm-hear"></button><div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
+      <div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
+      ${orb(true)}<div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
     $('.hm-welcome-actions',root).append(setup, sample);
     for (const b of langs) {
       b.lang = b.dataset.v; b.setAttribute('aria-pressed', String(b.lang === L()));
@@ -85,12 +98,11 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     let root = $('#hmAgent');
     if (root) return root;
     root = document.createElement('div'); root.id = 'hmAgent'; root.className = 'hm-shell';
-    root.innerHTML = `${portrait}
-      <div class="hm-copy" aria-live="polite" aria-atomic="true"></div>
+    root.innerHTML = `<div class="hm-copy" aria-live="polite" aria-atomic="true"></div>
+      ${orb(false)}
       <div class="hm-choices"></div>
       <div class="hm-controls">
         <button data-act="hm-type"><span class="hm-round">${ico('key')}</span><span></span></button>
-        <button id="bigMic" data-act="mic"><span class="hm-round">${ico('wave')}</span><span></span></button>
         <button data-act="hm-more"><span class="hm-round">${ico('more')}</span><span></span></button>
       </div>`;
     $('#s-ask').prepend(root);
@@ -100,32 +112,36 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function text(node,value) { if (node.textContent !== value) node.textContent = value; }
   function html(node,value) { if (node._hm !== value) { node.innerHTML = value; node._hm = value; } }
   function paint() {
-    const playing = !!demo || Speech.speaking || !!Speech.reply;
-    HimmaFace.setSpeaking(!!demo && !demo.paused && demo.readyState >= 3 || !!Speech.voicing, demo);
-    HimmaFace.setListening(Mic.active);
-    if (!inAsk() && State.get()) {
-      const pageRead = $('#readBtn');
-      pageRead.classList.remove('hm-playing');
-      pageRead.setAttribute('aria-label',t('readScreen')); pageRead.removeAttribute('title');
-    }
-    const read = inAsk() ? $('#readBtn') : $('#obRoot [data-act=hm-hear]');
+    const ask = inAsk(), playing = !!demo || Speech.speaking || !!Speech.reply;
+    const recording = demo && !demo.paused && demo.readyState >= 3 ? demo : null;
+    const live = !!recording || Speech.voicing;
+    const read = $('#readBtn');
     if (read) {
-      const local = !inAsk() || front;
-      const label = playing ? t('stop') : t(local ? 'hmHear' : 'readScreen');
+      const local = ask && front;
+      const label = local ? t(playing ? 'stop' : 'hmHear') : t('readScreen');
       if (local) html(read,ico(playing ? 'stop' : 'sound') + '<span>' + h(t(playing ? 'stop' : 'listen')) + '</span>');
-      read.setAttribute('aria-label',label); read.title = label;
-      read.classList.toggle('hm-playing', playing);
+      read.setAttribute('aria-label',label);
+      if (local) read.title = label; else read.removeAttribute('title');
+      read.classList.toggle('hm-playing', local && playing);
     }
-    const b = $('#bigMic');
-    if (b && inAsk()) {
-      const active = Mic.active || window.Hands?.on;
-      const label = active ? t('stop') : t('hmTalk');
-      text(b.lastElementChild, label);
-      html(b.firstElementChild,ico(active ? 'stop' : 'wave'));
-      b.classList.toggle('hm-listening', !!active);
-      const state = playing ? 'hfSpeaking' : window.Hands?.thinking ? 'hfThinking' : 'hfListening';
-      b.setAttribute('aria-label', active ? t(state) + ' · ' + label : label);
-    }
+    const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
+    if (!button || locked()) return;
+    const hands = window.Hands;
+    const mode = live ? 'speaking' : Mic.active ? 'listening' :
+      (Agent.busy || hands?.thinking || hands?.on || playing) ? 'thinking' : 'ready';
+    const [tap, listen, think, speak, stop] = speechLabels[L()] || speechLabels.en;
+    const label = {ready:ask ? tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
+    const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
+    const icon = mode === 'speaking' || !ask && !busy ? ico('sound') :
+      mode === 'listening' || mode === 'thinking' ? '<i aria-hidden="true"></i>' : ico('mic');
+    const accessible = canStop ? label + ' · ' + stop : label;
+    if (button.dataset.mode !== mode) button.dataset.mode = mode;
+    if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label',accessible);
+    button.setAttribute('aria-disabled', String(busy && !canStop));
+    html($('.hm-state',button), icon + '<span>' + h(label) + '</span>');
+    text($('.hm-stop',button),canStop ? stop : '');
+    text($('.hm-announcement',button.parentElement), busy ? label : '');
+    HimmaFace.update(mode,recording);
   }
   // Keep due reminders in the page flow. The plan and overlay screens still
   // use their usual floating card. Never suppress the alert or its buttons.
@@ -150,7 +166,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (!screenIcon) screenIcon = read.innerHTML;
       if (!read.classList.contains('hm-listen')) {
         read.classList.add('hm-listen');
-        $('#hmAgent .hm-copy').after(read);
+        $('#hmAgent .hm-hero').append(read);
       }
     } else if (read.classList.contains('hm-listen')) {
       read.classList.remove('hm-listen','hm-playing');
@@ -299,7 +315,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const hands = $('#handsBar');
     const dock = hands?.offsetHeight ? hands.getBoundingClientRect().top :
       (getComputedStyle(bar).position === 'static' ? $('.inner', bar) : bar).getBoundingClientRect().top;
-    // Start a long answer below the fixed portrait. Keep a short answer in full view.
+    // Start a long answer below the fixed voice control. Keep a short answer in full view.
     const head = $('#hmAgent');
     const top = $('.topbar').getBoundingClientRect().bottom +
       (getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0);
@@ -325,19 +341,23 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (!prompt) return;
     if (!pending) Overlays.push('hm');
     pending = {key, prompt}; front = true; editing = declined = false;
-    $('#askInput').blur(); render(); HimmaFace.turn(); scrollTo(0,0);
+    $('#askInput').blur(); render(); scrollTo(0,0);
     const copy = $('#hmAgent .hm-copy');
     copy.tabIndex = -1; copy.focus({preventScroll:true});
     const message = prompt.title + ' ' + prompt.question;
     if (speak && !window.Hands?.on) Speech.speak(message);
     return { himma: message };
   }
+  function offerPage(key, voice) {
+    if (document.hidden || FS.isOpen() || Board.isOpen() || pending || Mic.active || Overlays.stack.length) return;
+    return select(key, voice);
+  }
   function decide(yes, voice) {
     if (!pending || locked() || !inAsk() || UI.sheetOpen) return;
     const key = pending.key;
     clear(); editing = false; front = true; declined = !yes;
     if (yes || !window.Hands?.on) interrupt();
-    render(); HimmaFace.turn(); scrollTo(0,0);
+    render(); scrollTo(0,0);
     if (yes) {
       if (!HimmaActions.accept(key)) UI.toast(t('sfOld'));
     } else {
@@ -353,6 +373,18 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (reply) return decide(reply === 'yes',voice);
     const last = State.get().chat.slice(-1)[0];
     if (last?.ai && P2.arr(last.choices).includes(value)) { clear(); return; }
+    // A spoken hello on the main circle uses the greeting already on screen.
+    // Keep names out of history. Never intercept a decision or a longer request.
+    if (front && !pending && !declined && (voice || window.Hands?.on)) {
+      const hello = String(value).toLowerCase().replace(/[.,!?،؟।]+/gu,' ').trim().replace(/\s+/g,' ');
+      if (/^(?:(?:hi|hello|hey) him+ah?|(?:مرحبا|مرحباً|أهلا|أهلاً) (?:يا )?همّ?ة|سلام ہمّ?ہ|नमस्ते हिम्मा|kumusta himma|നമസ്കാരം ഹിമ്മ)$/u.test(hello)) {
+        const message = $('#hmAgent .hm-copy')?.innerText;
+        if (message) {
+          if (!window.Hands?.on) hear();
+          return {himma:message};
+        }
+      }
+    }
     const key = HimmaActions.match(value);
     if (key === 'emergency') { Act['hm-sos'](); return { himma: t('rEmergency') }; }
     if (key) return select(key,voice);
@@ -432,6 +464,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Speech.stop = function() { stopAudio(); return stopSpeech.apply(this,arguments); };
   const mic = Act.mic;
   Act.mic = function(el) {
+    if (el?.id === 'bigMic' && (demo || Speech.speaking || Speech.reply || window.Hands?.on)) {
+      interrupt(); return;
+    }
+    if (el?.id === 'bigMic' && Agent.busy && !Mic.active) return;
     if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();
     mic(el); paint();
     clearInterval(watch);
@@ -467,5 +503,5 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (e.key === 'Escape' && inAsk() && !UI.sheetOpen && !Overlays.stack.some(x=>x !== 'hm') &&
         !Tour.isOpen() && !$('#ecard.show') && !locked() && back()) e.preventDefault();
   }, true);
-  return {welcome, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
+  return {welcome, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();

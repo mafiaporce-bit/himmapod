@@ -156,7 +156,7 @@ const Sched = {
 /* ------------------------------------------------------------ speech */
 const Speech = {
   speaking: false, run: 0, audio: null, reply: null, preparingRun: -1,
-  // The Stop button is available while loading. Mouth motion follows playback.
+  // The Stop button is available while loading. The voice indicator follows playback.
   voicing: false,
   cue(kind, text = '', index = 0, rate = 1) {
     if (kind === 'end' && !this.voicing) return;
@@ -171,15 +171,22 @@ const Speech = {
   async speak(text, onDone, reply) {
     text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
     this.reply = reply || null; this.speaking = true; this.paint();
-    this.phone(text, speechTag(text), run);
+    try { this.phone(text, speechTag(text), run); }
+    catch (_) { this.phoneError(run); }
+  },
+  phoneError(run) {
+    if (run !== this.run || !this.speaking) return;
+    this.stop(); // Don't read the rest of a failed multi-part reply out of context.
+    voiceNotice('playback');
   },
   phone(text, lang, run) {
-    if (!('speechSynthesis' in window)) { this.speaking = false; this.paint(); UI.toast(t('noVoice')); return; }
+    if (!window.speechSynthesis) { this.phoneError(run); return; }
     const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
     const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
     const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
     let active = -1;
     parts.forEach((x, i) => {
+      if (run !== this.run || !this.speaking) return;
       const u = new SpeechSynthesisUtterance(x);
       u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1;
       if (v) u.voice = v;
@@ -202,7 +209,11 @@ const Speech = {
         this.cue('end');
         if (failed || i === parts.length - 1) { this.speaking = false; this.paint(); }
       };
-      u.onerror = () => finish(true);
+      u.onerror = e => {
+        if (!valid()) return;
+        if (e?.error === 'canceled' || e?.error === 'interrupted') finish(true);
+        else this.phoneError(run);
+      };
       u.onend = () => finish(false);
       speechSynthesis.speak(u);
     });
@@ -219,13 +230,45 @@ const Mic = {
   rec: null, active: false,
   ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   listen(onText, onEnd) {
-    if (!this.ok()) { UI.toast(t('micNo')); return; }
-    if (this.active && this.rec) { this.rec.stop(); return; }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR(); r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US'); r.interimResults = false; this.rec = r; this.active = true;
-    r.onresult = e => onText(Array.from(e.results).map(x => x[0].transcript).join(' '));
-    r.onerror = e => { this.active = false; if (e.error === 'not-allowed') UI.toast(t('micDenied')); onEnd && onEnd(); };
-    r.onend = () => { this.active = false; onEnd && onEnd(); };
-    try { r.start(); UI.toast(t('listening')); } catch (e) { this.active = false; }
+    if (this.active && this.rec) {
+      // A second tap cancels. Never send a late transcript from a stopped mic.
+      const old = this.rec;
+      this.rec = null; this.active = false;
+      try { old.abort(); } catch (_) {}
+      HimmaFace.level?.(0);
+      onEnd?.(); Himma.paintVoice?.(); return;
+    }
+    if (!this.ok()) { voiceNotice('unsupported'); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let r;
+    try { r = new SR(); } catch (_) { voiceNotice('unsupported'); return; }
+    r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
+    r.interimResults = false;
+    this.rec = r; this.active = true;
+    // Reuse browser speech events. No second microphone stream is opened.
+    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1); };
+    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0); };
+    // A browser may deliver both an error and an end event, or end after a new tap.
+    const finish = () => {
+      if (this.rec !== r) return false;
+      const wanted = this.active && !!r.onresult;
+      this.rec = null; this.active = false;
+      HimmaFace.level?.(0);
+      onEnd?.(); Himma.paintVoice?.();
+      return wanted;
+    };
+    r.onresult = e => {
+      const text = Array.from(e.results).filter(x => x.isFinal !== false).map(x => x[0]?.transcript).join(' ').trim();
+      if (text && finish()) onText(text);
+    };
+    r.onerror = e => {
+      if (!finish() || e.error === 'aborted') return;
+      const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
+      voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
+    };
+    r.onend = () => { if (finish()) voiceNotice('missed'); };
+    Himma.paintVoice?.();
+    try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },
 };
 

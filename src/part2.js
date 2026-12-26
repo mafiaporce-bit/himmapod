@@ -5,6 +5,33 @@
 APP.version = '4.4.4'; APP.build = 'device-voice';
 
 /* ------------------------------------------------------------ strings */
+// The four carer dictionaries load later, so choose the language when the notice appears.
+function voiceNotice(kind) {
+  const messages = {
+    playback: {
+      en: 'I can’t read aloud right now.', ar: 'لا أستطيع القراءة بصوت عالٍ الآن.',
+      ur: 'میں ابھی آواز میں نہیں پڑھ سکتی۔', hi: 'मैं अभी बोलकर नहीं पढ़ सकती।',
+      tl: 'Hindi ko ito mabasa nang malakas ngayon.', ml: 'ഇപ്പോൾ എനിക്ക് ഉറക്കെ വായിക്കാൻ കഴിയുന്നില്ല.'
+    },
+    missed: {
+      en: 'I didn’t hear that. Try again or type.', ar: 'لم أسمعك. حاول مرة أخرى أو اكتب.',
+      ur: 'مجھے سنائی نہیں دیا۔ دوبارہ بولیں یا لکھیں۔', hi: 'मुझे सुनाई नहीं दिया। फिर से बोलें या टाइप करें।',
+      tl: 'Hindi ko narinig. Magsalita ulit o mag-type.', ml: 'ഞാൻ കേട്ടില്ല. വീണ്ടും പറയുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക.'
+    },
+    unsupported: {
+      en: 'Voice input is unavailable. Please type.', ar: 'الإدخال الصوتي غير متاح. يرجى الكتابة.',
+      ur: 'آواز سے پیغام دینا ممکن نہیں ہے۔ براہ کرم لکھیں۔', hi: 'अभी बोलकर नहीं पूछ सकते। कृपया टाइप करें।',
+      tl: 'Hindi magamit ang mikropono. Mag-type muna.', ml: 'ഇപ്പോൾ ശബ്ദം ഉപയോഗിക്കാൻ കഴിയില്ല. ദയവായി ടൈപ്പ് ചെയ്യുക.'
+    },
+    denied: {
+      en: 'Allow microphone access or type instead.', ar: 'اسمح باستخدام الميكروفون أو اكتب.',
+      ur: 'مائیکروفون استعمال کرنے کی اجازت دیں یا لکھیں۔', hi: 'माइक की अनुमति दें या टाइप करें।',
+      tl: 'Payagan ang paggamit ng mikropono o mag-type.', ml: 'മൈക്രോഫോൺ ഉപയോഗിക്കാൻ അനുവദിക്കുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക.'
+    }
+  };
+  UI.toast(messages[kind][L()] || messages[kind].en, 4800);
+}
+
 Object.assign(STR.en, {
   askHello: "Hi, I'm Himmapod. Tell me what you need in your own words. I can plan a visit with PoD parking, move a missed session, set reminders, track benefits and draft messages for you.",
   sugg1: 'Plan a visit to Yas Mall on Saturday morning', sugg2: 'We missed therapy today. Fix it.', sugg3: 'What should we apply for next?', sugg4: 'Read a letter for me', sugg5: 'Show the emergency card',
@@ -266,7 +293,17 @@ const Chat = {
     m.cards = [...(m.cards || []), card]; State.save(); Notify.schedule(); return card.text;
   },
   /** Part 1's keyword router, used when the agent is not connected or not allowed. */
-  local(text) { const r = Ask.route(text); this.push({ role: 'bot', text: r.text, go: r.go }); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
+  local(text, voice) {
+    const r = Ask.route(text), msg = { role: 'bot', text: r.text, go: r.go };
+    this.push(msg); UI.renderAsk();
+    // Opening another tab would immediately cut off a spoken answer. Reuse
+    // the same Yes/No question as a direct request for that page.
+    if (r.auto && (voice || window.Hands?.on) && ['go-places', 'go-benefits', 'go-offers'].includes(r.go)) {
+      return Himma.offerPage(r.go.slice(3), voice);
+    }
+    if (voice && r.go !== 'open-ecard') this.saySoon(msg);
+    if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450);
+  },
   // Compare message objects, not text or positions. Replies can repeat, and
   // adding a message to a full chat moves every remaining button by one.
   speechLabel(active) { return (active ? ICON.stop : ICON.speak) + '<span>' + h(t(active ? 'stop' : 'listen')) + '</span>'; },
@@ -291,6 +328,7 @@ const Chat = {
     const run = Speech.run;
     setTimeout(() => {
       if (run !== Speech.run || UI.tab !== 'ask' || Himma.front || window.Lock?.on || $('#ecard').classList.contains('show')) return;
+      if (document.hidden || Mic.active || window.Hands?.on || FS.isOpen() || Board.isOpen()) return;
       if (m && State.get().chat.slice(-1)[0] === m) this.say(m, false);
     }, 200);
   },
@@ -343,8 +381,9 @@ Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
+  const voice = Chat.voice; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
-  inp.value = ''; inp.style.height = 'auto'; const voice = Chat.voice; Chat.voice = false; const st = State.get();
+  inp.value = ''; inp.style.height = 'auto'; const st = State.get();
   // Emergencies never wait: not for the network, and not for an answer that is still coming.
   if (help) { Chat.push({ role: 'me', text }); Chat.push({ role: 'bot', text: t('rEmergency') }); UI.renderAsk(); setTimeout(() => ECard.open(), 300); return; }
   // "Yes" or "No" to a change Himmapod asked about: decided here, nothing is sent
@@ -356,7 +395,7 @@ Act['send'] = async () => {
   Chat.push({ role: 'me', text });
   UI.renderAsk();
   let useAI = (await Agent.health()) === 'online'; if (useAI) useAI = await Agent.ensureConsent();
-  if (!useAI) return Chat.local(text);
+  if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
     const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
@@ -369,7 +408,9 @@ Act['send'] = async () => {
     if (voice && !out.emergency) Chat.saySoon(msg);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
-    const r = Ask.route(text); Chat.push({ role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go });
+    const r = Ask.route(text), msg = { role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go };
+    Chat.push(msg);
+    if (voice && r.go !== 'open-ecard') Chat.saySoon(msg);
   } finally { Agent.busy = false; UI.render(); }
 };
 

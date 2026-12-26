@@ -56,7 +56,7 @@ ap = SRC / "android.js"
 if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
 js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "natural.js").read_text()
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
-# The same offline portrait and opening sound go into the website and Android WebView.
+# The same offline voice control and opening sound go into the website and Android WebView.
 for sheet in ("himma.css", "paper.css", "support.css", "talk.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
@@ -65,7 +65,7 @@ for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
 for source in ("himma-actions.js", "himma-face.js", "himma.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
-for asset, mime in [("himma-face.webp", "image/webp"), ("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg")]:
+for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
 css = css.replace("@@symbol@@", data_uri(fit(SYMBOL, 96, 96)))
