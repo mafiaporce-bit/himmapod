@@ -97,7 +97,7 @@ try:
         assert len(posts) == n + 1 and posts[-1]["message"] == "No, later", posts[-1].get("message")
         assert any(m["role"] == "me" and m["text"] == "No, later" for m in state(p)["chat"])
         # --- places: live search, save, plan
-        p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); p.wait_for_timeout(700)
+        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); p.wait_for_timeout(700)
         assert p.locator("#s-places .pcard").count() == 2; hrefs = [a.get_attribute("href") for a in p.locator("#s-places .pcard a").all()]; assert all(h.startswith("https://") for h in hrefs), hrefs
         assert "Not sure" in p.locator("#s-places .pcard").nth(1).inner_text(), "odd values become unknown"
         shot(p, "04-places", True)
@@ -105,7 +105,7 @@ try:
         p.locator("#s-places [data-act=place-plan]").first.click(); p.wait_for_timeout(1100); assert posts[-1]["task"] == "chat" and "Yas Mall" in posts[-1]["message"] and p.locator(".tab.active[data-tab=ask]").count() == 1
         assert len(posts[-1]["history"]) >= 2 and posts[-1]["history"][0]["role"] in ("user", "assistant")
         # --- benefits plan
-        p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); p.click("[data-act=plan-build]"); p.wait_for_timeout(700)
+        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); p.click("[data-act=plan-build]"); p.wait_for_timeout(700)
         assert p.locator("#s-benefits .plan-item").count() == 2 and "upcoming" not in posts[-1]["context"], "plan uses the small context"; shot(p, "05-plan", True)
         # plan item opens as a one-step-at-a-time guide (AI steps: no checked guide for "priority")
         p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); assert "before you start" in p.inner_text("#sheetBody").lower()
@@ -126,7 +126,7 @@ try:
         assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr
         assert p.locator("#sheetBody a.glink").get_attribute("target") is None, "opens the app, not a tab"; close(p)
         # --- letters: explain pasted text, add its date, save with the explanation
-        p.click(".tab[data-tab=ask]"); p.wait_for_timeout(200); p.click(".ezq [data-act=read-letter]"); p.wait_for_timeout(300)
+        p.click(".tab[data-tab=ask]"); p.wait_for_timeout(200); p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=read-letter]"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")
         p.click("[data-act=doc-paste]"); p.wait_for_timeout(500); p.fill("#dText", "Dear parent, the yearly assessment is on 15/01/2027 at 10:30 am. Please bring the card.")
         p.click("[data-act=doc-explain]"); p.wait_for_timeout(700); assert "yearly assessment" in p.inner_text("#dExplain .explain") and posts[-1]["task"] == "explain_letter" and "upcoming" not in posts[-1]["context"]
@@ -134,12 +134,12 @@ try:
         p.click("#dExplain [data-act=ai-remind]"); p.wait_for_timeout(200); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); st = state(p)
         assert any(r["title"] == "Yearly assessment" and r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]) and st["docs"][-1]["explain"]["summary"].startswith("The centre")
         # --- letters: photo and PDF go through the agent
-        p.click(".ezq [data-act=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
+        p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=read-letter]"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
         assert posts[-1].get("image", {}).get("media_type") == "image/jpeg" and p.input_value("#dText") == "Letter text read by the AI." and p.input_value("#dTitle") == "Assessment letter"; close(p)
         pdf = OUT / "sample.pdf"; pdf.write_bytes(b"%PDF-1.4\n%sample\n"); p.set_input_files("#pdfFile", str(pdf)); p.wait_for_timeout(1500)
         assert "pdf" in posts[-1] and p.input_value("#dText") == "Letter text read by the AI."; close(p)
         # --- settings: test connection, turn the agent off -> basic mode, nothing sent
-        p.click(".tab[data-tab=family]"); p.wait_for_timeout(300); p.click("[data-sub=settings]"); p.click("[data-sub=set-ai]"); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(500)
+        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=family]"); p.wait_for_timeout(300); p.click("[data-sub=settings]"); p.click("[data-sub=set-ai]"); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(500)
         assert "Connected" in p.inner_text("#agSt"); p.click("#sheetFoot .btn:has-text('Test connection')"); p.wait_for_timeout(500); assert "Connected" in p.inner_text("#agSt") and p.locator("#sheet.show").count() == 1
         shot(p, "09-agent-settings", True); p.click("#agAllow"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
         assert state(p)["settings"]["aiConsent"] is False; n = len(posts); p.click(".tab[data-tab=ask]"); say(p, "plan a trip", 600)
@@ -147,7 +147,7 @@ try:
         assert len(posts) == n and p.locator(".tab.active[data-tab=places]").count() == 1, "declined consent falls back to basic mode"
         # --- Arabic
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); p.click(".tab[data-tab=ask]"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.dir") == "rtl"; shot(p, "10-ar-ask", True)
-        p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); shot(p, "11-ar-plan", True); p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); shot(p, "12-ar-places", True)
+        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(300); shot(p, "11-ar-plan", True); p.click(".tab[data-tab=places]"); p.wait_for_timeout(300); shot(p, "12-ar-places", True)
         p.reload(); p.wait_for_timeout(700); assert state(p)["guides"]["ai:Priority access"]["step"] == 4, "guide progress persists"
         b.close()
 finally:

@@ -37,20 +37,45 @@ if (InApp) (() => {
   document.documentElement.classList.add('in-app');
 
   /* ---------- the phone's voice ---------- */
-  const cbs = {}; let seq = 0;
+  let utterance = null, seq = 0;
+  function clearVoice() {
+    if (utterance) clearTimeout(utterance.timer);
+    utterance = null;
+    Speech.cue('end');
+  }
+  // Current APKs signal when a reply is queued. Wait for real playback even on a slow phone.
+  HimmaNative.onSpeakQueued = id => {
+    if (utterance?.id === id) clearTimeout(utterance.timer);
+  };
+  HimmaNative.onSpeakStart = id => {
+    if (!utterance || utterance.id !== id || !utterance.text) return;
+    clearTimeout(utterance.timer);
+    Speech.cue('start', utterance.text);
+    utterance.text = '';
+  };
+  HimmaNative.onSpeakRange = (id, start) => {
+    if (!utterance || utterance.id !== id || !Number.isInteger(start) || start < 0 || start >= utterance.size) return;
+    HimmaNative.onSpeakStart(id);
+    Speech.cue('boundary', '', start);
+  };
   Speech.speak = function (text, onDone, reply) {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
-    this.run++; Object.keys(cbs).forEach(k => delete cbs[k]);
-    const id = 's' + (++seq); cbs[id] = onDone || null; this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
+    this.run++; clearVoice();
+    const id = 's' + (++seq);
+    utterance = { id, onDone, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
+    this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
+    // Old APKs can report only completion. Ignore late starts after Stop or another reply.
+    utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
     Native.speak(text, ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en', id);
   };
   Speech.stop = function () {
-    this.run++; const was = this.speaking; this.speaking = false; Object.keys(cbs).forEach(k => delete cbs[k]);
+    this.run++; const was = this.speaking; this.speaking = false; clearVoice();
     try { Native.stopSpeaking(); } catch (e) { }
     this.paint(); Hands.paint(); if (was && !Hands.on) Native.endConversation();
   };
   HimmaNative.onSpeakDone = (id) => {
-    if (!(id in cbs)) return; const cb = cbs[id]; delete cbs[id];
+    if (!utterance || utterance.id !== id) return;
+    const cb = utterance.onDone; clearVoice();
     Speech.speaking = false; Speech.paint(); Hands.paint();
     if (cb) cb(); else if (!Hands.on) Native.endConversation();
   };
@@ -137,7 +162,15 @@ if (InApp) (() => {
       this.paint(); if (was) Native.endConversation();
     },
     paint() {
-      if (!this.bar) { const b = document.createElement('button'); b.id = 'handsBar'; b.type = 'button'; b.addEventListener('click', () => this.stop()); document.body.appendChild(b); this.bar = b; }
+      if (!this.bar) { const b = document.createElement('button'); b.id = 'handsBar'; b.type = 'button'; b.addEventListener('click', () => this.stop()); document.body.appendChild(b); this.bar = b;
+        // Keep the hands-free Stop control outside the app for locked phones.
+        if (typeof ResizeObserver !== 'undefined') {
+          const size = new ResizeObserver(() => {
+            document.body.style.setProperty('--hm-hands', b.offsetHeight + 'px');
+          });
+          size.observe(b);
+        }
+      }
       const show = this.on; this.bar.hidden = !show;
       if (show) { const key = Speech.speaking ? 'hfSpeaking' : this.thinking ? 'hfThinking' : 'hfListening'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });

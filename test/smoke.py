@@ -79,7 +79,7 @@ try:
         assert p.locator("#sheet.show").count() == 1, "ask opened reminder form"; close(p)
         p.fill("#askInput", "what is the weather"); p.click("[data-act=send]"); p.wait_for_timeout(300); shot(p, "14-ask")
         # benefits
-        p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
+        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
         p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(250)
         p.click(".bnseg [data-s=active]"); p.wait_for_timeout(150); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         # places

@@ -21,6 +21,7 @@ import java.util.Locale
 class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = TextToSpeech(act, this)
     private var ready = false
+    private var failed = false
     private var pending: Triple<String, String, String>? = null
     private var rec: SpeechRecognizer? = null
     var listening = false
@@ -29,8 +30,12 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
+        failed = !ready
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {}
+            override fun onStart(utteranceId: String?) { cue(utteranceId, 0) }
+            override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                cue(utteranceId, start)
+            }
             override fun onDone(utteranceId: String?) { finished(utteranceId) }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) { finished(utteranceId) }
@@ -40,14 +45,27 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         pending = null
     }
 
-    private fun finished(id: String?) {
-        if (id.isNullOrEmpty() || id == "_") return
-        act.js("HimmaNative.onSpeakDone(${JSONObject.quote(id)})")
+    // Only the request id and numeric positions travel back to the page.
+    // Android and JS both count offsets in UTF-16 units.
+    private fun cue(uid: String?, start: Int) {
+        if (uid.isNullOrEmpty() || start < 0) return
+        val id = JSONObject.quote(uid.substringBefore(':'))
+        val offset = uid.substringAfter(':').substringBefore(':').toIntOrNull() ?: return
+        val index = offset + start
+        if (index == 0) act.js("HimmaNative.onSpeakStart && HimmaNative.onSpeakStart($id)")
+        else act.js("HimmaNative.onSpeakRange && HimmaNative.onSpeakRange($id, $index)")
+    }
+
+    private fun finished(uid: String?) {
+        if (uid == null || !uid.endsWith(":last")) return
+        act.js("HimmaNative.onSpeakDone(${JSONObject.quote(uid.substringBefore(':'))})")
     }
 
     /** Speaks the text in English or Arabic. Long text is split so nothing is cut off. */
     fun speak(text: String, lang: String, id: String) {
         val t = tts ?: return
+        if (failed) { finished("$id:0:last"); return }
+        act.js("HimmaNative.onSpeakQueued && HimmaNative.onSpeakQueued(${JSONObject.quote(id)})")
         if (!ready) { pending = Triple(text, lang, id); return }
         WakeWordService.current?.pause()   // so Himma does not hear herself say her name
         // English and Arabic, plus the carers' languages: Urdu, Hindi, Tagalog, Malayalam
@@ -67,9 +85,12 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         }
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val parts = chunk(text.ifBlank { " " }, max)
+        var offset = 0
         parts.forEachIndexed { i, p ->
-            val uid = if (i == parts.lastIndex) id else "_"
-            t.speak(p, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), uid)
+            val uid = "$id:$offset" + if (i == parts.lastIndex) ":last" else ""
+            val result = t.speak(p, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), uid)
+            if (result == TextToSpeech.ERROR) finished(uid)
+            offset += p.length
         }
     }
 
@@ -87,7 +108,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         return out
     }
 
-    fun stopSpeaking() { try { tts?.stop() } catch (_: Exception) { } }
+    fun stopSpeaking() { pending = null; try { tts?.stop() } catch (_: Exception) { } }
 
     /** A short beep so someone who can't see knows Himma is listening now. */
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }

@@ -44,9 +44,29 @@ const Natural = {
     try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
     finally { clearTimeout(tm); }
   },
-  sound(blob) {
-    return new Promise((res, rej) => { const a = Speech.audio || (Speech.audio = $('#ttsAudio')); const u = URL.createObjectURL(blob); const end = (f, v) => { a.onended = a.onerror = null; this.cut = null; URL.revokeObjectURL(u); f(v); };
-      this.cut = () => { try { a.pause(); } catch (e) { } end(res); }; a.onended = () => end(res); a.onerror = () => end(rej, new Error('sound')); a.src = u; const p = a.play(); if (p && p.catch) p.catch(e => { if (this.cut) end(rej, e); }); });
+  sound(blob, text) {
+    return new Promise((res, rej) => {
+      const a = Speech.audio || (Speech.audio = $('#ttsAudio'));
+      const url = URL.createObjectURL(blob);
+      const end = (f, v) => {
+        if (this.cut !== cut) return;
+        a.onplaying = a.onwaiting = a.onpause = a.onended = a.onerror = null;
+        this.cut = null;
+        Speech.cue('end');
+        URL.revokeObjectURL(url);
+        f(v);
+      };
+      const cut = () => { try { a.pause(); } catch (e) { } end(res); };
+      this.cut = cut;
+      a.onplaying = () => {
+        if (this.cut === cut && !a.paused && a.src === url) Speech.cue('start', text, 0, a.playbackRate);
+      };
+      a.onwaiting = a.onpause = () => { if (this.cut === cut) Speech.cue('end'); };
+      a.onended = () => end(res);
+      a.onerror = () => end(rej, new Error('sound'));
+      a.src = url;
+      try { a.play()?.catch(e => end(rej, e)); } catch (e) { end(rej, e); }
+    });
   },
   halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
@@ -56,7 +76,7 @@ const Natural = {
     const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
-      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b); if (run !== Speech.run) return; }
+      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
       catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
     this.playing = false; Speech.speaking = false; this.paint();

@@ -125,6 +125,9 @@ def replies(p, native):
     expect(buttons.last).to_have_accessible_name("Listen")
     if native:
         p.evaluate("window.firstVoice = __calls.filter(c=>c[0]==='speak').at(-1)[3]")
+        p.evaluate("HimmaNative.onSpeakQueued(firstVoice); HimmaNative.onSpeakStart(firstVoice)")
+        assert p.evaluate("Speech.voicing")
+        p.evaluate("HimmaNative.onSpeakRange(firstVoice,6)")
     else:
         p.wait_for_function("sounds.length>0")
         p.evaluate("window.firstVoice = sounds.at(-1)")
@@ -132,7 +135,14 @@ def replies(p, native):
     p.evaluate("HimmaNative.onSpeakDone(firstVoice)" if native else "firstVoice.onend()")
     expect(buttons.first).to_have_accessible_name("Listen")
     expect(buttons.last).to_have_accessible_name("Stop")
+    if native:
+        p.evaluate("window.otherVoice = __calls.filter(c=>c[0]==='speak').at(-1)[3]")
+        p.evaluate("HimmaNative.onSpeakQueued(otherVoice); HimmaNative.onSpeakStart(otherVoice)")
+        assert p.evaluate("Speech.voicing")
     buttons.last.click()
+    if native:
+        p.evaluate("HimmaNative.onSpeakRange(otherVoice,1); HimmaNative.onSpeakStart(firstVoice)")
+        assert not p.evaluate("Speech.voicing")
     assert not p.evaluate("Speech.speaking || Speech.reply || window.Hands?.on")
     buttons.last.click()
     expect(buttons.last).to_have_accessible_name("Stop")
@@ -209,7 +219,7 @@ def web(p, posts):
     p.click("#sheetFoot .btn.primary")
     expect(p.locator("#chat .msg.bot").last).to_contain_text(RESPONSE)
     assert [(r["task"], r["message"]) for r in posts] == [("chat", question)]
-    p.click("[data-act=hm-back]")
+    p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=hm-back]")
     send(p, PARK_REQUEST)
     p.click(NO)
     assert len(posts) == 1, "Local decisions stay local even with AI consent"

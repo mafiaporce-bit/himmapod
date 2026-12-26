@@ -38,10 +38,19 @@ def check(name):
     def d(f): checks[name] = f; return f
     return d
 def rem(p, **o): return p.evaluate("o => { const r = { id: 'r' + Math.random().toString(36).slice(2, 8), title: 'School meeting', kind: 'appointment', time: '15:00', once: true, date: '2026-12-26', days: [], who: '', notes: '', active: true, start: '2026-12-01', ...o }; State.get().reminders.push(r); State.saveNow(); UI.render(); return r.id; }", o)
+def open_due_card(b):
+    # The first check (1.2 s after loading the page) can precede demo setup.
+    # Wait for a real due card, at most one more 15 s reminder cycle.
+    p = page(b, live=True, card=True)
+    wait(p, 3000, True)
+    if not p.locator("#nowcard.show").count():
+        p.clock.run_for(15000)
+    assert p.locator("#nowcard.show").is_visible()
+    return p
 # ---------------------------------------------------------------- Critical
 @check("C01")
 def _(b):
-    p = page(b, live=True, card=True); wait(p, 3000, True); assert "Daily medicine" in p.inner_text("#nowcard"); pic(p, "C01")
+    p = open_due_card(b); assert "Daily medicine" in p.inner_text("#nowcard"); pic(p, "C01")
     p.evaluate("(() => { const r = State.get().reminders.find(x => x.kind === 'medicine'); Rem.form(r); $('#rTitle').value = 'Evening medicine'; $('#rTime').value = '20:00'; $('#sheetFoot .primary').click(); })()"); wait(p, 700, True)
     if p.locator("#nowcard.show").count(): pic(p, "C01-2"); p.evaluate("document.querySelector('[data-act=now-done]').click()"); wait(p, 700, True)
     s = st(p); med = next(r for r in s["reminders"] if r["kind"] == "medicine"); assert med["time"] == "20:00" and f"{med['id']}|2026-12-25" not in s["status"], "the old alert marked the new time"
@@ -239,7 +248,7 @@ def _(b):
 def two(b, **k): c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, timezone_id="Asia/Dubai"); return page(b, ctx=c, **k), page(b, ctx=c, **k)
 @check("F01")
 def _(b):
-    p = page(b, live=True, card=True); wait(p, 3000, True); assert p.locator("#nowcard.show").count(); p.evaluate("(() => { const r = State.get().reminders.find(x => x.kind === 'medicine'); Rem.form(r); $('#rTitle').value = 'Medicine 5 ml'; $('#sheetFoot .primary').click(); })()"); wait(p, 700, True)
+    p = open_due_card(b); assert p.locator("#nowcard.show").count(); p.evaluate("(() => { const r = State.get().reminders.find(x => x.kind === 'medicine'); Rem.form(r); $('#rTitle').value = 'Medicine 5 ml'; $('#sheetFoot .primary').click(); })()"); wait(p, 700, True)
     assert p.locator("#nowcard.show").count() and "Medicine 5 ml" in p.inner_text("#nowcard"), "the card of an open medicine went away"
 @check("F02")
 def _(b):
@@ -286,7 +295,10 @@ def _(b):
     A, _b = two(b); held = []; reply["mission"] = lambda q: {"done": False, "calls": [{"name": "add_reminder", "input": {"title": "Zoo", "kind": "other", "time": "10:00", "date": "2026-12-28", "why": "w"}}]} if not q["trail"] else {"done": True, "final": {"message": "ok"}}
     slow = lambda r: held.append(r) if r.request.method == "POST" and not (r.request.post_data_json.get("trail")) else agent(r); posts.clear()
     A.route("**/api/agent", slow); _b.route("**/api/agent", slow); A.evaluate("Mission.start('zoo', 'zoo'); 0"); A.wait_for_timeout(400); _b.evaluate("Agent.health().then(() => Mission.resume())"); _b.wait_for_timeout(500); assert len(held) == 1, "both tabs work on the same job"
-    agent(held[0]); A.wait_for_timeout(900); s = st(A); assert len([r for r in s["reminders"] if r["title"] == "Zoo"]) == 1 and s["missions"][-1]["status"] == "done", s["missions"][-1]["status"]
+    agent(held[0])
+    # Assert the result of the asynchronous job after its second mock response is saved.
+    A.wait_for_function("JSON.parse(localStorage.getItem('himma.v1')).missions.at(-1)?.status === 'done'", timeout=12000)
+    s = st(A); assert len([r for r in s["reminders"] if r["title"] == "Zoo"]) == 1 and s["missions"][-1]["status"] == "done", s["missions"][-1]["status"]
 @check("F12")
 def _(b):
     p = page(b); good = p.evaluate("() => { const j = JSON.parse(JSON.stringify(State.get())); j.docs.push({ id: 'd1', title: 'Letter', text: 'Hello', created: '2026-12-01T10:00:00Z' }); j.plan = { items: [{ key: '', title: 'Card', why: '', authority: '', steps: [{ text: 'Go' }], documents: [] }] }; return j; }")
@@ -318,7 +330,7 @@ def _(b):
         x = p.evaluate("(() => { const c = document.querySelector('.legend').closest('.card').getBoundingClientRect(); return [...document.querySelectorAll('.legend b')].every(e => { const r = e.getBoundingClientRect(); return r.right <= c.right && r.left >= c.left; }); })()"); assert x, f"{lang}: the numbers leave the card"
 @check("S02")
 def _(b):
-    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "hello"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('.ezq').getBoundingClientRect().top + 1"), "the buttons cover the answer"
+    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "hello"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('#composer .inner').getBoundingClientRect().top + 1"), "the buttons cover the answer"
     pic(p, "S02")
 @check("S03")
 def _(b):

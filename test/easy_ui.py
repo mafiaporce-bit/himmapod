@@ -30,14 +30,14 @@ try:
         go(p, "ask"); assert bottom("#ezActs") <= p.evaluate("document.querySelector('#composer').getBoundingClientRect().top") + 2 and p.locator("#ezActs [data-act=ms-new]").is_visible() and p.locator("#bigMic").is_visible()
         for t, mx in {"benefits": 1360, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
         assert p.locator("#s-family button:visible").count() <= 14
-        # --- the job button never disappears, however long the chat is
+        # --- More keeps the job action available, however long the chat is
         go(p, "ask")
         for i in range(8): p.fill("#askInput", f"hello {i}"); p.click("[data-act=send]"); p.clock.run_for(900); time.sleep(.15)
-        box = p.locator(".ezq [data-act=ms-new]").bounding_box(); assert box and 0 < box["y"] < 740 and p.evaluate("scrollY") > 200, box; p.screenshot(path=str(OUT / f"{SCHEME}-ez-chat.png"))
+        box = p.locator(".topbar [data-act=hm-more]").bounding_box(); assert box and 0 < box["y"] < 740 and p.evaluate("scrollY") > 200, box; p.screenshot(path=str(OUT / f"{SCHEME}-ez-chat.png"))
         assert p.locator("#micBtn").is_visible() and not p.locator("#composer [data-act=send]").is_visible(); p.fill("#askInput", "x"); assert p.locator("#composer [data-act=send]").is_visible() and not p.locator("#micBtn").is_visible(), "microphone, or Send when there are words"
         # --- the job sheet: Start is in sight at once, a picture fills the box
-        p.click(".ezq [data-act=ms-new]"); p.clock.run_for(500); time.sleep(.2); s = p.locator("#sheetFoot .btn.primary").bounding_box(); assert s["y"] + s["height"] <= 740; p.click(".ezidea[data-k=msEx1]"); assert "mall" in p.input_value("#msGoal"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.closeSheet()"); p.clock.run_for(400)
-        p.fill("#askInput", ""); p.click(".ezq [data-act=chat-clear]"); p.clock.run_for(300); assert p.locator("#bigMic").is_visible()
+        p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=ms-new]"); p.clock.run_for(500); time.sleep(.2); s = p.locator("#sheetFoot .btn.primary").bounding_box(); assert s["y"] + s["height"] <= 740; p.click(".ezidea[data-k=msEx1]"); assert "mall" in p.input_value("#msGoal"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.closeSheet()"); p.clock.run_for(400)
+        p.fill("#askInput", ""); p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=chat-clear]"); p.clock.run_for(300); assert p.locator("#bigMic").is_visible()
         # --- small pages: the Back button on the page, and the phone's own Back
         go(p, "today"); p.click("[data-sub=plan]"); p.clock.run_for(200); assert p.inner_text("#s-today .ezhead h1") == "Today's plan" and p.locator("#plan").is_visible(); p.click("[data-act=ez-back]"); time.sleep(.2); p.clock.run_for(200); assert p.locator("#dayScene").is_visible() and p.evaluate("Overlays.stack.length") == 0
         go(p, "family"); p.click("[data-sub=settings]"); p.clock.run_for(200); p.click("[data-sub=set-look]"); p.clock.run_for(200); assert p.evaluate("Overlays.stack.length") == 2

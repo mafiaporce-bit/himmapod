@@ -156,6 +156,15 @@ const Sched = {
 /* ------------------------------------------------------------ speech */
 const Speech = {
   speaking: false, run: 0, audio: null, reply: null, preparingRun: -1,
+  // The Stop button is available while loading. Mouth motion follows playback.
+  voicing: false,
+  cue(kind, text = '', index = 0, rate = 1) {
+    if (kind === 'end' && !this.voicing) return;
+    this.voicing = kind !== 'end';
+    try {
+      if (typeof HimmaFace !== 'undefined') HimmaFace.cue?.(kind, text, index, rate);
+    } catch { /* A drawing error must never interrupt the voice. */ }
+  },
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
@@ -168,10 +177,37 @@ const Speech = {
     if (!('speechSynthesis' in window)) { this.speaking = false; this.paint(); UI.toast(t('noVoice')); return; }
     const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
     const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
-    const end = () => { if (run === this.run) { this.speaking = false; this.paint(); } }; const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
-    parts.forEach((x, i) => { const u = new SpeechSynthesisUtterance(x); u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1; if (v) u.voice = v; u.onerror = end; if (i === parts.length - 1) u.onend = end; speechSynthesis.speak(u); });
+    const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
+    let active = -1;
+    parts.forEach((x, i) => {
+      const u = new SpeechSynthesisUtterance(x);
+      u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1;
+      if (v) u.voice = v;
+      const valid = () => run === this.run && this.speaking && i >= active;
+      u.onstart = () => {
+        if (!valid()) return;
+        active = i;
+        this.cue('start', x, 0, u.rate);
+      };
+      u.onboundary = e => {
+        if (!valid() || !Number.isInteger(e.charIndex) || e.charIndex < 0 || e.charIndex >= x.length) return;
+        if (active !== i || !this.voicing) u.onstart();
+        this.cue('boundary', x, e.charIndex, u.rate);
+      };
+      u.onpause = () => { if (valid() && active === i) this.cue('end'); };
+      u.onresume = e => { if (valid() && active === i) this.cue('start', x, e.charIndex || 0, u.rate); };
+      const finish = failed => {
+        if (!valid()) return;
+        active = i + 1;
+        this.cue('end');
+        if (failed || i === parts.length - 1) { this.speaking = false; this.paint(); }
+      };
+      u.onerror = () => finish(true);
+      u.onend = () => finish(false);
+      speechSynthesis.speak(u);
+    });
   },
-  stop() { this.run++; this.speaking = false; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
+  stop() { this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
   paint() {
     // One reply owns the Stop button, including the brief wait for a voice.
