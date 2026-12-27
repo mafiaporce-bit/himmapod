@@ -32,7 +32,7 @@ try:
         p.click("[data-act=text-size][data-d='1']"); p.wait_for_timeout(150); shot(p, "04-comfort")
         p.click("[data-act=ob-next]"); p.wait_for_timeout(400)
         assert p.locator("#onboard.show").count() == 0, "onboarding closes"
-        p.click("[data-act=hm-home]")
+        p.click(".tab[data-tab=today]")
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
         assert st["person"]["name"] == "Omar" and set(st["person"]["needs"]) == {"autism", "speech"}, st["person"]
         assert st["settings"]["textSize"] == 2, st["settings"]["textSize"]
@@ -79,7 +79,7 @@ try:
         assert p.locator("#sheet.show").count() == 1, "ask opened reminder form"; close(p)
         p.fill("#askInput", "what is the weather"); p.click("[data-act=send]"); p.wait_for_timeout(300); shot(p, "14-ask")
         # benefits
-        p.click("[data-act=hm-home]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
+        p.click(".tab[data-tab=today]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
         p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(250)
         p.click(".bnseg [data-s=active]"); p.wait_for_timeout(150); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         # places
@@ -108,7 +108,7 @@ try:
         p.evaluate("State.get().settings.voice='phone'"); p.click("#readBtn"); p.wait_for_timeout(300); p.click("#readBtn")
         # reload persistence
         p.reload(); p.wait_for_timeout(600); assert p.locator("#onboard.show").count() == 0
-        p.click("[data-act=hm-home]")
+        p.click(".tab[data-tab=today]")
         p.click("#s-today [data-sub=plan]"); assert p.locator("#s-today .list .item").count() >= 1, "persisted"
         # demo
         p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-help')"); p.click("[data-act=demo]"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)

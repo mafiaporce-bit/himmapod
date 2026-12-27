@@ -20,7 +20,7 @@ try:
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         p.route(lambda u: u.startswith("https://"), lambda r: (sent.append(r.request.url), r.abort()))
-        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.click("[data-act=hm-home]"); p.wait_for_timeout(500)
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.click(".tab[data-tab=today]"); p.wait_for_timeout(500)
         # --- I'm lost, from the emergency card
         p.click("#s-today .eztile[data-act=open-ecard]"); p.wait_for_timeout(300); assert p.locator("#ecard .ecrow .btn").count() == 2; shot(p, "00-ecard", True)
         p.click("#ecard [data-act=lost]"); p.wait_for_timeout(900); assert p.locator("#lost.show").count() == 1

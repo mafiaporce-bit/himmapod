@@ -1,3 +1,32 @@
+// The far stars are still. The close light moves with the voice.
+function paintStarField(root) {
+  if (root.querySelector('.hm-sky-dots')) return;
+  const canvas = document.createElement('canvas');
+  canvas.className='hm-sky-dots';canvas.setAttribute('aria-hidden','true');
+  canvas.width=840;canvas.height=1360;const c=canvas.getContext('2d');
+  if (!c) return;
+  let seed=16106;
+  const u=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const g=()=>u()+u()+u()+u()-2;
+  const tones=['#98dfff','#97abff','#87d0ff','#c8edff','#b9beff','#b8ffff'];
+  c.scale(2,2);
+  for(let i=0;i<1890;i++){
+    const dust=i>480,x=420*u(),y=dust?458-x*.71+g()*69:u()*680;
+    const r=dust?.09+u()**3*.53:.17+u()**5*.97;
+    c.fillStyle=tones[Math.floor(u()*tones.length)];
+    c.globalAlpha=(dust?.15+.37*u():.18+.7*u())*(y>45&&y<140?.47:1);
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+  }
+  for(let [x,y,w] of [[46,147,.69],[284,35,.43],[374,212,.65],[25,392,.63],[356,466,.43],[72,539,.38],[92,43,.42],[290,157,.35],[82,382,.6]]){
+    let halo=c.createRadialGradient(x,y,0,x,y,11*w);
+    halo.addColorStop(0,'#d9faff');halo.addColorStop(.23,'#70d5ff78');halo.addColorStop(1,'#41c6ff00');
+    c.globalAlpha=.9;c.fillStyle=halo;c.fillRect(x-12*w,y-12*w,24*w,24*w);
+    c.fillStyle='#e2f5ff'; c.beginPath();c.moveTo(x,y-7*w);c.lineTo(x+.84*w,y-.7*w);c.lineTo(x+5*w,y);
+    c.lineTo(x+.84*w,y+.7*w);c.lineTo(x,y+7*w);c.lineTo(x-.84*w,y+.7*w);c.lineTo(x-5*w,y);c.lineTo(x-.84*w,y-.7*w);c.fill();
+  }
+  root.prepend(canvas);
+}
+
 /* The agent and conversation share one Ask page, one composer and one microphone.
    A navigation question lasts only while it is on screen. It is never saved or sent. */
 const Himma = (() => {
@@ -11,7 +40,9 @@ const Himma = (() => {
   };
   const labels = 'Home Hi Named Name Need About Type Talk More Hear Reply Else Setup Demo Options Return'.split(' ');
   for (const [lang, row] of Object.entries(words)) labels.forEach((key, i) => STR[lang]['hm' + key] = row[i]);
-  // Chats have a More menu instead of a row of tabs.
+  const shortQuestion = {en:"How can I help you?", ar:"كيف أساعدك؟", ur:"میں آپ کی کیا مدد کر سکتی ہوں؟",
+    hi:"मैं आपकी कैसे मदद कर सकती हूँ?", tl:"Ano ang maitutulong ko sa iyo?", ml:"എങ്ങനെ സഹായിക്കാം?"};
+  for (const [lang, line] of Object.entries(shortQuestion)) STR[lang].hmNeed = line;
   const basic = {
     en: 'I’m in basic mode and can’t do that yet. Tap “{more}” to see what I can do.',
     ar: 'أنا في الوضع الأساسي ولا أستطيع فعل ذلك الآن. اضغط على «{more}» لمعرفة ما يمكنني فعله.',
@@ -55,7 +86,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   // A single, keyboard-accessible action. Before setup it only reads the introduction.
   const orb = first => `<div class="hm-hero">
     <button type="button" class="hm-voice" ${first ? 'data-act="hm-hear"' : 'id="bigMic" data-act="mic"'}>
-      <span class="hm-stage" aria-hidden="true"><canvas width="540" height="540" class="hm-orb"></canvas>${ico('wave','hm-fallback')}</span>
+      <span class="hm-stage" aria-hidden="true"><canvas width="824" height="824" class="hm-orb"></canvas>${ico('wave','hm-fallback')}</span>
       <span class="hm-state"></span><span class="hm-stop"></span>
     </button>
     <span class="sr hm-announcement" role="status" aria-atomic="true"></span>
@@ -66,6 +97,53 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   let returned = false, pending = null, front = true, declined = false, editing = false, oldCount = 0;
   let opening = null, demo = null, watch = null, heard = false;
   const name = () => Pro.first(State.get().user.name || '');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const setSky = () => document.documentElement.classList.toggle('hm-night', systemDark.matches);
+  setSky();
+  systemDark.addEventListener?.('change', setSky);
+  const greetingText={
+    en:["Hey, I’m okay.", "What do you want to do today?", "Hi, how are you?", "Play greeting"],
+    ar:["أهلاً، أنا بخير.", "ماذا تريد أن تفعل اليوم؟", "مرحباً، كيف حالك؟", "تشغيل التحية"],
+    hi:["नमस्ते, मैं ठीक हूँ।", "आज आप क्या करना चाहते हैं?", "नमस्ते, आप कैसी हैं?", "अभिवादन सुनें"],
+    ur:["سلام، میں ٹھیک ہوں۔", "آج آپ کیا کرنا چاہتے ہیں؟", "سلام، آپ کیسی ہیں؟", "سلام سنیں"],
+    tl:["Kumusta, ayos lang ako.", "Ano ang gusto mong gawin ngayon?", "Kumusta ka?", "Pakinggan ang pagbati"],
+    ml:["ഹായ്, എനിക്ക് സുഖമാണ്.", "ഇന്ന് എന്താണ് ചെയ്യാൻ ആഗ്രഹിക്കുന്നത്?", "ഹായ്, സുഖമാണോ?", "അഭിവാദ്യം കേൾക്കൂ"]
+  };
+  const greetingLine=()=>greetingText[L()]||greetingText.en;
+  let greetingOpen=false, optionsShown=false, greetingSpeaking=false;
+  // A complete greeting only. Do not consume "hi" followed by a real task.
+  function isHello(text) {
+    if(!text || text.length>96)return false;
+    const s=String(text).normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'')
+      .replace(/[.,?!،؟।…:;،۔\s]+/gu,' ').trim();
+    return /^(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)?|(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)? )?how (?:are|r) (?:you|u)(?: doing)?(?: today)?(?: him+ah?)?)$/u.test(s) ||
+      /^(?:(?:مرحبا|اهلا|أهلا|هلا|السلام عليكم)(?: يا همة)?(?: (?:كيف حالك|كيفك|شحال[كج]))?|كيف حالك|كيفك|شحال[كج]|(?:سلام )?آپ کیس[یے] ہیں|(?:नमस्ते )?आप कैस[ेी] हैं|(?:hi )?[kK][au]musta(?: ka)?|(?:ഹായ് )?സുഖമാണോ)$/u.test(s);
+  }
+  function revealOptions() {
+    if(!greetingOpen || optionsShown || !inAsk() || !front || pending || locked() || document.hidden ||
+      UI.sheetOpen || Board.isOpen() || FS.isOpen() || Chat.waiting() || Msg.live() || Agent.busy) return;
+    optionsShown=true;
+    render();
+  }
+  function greet(voice) {
+    const message=greetingLine().slice(0,2).join(' ');
+    if(!greetingOpen) Overlays.push('hm');
+    greetingOpen=true; optionsShown=!(voice || window.Hands?.on);
+    returned=front=true;editing=declined=false;
+    $('#askInput').blur();
+    render();scrollTo(0,0);
+    $('#bigMic').focus({preventScroll:true});
+    if(voice && !window.Hands?.on) hear();
+    return {himma:message};
+  }
+  function tryGreeting() {
+    if(!inAsk()||!front||locked()||pending||greetingOpen||Mic.active||document.hidden||UI.sheetOpen||
+        FS.isOpen()||Board.isOpen()||Msg.live()||Chat.waiting()||Agent.busy||Overlays.stack.length) return;
+    interrupt();
+    return request(greetingLine()[2],true);
+  }
+  Act['hm-sample']=tryGreeting;
+
   const greeting = first => {
     const user = !first && name();
     return h(user ? t('hmNamed', { name: user }) : t('hmHi')) + ' <span>' + h(t('hmName')) + '</span>';
@@ -100,6 +178,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     root = document.createElement('div'); root.id = 'hmAgent'; root.className = 'hm-shell';
     root.innerHTML = `<div class="hm-copy" aria-live="polite" aria-atomic="true"></div>
       ${orb(false)}
+      <button class="hm-sample" type="button" data-act="hm-sample">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke="none" d="M9.5 7.7v8.6L16.7 12z"/></svg>
+        <span></span>
+      </button>
       <div class="hm-choices"></div>
       <div class="hm-controls">
         <button data-act="hm-type"><span class="hm-round">${ico('key')}</span><span></span></button>
@@ -107,6 +189,12 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       </div>`;
     $('#s-ask').prepend(root);
     $('.hm-hero', root).insertAdjacentHTML('beforeend', heroButton('hm-back','back',t('hmReturn')) + heroButton('hm-sos','sign',t('ezEm')));
+    paintStarField(root);
+    const backButton = document.createElement('button');
+    backButton.className = 'hm-back-circle';
+    backButton.dataset.act = 'hm-back';
+    backButton.innerHTML = ico('back');
+    $('.topbar').prepend(backButton);
     return root;
   }
   function text(node,value) { if (node.textContent !== value) node.textContent = value; }
@@ -222,12 +310,19 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     document.body.classList.toggle('hm-chat', !front && !Tour.isOpen());
     document.body.classList.toggle('hm-writing',editing);
     root.classList.toggle('hm-prompt',!!pending);
+    root.classList.toggle('hm-replying',greetingOpen);
+    root.classList.toggle('hm-suggestions',greetingOpen && optionsShown);
+    const sample=$('.hm-sample',root);
+    sample.hidden=!front || !!pending || greetingOpen || declined;
+    const lines=greetingLine();
+    text($('span',sample),'“'+lines[2]+'”');
+    sample.setAttribute('aria-label',lines[3]+' · '+lines[2]);
     const home = $('.topbar [data-act=hm-home]');
     html(home, ico('home') + '<span>' + h(t('hmHome')) + '</span>');
     $('#langBtn').textContent = L() === 'ar' ? 'EN' : 'عربي';
     const back = $('[data-act=hm-back]',root), sos = $('[data-act=hm-sos]',root);
     back.hidden = front && !pending && !declined;
-    sos.hidden = !back.hidden;
+    sos.hidden = true;
     for (const [b,k] of [[back,'hmReturn'],[sos,'ezEm']]) {
       b.setAttribute('aria-label',t(k)); b.title = t(k);
     }
@@ -238,35 +333,57 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (!job) { job = document.createElement('button'); job.id = 'hmJob'; job.dataset.act = 'ms-open'; $('.hm-choices',root).before(job); }
       job.dataset.id = active.id; text(job, t(active.status === 'waiting' ? 'msWaiting' : 'msWorking', { n: active.trail.length + 1 }));
     } else job?.remove();
+    $('.hm-back-circle').setAttribute('aria-label',t('hmReturn'));
     const copy = $('.hm-copy',root);
-    html(copy,`<h1>${q ? h(q.title) : greeting(false)}</h1><p>${h(q ? q.question : t(declined ? 'hmElse' : 'hmNeed'))}</p>`);
+    html(copy, q ? `<h1>${h(q.title)}</h1><p>${h(q.question)}</p>` :
+      `<h1>${h(greetingOpen ? lines[0] : t(declined ? 'hmElse' : 'hmNeed'))}</h1>`);
     const opts = $('.hm-choices',root);
     const row = (key,caption) => `<button data-act="hm-select" data-key="${key}">${ico(key)}<span>${h(t(caption))}</span>${ico('next','hm-end')}</button>`;
     const answer = key => `<button data-act="hm-${key}">${ico(key)}<span>${h(t(key))}</span></button>`;
-    html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : row('park','haFindParking') + row('card','haHelpCard'));
+    if(greetingOpen && optionsShown) {
+      opts.setAttribute('role','group');
+      opts.setAttribute('aria-labelledby','hmSuggestionTitle');
+      html(opts,`<div class="hm-ask-head"><h2 aria-live="polite" id="hmSuggestionTitle">${h(lines[1])}</h2>
+        <button type="button" data-act="hm-close-menu" aria-label="${h(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>`
+        +row('plan','ezPlan')+row('park','haFindParking')+row('card','haHelpCard'));
+    } else {
+      opts.removeAttribute('role'); opts.removeAttribute('aria-labelledby');
+      html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : row('park','haFindParking') + row('card','haHelpCard'));
+    }
     text($('[data-act=hm-type]',root).lastElementChild,t('hmType'));
     placeMore(!front && !Tour.isOpen());
     arrangeReplies();
     placeReader(front);
     positionReminder();
     HimmaFace.mount(root); paint();
+    measureAsk();
     Overlays.ask();
   }
   function stopAudio() {
     if (opening) { opening.pause(); opening = null; }
-    if (demo) { demo.onplaying = demo.onpause = demo.onwaiting = demo.onended = demo.onerror = null; demo.pause(); demo = null; paint(); }
+    if (demo) { demo.ontimeupdate = demo.onplaying = demo.onpause = demo.onwaiting = demo.onended = demo.onerror = null; demo.pause(); demo = null; paint(); }
   }
   function hear() {
     if (locked()) return;
-    if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); return; }
-    const st = State.get(), first = !st.onboarded;
-    const message = $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
+    if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); revealOptions(); return; }
+    const first = !State.get().onboarded;
+    const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
     if (!message) return;
-    // The preview's greeting was recorded for Mariam. Never play it for another profile.
-    if (!first && !pending && !declined && L() === 'en' && st.meta.demo && name() === 'Mariam') {
+    // Both English clips are fixed local phrases, without names or family data.
+    if (!first && !pending && !declined && L() === 'en') {
       playIntro();
-      const clip = demo = new Audio('@@himma-demo.mp3@@');
-      const end = () => { if (clip === demo) { demo = null; paint(); } };
+      const clip = demo = new Audio(greetingOpen ? '@@himma-reply.mp3@@' : '@@himma-demo.mp3@@');
+      clip.hmAnswer=greetingOpen;
+      // Let the greeting finish before showing choices. The same clip can be replayed.
+      clip.ontimeupdate = () => {
+        if(clip===demo && clip.hmAnswer && clip.currentTime >= 3.44) revealOptions();
+      };
+      const end = () => {
+        if (clip !== demo) return;
+        demo = null;
+        if(clip.hmAnswer) revealOptions();
+        paint();
+      };
       const fallback = () => { if (clip === demo) { end(); Speech.speak(message); } };
       clip.onended = end; clip.onerror = fallback;
       clip.onplaying = clip.onpause = clip.onwaiting = () => { if (clip === demo) paint(); };
@@ -282,7 +399,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     opening.play().catch(() => {});
   }
   function clear(fromPop) {
-    if (pending && !fromPop) Overlays.drop('hm');
+    if ((pending || greetingOpen) && !fromPop) Overlays.drop('hm');
+    greetingOpen=optionsShown=greetingSpeaking=false;
     pending = null; declined = false;
   }
   function interrupt() {
@@ -295,16 +413,20 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (demo || opening || Speech.speaking || Speech.reply) Speech.stop();
     paint();
   }
-  // Reserve room for the real composer, including a wrapped draft or a job in progress.
-  if (typeof ResizeObserver !== 'undefined') {
-    const size = new ResizeObserver(() => {
-      if (!inAsk() || front) return;
-      const bar = $('#composer');
-      document.body.style.setProperty('--hm-dock', bar.offsetHeight + 'px');
-      document.body.style.setProperty('--hm-nav', $('.topbar').offsetHeight + 'px');
-    });
-    size.observe($('#composer')); size.observe($('.topbar'));
+  // The bottom bar can grow with the font, translated labels and the safe area.
+  // Include it in the same clearance as the message box for replies and hands-free controls.
+  function measureAsk() {
+    const tabs = $('.tabbar'), bar = $('#composer'), head = $('.topbar');
+    const bottom = matchMedia('(max-width:899px)').matches ? tabs.offsetHeight : 0;
+    document.body.style.setProperty('--hm-tabs', bottom + 'px');
+    document.body.style.setProperty('--hm-dock', bottom + bar.offsetHeight + 'px');
+    document.body.style.setProperty('--hm-nav', head.offsetHeight + 'px');
   }
+  if (typeof ResizeObserver !== 'undefined') {
+    const size = new ResizeObserver(measureAsk);
+    for (const selector of ['.tabbar', '#composer', '.topbar']) size.observe($(selector));
+  }
+  window.addEventListener('resize', measureAsk);
   // Align the newest reply with the top of the composer, excluding the footer.
   // Short conversations keep the question and the start of the answer visible.
   function revealReply() {
@@ -326,7 +448,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (document.activeElement === $('#askInput')) requestAnimationFrame(revealReply);
   });
   function back(fromPop = false) {
-    if (!inAsk() || locked() || (!pending && !editing && !declined && front)) return false;
+    if (!inAsk() || locked() || (!pending && !greetingOpen && !editing && !declined && front)) return false;
     interrupt(); clear(fromPop); returned = front = true; editing = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true}); return true;
@@ -339,7 +461,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
     const prompt = HimmaActions.describe(key);
     if (!prompt) return;
-    if (!pending) Overlays.push('hm');
+    if (!pending && !greetingOpen) Overlays.push('hm');
+    greetingOpen=optionsShown=greetingSpeaking=false;
     pending = {key, prompt}; front = true; editing = declined = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     const copy = $('#hmAgent .hm-copy');
@@ -373,6 +496,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (reply) return decide(reply === 'yes',voice);
     const last = State.get().chat.slice(-1)[0];
     if (last?.ai && P2.arr(last.choices).includes(value)) { clear(); return; }
+    if (!pending && !document.hidden && !Board.isOpen() && !FS.isOpen() &&
+        !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice);
     // A spoken hello on the main circle uses the greeting already on screen.
     // Keep names out of history. Never intercept a decision or a longer request.
     if (front && !pending && !declined && (voice || window.Hands?.on)) {
@@ -393,6 +518,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function more() {
     interrupt(); clear(); render();
     const tools = [['ms-new','ezJob'], ['read-letter','ezLetter'], ['ez-msg','ezMsg']];
+    if (front) tools.unshift(['open-ecard','ezEm'],['lang-toggle',null]);
     if (!front) {
       tools.unshift(['hm-back','hmReturn'], ['open-ecard','ezEm']);
       tools.push(['read-screen','readScreen'], ['lang-toggle',null]);
@@ -409,6 +535,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (!['hm-back','open-ecard','ms-new','read-letter','ez-msg','read-screen','lang-toggle','chat-clear'].includes(key)) return;
     if (key === 'chat-clear' && (Agent.busy || Chat.waiting() || Msg.live())) return;
     UI.closeSheet(); Act[key]();
+    if (key==='lang-toggle' && front) requestAnimationFrame(() => { if(inAsk() && front) scrollTo(0,0); });
   };
   Act['hm-hear'] = hear;
   Act['hm-home'] = () => {
@@ -417,9 +544,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const day = $('#s-today'); day.tabIndex = -1; day.focus({preventScroll:true});
   };
   Act['hm-back'] = () => back();
+  Act['hm-close-menu'] = () => { if(greetingOpen)back(); };
   Act['hm-sos'] = () => { interrupt(); clear(); ECard.open(); };
   Act['hm-type'] = () => {
-    interrupt(); returned = false; editing = true; front = false;
+    interrupt(); if(greetingOpen)clear(); returned = false; editing = true; front = false;
     render(); $('#askInput').focus({preventScroll:true});
     revealReply();
   };
@@ -436,7 +564,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Act['read-screen'] = () => inAsk() && (front || pending) ? hear() : readPage();
   const go = UI.go;
   UI.go = function(tab) {
-    if (inAsk() && tab !== 'ask') interrupt();
+    if (inAsk()) interrupt();
     returned = false;
     if (tab !== 'ask') {
       placeReader(false); placeMore(false);
@@ -460,12 +588,21 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     return send.apply(this,arguments);
   };
   const paintSpeech = Speech.paint, stopSpeech = Speech.stop;
-  Speech.paint = function() { paintSpeech.apply(this,arguments); paint(); };
+  Speech.paint = function() {
+    paintSpeech.apply(this,arguments); paint();
+    // Native and browser speech both signal completion, errors and Stop here.
+    if (!greetingOpen || optionsShown || demo) return;
+    if (this.speaking) greetingSpeaking = true;
+    else if (greetingSpeaking) {
+      greetingSpeaking = false;
+      revealOptions();
+    }
+  };
   Speech.stop = function() { stopAudio(); return stopSpeech.apply(this,arguments); };
   const mic = Act.mic;
   Act.mic = function(el) {
     if (el?.id === 'bigMic' && (demo || Speech.speaking || Speech.reply || window.Hands?.on)) {
-      interrupt(); return;
+      interrupt(); revealOptions(); return;
     }
     if (el?.id === 'bigMic' && Agent.busy && !Mic.active) return;
     if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();
@@ -497,7 +634,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     };
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stopAudio(); paint(); }
+    if (document.hidden) { if(greetingOpen) { interrupt();clear();if(inAsk())render(); } else stopAudio(); paint(); }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && inAsk() && !UI.sheetOpen && !Overlays.stack.some(x=>x !== 'hm') &&

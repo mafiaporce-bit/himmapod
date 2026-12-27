@@ -36,7 +36,7 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600)
         assert p.evaluate("document.documentElement.classList.contains('in-app')")
         p.click("[data-act=ob-demo]"); p.wait_for_timeout(500); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
-        p.click("[data-act=hm-home]")
+        p.click(".tab[data-tab=today]")
         assert p.evaluate("Agent.urls()") == [], p.evaluate("Agent.urls()")   # no relative agent paths inside the app
         # Private steps never use general speech, even with an older Android bridge.
         p.evaluate("FS.open()")
@@ -69,7 +69,8 @@ try:
         p.evaluate("HimmaNative.onMicLevel(7); HimmaNative.onHeard('Hello, Himma.')")
         p.wait_for_function("window.__calls.some(c=>c[0]==='speak')")
         greeting = last(p, 'speak')
-        assert 'Mariam' in greeting[1] and 'help' in greeting[1] and not p.evaluate("State.get().chat.length")
+        assert greeting[1] == "Hey, I’m okay. What do you want to do today?", greeting
+        assert not p.evaluate("State.get().chat.length") and not p.locator("#chat .msg").count()
         p.evaluate("id=>HimmaNative.onSpeakStart(id)", greeting[3])
         assert p.evaluate("document.querySelector('#bigMic .hm-orb').dataset.mode === 'speaking'")
         p.evaluate("id=>HimmaNative.onSpeakError(id)", greeting[3])
@@ -103,7 +104,7 @@ try:
         clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200)
         assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1, "second silence ends the talk"
         # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
-        p.click("[data-act=hm-home]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); p.click("#bigMic") if p.locator("#bigMic").count() else p.click("#micBtn"); p.wait_for_timeout(300); assert last(p, "listen")
+        p.click(".tab[data-tab=today]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); p.click("#bigMic") if p.locator("#bigMic").count() else p.click("#micBtn"); p.wait_for_timeout(300); assert last(p, "listen")
         clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
         # --- tapping the bar stops at once

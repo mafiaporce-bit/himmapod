@@ -94,7 +94,7 @@ try:
         # ---------- reminder card waits while the Talk board is open
         C = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai"); C.add_init_script(SPEECH); c = C.new_page()
         c.on("pageerror", lambda e: errors.append(f"C pageerror: {e}")); c.route(lambda u: u.startswith("https://"), lambda r: r.abort())
-        c.clock.install(time=datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc)); c.goto(BASE + "/index.html"); c.clock.run_for(700); c.click("[data-act=ob-demo]"); c.click("[data-act=hm-home]")
+        c.clock.install(time=datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc)); c.goto(BASE + "/index.html"); c.clock.run_for(700); c.click("[data-act=ob-demo]"); c.click(".tab[data-tab=today]")
         # Demo setup may finish after the first check. Include one full 15-second reminder cycle.
         c.clock.run_for(15500); c.evaluate("Act['brief-ok']()")
         assert c.locator("#nowcard.show").count() == 1, "the missed medicine card shows (it stays until answered)"

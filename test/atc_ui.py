@@ -21,7 +21,11 @@ def agent(route):
     send({"ok": True, "places": []})
 def home(p):
     # ATC_ROOT can point at an older build that already opens on Today.
-    if p.evaluate("UI.tab === 'ask'"): p.click("[data-act=hm-home]")
+    if p.evaluate("UI.tab === 'ask'"):
+        if ROOT != HERE and p.locator("[data-act=hm-home]").is_visible():
+            p.click("[data-act=hm-home]")
+        else:
+            p.click(".tab[data-tab=today]")
 def page(b, at="2026-12-25T14:00:00", w=390, hh=844, lang="en", ctx=None, consent=True, mobile=True, demo=True, live=False, card=False, scheme=None, ip=None):
     c = ctx or b.new_context(viewport={"width": w, "height": hh}, is_mobile=mobile, has_touch=mobile, color_scheme=scheme or SCHEME, timezone_id="Asia/Dubai", extra_http_headers={"x-forwarded-for": ip} if ip else {}); c.add_init_script(SPY); p = c.new_page()
     t0 = datetime.datetime.fromisoformat(at + "+04:00"); (p.clock.install(time=t0) if live else p.clock.set_fixed_time(t0))
@@ -235,14 +239,25 @@ def _(b):
         for tab in ["ask", "benefits", "places", "family", "today"]:
             p = page(b, w=w, hh=640); p.evaluate("t => { State.get().settings.textSize = 3; UI.applySettings(); UI.go(t); }", tab); p.wait_for_timeout(150)
             if tab == "ask" and w == 320: pic(p, "L01")
-            # Listen now sits under the greeting. Check both neighbours of the brand on Ask.
-            g = p.evaluate("""() => {
-              const r = document.createRange(); r.selectNodeContents(document.querySelector('.topbar .wm'));
-              const word = r.getBoundingClientRect();
-              const next = $('#readBtn').closest('.topbar') ? $('#readBtn') : $('#langBtn');
-              const gap = next.getBoundingClientRect().left - word.right;
-              return UI.tab === 'ask' ? Math.min(gap, word.left - $('.hm-home').getBoundingClientRect().right) : gap;
-            }"""); assert g >= 4, (w, tab, g); p.context.close()
+            # Keep the speaker clear of the Ask heading and the brand clear of its neighbours elsewhere.
+            if tab == "ask" and ROOT == HERE:
+                assert not p.locator(".topbar .wm").is_visible()
+                assert p.locator(".tabbar .tab:visible").count() == 5
+                title = p.locator("#hmAgent .hm-copy h1").bounding_box()
+                speaker = p.locator("#readBtn").bounding_box()
+                assert title and speaker and speaker["y"] >= 0, (w, title, speaker)
+                g = title["y"] - (speaker["y"] + speaker["height"])
+            else:
+                g = p.evaluate("""() => {
+                  const r = document.createRange(); r.selectNodeContents(document.querySelector('.topbar .wm'));
+                  const word = r.getBoundingClientRect();
+                  const next = $('#readBtn').closest('.topbar') ? $('#readBtn') : $('#langBtn');
+                  const gap = next.getBoundingClientRect().left - word.right;
+                  const home = $('.hm-home');
+                  return home?.offsetWidth ? Math.min(gap, word.left - home.getBoundingClientRect().right) : gap;
+                }""")
+            assert g >= 4, (w, tab, g)
+            p.context.close()
 # ---------------------------------------------------------------- the 6 test runs that stopped
 # ---------------------------------------------------------------- found by the fresh reviewer of the fixes (F01-F13)
 def two(b, **k): c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, timezone_id="Asia/Dubai"); return page(b, ctx=c, **k), page(b, ctx=c, **k)
@@ -330,7 +345,7 @@ def _(b):
         x = p.evaluate("(() => { const c = document.querySelector('.legend').closest('.card').getBoundingClientRect(); return [...document.querySelectorAll('.legend b')].every(e => { const r = e.getBoundingClientRect(); return r.right <= c.right && r.left >= c.left; }); })()"); assert x, f"{lang}: the numbers leave the card"
 @check("S02")
 def _(b):
-    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "hello"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('#composer .inner').getBoundingClientRect().top + 1"), "the buttons cover the answer"
+    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "What is on today?"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('#composer .inner').getBoundingClientRect().top + 1"), "the buttons cover the answer"
     pic(p, "S02")
 @check("S03")
 def _(b):

@@ -65,7 +65,7 @@ for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
 for source in ("himma-actions.js", "himma-face.js", "himma.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
-for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg")]:
+for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
 css = css.replace("@@symbol@@", data_uri(fit(SYMBOL, 96, 96)))

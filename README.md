@@ -4,16 +4,16 @@ An AI agent for People of Determination and their families in the UAE. You tell 
 
 ## Meet Himma
 
-On first use, choose a language. Set up a profile, try the demo family, take the tour or join a family. After setup the app opens on Himma. The blue **Home** button stays at the top and opens Today. Tap **Ask** to come back. The agent uses the same sky and colors as Today.
-- While typing, the phone may hide its keyboard first. Back then returns to the voice circle and the next Back goes Home. A draft stays in the text box while you move around. Closing or reloading the page can clear the draft.
-- During a chat, **Home** and **More** stay at the top. **More** opens jobs, letters, messages, language and other tools. Extra suggestions can expand below a reply. Each reply has **Listen**. Tap **Stop** on the speaking reply to silence it. Tap another reply to hear that one instead. Stopping a spoken reply also ends hands-free listening.
+On first use, choose a language. Set up a profile, try the demo family, take the tour or join a family. After setup the app opens on Himma. The five tabs stay in reach while you use Ask. Tap **Today** to see the daily plan and **Ask** to come back to Himma.
+- While typing, the phone may hide its keyboard first. Back then returns to the voice circle and the next Back opens Today. A draft stays in the text box while you move around. Closing or reloading the page can clear the draft.
+- During a chat, the back arrow returns to the voice circle. **More** opens the emergency card, language, jobs, letters, messages and other tools. Extra suggestions can expand below a reply. Each reply has **Listen**. Tap **Stop** on the speaking reply to silence it. Tap another reply to hear that one instead. Stopping a spoken reply also ends hands-free listening.
 
 - On the welcome screen, **Hear Himma** reads the introduction. It does not start the microphone. After setup, tap the blue circle or **Tap to talk**. Tap again to stop listening or speaking. The speaker beside the circle reads the greeting or current question.
-- Say “Hello, Himma” on the main circle to hear the greeting already on screen. The English demo uses a recording for Mariam on the web. Android uses its device voice during a hands-free conversation.
+- Say “Hi, how are you?” or tap the sample under the circle. Himma greets you and offers today’s plan, accessible parking and the PoD card guide. The greeting stays off the chat history. Type a greeting for a quiet reply. The English recordings are inside the app. Android hands-free mode uses the phone voice.
 - In basic mode a spoken question can now get a spoken answer. **Type** keeps ordinary text replies quiet until **Listen** is tapped. If the microphone or speaker fails, a short notice explains what happened.
 - Try “Can you help me find parking?” or “How do I get a People of Determination card?” Himma asks before opening the saved parking details, shared map or card guide. Reply **Yes** or **No** by voice, by typing or by tapping. A saved place cannot confirm that a space is free.
 - **More** offers other tasks. The original agent handles open questions and jobs with its existing permissions. The emergency card stays available without a network connection. A due reminder has its own space on the agent screen.
-- Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The circle follows the timing of the recorded greeting. Device voices give playback events and, when available, word timing. During listening the app uses the existing recognizer’s volume or speech activity events. The animation does not open a second microphone or save audio. Reduced motion, easy mode and the moving pictures switch keep the circle still and update its status.
+- Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The five columns of dots move with the recorded voice. Device voices give playback events and, when available, word timing. During listening the app uses the existing recognizer’s volume or speech activity events. The animation does not open a second microphone or save audio. Reduced motion, easy mode and the moving pictures switch keep the circle still and update its status.
 
 ## What is in this folder
 
@@ -185,6 +185,7 @@ python3 build.py
 node test/agent.test.mjs          # the server function, with every outside service mocked
 python3 test/smoke.py light       # the app without the agent (basic mode)
 python3 test/portrait_ui.py light # voice circle, simulated speech, graphics fallback and reduced motion
+python3 test/greeting_ui.py light # greeting, three choices, typing and stopping speech
 python3 test/himma_ui.py light    # agent launch, parking, the card guide, voice and consent
 python3 test/agent_ui.py light    # the app talking to a mocked agent
 python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)

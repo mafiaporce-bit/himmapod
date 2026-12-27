@@ -17,6 +17,7 @@ PARK = "[data-act=hm-select][data-key=park]"
 CARD = "[data-act=hm-select][data-key=card]"
 YES, NO = "[data-act=hm-yes]", "[data-act=hm-no]"
 COPY = "#hmAgent .hm-copy"
+TODAY = ".tabbar .tab[data-tab=today]"
 PARK_REQUEST = "Can you help me find accessible parking?"
 CARD_REQUEST = "How do I apply for a People of Determination card?"
 RESPONSE = "Your visit is on the demo calendar."
@@ -61,8 +62,16 @@ def demo(browser, posts, errors, native=False):
                   brief:false, checkin:false, naturalVoice:false, aiConsent:false})""")
     p.click("#obRoot [data-act=ob-demo]")
     expect(p.locator("body.hm-front #s-ask.active .hm-hero")).to_be_visible()
-    expect(p.locator(COPY)).to_contain_text("Mariam")
+    expect(p.locator(COPY)).to_have_text("How can I help you?")
     expect(p.locator(COPY)).to_have_attribute("aria-live", "polite")
+    expect(p.locator(".topbar")).to_be_hidden()
+    expect(p.locator("#hmAgent [data-act=hm-sos]")).to_be_hidden()
+    tabs = p.locator(".tabbar [role=tab]")
+    assert tabs.evaluate_all("els => els.map(b => b.dataset.tab)") == [
+        "today", "benefits", "ask", "places", "family"]
+    expect(p.locator(".tabbar [data-tab=ask]")).to_have_attribute("aria-selected", "true")
+    for tab in tabs.all():
+        expect(tab).to_be_in_viewport(ratio=0.99)
     expect(p.get_by_role("button", name="Tap to talk", exact=True)).to_be_visible()
     return p
 
@@ -85,11 +94,13 @@ def navigation(p, native):
     if native:
         assert p.evaluate("""__calls.filter(c=>c[0]==='bars').at(-1).slice(1).join() ===
             ['--sky1','--surface'].map(k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()).join()""")
-    assert p.evaluate("""getComputedStyle($('.topbar')).backgroundColor ===
-        (()=>{const b=document.createElement('div');b.style.background='var(--sky1)';
+    assert p.evaluate("""getComputedStyle($('.tabbar')).backgroundColor ===
+        (()=>{const b=document.createElement('div');b.style.background='var(--surface)';
         document.body.append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")
     p.click("[data-act=hm-type]")
     p.fill("#askInput", "An unfinished question")
+    expect(p.locator(".topbar [data-act=hm-back]")).to_have_accessible_name(p.evaluate("t('hmReturn')"))
+    expect(p.locator(TODAY)).to_be_in_viewport()
     back()
     expect(p.locator("body.hm-front #bigMic")).to_be_visible()
     assert not p.evaluate("document.activeElement === $('#askInput')")
@@ -103,12 +114,14 @@ def navigation(p, native):
     p.click(".tab[data-tab=ask]")
     p.click("[data-act=hm-more]")
     expect(p.locator("#sheet.show")).to_be_visible()
+    for key in ("open-ecard", "lang-toggle"):
+        expect(p.locator(f"#sheet.show [data-act=hm-tool][data-key={key}]")).to_be_visible()
     back()
     expect(p.locator("#sheet.show")).to_have_count(0)
     expect(p.locator("body.hm-front #bigMic")).to_be_visible()
     p.evaluate("scrollTo(0,document.body.scrollHeight)")
-    expect(p.locator("[data-act=hm-home]")).to_be_in_viewport()
-    p.click("[data-act=hm-home]")
+    expect(p.locator(TODAY)).to_be_in_viewport()
+    p.click(TODAY)
     expect(p.locator("#s-today.active")).to_be_visible()
     p.click(".tab[data-tab=ask]")
 
@@ -146,7 +159,8 @@ def replies(p, native):
     assert not p.evaluate("Speech.speaking || Speech.reply || window.Hands?.on")
     buttons.last.click()
     expect(buttons.last).to_have_accessible_name("Stop")
-    p.click("[data-act=hm-home]")
+    p.click(TODAY)
+    expect(p.locator("#s-today.active")).to_be_visible()
     assert not p.evaluate("Speech.speaking || Speech.reply")
     p.evaluate("State.get().chat=[];UI.go('ask')")
     p.click(PARK)
@@ -164,12 +178,12 @@ def web(p, posts):
     expect(p.locator("#hmAgent #nowcard.show")).to_be_visible()
     assert p.evaluate("$('#nowcard').getBoundingClientRect().bottom <= $('.hm-choices').getBoundingClientRect().top")
     p.evaluate("Pro.hide()")
-    p.click("[data-act=hm-home]")
+    p.click(TODAY)
     expect(p.locator("#readBtn")).to_have_attribute("aria-label", p.evaluate("t('readScreen')"))
     expect(p.locator("#s-today.active #dayScene")).to_be_visible()
     p.reload()
     expect(p.locator("body.hm-front #bigMic")).to_be_visible()
-    p.click("[data-act=hm-home]")
+    p.click(TODAY)
     p.click(".tab[data-tab=ask]")
     send(p, PARK_REQUEST)
     expect(p.locator(COPY)).to_contain_text("saved details")
@@ -237,7 +251,7 @@ def languages(p):
         for button in (CARD, NO):
             expect(p.locator(button)).to_be_visible()
             assert p.evaluate("""document.documentElement.scrollWidth <= innerWidth + 1 &&
-                [...document.querySelectorAll('#hmAgent button, .topbar button')].every(b => {
+                [...document.querySelectorAll('#hmAgent button, .topbar button, .tabbar .tab')].every(b => {
                     const r = b.getBoundingClientRect()
                     return !r.width || (r.left >= -1 && r.right <= innerWidth + 1 &&
                            !!(b.getAttribute('aria-label') || b.innerText.trim()))

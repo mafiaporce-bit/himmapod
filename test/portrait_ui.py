@@ -111,7 +111,8 @@ def voice(p):
     assert not p.evaluate('State.get().chat.length'), 'do not send a canceled transcript'
     button.press('Enter')
     mode(orb, 'listening')
-    p.evaluate("recorder.result('Good morning, how are you?')")
+    # Use an open question here. A plain greeting stays on the voice screen.
+    p.evaluate("recorder.result('What is the weather like?')")
     p.wait_for_function('voices.length > 0')
     assert p.evaluate("""() => {
         const bot = State.get().chat.at(-1);
@@ -130,7 +131,7 @@ def voice(p):
     assert p.evaluate('!Speech.voicing && !Speech.speaking && voices.length === 1')
     expect(stop).to_have_accessible_name('Listen')
 
-    p.fill('#askInput', 'Good evening.')
+    p.fill('#askInput', 'What about tomorrow?')
     p.click('#composer [data-act=send]')
     expect(p.locator('#chat .msg.bot')).to_have_count(2)
     p.wait_for_timeout(460)
@@ -159,7 +160,12 @@ def chat(p):
                 choices:['Try a plan','Find a guide','Check my tasks']})""")
     mode(orb, 'ready')
     expect(p.locator('body.hm-chat .topbar [data-act=hm-more]')).to_be_visible()
-    expect(p.locator('.tabbar')).to_be_hidden()
+    expect(p.locator('body.hm-chat .topbar [data-act=hm-back]')).to_be_visible()
+    expect(p.locator('.topbar [data-act=hm-home]')).to_be_hidden()
+    expect(p.locator('.tabbar .tab:visible')).to_have_count(5)
+    expect(p.locator('.tabbar [data-tab=ask]')).to_have_attribute('aria-selected', 'true')
+    assert p.evaluate("""$('#askInput').getBoundingClientRect().bottom <=
+                         $('.tabbar').getBoundingClientRect().top + 1"""), 'tabs must not cover typing'
     expect(p.locator('.ezq')).to_be_hidden()
     expect(p.locator('#chat .choice:visible')).to_have_count(1)
     p.locator('#chat .choices summary').click()
@@ -173,7 +179,7 @@ def chat(p):
     p.evaluate('voices.at(-1).onstart()')
     mode(orb, 'speaking')
     assert not moving(orb)
-    p.click('.topbar [data-act=hm-home]')
+    p.click('.tabbar .tab[data-tab=today]')
     expect(p.locator('#s-today.active')).to_be_visible()
     expect(orb).to_be_hidden()
     p.evaluate('voices.at(-1).onend()')
@@ -210,7 +216,7 @@ def offline_places(p):
 
 
 def fallback(p):
-    # A graphics failure must not remove the keyboard, voice or Home controls.
+    # A graphics failure must not remove the keyboard, voice or Today controls.
     p.click('[data-act=ob-demo]')
     p.wait_for_function('window.missingCanvas')
     button = p.locator('#bigMic')
@@ -223,7 +229,7 @@ def fallback(p):
     orb = p.locator('#hmAgent canvas.hm-orb:visible')
     mode(orb, 'listening')
     assert moving(orb), 'restore the circle without interrupting mic input'
-    p.click('.topbar [data-act=hm-home]')
+    p.click('.tabbar .tab[data-tab=today]')
     expect(p.locator('#s-today.active')).to_be_visible()
     assert not p.evaluate('Mic.active')
     p.click('.tab[data-tab=ask]')
