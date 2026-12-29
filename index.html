@@ -3306,7 +3306,7 @@ const endOf = (b) => AUTO_RENEW.includes(b.key) ? '' : b.expiry || '';
 function defaultState() {
   return {
     v: 1, onboarded: false,
-    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', notify: false },
+    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', notify: false, darkOnce: true },
     user: { role: 'parent', name: '' },
     person: { name: '', age: '', needs: [], emirate: 'Abu Dhabi', conditions: '', allergies: '', meds: '', blood: '' },
     contacts: [], reminders: [], status: {}, moves: {}, docs: [],
@@ -3317,7 +3317,7 @@ function defaultState() {
 const State = (() => {
   let s = null, timer = null, last = null, gone = false;   // last = the text this tab read or wrote last
   const disk = () => { try { return localStorage.getItem(LS_KEY); } catch (e) { return last; } };
-  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; delete o.settings.voice; delete o.settings.kokoroVoice; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; if (!p.settings?.darkOnce) { o.settings.darkOnce = true; if (o.settings.theme === 'light') o.settings.theme = 'dark'; }   /* 4.10: everyone moves to dark blue one time; choosing Light again stays */ delete o.settings.voice; delete o.settings.kokoroVoice; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
   return {
     load() { try { const raw = disk(); if (raw) { s = migrate(JSON.parse(raw)); last = raw; } } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
     get: () => s,
@@ -3982,7 +3982,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.9.0'; APP.build = 'himma-voice-1';
+APP.version = '4.10.0'; APP.build = 'himma-heart-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -10397,12 +10397,9 @@ Mission.newSheet = function () {
   const people = has('add-contact') && has('add-contact').closest('.sect'), docs = [...s.querySelectorAll('.sect')].find(x => x.querySelector('[data-act=read-letter]')); const after = (sec) => sec && sec.nextElementSibling && !sec.nextElementSibling.classList.contains('sect') ? sec.nextElementSibling : null; const pl = after(people), dl = after(docs);
   const setCard = has('test-voice') ? has('test-voice').closest('.card') : null; const wrap = (nodes, c = 'card') => { const l = nodes.filter(Boolean); if (!l.length) return null; const d = document.createElement('div'); d.className = c; l.forEach(n => d.appendChild(n)); return d; };
   const G = { 'set-lang': [], 'set-look': [], 'set-voice': [] }; if (setCard) [...setCard.children].forEach(n => { const m = (x) => n.matches(x) || n.querySelector(x); const k = m('[data-act=set-lang]') ? 'set-lang' : m('[data-act=text-size],[data-act=set-theme],[data-act=tog-contrast],[data-act=tog-simple],[data-act=tog-moving],[data-act=kid-look]') ? 'set-look' : 'set-voice'; G[k].push(n); });
-  const childLink = (act, art, label) => `<button class="paper-link" data-act="${act}">${Paper.art(art, 'var(--link-size)')}<b>${h(t(label))}</b>${Paper.icon('go')}</button>`;
-  const support = typeof FS !== 'undefined' && FS.enabled();
   const main = (famNote) => [hello,
     `<button class="ezperson" data-act="edit-person"><span class="ezt"><b dir="auto">${h(P.name || t('personCard'))}</b><span>${h([P.age, emName(P.emirate)].filter(Boolean).join(' · '))}</span></span><span class="go">${h(t('ezEdit'))} ${Paper.icon('down')}</span></button>`,
     `<div class="eztiles two urgent">${Easy.tile('lost','sunny gl',Easy.I.compass,t('ezLost'),'')}${Easy.tile('qr-open','plain gl',Easy.I.qr,t('ezQr'),'')}</div>`,
-    
     `<div class="ezlist">${Easy.row({ sub:'people',icon:ICON.phone,title:t('ezPeople'),note:t('ezPeopleS') })}${Easy.row({ act:'edit-medical',icon:ICON.heart,title:t('ezMed') })}${Easy.row({ sub:'letters',icon:ICON.doc,title:t('ezLetters') })}</div>`,
     `<div class="ezlist">${Easy.row({ act: 'fam-open', icon: Easy.I.share, c: '', title: t('ezShare'), note: famNote })}${Easy.row({ sub: 'settings', icon: Easy.I.gear, c: 'off', title: t('ezSet'), note: t('ezSetS') })}</div>`];
   const known = ['edit-person', 'edit-medical', 'fs-open', 'fam-open', 'pro-settings', 'wake-settings', 'agent-settings', 'data', 'tour-start', 'demo', 'about', 'edit-contact', 'open-doc']; const extra = [...s.querySelectorAll('.list .item')].filter(e => !known.includes(e.dataset.act));

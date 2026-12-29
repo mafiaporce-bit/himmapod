@@ -89,6 +89,14 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.10: Himma is a heart
+
+- Himma is a heart of light that beats all the time. Its size stays the same. Waves of light follow the voice while she listens and speaks.
+- A tap on the heart or the microphone gives a soft sound and a short vibration: rising when she starts to listen, falling when she stops, one small tick when she is busy. Turn it off in Settings, Voice and reminders. iPhones cannot vibrate from a website.
+- Earlier messages are hidden when you come back to Himma. Tap **Show earlier chat** to see them.
+- Fewer repeats: Family no longer shows Emergency, Family Support and Talk board again. Family Support and Talk board are on Today.
+- Everyone moves to the dark blue look one time. The light look is still in Settings.
+
 ## What is new in version 4.9: Himma's English voice
 
 - 29 short fixed sentences in English have a recorded AI voice (Deepgram, voice Thalia). They were recorded once and are inside the app: no key, no internet and nothing sent while the app runs.

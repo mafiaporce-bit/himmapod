@@ -130,21 +130,21 @@ def ball(b):
     p = page(b); m = lambda k: p.evaluate('k => agentMood[k]', k)
     look = "() => { const c = document.querySelector('#bigMic canvas.hm-orb'); const x = document.createElement('canvas'); x.width = x.height = 60; const g = x.getContext('2d'); g.drawImage(c, 0, 0, 60, 60); const d = g.getImageData(0, 0, 60, 60).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += (d[i] + d[i+1] + d[i+2]) * d[i+3] / 255; return s / 10800; }"
     p.wait_for_timeout(900); awake = p.evaluate(look); assert m('nap') < .05 and m('D') > .95
-    # nobody touches it: it dozes off, dimmer and a little smaller, and it still moves
+    # nobody touches it: it dozes off, dimmer but the same size, and it still moves
     p.evaluate('agentMood.since -= NAP + 1'); p.wait_for_function('agentMood.nap > .97', timeout=20000); p.wait_for_timeout(200); asleep = p.evaluate(look)
-    assert m('D') < .6 and m('S') < .95 and asleep < awake * .85, (awake, asleep)
+    assert m('D') < .6 and m('S') == 1 and asleep < awake * .85, (awake, asleep)
     t = m('T'); p.wait_for_timeout(500); assert m('T') > t, 'asleep is slow, not frozen'
     p.screenshot(path=str(OUT / f'{SCHEME}-talk-asleep.png'))
-    # a touch anywhere wakes it with one soft swell
-    p.evaluate("document.dispatchEvent(new Event('pointerdown'))"); p.wait_for_function('agentMood.S > 1.02'); p.wait_for_function('agentMood.nap < .05', timeout=15000); assert m('D') > .95
+    # a touch anywhere wakes it
+    p.evaluate("document.dispatchEvent(new Event('pointerdown'))"); p.wait_for_function('agentMood.nap < .05', timeout=15000); assert m('D') > .95
     # a finished job: one soft pulse with a light, never a flash
     p.evaluate("""() => { window.steps = []; let old = agentMood.G; window.watching = setInterval(() => { steps.push(Math.abs(agentMood.G - old)); old = agentMood.G; }, 16);
       Chat.push({role:'bot', text:'Done.', cards:[{ok:true, text:'Reminder added'}]}); }"""); p.wait_for_function('agentMood.G > .5'); p.wait_for_function('agentMood.G < .02'); p.wait_for_timeout(1400)
     assert m('G') < .02, 'one pulse, not a blinking light'
     p.evaluate("clearInterval(watching); Chat.push({role:'bot', text:'Sorry.', cards:[{ok:false, text:'x'}]})"); p.wait_for_timeout(700); assert m('G') < .02, 'no pulse when nothing was done'
-    # the voice: louder is bigger; "talking" without a loudness still moves
-    p.evaluate("Act.mic(document.querySelector('#bigMic')); recorder.onspeechend()"); p.evaluate("window.lv = setInterval(() => HimmaFace.level(0), 60)"); p.wait_for_timeout(700); low = m('S')
-    p.evaluate("clearInterval(lv); lv = setInterval(() => HimmaFace.level(1), 60)"); p.wait_for_timeout(700); high = m('S'); assert high > low + .04, (low, high); p.evaluate('clearInterval(lv); recorder.onspeechstart()'); p.wait_for_timeout(1500)
+    # the voice: louder is more light, never bigger; "talking" without a loudness still moves
+    p.evaluate("Act.mic(document.querySelector('#bigMic')); recorder.onspeechend()"); p.evaluate("window.lv = setInterval(() => HimmaFace.level(0), 60)"); p.wait_for_timeout(700); low = m('L')
+    p.evaluate("clearInterval(lv); lv = setInterval(() => HimmaFace.level(1), 60)"); p.wait_for_timeout(700); high = m('L'); assert high > low + .3 and m('S') == 1, (low, high); p.evaluate('clearInterval(lv); recorder.onspeechstart()'); p.wait_for_timeout(1500)
     s = [];
     for _ in range(12): s.append(m('L')); p.wait_for_timeout(120)
     assert max(s) - min(s) > .05, s

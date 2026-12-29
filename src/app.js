@@ -88,7 +88,7 @@ const endOf = (b) => AUTO_RENEW.includes(b.key) ? '' : b.expiry || '';
 function defaultState() {
   return {
     v: 1, onboarded: false,
-    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', notify: false },
+    settings: { lang: (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en', textSize: 1, contrast: false, simple: false, theme: 'auto', notify: false, darkOnce: true },
     user: { role: 'parent', name: '' },
     person: { name: '', age: '', needs: [], emirate: 'Abu Dhabi', conditions: '', allergies: '', meds: '', blood: '' },
     contacts: [], reminders: [], status: {}, moves: {}, docs: [],
@@ -99,7 +99,7 @@ function defaultState() {
 const State = (() => {
   let s = null, timer = null, last = null, gone = false;   // last = the text this tab read or wrote last
   const disk = () => { try { return localStorage.getItem(LS_KEY); } catch (e) { return last; } };
-  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; delete o.settings.voice; delete o.settings.kokoroVoice; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
+  function migrate(p) { const d = defaultState(); const o = { ...d, ...p }; o.settings = { ...d.settings, ...(p.settings || {}) }; if (!p.settings?.darkOnce) { o.settings.darkOnce = true; if (o.settings.theme === 'light') o.settings.theme = 'dark'; }   /* 4.10: everyone moves to dark blue one time; choosing Light again stays */ delete o.settings.voice; delete o.settings.kokoroVoice; o.user = { ...d.user, ...(p.user || {}) }; o.person = { ...d.person, ...(p.person || {}) }; o.meta = { ...d.meta, ...(p.meta || {}) }; ['contacts', 'reminders', 'docs', 'benefits', 'places', 'chat'].forEach(k => { if (!Array.isArray(o[k])) o[k] = d[k]; o[k] = o[k].filter(isObj); }); o.contacts.forEach(c => { if (typeof c.phone === 'string') c.phone = latin(c.phone); }); ['status', 'moves'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); if (!Array.isArray(o.person.needs)) o.person.needs = []; return o; }
   return {
     load() { try { const raw = disk(); if (raw) { s = migrate(JSON.parse(raw)); last = raw; } } catch (e) { console.warn('load failed', e); } if (!s) s = defaultState(); return s; },
     get: () => s,

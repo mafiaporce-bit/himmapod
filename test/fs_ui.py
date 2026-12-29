@@ -37,10 +37,10 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html?fs=0"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
         p.evaluate("UI.go('family')"); p.wait_for_timeout(300); assert p.locator("[data-act=fs-open]").count() == 0, "hidden without the flag"
         # ---- flag on
-        p.goto(f"http://127.0.0.1:{PORT}/index.html?fs=1"); p.wait_for_timeout(800); p.evaluate("UI.go('family')"); p.wait_for_timeout(300)
-        assert p.locator("#s-family [data-act=fs-open]").count() == 1; shot(p, "00-entry")
+        p.goto(f"http://127.0.0.1:{PORT}/index.html?fs=1"); p.wait_for_timeout(800); p.evaluate("UI.go('today')"); p.wait_for_timeout(300)
+        assert p.locator("#s-today .eztile[data-act=fs-open]").count() == 1; shot(p, "00-entry")
         p.on("request", lambda r: requests.append(r.url))   # from here on, everything that leaves the page is recorded
-        click(p, "#s-family [data-act=fs-open]", 500); assert p.locator("#fsv.show").count() == 1 and "Children" in p.inner_text("#fsv h1")
+        click(p, "#s-today .eztile[data-act=fs-open]", 500); assert p.locator("#fsv.show").count() == 1 and "Children" in p.inner_text("#fsv h1")
         # ---- two children
         click(p, "#fsv [data-act=fs-prof-edit]", 400); p.fill("#fsNick", SAMI); click(p, "#fsAge [data-v='6-8']", 100); foot(p, "Save"); p.wait_for_timeout(300)
         assert "Today's routine" in p.inner_text("#fsv") and "For: Sami" in p.inner_text("#fsv .fswho"); shot(p, "01-home")
@@ -152,9 +152,9 @@ try:
         p.keyboard.press("Escape"); p.wait_for_timeout(250); assert "Today's routine" in p.inner_text("#fsv"), "Escape: up one screen"
         p.go_back(); p.wait_for_timeout(400); assert p.locator("#fsv.show").count() == 0, "Back closes it from the dashboard"
         for tab in ["today", "ask", "benefits", "places", "family"]: p.evaluate(f"UI.go('{tab}')"); p.wait_for_timeout(250); assert p.locator(f"#s-{tab}.show, #s-{tab}.active, #s-{tab}:not([hidden])").count() >= 1
-        assert p.locator("#s-family [data-act=fs-open]").count() == 1
+        assert p.locator("#s-family [data-act=fs-open]").count() == 0, "on Today only"
         # ---- Arabic, right to left, screen and PDF
-        p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.go('family')"); p.wait_for_timeout(300); click(p, "#s-family [data-act=fs-open]", 500)
+        p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.go('today')"); p.wait_for_timeout(300); click(p, "#s-today .eztile[data-act=fs-open]", 500)
         assert p.get_attribute("#fsv", "dir") == "rtl" and "دعم الأسرة" in p.inner_text("#fsv h1"); shot(p, "12-ar-home")
         rid2 = p.evaluate("FS.cur().routines[0].id"); p.evaluate(f"FS.startChild('{rid2}')"); p.wait_for_timeout(300); assert "الآن" in p.inner_text("#fsv") and "الاستيقاظ" in p.inner_text("#fsv .fscv-card"), "unchanged starting steps follow the app language"; shot(p, "13-ar-child")
         click(p, "#fsv .fsexit", 300); parent_tools(p); click(p, "#fsv .fsquick [data-v=report]", 300); p.evaluate("FS.rep = null; FS.render()"); click(p, "#fsRPrev", 400); shot(p, "14-ar-report", True)

@@ -149,12 +149,9 @@ Mission.newSheet = function () {
   const people = has('add-contact') && has('add-contact').closest('.sect'), docs = [...s.querySelectorAll('.sect')].find(x => x.querySelector('[data-act=read-letter]')); const after = (sec) => sec && sec.nextElementSibling && !sec.nextElementSibling.classList.contains('sect') ? sec.nextElementSibling : null; const pl = after(people), dl = after(docs);
   const setCard = has('test-voice') ? has('test-voice').closest('.card') : null; const wrap = (nodes, c = 'card') => { const l = nodes.filter(Boolean); if (!l.length) return null; const d = document.createElement('div'); d.className = c; l.forEach(n => d.appendChild(n)); return d; };
   const G = { 'set-lang': [], 'set-look': [], 'set-voice': [] }; if (setCard) [...setCard.children].forEach(n => { const m = (x) => n.matches(x) || n.querySelector(x); const k = m('[data-act=set-lang]') ? 'set-lang' : m('[data-act=text-size],[data-act=set-theme],[data-act=tog-contrast],[data-act=tog-simple],[data-act=tog-moving],[data-act=kid-look]') ? 'set-look' : 'set-voice'; G[k].push(n); });
-  const childLink = (act, art, label) => `<button class="paper-link" data-act="${act}">${Paper.art(art, 'var(--link-size)')}<b>${h(t(label))}</b>${Paper.icon('go')}</button>`;
-  const support = typeof FS !== 'undefined' && FS.enabled();
   const main = (famNote) => [hello,
     `<button class="ezperson" data-act="edit-person"><span class="ezt"><b dir="auto">${h(P.name || t('personCard'))}</b><span>${h([P.age, emName(P.emirate)].filter(Boolean).join(' · '))}</span></span><span class="go">${h(t('ezEdit'))} ${Paper.icon('down')}</span></button>`,
     `<div class="eztiles two urgent">${Easy.tile('lost','sunny gl',Easy.I.compass,t('ezLost'),'')}${Easy.tile('qr-open','plain gl',Easy.I.qr,t('ezQr'),'')}</div>`,
-    
     `<div class="ezlist">${Easy.row({ sub:'people',icon:ICON.phone,title:t('ezPeople'),note:t('ezPeopleS') })}${Easy.row({ act:'edit-medical',icon:ICON.heart,title:t('ezMed') })}${Easy.row({ sub:'letters',icon:ICON.doc,title:t('ezLetters') })}</div>`,
     `<div class="ezlist">${Easy.row({ act: 'fam-open', icon: Easy.I.share, c: '', title: t('ezShare'), note: famNote })}${Easy.row({ sub: 'settings', icon: Easy.I.gear, c: 'off', title: t('ezSet'), note: t('ezSetS') })}</div>`];
   const known = ['edit-person', 'edit-medical', 'fs-open', 'fam-open', 'pro-settings', 'wake-settings', 'agent-settings', 'data', 'tour-start', 'demo', 'about', 'edit-contact', 'open-doc']; const extra = [...s.querySelectorAll('.list .item')].filter(e => !known.includes(e.dataset.act));

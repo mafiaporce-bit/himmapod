@@ -31,14 +31,14 @@ def ask(p, js=''):
 def moods(b):
     p = ask(page(b)); p.evaluate(LAB)
     r = p.evaluate("""()=>{const wait=lab('ready',0,2,0),hear=lab('listening',wait.t,1,.9),think=lab('thinking',hear.t,1,0),talk=lab('speaking',think.t,2.4,t=>.5+.5*Math.sin(t*9)),rest=lab('ready',talk.t,3,0);const e=x=>x.out.at(-1);return {wait:e(wait),think:e(think),talk:e(talk),rest:e(rest)};}""")
-    assert r['wait']['all'] > 1500 and r['wait']['far'] < 150 and r['wait']['ring'] < 12, ('waiting is a closed ball without a ring', r['wait'])
-    assert r['talk']['far'] > 3 * max(40, r['wait']['far']) and r['talk']['ring'] > 150, ('speaking opens into smoke inside a ring', r['talk'])
-    assert r['rest']['far'] < 150 and r['rest']['ring'] < 12, ('afterwards the ball closes again', r['rest'])
+    assert r['wait']['all'] > 1500 and r['wait']['far'] < 260 and r['wait']['ring'] < 12, ('waiting is a heart without a ring', r['wait'])
+    assert abs(r['talk']['all'] - r['wait']['all']) < .35 * r['wait']['all'] + 700 and r['talk']['ring'] > 150, ('speaking stays a heart, inside a ring', r['wait'], r['talk'])
+    assert r['rest']['far'] < 260 and r['rest']['ring'] < 12, ('afterwards the ring is gone', r['rest'])
     # Both colours come, and never quickly: at most one change in 0.8 seconds, and no jump in brightness
     f = p.evaluate("()=>lab('speaking',100,12,t=>(Math.floor(t*7)%2?.95:.05),30).out")
     turns = [i for i in range(1, len(f)) if f[i]['hue'] != f[i - 1]['hue']]
     assert len(turns) >= 4 and min(b - a for a, b in zip(turns, turns[1:])) >= 24, ('the glow changes colour slowly', turns)
-    warm = [x['warm'] for x in f[45:]]; assert max(warm) > 1.6 and min(warm) < 1.05, ('orange and green', max(warm), min(warm))
+    warm = [x['warm'] for x in f[45:]]; assert max(warm) > 1.3 and min(warm) < 1.0, ('orange and green', max(warm), min(warm))
     light = [x['sum'] for x in f[45:]]; step = max(abs(x - y) / max(x, y) for x, y in zip(light, light[1:])); assert step < .10, ('no flashing', step)
     p.close()
 
