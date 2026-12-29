@@ -83,9 +83,14 @@ const Pro = {
   /** a reminder that was changed to another time counts as a new one */
   key(o) { return `${o.time}@${o.occ}`; },
   sig(o) { return JSON.stringify([o.time, o.r.title, o.r.kind, o.r.who || '']); },
+  /** today's reminders, and yesterday's that were put off with "in 10 minutes" over midnight (until they are answered, at most 2 hours) */
+  today() {
+    const m = this.mem(), now = Date.now(); if (!Object.keys(m.snooze).length && !m.over) return Sched.on(todayKey());
+    return Sched.on(addDays(todayKey(), -1)).filter(o => !o.status && (m.snooze[this.key(o)] > now - 36e5 || (m.over || {})[o.occ] > now - 72e5)).map(o => ({ ...o, over: true })).concat(Sched.on(todayKey()));
+  },
   due() {
     const m = this.mem(); const now = nowMin(); const ts = Date.now();
-    return Sched.on(todayKey()).filter(o => { if (o.status) return false; const at = toMin(o.time), k = this.key(o); if (at == null || now < at) return false; if (m.snooze[k]) return ts >= m.snooze[k]; return !m.said[k] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
+    return this.today().filter(o => { if (o.status) return false; const at = toMin(o.time), k = this.key(o); if (o.over) return !!m.snooze[k] && ts >= m.snooze[k]; if (at == null || now < at) return false; if (m.snooze[k]) return ts >= m.snooze[k]; return !m.said[k] && now < at + (o.r.kind === 'medicine' ? 120 : 30); });   // a snooze always comes back, however late it was tapped
   },
   /** "it is time" only when it is. Later the card and the voice say the same as the plan: not marked, planned for that time. */
   sayText(o) {
@@ -105,12 +110,12 @@ const Pro = {
   },
   /** after every save: a card about a reminder that has another time now, or is done, goes away at once; new words, a new language or "missed" are drawn again */
   recheck() {
-    if (!this.cur && !this.waiting) return; const now = Sched.on(todayKey()); const live = (o) => { const f = now.find(x => x.occ === o.occ); return f && !f.status && this.key(f) === this.key(o) ? f : null; };
+    if (!this.cur && !this.waiting) return; const now = this.today(); const live = (o) => { const f = now.find(x => x.occ === o.occ); return f && !f.status && this.key(f) === this.key(o) ? f : null; };
     if (this.cur) { const f = live({ occ: this.cur.occ, time: this.curTime }); if (!f) this.hide(); else if (this.face(f) !== this.curFace || this.sig(f) !== this.curSig) { const a = document.activeElement, act = a && this.el.contains(a) && a.dataset.act; this.draw(f); if (act) { const b = this.el.querySelector(`[data-act=${act}]`); if (b) b.focus({ preventScroll: true }); } } }
     if (this.waiting) { const f = live(this.waiting); if (!f) { this.waiting = null; this.paintChip(); } else if (this.sig(f) !== this.waitSig) { this.waiting = f; this.waitSig = this.sig(f); this.paintChip(); } }
   },
   show(o) {
-    const m = this.mem(), k = this.key(o); m.said[k] = Date.now(); delete m.snooze[k];
+    const m = this.mem(), k = this.key(o); m.said[k] = Date.now(); delete m.snooze[k]; if (o.key < todayKey()) m.over = { [o.occ]: Date.now() };
     if (!this.el) { const d = document.createElement('div'); d.id = 'nowcard'; d.setAttribute('role', 'alertdialog'); document.body.appendChild(d); this.el = d; }
     this.draw(o); State.save(); this.el.classList.remove('over'); this.el.classList.add('show'); this.chime(); this.waiting = null; this.paintChip();
     setTimeout(() => { const a = document.activeElement; if (this.cur && this.cur.occ === o.occ && (!this.blocked() || this.el.classList.contains('over')) && !UI.sheetOpen && !(window.Lock && Lock.on) && (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { const b = this.el.querySelector('[data-act=now-done]'); if (b) b.focus({ preventScroll: true }); } }, 60); buzz([120, 60, 120]);
@@ -133,10 +138,10 @@ const Pro = {
   },
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
-    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk) && !(m.snooze[k] > Date.now())) delete m.snooze[k]; }); m.again = {}; }
+    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk) && !(m.snooze[k] > Date.now() - 36e5)) delete m.snooze[k]; }); m.again = {}; }
     this.recheck();
     if (this.cur) {
-      const o = Sched.on(tk).find(x => x.occ === this.cur.occ);
+      const o = this.today().find(x => x.occ === this.cur.occ);
       if (!o || o.status || (o.r.kind !== 'medicine' && nowMin() >= (toMin(o.time) ?? 0) + 60)) this.hide();   // medicine stays until it is answered
       else if (document.visibilityState === 'visible') {                                                         // nobody answered: remind again every 10 minutes, 3 times
         m.again = m.again || {}; const k = this.key(o), n = m.again[k] || 0;
