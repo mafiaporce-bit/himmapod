@@ -40,7 +40,7 @@ try:
             if lang == "ar": assert "تعرّف على همّة" in p.inner_text("#tour .tcard")
             before = p.evaluate("localStorage.getItem('himma.v1')")
             walk(p, lang, w, h)
-            assert "No one is broken" in p.inner_text("#tour .tcard") or "لا أحد مكسور" in p.inner_text("#tour .tcard")
+            assert "Every star shines" in p.inner_text("#tour .tcard") or "كل نجمة تلمع" in p.inner_text("#tour .tcard")
             # ---- keyboard: Tab stays inside, arrows move, Escape ends
             for _ in range(6): p.keyboard.press("Tab")
             assert p.evaluate("!!document.activeElement.closest('#tour')")

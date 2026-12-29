@@ -145,7 +145,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     return h(user ? t('hmNamed', { name: user }) : t('hmHi')) + ' <span>' + h(t('hmName')) + '</span>';
   };
   const heroButton = (act, pic, title) => `<button class="hm-round" data-act="${act}" aria-label="${h(title)}" title="${h(title)}">${ico(pic)}</button>`;
-  const brand = '<div class="hm-brand" dir="ltr"><i aria-hidden="true"></i>Himma<span>pod</span></div>';
+  const brand = () => `<div class="hm-brand" dir="ltr">${LOGO}<span class="wm"><img src="${NAME_URI}" alt="Himmapod"></span></div><p class="hm-slogan">${h(t('tagline'))}</p>`;
   function welcome() {
     const first = Onboard.step === 0;
     $('#onboard').classList.toggle('hm-start', first);
@@ -156,7 +156,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const setup = btn('ob-next'), sample = btn('ob-demo'), tour = btn('tour-start'), join = btn('ob-join');
     setup.textContent = t('hmSetup'); sample.textContent = t('hmDemo');
     const langs = $$('[data-act=set-lang]', root);
-    root.innerHTML = `<div class="hm-line">${brand}</div>
+    root.innerHTML = `<div class="hm-line">${brand()}</div>
       <div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
       ${orb(true)}<div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
     $('.hm-welcome-actions',root).append(setup, sample);
@@ -774,3 +774,6 @@ Act['off-get'] = () => { try { HimmaAndroid.offlineWords(L()); HimmaNative.onOff
 
 /* short words for the small buttons under Himma */
 [['en', 'Parking', 'PoD card'], ['ar', 'موقف', 'بطاقة الهمم'], ['ur', 'پارکنگ', 'PoD کارڈ'], ['hi', 'पार्किंग', 'PoD कार्ड'], ['tl', 'Paradahan', 'PoD card'], ['ml', 'പാർക്കിംഗ്', 'PoD കാർഡ്']].forEach(([l, a, b]) => Object.assign(STR[l], { hsPark: a, hsCard: b }));
+
+/* the slogan in the carers' languages */
+Object.entries({ ur: 'ہر ستارہ الگ انداز سے چمکتا ہے', hi: 'हर सितारा अलग चमकता है', tl: 'Bawat bituin, iba ang ningning', ml: 'ഓരോ നക്ഷത്രവും വ്യത്യസ്തമായി തിളങ്ങുന്നു' }).forEach(([l, x]) => { STR[l].tagline = x; });

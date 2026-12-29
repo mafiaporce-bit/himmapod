@@ -48,9 +48,9 @@ function build(entries) {
   const all = Object.entries(entries), n = {}; const of = (id) => (n[id] = n[id] || { ok: 0, bad: 0, rep: 0, ips: new Set(), rips: new Set(), updated: '' }); const recs = Object.fromEntries(all.filter(([k]) => k.startsWith('o/')).map(([k, e]) => [k.slice(2), e.rec]));
   for (const v of all.filter(([k]) => k.startsWith('v/')).map(([k, e]) => ({ id: k.split('/')[1], ...e.rec })).sort((a, b) => String(b.ts).localeCompare(String(a.ts)))) { const c = of(v.id); if (c.ips.has(v.ip)) continue; c.ips.add(v.ip); c[v.v === 'bad' ? 'bad' : 'ok']++; if (v.ts > c.updated) c.updated = v.ts; }
   for (const [k, e] of all) if (k.startsWith('r/')) { const id = k.split('/')[1], c = of(id), kept = recs[id]?.kept || ''; if (e.rec.ts > kept && !c.rips.has(e.rec.ip)) { c.rips.add(e.rec.ip); c.rep++; } }   // reports from before the owner looked do not count again
-  return Object.entries(recs).map(([id, o]) => { const c = of(id); return { id, em: o.em, title: o.title, shop: o.shop, area: o.area, who: o.who, note: o.note, cats: o.cats, ok: c.ok, bad: c.bad, rep: c.rep, updated: String(c.updated || o.ts || '').slice(0, 10) }; });
+  return Object.entries(recs).map(([id, o]) => { const c = of(id); return { id, em: o.em, title: o.title, shop: o.shop, area: o.area, who: o.who, note: o.note, cats: o.cats, ok: c.ok, bad: c.bad, rep: c.rep, updated: String(o.ts || c.updated || '').slice(0, 10), ts: String(o.ts || '') }; });
 }
-const hidden = (p) => p.rep >= 2 || (p.rep >= 1 && p.ok < 3), listed = (p) => p.ok > 0 && !hidden(p) && !(p.bad >= 2 && p.bad > p.ok), out = ({ rep, ...p }) => p;
+const hidden = (p) => p.rep >= 2 || (p.rep >= 1 && p.ok < 3), listed = (p) => p.ok > 0 && !hidden(p) && !(p.bad >= 2 && p.bad > p.ok), out = ({ rep, ts, ...p }) => p;   // the newest first; the exact time stays here
 
 export default async (req) => {
   const c = cors(req), url = new URL(req.url), fail = (s, error, more = {}) => json(s, { ok: false, error, ...more }, c);
@@ -66,7 +66,7 @@ export default async (req) => {
     if (req.method === 'GET') {
       if (url.searchParams.get('owner')) { if (burst(req, 'community-owner', 40)) return fail(429, 'Too many tries. Please wait a few minutes.'); if (!owner()) return fail(401, 'Wrong code.'); return json(200, { ok: true, posts: (await read()).map(p => ({ ...p, hidden: hidden(p) })).sort((a, b) => b.rep - a.rep || (a.updated < b.updated ? 1 : -1)) }, c); }
       if (!url.searchParams.get('em')) return json(200, { ok: true, service: 'himma-community' }, c);
-      return json(200, { ok: true, posts: (await read()).filter(listed).sort((a, b) => (a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : b.ok - a.ok)).slice(0, 400).map(out) }, c);
+      return json(200, { ok: true, posts: (await read()).filter(listed).sort((a, b) => (a.ts < b.ts ? 1 : -1)).slice(0, 400).map(out) }, c);
     }
     if (req.method === 'DELETE') { if (burst(req, 'community-owner', 40)) return fail(429, 'Too many tries. Please wait a few minutes.'); if (!owner()) return fail(401, 'Wrong code.'); const id = url.searchParams.get('id') || ''; if (!ID.test(id)) return fail(400, 'Unknown post'); await wipe(id); return json(200, { ok: true }, c); }
     let body; try { const raw = await req.text(); if (raw.length > 3000) return fail(413, 'Request too large'); body = JSON.parse(raw); } catch (e) { return fail(400, 'Invalid JSON body'); }
@@ -84,7 +84,7 @@ export default async (req) => {
       await store.set(`v/${id}/${dev}`, stamp({ v: body.vote })); return json(200, { ok: true, post: await now(id) }, c);
     }
     // a new post
-    const p = {}; for (const k of Object.keys(LEN)) { const raw = String(body[k] ?? '').slice(0, 400); if (phoneSpots(raw, true).length || LINK.test(raw)) return fail(422, 'No phone numbers or links, please.', { why: 'contact', field: k }); p[k] = cleanText(raw, LEN[k]); }
+    const p = {}; for (const k of Object.keys(LEN)) { const raw = String(body[k] ?? '').slice(0, 400); if (phoneSpots(raw, true).length || LINK.test(raw)) return fail(422, 'No phone numbers or links, please.', { why: 'contact', field: k }); p[k] = cleanText(raw.replace(/[%٪]/g, '\uE000'), LEN[k]).replace(/\uE000/g, '%'); }   // "20% off" keeps its sign
     for (const k of NEED) if ((p[k].match(/\p{L}/gu) || []).length < 2) return fail(400, 'Something is missing.', { why: 'missing', field: k });
     p.em = String(body.em || ''); if (!EMIRATES.has(p.em)) return fail(400, 'Unknown emirate');
     p.cats = [...new Set((Array.isArray(body.cats) ? body.cats : []).map(String))].filter(x => CATS.includes(x)).slice(0, 2); if (!p.cats.length) p.cats = ['help'];

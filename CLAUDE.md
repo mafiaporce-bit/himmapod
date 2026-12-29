@@ -29,7 +29,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
-| Community (in Benefits) | `Comm` in community.js: `list`, `share`, `check` (missing fields are yellow), `one`; server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
+| Community (in Benefits) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
 | My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
 | Places and parking map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
 | Family and Settings | `UI.renderFamily` (wrapped by several files), family sharing `Fam` in share.js |
@@ -68,6 +68,7 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens. Texts: i18n.js, langs.js, and at the top of each newer file (`Object.assign(STR.en, …)`). A new text needs all 6 languages, except guides and official offers (English and Arabic). Arabic and Urdu are right to left: use `inset-inline`, `margin-inline`, `padding-inline`. Family Support has its own texts in `FS_STR`.
 
 ## Styles
+- Logo: `brand/himmapod-star.png` (Jim's picture), `-cut.png` without background, `himmapod-name.svg` = the name (Himma in Fredoka, the a is the star, POD in Sniglet, both OFL). `build.py` makes all web icons. The Android icons (`mipmap-*`, `ic_notify`) were made from the same picture. Slogan: "Every star shines differently" (`tagline`, 6 languages).
 - Phone first. PC from `min-width:900px` (side menu); tablet 640 to 899 px; some small-phone fixes below 520 and 480 px.
 - **One look (`src/night.css`, loaded last):** dark blue sky with stars (`#sky`, made at the end of himma.js), see-through cards with a thin line, blue glass for every main or chosen button (`--night-fill`, `--night-edge`, `--night-text`). A new button or card must use it: no bright solid blocks. Only Emergency is red. Yellow lines = something to check.
 - Everyone starts dark blue. Only `settings.theme === 'light'` gives the light look (Settings, Look and text size); an old `auto` counts as dark, and `darkOnce` in `migrate` moved everyone to dark one time. Colour variables: style.css, look.css, then night.css. The page always has `data-theme="dark"` or `"light"`. High contrast: `data-contrast="high"`. Check all of them.

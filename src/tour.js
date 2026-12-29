@@ -11,7 +11,7 @@ Object.assign(STR.en, {
   tour5T: 'Family Support', tour5: 'Picture routines with a calm Child View, home activities, and notes for appointments. Saved only on this phone.',
   tour6T: 'Emergency card', tour6: 'One tap for 998 and an emergency card with a QR code. Medical details never go to the AI.',
   tour7T: 'Shared parking map', tour7: 'Families check PoD parking, step-free entrances and accessible toilets, and share them with each other.',
-  tour8T: 'Private by design', tour8: 'The family\'s data stays on the phone. The AI only sees what it needs, after the family agrees, and never medicine names or phone numbers.\n\nNo one is broken. Everyone is determined.',
+  tour8T: 'Private by design', tour8: 'The family\'s data stays on the phone. The AI only sees what it needs, after the family agrees, and never medicine names or phone numbers.\n\nEvery star shines differently.',
 });
 Object.assign(STR.ar, {
   tourBtn: 'جولة للحكّام', tourSub: 'نظرة موجّهة على همّة في دقيقة واحدة',
@@ -23,7 +23,7 @@ Object.assign(STR.ar, {
   tour5T: 'دعم الأسرة', tour5: 'روتين بالصور مع عرض هادئ للطفل، وأنشطة في البيت، وملاحظات للمواعيد. يُحفظ على هذا الهاتف فقط.',
   tour6T: 'بطاقة الطوارئ', tour6: 'ضغطة واحدة للاتصال بـ998 وبطاقة طوارئ برمز QR. لا تُرسل التفاصيل الطبية إلى المساعد الذكي أبداً.',
   tour7T: 'خريطة المواقف المشتركة', tour7: 'تتحقق العائلات من مواقف أصحاب الهمم والمداخل بلا درج ودورات المياه المهيأة، وتشاركها مع بعضها.',
-  tour8T: 'الخصوصية أولاً', tour8: 'تبقى بيانات العائلة على الهاتف. لا يرى المساعد الذكي إلا ما يحتاجه، بعد موافقة العائلة، ولا يرى أسماء الأدوية أو أرقام الهواتف أبداً.\n\nلا أحد مكسور. كلنا أصحاب همّة.',
+  tour8T: 'الخصوصية أولاً', tour8: 'تبقى بيانات العائلة على الهاتف. لا يرى المساعد الذكي إلا ما يحتاجه، بعد موافقة العائلة، ولا يرى أسماء الأدوية أو أرقام الهواتف أبداً.\n\nكل نجمة تلمع بطريقتها.',
 });
 
 const Tour = {

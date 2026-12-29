@@ -14,21 +14,23 @@
   };
   Object.entries(T).forEach(([l, x]) => K.forEach((k, i) => { STR[l][k] = x[i]; }));
 }
+Object.entries({'en': 'What did you find?', 'ar': 'ماذا وجدت؟', 'ur': 'آپ کو کیا ملا؟', 'hi': 'आपको क्या मिला?', 'tl': 'Ano ang nakita mo?', 'ml': 'എന്താണ് കണ്ടത്?'}).forEach(([l, x]) => { STR[l].cmyWhat = x; });
+const CMI = Object.fromEntries(Object.entries({ free: '<path d="M4 9a2 2 0 0 0 0 6v3h16v-3a2 2 0 0 1 0-6V6H4z"/><path d="M14.500 6.500v2M14.500 11v2M14.500 15.500v2"/>', disc: '<path d="M12 3h8v8l-9 9-8-8z"/><circle cx="15.800" cy="8.200" r="1.300"/>', play: '<path d="M12 20V9M5 20h14M12 9a3.500 3.500 0 1 0 0-.010M7 20c0-4 1.500-6 5-6s5 2 5 6"/>', food: '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M16.500 21v-7H14c0-6 1-10 2.500-11z"/>', quiet: '<path d="M19 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9 10z"/>', park: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16.500V8h3a2.500 2.500 0 0 1 0 5h-3"/>', help: '<path d="M12 20S4.500 15.500 4.500 9.800A4 4 0 0 1 12 8a4 4 0 0 1 7.500 1.800C19.500 15.500 12 20 12 20z"/>' }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 const Comm = {
-  posts: [], state: 'idle', at: 0, busy: null, cat: '', area: '', text: '', draft: null, edit: '', open: '', wait: false, bad: '',
+  posts: [], state: 'idle', at: 0, busy: null, cat: '', area: '', text: '', draft: null, edit: '', wait: false, bad: '', shown: 12,
   CATS: ['free', 'disc', 'play', 'food', 'quiet', 'park', 'help'], F: ['title', 'shop', 'area', 'who', 'note'], NEED: ['title', 'shop', 'area'], LEN: { title: 70, shop: 60, area: 60, who: 80, note: 160 },
   is(k) { return UI.tab === 'benefits' && Easy.sub === k; },
   paint() { if (UI.tab !== 'benefits' || !/^(community|cm-)/.test(Easy.sub)) return; const y = scrollY; UI.renderBenefits(); scrollTo(0, y); },
   api(method, body) { return CMap.call.call({ url: () => CMap.url().replace(/map$/, 'community') }, method, body && { ...body, device: CMap.device() }, 'all'); },
   mine() { const s = State.get(); return s.commMine || (s.commMine = {}); }, votes() { const s = State.get(); return s.commVotes || (s.commVotes = {}); }, gone() { const s = State.get(); return s.commGone || (s.commGone = {}); },
   /** everything that arrives is checked field by field: it was written by other people */
-  clean(p) { p = p && typeof p === 'object' ? p : {}; const n = v => Math.max(0, Math.min(1e6, parseInt(v, 10) || 0)), o = { id: String(p.id || ''), em: p.em, ok: n(p.ok), bad: n(p.bad), cats: P2.arr(p.cats).filter(c => this.CATS.includes(c)).slice(0, 2) }; this.F.forEach(k => { o[k] = P2.str(p[k], this.LEN[k]); }); return /^c[a-f0-9]{14}$/.test(o.id) && EMIRATES.includes(o.em) && this.NEED.every(k => o[k]) ? o : null; },
+  clean(p) { p = p && typeof p === 'object' ? p : {}; const n = v => Math.max(0, Math.min(1e6, parseInt(v, 10) || 0)), o = { id: String(p.id || ''), em: p.em, ok: n(p.ok), bad: n(p.bad), day: P2.str(p.updated, 10), cats: P2.arr(p.cats).filter(c => this.CATS.includes(c)).slice(0, 2) }; this.F.forEach(k => { o[k] = P2.str(p[k], this.LEN[k]); }); if (!o.cats.length) o.cats = ['help']; return /^c[a-f0-9]{14}$/.test(o.id) && EMIRATES.includes(o.em) && this.NEED.every(k => o[k]) ? o : null; },
   load(force) {
     Offers.load(); if (this.busy) return this.busy; const age = Date.now() - this.at; if (!force && ((this.state === 'ok' && age < 180000) || (this.state === 'off' && age < 30000))) return Promise.resolve();
     return (this.busy = (async () => { try { this.posts = P2.arr((await this.api('GET')).posts).map(p => this.clean(p)).filter(Boolean); this.state = 'ok'; } catch (e) { this.state = 'off'; } this.at = Date.now(); this.busy = null; if (this.is('community')) this.paint(); })());
   },
   /** posts, and the offers families shared before Community was there */
-  all() { return [...this.posts.filter(p => !this.gone()[p.id]), ...Offers.fam.filter(o => !Offers.gone(o)).map(o => ({ id: o.id, offer: true, em: o.em, title: Offers.what(o), shop: o.name, area: emName(o.em), cats: [{ free: 'free', pct: 'disc', park: 'park' }[o.kind]], ok: o.ok, bad: o.bad }))]; },
+  all() { return [...this.posts.filter(p => !this.gone()[p.id]), ...Offers.fam.filter(o => !Offers.gone(o)).map(o => ({ id: o.id, offer: true, em: o.em, title: Offers.what(o), shop: o.name, area: emName(o.em), cats: [{ free: 'free', pct: 'disc', park: 'park' }[o.kind]], ok: o.ok, bad: o.bad })), ]; },
   trust(p) { return p.ok >= 3 ? `<em class="ok">${h(t('ofWorked', { n: p.ok }))}</em>` : `<em class="new">${h(t('ofNew'))}</em>`; },
   tags(p) { return `<span class="cmtags">${this.trust(p)}${p.cats.map(c => `<em>${h(t('cmyC_' + c))}</em>`).join('')}</span>`; },
   chip(act, v, label, on) { return `<button class="cmchip" data-act="${act}" data-v="${h(v)}" aria-pressed="${on}">${h(label)}</button>`; },
@@ -37,10 +39,19 @@ const Comm = {
     const cats = this.CATS.filter(c => c === this.cat || all.some(p => p.cats.includes(c))), places = Object.entries(areas).sort((a, b) => b[1].n - a[1].n).slice(0, 12); if (this.area && !areas[this.area]) this.area = '';
     const l = all.filter(p => (!this.cat || p.cats.includes(this.cat)) && (!this.area || key(p.area) === this.area)).sort((a, b) => (b.em === em) - (a.em === em));
     const off = this.state === 'off' ? `<p class="ofoff">${ICON.info}<span>${h(t('cmyOff'))}</span><button class="btn sm" data-act="cm-retry">${h(t('lostTry'))}</button></p>` : '';
-    return `${off}${all.length ? `<div class="cmrow" role="group" aria-label="${h(t('cmyF_title'))}">${this.chip('cm-cat', '', t('ofAll'), !this.cat)}${cats.map(c => this.chip('cm-cat', c, t('cmyC_' + c), this.cat === c)).join('')}</div>` : ''}${places.length ? `<div class="cmrow" role="group" aria-label="${h(t('cmyF_area'))}">${places.map(([k, a]) => this.chip('cm-area', k, a.name, this.area === k)).join('')}</div>` : ''}
-      ${l.map(p => `<button class="cmpost" data-act="${p.offer ? 'offer-open' : 'cm-open'}" data-id="${h(p.id)}"><b dir="auto">${h(p.title)}</b><span dir="auto">${h(p.shop)} · ${h(p.area)}</span>${this.tags(p)}</button>`).join('')}
-      ${l.length ? `<p class="ezfoot">${h(t('cmyCall'))}</p>` : this.state === 'off' ? '' : this.state === 'ok' ? `<p class="cmnone">${h(t(all.length ? 'cmyNoneF' : 'cmyNone'))}</p>` : '<p class="cmnone"><span class="spin"></span></p>'}
-      <div class="cmadd"><button class="btn primary" data-act="cm-new">${Easy.I.plus}<span>${h(t('cmyShare'))}</span></button></div>`;
+    // a feed: the box to share on top, then the filters, then one post after the other. More come while you scroll.
+    const top = `<section class="cmnew"><i class="cmava star" aria-hidden="true"></i><button class="cmwhat" data-act="cm-new">${h(t('cmyWhat'))}</button><button class="cmmic" data-act="cm-new" data-talk="1" aria-label="${h(t('cmyTalk'))}">${ICON.mic}</button></section>`;
+    return `${off}${top}${all.length ? `<div class="cmrow" role="group" aria-label="${h(t('cmyF_title'))}">${this.chip('cm-cat', '', t('ofAll'), !this.cat)}${cats.map(c => this.chip('cm-cat', c, t('cmyC_' + c), this.cat === c)).join('')}</div>` : ''}${places.length ? `<div class="cmrow" role="group" aria-label="${h(t('cmyF_area'))}">${places.map(([k, a]) => this.chip('cm-area', k, a.name, this.area === k)).join('')}</div>` : ''}
+      <div class="cmfeed" role="feed">${l.slice(0, this.shown).map(p => this.post1(p)).join('')}</div>${l.length > this.shown ? '<p class="cmnone" id="cmMore"><span class="spin"></span></p>' : ''}
+      ${l.length ? `<p class="ezfoot">${h(t('cmyCall'))}</p>` : this.state === 'off' ? '' : this.state === 'ok' ? `<p class="cmnone">${h(t(all.length ? 'cmyNoneF' : 'cmyNone'))}</p>` : '<p class="cmnone"><span class="spin"></span></p>'}`;
+  },
+  when(p) { if (!/^\d{4}-\d\d-\d\d$/.test(p.day || '')) return ''; return fmtDate(p.day); },
+  /** one post, like in a social feed: the mall on top, the topic large on a coloured field, the details, and the answers of families */
+  post1(p) {
+    const v = p.offer ? Offers.votes()[p.id] : this.votes()[p.id], c = p.cats[0], line = (k, x) => x ? `<p><small>${h(t('cmyF_' + k))}</small> <span dir="auto">${h(x)}</span></p>` : '';
+    const vote = (x, icon, label) => `<button class="${v === x ? 'on' : ''}" aria-pressed="${v === x}" data-act="${p.offer ? 'offer-vote' : 'cm-vote'}" data-id="${h(p.id)}" data-v="${x}">${Offers.svg(icon)}<span>${h(label)}</span></button>`;
+    return `<article class="cmpost" aria-label="${h(p.title)}, ${h(p.area)}"><header><i class="cmava ${c}" aria-hidden="true">${CMI[c]}</i><div><b dir="auto">${h(p.area)}</b><span dir="auto">${h([p.shop, p.offer || p.area === emName(p.em) ? '' : emName(p.em), this.when(p)].filter(Boolean).join(' · '))}</span></div>${p.offer ? '' : `<button class="cmdots" data-act="cm-menu" data-id="${h(p.id)}" aria-label="${h(t(this.mine()[p.id] ? 'ofDel' : 'cmyReport'))}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="19" cy="12" r="1.800"/></svg></button>`}</header>
+      <div class="cmtopic ${c}"><h2 dir="auto">${h(p.title)}</h2>${CMI[c]}</div>${p.who || p.note ? `<div class="cmtext">${line('who', p.who)}${line('note', p.note)}</div>` : ''}${this.tags(p)}<footer>${vote('ok', 'up', t('ofYes'))}${vote('bad', 'down', t('ofNo'))}</footer></article>`;
   },
   box(id, value, ph, buttons, label) { return `<section class="cmbox"><label class="cmlbl" for="${id}">${h(label)}</label><textarea id="${id}" dir="auto" rows="${id === 'cmText' ? 4 : 2}" maxlength="${id === 'cmText' ? 800 : 160}" placeholder="${h(ph)}">${h(value)}</textarea><div>${buttons}</div></section>`; },
   talkBtn(id) { const on = Mic.active && this.talking === id; return `<button class="btn ${on ? 'on' : ''}" data-act="cm-talk" data-for="${id}">${on ? Easy.I.stop || ICON.mic : ICON.mic}<span>${h(t(on ? 'cmyStop' : 'cmyTalk'))}</span></button>`; },
@@ -54,12 +65,7 @@ const Comm = {
       <div class="cmrow wrap" role="group" aria-label="${h(t('cmyF_title'))}">${this.CATS.map(c => this.chip('cm-dcat', c, t('cmyC_' + c), d.cats.includes(c))).join('')}</div>
       <button class="btn block primary cmgo" data-act="cm-post" ${miss.length || this.edit || this.wait ? 'disabled' : ''}><span>${h(t(this.wait ? 'cmyBusy' : 'cmySend'))}</span></button><p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyPriv'))}</span></p>`;
   },
-  one() {
-    const p = this.posts.find(x => x.id === this.open); if (!p) return `<p class="cmnone">${h(t('cmyNone'))}</p>`; const v = this.votes()[p.id], mine = this.mine()[p.id];
-    return `<section class="cmcard">${this.tags(p)}<dl>${['shop', 'area', 'who', 'note'].filter(k => p[k]).map(k => `<dt>${h(t('cmyF_' + k))}</dt><dd dir="auto">${h(p[k])}${k === 'area' ? ` · ${h(emName(p.em))}` : ''}</dd>`).join('')}</dl><h2>${h(v ? t('ofThanks') : t('ofQ'))}</h2><div class="cmtwo"><button class="btn ${v === 'ok' ? 'on' : ''}" aria-pressed="${v === 'ok'}" data-act="cm-vote" data-v="ok"><span>${h(t('ofYes'))}</span></button><button class="btn ${v === 'bad' ? 'on' : ''}" aria-pressed="${v === 'bad'}" data-act="cm-vote" data-v="bad"><span>${h(t('ofNo'))}</span></button></div></section>
-      <p class="ezfoot">${h(t('cmyCall'))}</p><p class="cmend"><button data-act="${mine ? 'cm-del' : 'cm-report'}">${h(t(mine ? 'ofDel' : 'cmyReport'))}</button></p>`;
-  },
-  pages() { const s = Easy.sub; if (/^(community|cm-post)$/.test(s)) this.load(); return { community: { title: t('cmyT'), nodes: [s === 'community' ? this.list() : ''] }, 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] }, 'cm-post': { title: this.posts.find(x => x.id === this.open)?.title || t('cmyT'), nodes: [s === 'cm-post' ? this.one() : ''] } }; },
+  pages() { const s = Easy.sub; if (s === 'community') this.load(); return { community: { title: t('cmyT'), nodes: [s === 'community' ? this.list() : ''] }, 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] } }; },
   cats(x) { x = x.toLowerCase(); const r = [['free', /free|مجان|مفت|मुफ़्त|मुफ्त|libre|സൗജന്യ/], ['disc', /%|percent|discount|\boff\b|خصم|رعایت|छूट|diskuwento|bawas|കിഴിവ്/], ['park', /parking|موقف|مواقف|پارکنگ|पार्किंग|paradahan|പാർക്കിംഗ്/], ['quiet', /quiet|calm|هادئ|پرسکون|शांत|tahimik|ശാന്ത/], ['play', /play|لعب|ألعاب|کھیل|खेल|palaruan|കളി/], ['food', /food|lunch|dinner|restaurant|cafe|café|مطعم|طعام|کھانا|खाना|pagkain|ഭക്ഷണ/]].filter(([, re]) => re.test(x)).map(([k]) => k).slice(0, 2); return r.length ? r : ['help']; },
   /** without the AI: only what is easy to see. Everything else stays empty and is shown as missing. */
   read(x) {
@@ -87,19 +93,22 @@ const Comm = {
     this.talking = id; Speech.stop(); Mic.listen(x => { put(x); Live.sink = null; this.talking = ''; this.paint(); }, () => { Live.sink = null; this.talking = ''; setTimeout(() => this.paint(), 0); }); Live.sink = Mic.active ? put : null; this.paint();
   },
 };
-Object.assign(Easy.PARENT, { 'cm-share': 'community', 'cm-check': 'cm-share', 'cm-post': 'community' });
+Object.assign(Easy.PARENT, { 'cm-share': 'community', 'cm-check': 'cm-share' });
 document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'cmEm' && Comm.draft) Comm.draft.em = e.target.value; });
 Object.assign(Act, {
-  'cm-new': () => { Comm.bad = ''; Easy.open('cm-share'); }, 'offer-add': () => { UI.go('benefits'); Easy.open('community'); Easy.open('cm-share'); }, 'cm-retry': () => Comm.load(true),
-  'cm-cat': el => { Comm.cat = el.dataset.v; Comm.paint(); }, 'cm-area': el => { Comm.area = Comm.area === el.dataset.v ? '' : el.dataset.v; Comm.paint(); },
-  'cm-open': el => { Comm.open = el.dataset.id; Easy.open('cm-post'); }, 'cm-talk': el => Comm.talk(el.dataset.for), 'cm-sort': () => Comm.sort(), 'cm-post': () => Comm.post(),
+  'cm-new': el => { Comm.bad = ''; Easy.open('cm-share'); if (el?.dataset?.talk) Comm.talk('cmText'); }, 'offer-add': () => { UI.go('benefits'); Easy.open('community'); Easy.open('cm-share'); }, 'cm-retry': () => Comm.load(true),
+  'cm-cat': el => { Comm.shown = 12; Comm.cat = el.dataset.v; Comm.paint(); }, 'cm-area': el => { Comm.shown = 12; Comm.area = Comm.area === el.dataset.v ? '' : el.dataset.v; Comm.paint(); },
+  'cm-menu': el => { const id = el.dataset.id; Act[Comm.mine()[id] ? 'cm-del' : 'cm-report'](id); }, 'cm-talk': el => Comm.talk(el.dataset.for), 'cm-sort': () => Comm.sort(), 'cm-post': () => Comm.post(),
   'cm-edit': el => { if (Comm.draft) { Comm.edit = el.dataset.k; Comm.paint(); $('#cmOne')?.focus(); } },
   'cm-save': () => { if (Mic.active) Mic.listen(); if (Comm.draft && Comm.edit) Comm.draft[Comm.edit] = P2.str(Comm.draft[Comm.edit], Comm.LEN[Comm.edit]).trim(); Comm.edit = ''; Comm.bad = ''; Comm.paint(); },
   'cm-dcat': el => { const c = Comm.draft?.cats, v = el.dataset.v; if (!c) return; if (c.includes(v)) c.splice(c.indexOf(v), 1); else { c.push(v); if (c.length > 2) c.shift(); } Comm.paint(); },
-  'cm-vote': async el => { const id = Comm.open, v = el.dataset.v, vs = Comm.votes(), was = vs[id]; if (was === v) return; vs[id] = v; Comm.paint(); try { const o = Comm.clean((await Comm.api('POST', { id, vote: v })).post); if (o) Comm.posts = Comm.posts.map(x => x.id === id ? o : x); State.save(); Comm.paint(); } catch (e) { if (was) vs[id] = was; else delete vs[id]; UI.toast(t('cmyOff')); Comm.paint(); } },
-  'cm-report': () => { const id = Comm.open; UI.sheet(t('cmyReport'), `<p>${h(t('cmyReportQ'))}</p>`, [{ label: t('cancel') }, { label: t('cmyReport'), cls: 'danger', onClick: async () => { try { await Comm.api('POST', { id, report: true }); Comm.gone()[id] = 1; State.save(); if (Comm.is('cm-post')) setTimeout(() => Easy.back(), 290); UI.toast(t('cmyReported')); } catch (e) { UI.toast(t('cmyOff')); return false; } } }]); },
-  'cm-del': () => { const id = Comm.open; UI.sheet(t('ofDel'), `<p>${h(t('cmyDelQ'))}</p>`, [{ label: t('cancel') }, { label: t('ofDel'), cls: 'danger', onClick: async () => { try { await Comm.api('POST', { id, remove: true }); delete Comm.mine()[id]; delete Comm.votes()[id]; State.save(); Comm.posts = Comm.posts.filter(x => x.id !== id); if (Comm.is('cm-post')) setTimeout(() => Easy.back(), 290); } catch (e) { UI.toast(t('cmyOff')); return false; } } }]); },
+  'cm-vote': async el => { const id = el.dataset.id, v = el.dataset.v, vs = Comm.votes(), was = vs[id]; if (was === v) return; vs[id] = v; Comm.paint(); try { const o = Comm.clean((await Comm.api('POST', { id, vote: v })).post); if (o) Comm.posts = Comm.posts.map(x => x.id === id ? o : x); State.save(); Comm.paint(); } catch (e) { if (was) vs[id] = was; else delete vs[id]; UI.toast(t('cmyOff')); Comm.paint(); } },
+  'cm-report': id => { UI.sheet(t('cmyReport'), `<p>${h(t('cmyReportQ'))}</p>`, [{ label: t('cancel') }, { label: t('cmyReport'), cls: 'danger', onClick: async () => { try { await Comm.api('POST', { id, report: true }); Comm.gone()[id] = 1; State.save(); Comm.paint(); UI.toast(t('cmyReported')); } catch (e) { UI.toast(t('cmyOff')); return false; } } }]); },
+  'cm-del': id => { UI.sheet(t('ofDel'), `<p>${h(t('cmyDelQ'))}</p>`, [{ label: t('cancel') }, { label: t('ofDel'), cls: 'danger', onClick: async () => { try { await Comm.api('POST', { id, remove: true }); delete Comm.mine()[id]; delete Comm.votes()[id]; State.save(); Comm.posts = Comm.posts.filter(x => x.id !== id); Comm.paint(); } catch (e) { UI.toast(t('cmyOff')); return false; } } }]); },
 });
 /* leaving the page stops the microphone */
 { const back = Easy.back; Easy.back = function () { if (/^cm-/.test(Easy.sub) && Mic.active) { Live.sink = null; Mic.listen(); } return back.apply(this, arguments); }; }
+/* more posts come while the person scrolls */
+addEventListener('scroll', () => { const m = $('#cmMore'); if (m && Comm.is('community') && m.getBoundingClientRect().top < innerHeight + 500) { Comm.shown += 12; Comm.paint(); } }, { passive: true });
+{ const o = Offers.repaint; Offers.repaint = function () { o.apply(this, arguments); if (Comm.is('community')) Comm.paint(); }; }
