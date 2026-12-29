@@ -25,5 +25,7 @@
  "hmReply": "Say yes or no, or tap a button.",
  "hmElse": "What else can I help you with?",
  "rTrip": "Here are your saved places, with their parking for People of Determination.",
- "rBenefits": "Here is your benefits list. Tap one to see what to do next."
+ "rBenefits": "Here is your benefits list. Tap one to see what to do next.",
+ "greet": "Hey, I’m okay. What do you want to do today?",
+ "hello": "Hi, I’m Himma. How can I help you?"
 }
