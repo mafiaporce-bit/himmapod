@@ -1,5 +1,5 @@
-/* Settings → Connections: what Himma will connect to later. Display only: every switch is off and stays off,
-   nothing is asked, read or saved. Conn.asks / Conn.answer: the honest answer when someone asks Himma to read WhatsApp or email. */
+/* Settings → Connections: what Himma will connect to later. Display only here: every switch is off and stays off,
+   nothing is asked, read or saved. The first card, phone reminders, is real in the Android app: phone.js. Conn.asks / Conn.answer: the honest answer when someone asks Himma to read WhatsApp or email. */
 Object.assign(STR.en, {
   cnT: 'Connections', cnS: 'Reminders, messages, email', cnSoon: 'Coming soon', cnTap: 'This is coming soon. Nothing is connected.', cnOk1: 'Always your choice.', cnOk2: 'Off until you turn it on. You can turn it off at any time.',
   cnHow: 'How it will work', cnWill: 'What Himma will read', cnNot: 'What Himma will not read', cnYes: 'You say yes first', cnYesS: 'Nothing starts before you turn it on and agree.',
