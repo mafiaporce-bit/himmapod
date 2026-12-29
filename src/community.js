@@ -42,17 +42,21 @@ const Comm = {
     const off = this.state === 'off' ? `<p class="ofoff">${ICON.info}<span>${h(t('cmyOff'))}</span><button class="btn sm" data-act="cm-retry">${h(t('lostTry'))}</button></p>` : '';
     // a feed: one line with two filters, then one post after the other. More come while you scroll.
     this.opts = { cat: [['', t('ofAll'), all.length], ...cats.map(c => [c, t('cmyC_' + c), all.filter(p => p.cats.includes(c)).length])], area: [['', t('ofAll'), all.length], ...places.map(([k, a]) => [k, a.name, a.n])] };
-    const pick = (f, icon, label) => { const v = this[f], o = this.opts[f].find(x => x[0] === v); return `<button class="cmpick ${v ? 'on' : ''}" data-act="cm-filter" data-f="${f}" aria-label="${h(label)}: ${h(v && o ? o[1] : t('ofAll'))}">${icon}<span dir="auto">${h(v && o ? o[1] : label)}</span><svg class="dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`; };
-    return `${off}${all.length ? `<div class="cmpicks">${pick('cat', CMI.disc, t('cmyF_title'))}${places.length ? pick('area', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.500"/></svg>', t('ofAddPlace')) : ''}</div>` : ''}
+    const pick = (f, label) => { const v = this[f], o = this.opts[f].find(x => x[0] === v); return `<button class="cmpick ${v ? 'on' : ''}" data-act="cm-filter" data-f="${f}" aria-label="${h(label)}: ${h(v && o ? o[1] : t('ofAll'))}"><span dir="auto">${h(v && o ? o[1] : label)}</span><svg class="dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`; };
+    queueMicrotask(() => this.fit());
+    // one box: what did you find, the two filters and the microphone
+    return `${off}<div class="cmbox1"><button class="cmwhat" data-act="cm-new"><span>${h(t('cmyWhat'))}</span></button>${all.length ? pick('cat', t('cmyF_title')) + (places.length ? pick('area', t('ofAddPlace')) : '') : ''}<button class="cmmic ${Mic.active ? 'on' : ''}" data-act="cm-mic" aria-label="${h(t('cmyTalk'))}">${ICON.mic}</button></div>
       <div class="cmfeed" role="feed">${l.slice(0, this.shown).map(p => this.post1(p)).join('')}</div>${l.length > this.shown ? '<p class="cmnone" id="cmMore"><span class="spin"></span></p>' : ''}
       ${l.length ? `<p class="ezfoot">${h(t('cmyCall'))}</p>` : this.state === 'off' ? '' : this.state === 'ok' ? `<p class="cmnone">${h(t(all.length ? 'cmyNoneF' : 'cmyNone'))}</p>` : '<p class="cmnone"><span class="spin"></span></p>'}`;
   },
+  /** if a word would be cut off in the box (a chosen mall, a long language, big letters), the filters get their own line in it */
+  fit() { const b = $('.cmbox1'); if (b) b.classList.toggle('two', false), b.classList.toggle('two', [...b.querySelectorAll('span')].some(x => x.scrollWidth > x.clientWidth + 1)); },
   when(p) { if (!/^\d{4}-\d\d-\d\d$/.test(p.day || '')) return ''; return fmtDate(p.day); },
   /** one post, like in a social feed: the mall on top, the topic large on a coloured field, the details, and the answers of families */
   post1(p) {
     const v = p.offer ? Offers.votes()[p.id] : this.votes()[p.id], c = p.cats[0], line = (k, x) => x ? `<p>${CMI[k]}<span><small>${h(t('cmyS_' + k))}:</small> <bdi>${h(x)}</bdi></span></p>` : '';
     const vote = (x, icon, label) => `<button class="${v === x ? 'on' : ''}" aria-pressed="${v === x}" data-act="${p.offer ? 'offer-vote' : 'cm-vote'}" data-id="${h(p.id)}" data-v="${x}">${Offers.svg(icon)}<span>${h(label)}</span></button>`;
-    return `<article class="cmpost" aria-label="${h(p.title)}, ${h(p.area)}"><header><i class="cmava ${c}" aria-hidden="true">${CMI[c]}</i><div><b dir="auto">${h(p.area)}</b><span dir="auto">${h(p.shop)}</span><span class="cmday">${h([p.offer || p.area === emName(p.em) ? '' : emName(p.em), this.when(p)].filter(Boolean).join(' · '))}</span></div>${p.offer ? '' : `<button class="cmdots" data-act="cm-menu" data-id="${h(p.id)}" aria-label="${h(t(this.mine()[p.id] ? 'ofDel' : 'cmyReport'))}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="19" cy="12" r="1.800"/></svg></button>`}</header>
+    return `<article class="cmpost" aria-label="${h(p.title)}, ${h(p.area)}"><header><i class="cmava ${c}" aria-hidden="true">${CMI[c]}</i><div><b dir="auto">${h(p.area)}</b><span class="cmshop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.500"/></svg><bdi>${h(p.shop)}</bdi></span><span class="cmday">${h([p.offer || p.area === emName(p.em) ? '' : emName(p.em), this.when(p)].filter(Boolean).join(' · '))}</span></div>${p.offer ? '' : `<button class="cmdots" data-act="cm-menu" data-id="${h(p.id)}" aria-label="${h(t(this.mine()[p.id] ? 'ofDel' : 'cmyReport'))}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="19" cy="12" r="1.800"/></svg></button>`}</header>
       <div class="cmtopic ${c}"><h2 dir="auto">${h(p.title)}</h2>${CMI[c]}</div>${p.who || p.note ? `<div class="cmtext">${line('who', p.who)}${line('note', p.note)}</div>` : ''}${this.tags(p)}<footer>${vote('ok', 'up', t('ofYes'))}${vote('bad', 'down', t('ofNo'))}</footer></article>`;
   },
   box(id, value, ph, buttons, label) { return `<section class="cmbox"><label class="cmlbl" for="${id}">${h(label)}</label><textarea id="${id}" dir="auto" rows="${id === 'cmText' ? 4 : 2}" maxlength="${id === 'cmText' ? 800 : 160}" placeholder="${h(ph)}">${h(value)}</textarea><div>${buttons}</div></section>`; },
@@ -67,7 +71,7 @@ const Comm = {
       <div class="cmrow wrap" role="group" aria-label="${h(t('cmyF_title'))}">${this.CATS.map(c => this.chip('cm-dcat', c, t('cmyC_' + c), d.cats.includes(c))).join('')}</div>
       <button class="btn block primary cmgo" data-act="cm-post" ${miss.length || this.edit || this.wait ? 'disabled' : ''}><span>${h(t(this.wait ? 'cmyBusy' : 'cmySend'))}</span></button><p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyPriv'))}</span></p>`;
   },
-  pages() { const s = Easy.sub; if (s === 'community') this.load(); return { community: { title: t('cmyT'), tool: `<button class="cmwhat" data-act="cm-new"><span>${h(t('cmyWhat'))}</span></button><button class="cmmic ${Mic.active ? 'on' : ''}" data-act="cm-mic" aria-label="${h(t('cmyTalk'))}">${ICON.mic}</button>`, nodes: [s === 'community' ? this.list() : ''] }, 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] } }; },
+  pages() { const s = Easy.sub; if (s === 'community') this.load(); return { community: { title: t('cmyT'), tool: `<i class="cmmid"></i>`, nodes: [s === 'community' ? this.list() : ''] }, 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] } }; },
   cats(x) { x = x.toLowerCase(); const r = [['free', /free|مجان|مفت|मुफ़्त|मुफ्त|libre|സൗജന്യ/], ['disc', /%|percent|discount|\boff\b|خصم|رعایت|छूट|diskuwento|bawas|കിഴിവ്/], ['park', /parking|موقف|مواقف|پارکنگ|पार्किंग|paradahan|പാർക്കിംഗ്/], ['quiet', /quiet|calm|هادئ|پرسکون|शांत|tahimik|ശാന്ത/], ['play', /play|لعب|ألعاب|کھیل|खेल|palaruan|കളി/], ['food', /food|lunch|dinner|restaurant|cafe|café|مطعم|طعام|کھانا|खाना|pagkain|ഭക്ഷണ/]].filter(([, re]) => re.test(x)).map(([k]) => k).slice(0, 2); return r.length ? r : ['help']; },
   /** without the AI: only what is easy to see. Everything else stays empty and is shown as missing. */
   read(x) {
@@ -78,7 +82,7 @@ const Comm = {
   /** the microphone on the feed: the same floating box as on Ask. Arrow = Himma sorts the words, square = the words go into the text box. */
   mic() {
     if (Mic.active) { Live.end(); Mic.listen(); this.paint(); return; }
-    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-benefits .ezhead', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
+    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-benefits .cmbox1', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
     Mic.listen(x => this.said(x), () => setTimeout(() => this.paint(), 0)); if (!Mic.active && !Live.kept) Live.host = null; this.paint();
   },
   said(x) { if (Talk.stops(x)) return; this.text = x; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
