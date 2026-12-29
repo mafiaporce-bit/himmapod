@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking import — Himmapod</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a1534">
+<link rel="icon" href="<!--ICON-->">
+<style>
+/*FONT*/
+:root{color-scheme:dark;--bg:#0a1534;--card:rgba(24,40,80,.82);--edge:#88bdff34;--edge2:#7d9fd3;--ink:#f2f6ff;--ink2:#c3d3ee;--blue:#8ec9ff;--fill:#1a4676;--fedge:#66c9ff70;--ftext:#d9f0ff;--glow:inset 0 0 17px #0b99ff14,0 3px 24px #1688ff1c;--field:#101f42;--check:#ffdf9e;--checkbg:#2f3350;--checkedge:#ffd98a66;--ok:#a5f0de;--bad:#ffc0cc}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 1.0625rem/1.55 "Readex Pro",Tahoma,Arial,sans-serif;background:radial-gradient(ellipse 92% 51% at 50% 33%,#102e60 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0a1534 75%,#0b1534);background-attachment:fixed}
+.stars{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 18%,#bfe4ff 0 1px,transparent 2px),radial-gradient(circle at 78% 9%,#bfe4ff 0 1.2px,transparent 2.400px),radial-gradient(circle at 91% 41%,#8ec9ff 0 1px,transparent 2px),radial-gradient(circle at 6% 63%,#8ec9ff 0 1.2px,transparent 2.400px),radial-gradient(circle at 86% 78%,#bfe4ff 0 1px,transparent 2px),radial-gradient(circle at 34% 88%,#8ec9ff 0 1px,transparent 2px),radial-gradient(ellipse 57% 21% at 12% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 55% 23% at 84% 25%,#006f9137,transparent 95%)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--blue);text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+[tabindex="-1"]:focus{outline:0}
+.top{max-width:980px;margin:0 auto;padding:14px 16px 4px;display:flex;align-items:center;gap:12px}
+.top img{width:46px;height:46px}.top b{flex:1;font-weight:600;font-size:1.15rem}
+main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:1.62rem;line-height:1.25;font-weight:550;letter-spacing:-.02em;margin:10px 0 8px;text-wrap:balance}
+h2{font-size:1.18rem;line-height:1.35;font-weight:600;margin:0 0 6px}
+h3{font-size:1rem;font-weight:600;margin:20px 0 6px}
+p{margin:0 0 12px}.sub{color:var(--ink2);font-size:1rem}
+.card{background:var(--card);box-shadow:inset 0 0 0 1px var(--edge);border-radius:22px;padding:20px 18px;margin:14px 0}
+.card>:last-child{margin-bottom:0}
+fieldset{border:0;margin:0;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border:0;border-radius:18px;background:#16294f;box-shadow:inset 0 0 0 1px #88bdff55;color:var(--ink);font-weight:500;text-align:center;text-decoration:none}
+.btn.main{background:var(--fill);color:var(--ftext);box-shadow:inset 0 0 0 1px var(--fedge),var(--glow);font-weight:600;width:100%;min-height:58px;font-size:1.1rem}
+.btn[disabled],fieldset[disabled] .btn{opacity:.5;cursor:default}
+@media (hover:hover){.btn:not([disabled]):hover,.pick:hover,.nav button:hover{filter:brightness(1.15)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 18px}
+.nav button{min-height:54px;padding:8px 10px;border:0;border-radius:18px;background:#14244acc;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink2);font-weight:500}
+.nav [aria-current]{background:var(--fill);color:#bce9ff;box-shadow:inset 0 0 0 1px var(--fedge),var(--glow);font-weight:600}
+label,.lab{display:block;font-weight:500;margin:0 0 6px}
+.f{margin:16px 0 0}.f small{display:block;font-size:1rem;color:var(--ink2);margin:6px 0 0}
+input:not([type=radio],[type=checkbox],[type=file]),select{width:100%;min-height:52px;border:1px solid var(--edge2);border-radius:14px;background:var(--field);padding:10px 14px;color-scheme:dark}
+select{text-overflow:ellipsis}select option{background:#14244a;color:var(--ink)}
+[aria-invalid=true]{border-color:var(--check)!important;box-shadow:0 0 0 1px var(--check)}
+.err{color:var(--check);font-weight:500;margin:8px 0 0}.err:empty{display:none}
+.note{background:var(--checkbg);box-shadow:inset 0 0 0 1px var(--checkedge);color:var(--check);border-radius:16px;padding:14px 16px;margin:14px 0 0}.note p{margin:0 0 6px}.note p:last-of-type{margin:0}.note .btn{margin-top:12px;color:var(--ink)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;border:2px dashed #88bdff66;border-radius:20px;padding:24px 14px;margin:14px 0 0;position:relative}
+.drop.over{background:#1a467688;border-color:var(--blue)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;inset:auto auto 40px 50%}.drop input:focus-visible+.btn{outline:3px solid var(--blue);outline-offset:3px}
+.drop .btn{margin:0;cursor:pointer;width:auto;padding-inline:30px}.drop p{margin:0}
+.big{display:grid;gap:10px;margin:14px 0 0}
+.pick{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 16px;border-radius:18px;background:#101f42;box-shadow:inset 0 0 0 1px var(--edge2);margin:0;cursor:pointer;font-weight:500}
+.pick input{appearance:none;flex:none;width:26px;height:26px;margin:0;border-radius:50%;background:var(--field);box-shadow:inset 0 0 0 2px var(--edge2)}.pick input:checked{background:radial-gradient(circle,#071634 0 5px,var(--blue) 6px);box-shadow:none}
+::placeholder{color:#a3b7db;opacity:1}
+.pick:has(:checked){background:var(--fill);box-shadow:inset 0 0 0 2px var(--blue)}.pick:has(:focus-visible){outline:3px solid var(--blue);outline-offset:3px}.pick input:focus-visible{outline:0}
+.sw{display:flex;align-items:center;gap:14px;min-height:52px;margin:0;cursor:pointer}
+.sw input{appearance:none;flex:none;width:60px;height:34px;border-radius:17px;background:#101f42;box-shadow:inset 0 0 0 1px var(--edge2);margin:0;position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;inset-block-start:5px;inset-inline-start:5px;width:24px;height:24px;border-radius:50%;background:var(--ink2);transition:transform .15s}
+.sw input:checked{background:#2a6bab;box-shadow:inset 0 0 0 1px var(--blue)}.sw input:checked::after{transform:translateX(26px);background:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin:12px 0 0}
+.item{background:#101f42;box-shadow:inset 0 0 0 1px var(--edge);border-radius:18px;padding:16px;overflow-wrap:anywhere}
+.item.warn{box-shadow:inset 0 0 0 1px var(--checkedge)}
+.item>b{display:block;font-weight:600}.item p{margin:4px 0 0}.item>:last-child{margin-bottom:0}
+dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px}dt{color:var(--ink2)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tag{display:inline-block;border-radius:10px;padding:2px 10px;background:var(--fill);color:var(--ftext);font-size:1rem}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 0}
+.nums div{background:#101f42;box-shadow:inset 0 0 0 1px var(--edge);border-radius:18px;padding:12px 9px;line-height:1.35;color:var(--ink2)}.nums b{display:block;color:var(--ink);font-size:1.75rem;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}.nums .y{box-shadow:inset 0 0 0 1px var(--checkedge)}.nums .y b{color:var(--check)}
+.why{margin:12px 0 0;padding:0;list-style:none}.why li{padding:10px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}.why b{font-weight:600;color:var(--check)}
+#progT:not(:empty){margin:14px 0 0}
+progress{appearance:none;display:block;width:100%;height:12px;border:0;border-radius:6px;overflow:hidden;background:#101f42;margin:14px 0 6px}progress::-webkit-progress-bar{background:#101f42}progress::-webkit-progress-value{background:var(--blue)}progress::-moz-progress-bar{background:var(--blue)}
+.good{color:var(--ok);font-weight:600}
+footer{text-align:center;color:var(--ink2);font-size:1rem;line-height:1.6;padding:8px 16px 36px;text-wrap:balance}
+@media (min-width:640px){.nav{grid-template-columns:repeat(4,1fr)}.big{grid-template-columns:1fr 1fr}.card{padding:24px}.btn.main{width:auto;min-width:240px}#signin{max-width:480px}#signin .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<header class="top"><img src="<!--ICON-->" alt=""><b>Himmapod</b><button type="button" class="btn" id="out" hidden>Sign out</button></header>
+<main>
+<h1 tabindex="-1" id="title">Parking import</h1>
+
+<form id="signin" class="card" method="post" novalidate>
+  <h2>Sign in</h2>
+  <p class="sub">This page is only for Jim.</p>
+  <label for="key">Admin key</label>
+  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="keyE">
+  <p class="err" id="keyE" role="alert"></p>
+  <div class="row"><button class="btn main" id="go">Open</button></div>
+</form>
+
+<div id="app" hidden>
+<nav class="nav" aria-label="Pages">
+  <button type="button" data-tab="import" aria-current="page">Import a file</button>
+  <button type="button" data-tab="files">Imported files</button>
+  <button type="button" data-tab="reports">Reported</button>
+  <button type="button" data-tab="osm">OpenStreetMap</button>
+</nav>
+
+<section id="t-import" aria-label="Import a file">
+<fieldset id="form">
+  <div class="card">
+    <h2>1. Choose the file</h2>
+    <p class="sub">CSV, Excel (.xlsx) or GeoJSON. Up to 15 MB and 60,000 rows.</p>
+    <div class="drop" id="drop"><input type="file" id="file" aria-describedby="fileE"><label for="file" class="btn main">Choose a file</label><p class="sub">or drop it here</p></div>
+    <p class="err" id="fileE" role="alert"></p>
+    <div id="fileInfo" aria-live="polite"></div>
+    <div class="f" id="sheetBox" hidden><label for="sheet">Which sheet?</label><select id="sheet"></select></div>
+  </div>
+  <div id="rest" hidden>
+  <div class="card" id="whatCard">
+    <h2 id="whatH">2. What is in this file?</h2>
+    <div class="big" role="radiogroup" aria-labelledby="whatH" id="whatBig">
+      <label class="pick"><input type="radio" name="what" value="bay"><span>Exact parking bays</span></label>
+      <label class="pick"><input type="radio" name="what" value="place"><span>Buildings or car parks with accessible parking, not the exact bay</span></label>
+    </div>
+    <p id="whatCol" hidden></p>
+    <p class="err" id="whatE" role="alert"></p>
+  </div>
+  <div class="card">
+    <h2>3. Check the columns</h2>
+    <p class="sub">I matched the columns for you. Change one if it is wrong.</p>
+    <div class="cols" id="cols"></div>
+    <p class="err" id="colsE" role="alert"></p>
+    <div id="colNote" aria-live="polite"></div>
+    <h3>The first 5 rows, as they will be saved</h3>
+    <div class="grid" id="preview"></div>
+  </div>
+  <div class="card">
+    <h2>4. About the file</h2>
+    <div class="cols">
+    <div class="f"><label for="dName">Name of the file</label><input id="dName" maxlength="80" autocomplete="off" dir="auto" aria-describedby="dNameE"><small>For example: Dubai parking list</small><p class="err" id="dNameE"></p></div>
+    <div class="f"><label for="dDate">Date of the data</label><input id="dDate" type="date" aria-describedby="dDateE"><small>When was this list made?</small><p class="err" id="dDateE"></p></div>
+    <div class="f" id="newBox" hidden><label for="dNew">New, or a newer copy?</label><select id="dNew"></select><small>A newer copy takes the place of the old file.</small></div>
+    <div class="f"><label for="dEm">Emirate</label><select id="dEm"></select></div>
+    <div class="f"><label for="dLic">Licence (you can leave it empty)</label><input id="dLic" maxlength="120" autocomplete="off" dir="auto"></div>
+    </div>
+    <div class="f"><label class="sw" for="dOff"><input type="checkbox" role="switch" id="dOff" aria-describedby="dOffN"><span>This is an official government file</span></label><small id="dOffN">Only for a file from a government website.</small></div>
+    <div class="f"><label for="dLink" id="dLinkL">Website link (you can leave it empty)</label><input id="dLink" type="url" inputmode="url" maxlength="400" autocomplete="off" placeholder="https://" aria-describedby="dLinkE"><p class="err" id="dLinkE"></p></div>
+  </div>
+  </div>
+</fieldset>
+  <div class="card" id="runCard" hidden>
+    <h2>5. Check, then import</h2>
+    <p class="sub" id="runSub">“Check first” saves nothing.</p>
+    <div class="row"><button type="button" class="btn main" id="check">Check first</button></div>
+    <div id="prog" hidden><progress id="bar" max="1" value="0" aria-labelledby="progT"></progress></div>
+    <p id="progT" role="status"></p>
+    <div id="fail" class="note" role="alert" hidden></div>
+    <div id="report"></div>
+    <div class="row" id="impRow"><button type="button" class="btn main" id="imp" disabled>Import</button></div>
+    <div id="result"></div>
+  </div>
+</section>
+
+<section id="t-files" hidden aria-label="Imported files"><div class="card"><h2>Imported files</h2><div id="files" aria-live="polite"></div></div></section>
+<section id="t-reports" hidden aria-label="Reported by families"><div class="card"><h2>Reported by families</h2><p class="sub">Families say something is wrong here.</p><div id="reports" aria-live="polite"></div></div></section>
+<section id="t-osm" hidden aria-label="OpenStreetMap"><div class="card"><h2>OpenStreetMap</h2><p class="sub">The app reads it by itself once a week.</p><div class="row"><button type="button" class="btn main" id="osmGo">Read OpenStreetMap again now</button></div><p id="osmT" role="status" style="margin-top:12px"></p></div><div class="card"><h2>Parking places in the app now</h2><div id="stats" aria-live="polite"></div></div></section>
+</div>
+</main>
+<footer>Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by <b>JPSums</b></footer>
+<script>
+'use strict';
+{
+const API = '/api/parking-admin', PART = 1500, MAX_FILE = 15e6, MAX_OPEN = 60e6, MAX_ROWS = 60000, MAX_COLS = 200, LEN = { name: 60, area: 60, floor: 20, landmark: 100, ref: 60 };   // LEN and clean() are the same as on the server
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
+const num = (n) => Number(n || 0).toLocaleString('en-US'); const many = (n, one, more) => `${num(n)} ${n === 1 ? one : more}`; const places = (n) => many(n, 'parking place', 'parking places');
+class Say extends Error { constructor(m, why = '') { super(m); this.why = why; } }           // a message that Jim can read
+const pause = () => new Promise(r => setTimeout(r, 30));
+const EMS = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+
+/* ================= the server ================= */
+let key = '';                          // only here: never saved, never in the address
+const OFF = 'Set PARKING_ADMIN_KEY in Netlify first (16 letters or more).';
+async function ask(url, body) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 90000); let r, j = null;
+  try {
+    try { r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body), signal: stop.signal, cache: 'no-store' } : { signal: stop.signal, cache: 'no-store' }); }
+    catch (e) { throw new Say('No answer from the server. Check your internet.'); }
+    try { j = await r.json(); } catch (e) { }
+  } finally { clearTimeout(t); }
+  if (r.ok && j && j.ok === true) return j;
+  const why = String((j && j.why) || '');
+  if (why === 'off') throw new Say(OFF);
+  if (r.status === 401) throw new Say('The key is wrong.');
+  if (r.status === 429) throw new Say('Too many tries. Wait a little, then try again.');
+  throw new Say(j && typeof j.error === 'string' && j.error ? j.error.slice(0, 200) : `The server did not do it (${r.status}${/^[\w-]{1,30}$/.test(why) ? ', ' + why : ''}).`, why);
+}
+const call = (action, more) => ask(API, { action, ...more });
+const says = (e) => e instanceof Say ? e.message : 'Something went wrong on this page.';
+
+$('#signin').addEventListener('submit', async (e) => {
+  e.preventDefault(); const b = $('#go'), k = $('#key').value.trim(); if (b.disabled) return; $('#keyE').textContent = '';
+  if (!k) { $('#keyE').textContent = 'Type the admin key.'; return $('#key').focus(); }
+  if (/[^\x21-\x7e]/.test(k)) { $('#keyE').textContent = 'The key is wrong.'; return $('#key').focus(); }
+  b.disabled = true; b.textContent = 'Opening…'; key = k;
+  try { await call('check'); $('#key').value = ''; $('#signin').hidden = true; $('#app').hidden = $('#out').hidden = false; $('#title').focus(); loadFiles(); loadReports(); }
+  catch (z) { key = ''; $('#keyE').textContent = says(z); $('#key').focus(); }
+  b.disabled = false; b.textContent = 'Open';
+});
+$('#out').addEventListener('click', () => { key = ''; location.reload(); });
+$$('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-tab]').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  for (const s of ['import', 'files', 'reports', 'osm']) $('#t-' + s).hidden = s !== b.dataset.tab;
+  ({ files: loadFiles, reports: loadReports, osm: loadStats })[b.dataset.tab]?.();
+}));
+
+/* ================= read a CSV ================= */
+function text(buf, notes) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
+  catch (e) { notes.push('This file uses old letters. Look at the Arabic words below. If they look wrong, save the file as “CSV UTF-8”.'); return new TextDecoder('windows-1256').decode(b); }
+}
+/** Every record with its number. limit = stop early (to find out which sign stands between the columns). */
+function splitCSV(s, sep, limit = Infinity) {
+  const out = []; let cells = [], cur = '', q = false, was = false, n = 0;
+  const cell = () => { if (cells.length < MAX_COLS) cells.push(cur); cur = ''; was = false; };
+  const line = () => { cell(); n++; if (cells.some(c => c.trim())) out.push({ n, c: cells }); cells = []; if (out.length > MAX_ROWS + 20) tooMany(); };
+  for (let i = 0; i < s.length; i++) { const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"' && !was && !cur.trim()) { cur = ''; q = was = true; }
+    else if (c === sep) cell();
+    else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; line(); if (out.length >= limit) return out; }
+    else cur += c; }
+  if (q) out.open = true;
+  if (cur || cells.length) line();
+  return out;
+}
+const tooMany = () => { throw new Say('This file has too many rows. 60,000 is the most. Make two smaller files.'); };
+function readCSV(buf) {
+  const notes = []; let s = text(buf, notes).replace(/^\uFEFF/, ''); if (s.includes('\0')) throw new Say('This is not a CSV file.');
+  let sep = '', first = 0; const m = /^sep=(.)\r?\n/i.exec(s); if (m) { sep = m[1]; s = s.slice(m[0].length); first = 1; }
+  if (!sep) { let best = 0; for (const x of [',', ';', '\t', '|']) { const w = splitCSV(s.slice(0, 200000), x, 20).map(r => r.c.length), top = Math.max(0, ...w); if (top < 2) continue; const same = w.filter(v => v === top).length / w.length; const score = same * 100 + Math.min(top, 60); if (score > best) { best = score; sep = x; } } }
+  const rows = splitCSV(s, sep || ','); if (rows.open) notes.push('A quote sign (") is open and never closes. Some rows may be missing. Look at the number of rows.');
+  rows.forEach(r => { r.n += first; }); return { kind: 'CSV', notes, ...header(rows) };
+}
+/** Which row has the names of the columns? Some files have a title above it. */
+function header(rows) {
+  if (!rows.length) throw new Say('This file is empty.');
+  let h = rows.slice(0, 15).findIndex(r => { const g = guess(r.c.map(v => String(v)), []); return g.lat >= 0 && g.lon >= 0; }); if (h < 0) h = 0;
+  const w = rows.slice(h, h + 200).reduce((a, r) => Math.max(a, r.c.length), 0), top = rows[h].c.map(v => v.trim());
+  const g = guess(top, []); if ((g.lat < 0 || g.lon < 0) && top.filter(v => v && !isNaN(degree(v))).length >= 2) throw new Say('The first row must have the names of the columns. For example: lat, lon, name.');
+  const data = rows.slice(h + 1); if (!data.length) throw new Say('This file has names of columns, but no rows.'); if (data.length > MAX_ROWS) tooMany();
+  return { heads: Array.from({ length: w }, (_, i) => top[i] || 'Column ' + letter(i)), rows: data, at: rows[h].n, refused: [] };
+}
+const letter = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+
+/* ================= read an Excel file (a zip with XML pages) ================= */
+const OLD = 'This browser is too old to open Excel files. Update it, or save the file as CSV.', BROKEN = 'This Excel file is broken, or it is not an Excel file.';
+function openZip(buf) {
+  const v = new DataView(buf), N = v.byteLength; let e = -1;
+  for (let i = N - 22; i >= 0 && i > N - 66000; i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Say(BROKEN);
+  const count = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); if (count === 65535 || p === 0xFFFFFFFF) throw new Say(BROKEN);
+  const dir = new Map(), dec = new TextDecoder(); let used = 0;
+  for (let i = 0; i < count; i++) { if (p + 46 > N || v.getUint32(p, true) !== 0x02014b50) throw new Say(BROKEN);
+    const nl = v.getUint16(p + 28, true), size = v.getUint32(p + 20, true); dir.set(dec.decode(new Uint8Array(buf, p + 46, nl)).replace(/^\//, ''), { locked: v.getUint16(p + 8, true) & 1, how: v.getUint16(p + 10, true), size, at: v.getUint32(p + 42, true) });
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  return { has: (n) => dir.has(n), async read(name) {
+    const f = dir.get(name); if (!f) return ''; if (f.locked) throw new Say('This Excel file has a password. Save it without a password.');
+    if (f.at + 30 > N || v.getUint32(f.at, true) !== 0x04034b50) throw new Say(BROKEN);
+    const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true); if (s + f.size > N) throw new Say(BROKEN);
+    let st = new Blob([new Uint8Array(buf, s, f.size)]).stream();
+    if (f.how === 8) { try { st = st.pipeThrough(new DecompressionStream('deflate-raw')); } catch (z) { throw new Say(OLD); } } else if (f.how) throw new Say(BROKEN);
+    const r = st.getReader(), d = new TextDecoder(); let out = '';
+    for (;;) { let x; try { x = await r.read(); } catch (z) { throw new Say(BROKEN); } if (x.done) break; used += x.value.length; if (used > MAX_OPEN) { r.cancel().catch(() => { }); throw new Say('This Excel file is too big when it is open. 60 MB is the most. Make two smaller files.'); } out += d.decode(x.value, { stream: true }); }
+    return out + d.decode();
+  } };
+}
+const xml = (s) => { if (/<!DOCTYPE/i.test(s.slice(0, 2000))) throw new Say(BROKEN); const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Say(BROKEN); return d; };
+const tags = (d, n) => d.getElementsByTagNameNS('*', n);
+/** The letters of one cell. Rich text has several parts; reading help (rPh) is not part of the word. */
+const words = (el) => { let s = ''; for (const t of tags(el, 't')) if (t.parentNode.localName !== 'rPh') s += t.textContent; return s; };
+async function openXLSX(buf) {
+  if (typeof DecompressionStream === 'undefined') throw new Say(OLD);
+  const zip = openZip(buf); if (!zip.has('xl/workbook.xml')) throw new Say(zip.has('xl/workbook.bin') ? 'Save this file as Excel (.xlsx) first.' : 'This is a zip file, not an Excel file.');
+  const rel = new Map(); for (const r of tags(xml(await zip.read('xl/_rels/workbook.xml.rels')), 'Relationship')) if (/\/worksheet$/.test(r.getAttribute('Type') || '')) { const t = r.getAttribute('Target') || ''; rel.set(r.getAttribute('Id'), t[0] === '/' ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '')); }
+  const sheets = []; for (const s of tags(xml(await zip.read('xl/workbook.xml')), 'sheet')) { const id = [...s.attributes].find(a => a.localName === 'id'); const path = id && rel.get(id.value); if (path && zip.has(path)) sheets.push({ name: s.getAttribute('name') || 'Sheet', path }); }
+  if (!sheets.length) throw new Say(BROKEN);
+  let shared = null;
+  return { sheets, async read(i) {
+    if (!shared) { shared = []; const s = await zip.read('xl/sharedStrings.xml'); if (s) for (const x of tags(xml(s), 'si')) shared.push(words(x)); }
+    const s = await zip.read(sheets[i].path); if ((s.match(/<(\w+:)?row[\s>]/g) || []).length > MAX_ROWS * 1.500 + 20) tooMany();
+    await pause(); const rows = []; let n = 0;
+    for (const r of tags(xml(s), 'row')) { n = +r.getAttribute('r') || n + 1; const c = []; let k = -1;
+      for (const x of r.children) { if (x.localName !== 'c') continue; const ref = /^[A-Z]+/.exec(x.getAttribute('r') || ''); k = ref ? [...ref[0]].reduce((a, l) => a * 26 + l.charCodeAt(0) - 64, 0) - 1 : k + 1; if (k >= MAX_COLS) break;
+        const t = x.getAttribute('t'), v = tags(x, 'v')[0], raw = v ? v.textContent : '';
+        c[k] = t === 'inlineStr' ? words(x) : t === 's' ? shared[+raw] ?? '' : t === 'e' ? '' : t === 'b' ? (raw === '1' ? 'yes' : 'no') : t === 'str' || !raw || isNaN(raw) ? raw : String(+(+raw).toPrecision(15)); }     // 15 digits, like Excel shows it
+      const full = Array.from(c, v => v ?? ''); if (full.some(v => v.trim())) rows.push({ n, c: full }); }
+    return { kind: 'Excel', notes: [], ...header(rows) };
+  } };
+}
+
+/* ================= read a GeoJSON ================= */
+const UTM = 'The positions are not in degrees (WGS84). Send the file to Claude to convert it.';
+function readGeo(buf) {
+  const notes = []; let j; try { j = JSON.parse(text(buf, notes).replace(/^\uFEFF/, '')); } catch (e) { throw e instanceof Say ? e : new Say('This GeoJSON file is broken. It cannot be read.'); }
+  const list = j && j.type === 'FeatureCollection' && Array.isArray(j.features) ? j.features : j && j.type === 'Feature' ? [j] : null;
+  if (!list) throw new Say('This JSON file is not GeoJSON. It has no list of places.');
+  if (j.crs && !/(CRS:?84|EPSG:(\d*(\.\d+)*:)?4326)$/i.test(String((j.crs.type === 'name' && j.crs.properties && j.crs.properties.name) || '?'))) throw new Say(UTM);
+  if (!list.length) throw new Say('This file is empty.'); if (list.length > MAX_ROWS) tooMany();
+  const cols = new Map(), rows = [], refused = []; let mid = 0, parts = 0, pts = 0, far = 0;
+  const good = (p) => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && isFinite(p[0]) && isFinite(p[1]);
+  const isFar = (p) => Math.abs(p[0]) > 180 || Math.abs(p[1]) > 90;
+  list.forEach((f, i) => { const n = i + 1, g = f && f.geometry, t = g && g.type, c = g && g.coordinates; let P = [];
+    if (t === 'Point') P = [c]; else if (t === 'MultiPoint' && Array.isArray(c)) P = c;
+    else if ((t === 'Polygon' || t === 'MultiPolygon') && Array.isArray(c)) {
+      const rings = (t === 'Polygon' ? [c[0]] : c.map(x => Array.isArray(x) ? x[0] : null)).filter(r => Array.isArray(r) && r.length > 3 && r.every(good)).map(middle); if (rings.length > 1) parts++;
+      if (rings.length) { mid++; P = [rings.sort((a, b) => b.size - a.size)[0].p]; } }
+    else return refused.push({ n, why: g ? 'shape' : 'position' });
+    if (!P.length) return refused.push({ n, why: 'position' });
+    const pr = (f.properties && typeof f.properties === 'object' && f.properties) || {}, c0 = [];
+    for (const k of Object.keys(pr)) { if (!cols.has(k)) { if (cols.size >= MAX_COLS - 2) continue; cols.set(k, cols.size + 2); } const v = pr[k]; c0[cols.get(k)] = v == null || typeof v === 'object' ? '' : String(v); }
+    if (f.id != null && typeof f.id !== 'object' && !('id' in pr)) { if (!cols.has('id')) cols.set('id', cols.size + 2); c0[cols.get('id')] = String(f.id); }
+    for (const p of P) { if (!good(p)) { refused.push({ n, why: 'position' }); continue; } pts++; if (isFar(p)) far++; const r = c0.slice(); r[0] = String(p[1]); r[1] = String(p[0]); rows.push({ n, c: r }); if (rows.length > MAX_ROWS) tooMany(); } });
+  if (pts && far * 2 >= pts) throw new Say(UTM);
+  if (!rows.length) throw new Say('No place in this file has a position that can be used. Only points and areas work.');
+  if (mid) notes.push(`${many(mid, 'place is', 'places are')} drawn as an area. The position is the middle of the shape.`); if (parts) notes.push(`${many(parts, 'area has', 'areas have')} more than one part. Only the biggest part is used.`);
+  const w = cols.size + 2; rows.forEach(r => { r.c = Array.from({ length: w }, (_, i) => r.c[i] ?? ''); });
+  return { kind: 'GeoJSON', notes, heads: ['Latitude from the shape', 'Longitude from the shape', ...cols.keys()], rows, refused, geo: true };
+}
+/** The middle of an outer ring (the centre of its area). It counts from the first point, so small shapes stay exact. */
+function middle(r) {
+  const [ox, oy] = r[0]; let a = 0, x = 0, y = 0;
+  for (let i = 0; i < r.length; i++) { const [x1, y1] = [r[i][0] - ox, r[i][1] - oy], q = r[(i + 1) % r.length], x2 = q[0] - ox, y2 = q[1] - oy, k = x1 * y2 - x2 * y1; a += k; x += (x1 + x2) * k; y += (y1 + y2) * k; }
+  const fix = (v) => Math.round(v * 1e7) / 1e7; if (!a) { const m = r.slice(0, -1); return { size: 0, p: [fix(m.reduce((s, p) => s + p[0], 0) / m.length), fix(m.reduce((s, p) => s + p[1], 0) / m.length)] }; }
+  return { size: Math.abs(a), p: [fix(ox + x / (3 * a)), fix(oy + y / (3 * a))] };
+}
+
+/* ================= match the columns ================= */
+const plain = (s) => String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[\u064B-\u0652\u0640\u200E\u200F]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^a-z0-9\u0621-\u064A]+/g, ' ').trim();
+// [field, name for Jim, whole names, parts of names]. The more special names come first.
+const FIELDS = [
+  ['lat', 'Latitude (north)', /^(lat|latitude|y|y coord(inate)?|northing|العرض)$/, /\blat(itude)?\b|(خط|دائره) العرض/],
+  ['lon', 'Longitude (east)', /^(lon|lng|long|longitude|x|x coord(inate)?|easting|الطول)$/, /\b(lon|lng|long|longitude)\b|خط الطول/],
+  ['em', 'Emirate', /^(emirate|emirate name|الاماره)$/, /\bemirate\b|اماره/],
+  ['kind', 'Bay or building', /^(kind|type|parking type|place type|النوع|نوع الموقف)$/, /\b(kind|type)\b|نوع/],
+  ['bays', 'Number of bays', /^(bays|number of bays|no of bays|bay count|spaces|عدد المواقف)$/, /\b(number|no|num|count) (of )?.*\b(bays|spaces)\b|\b(bays|spaces) (count|number)\b|عدد .*مواقف/],
+  ['floor', 'Floor', /^(floor|level|floor level|الطابق|الدور)$/, /\b(floor|level)\b|طابق/],
+  ['landmark', 'Landmark (near what?)', /^(landmark|near|nearby|nearest landmark|معلم|اقرب معلم|بالقرب من)$/, /\b(landmark|near|nearest)\b|معلم|بالقرب/],
+  ['area', 'Area', /^(area|area name|district|community|neighbou?rhood|sector|zone|المنطقه|الحي)$/, /^(?!.*\b(shape|sqm|sq|m2)\b).*\b(area|district|community|neighbou?rhood|sector|zone)\b|منطقه|(^| )الحي( |$)/],
+  ['name', 'Name', /^(name|title|name en|parking name|place name|location name|site name|الاسم|اسم الموقف|اسم الموقع|اسم المكان)$/, /\bname\b|اسم/],
+  ['ref', 'Reference number', /^(ref|reference|reference number|id|code|object ?id|fid|parking id|المرجع|الرقم المرجعي|الرمز|الرقم)$/, /\b(ref|reference|id|code)\b|مرجع/],
+];
+const SHOW = ['lat', 'lon', 'name', 'area', 'em', 'kind', 'floor', 'landmark', 'bays', 'ref'], LABEL = Object.fromEntries(FIELDS.map(f => [f[0], f[1]]));
+function guess(heads, rows) {
+  const H = heads.map(plain), used = new Set(), m = {}; for (const f of FIELDS) m[f[0]] = -1;
+  const fits = (f, i) => f !== 'kind' || rows.some(r => kindOf(r.c[i]));       // a "type" column that does not say bay or building is not used
+  for (const col of [2, 3]) for (const F of FIELDS) if (m[F[0]] < 0) { const i = H.findIndex((h, k) => h && !used.has(k) && F[col].test(h) && fits(F[0], k)); if (i >= 0) { m[F[0]] = i; used.add(i); } }
+  return m;
+}
+const west = (s) => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.');
+/** A number in degrees, or NaN. Nothing is repaired: "25 N" or "25°12'" is refused. */
+const degree = (v) => { const s = west(String(v ?? '')).trim().replace(/^([+-]?\d{1,3}),(\d+)$/, '$1.$2'); return /^[+-]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; };
+const kindOf = (v) => { const s = plain(v ?? ''); return /^((exact|accessible|disabled|pod|parking) )*(bay|bays|parking space|parking spaces)$/.test(s) ? 'bay' : /^(place|places|building|car ?park|parking (lot|garage)|garage|mall|hospital|مبني|مكان)$/.test(s) ? 'place' : ''; };
+const EMK = new Map(EMS.map(e => [plain(e).replace(/ /g, ''), e])); for (const [a, e] of [['ابوظبي', 0], ['دبي', 1], ['الشارقه', 2], ['عجمان', 3], ['امالقيوين', 4], ['راسالخيمه', 5], ['الفجيره', 6], ['uaq', 4], ['rak', 5], ['ummalquwain', 4], ['rasalkhaima', 5]]) EMK.set(a, EMS[e]);
+const emOf = (v) => EMK.get(plain(v ?? '').replace(/^emirate of |^اماره /, '').replace(/ emirate$/, '').replace(/ /g, '')) || '';
+
+/* ================= the page of the file ================= */
+let T = null, book = null, map = {}, done = null, busy = false, token = 0, file = '', saved = [];
+const cellOf = (r, f) => map[f] >= 0 ? String(r.c[map[f]] ?? '') : '';
+const tidy = (s) => s.replace(/[\s\u0000-\u001F]+/g, ' ').trim().slice(0, 200);
+const clean = (s, n) => tidy(tidy(s.normalize('NFC').replace(/[\u007f<>{}\[\]\\|`^~$%*=_#"]/g, ' ').replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\S+@\S+/g, ' ').replace(/\S+\.(?:com|net|org|ae|io|me|co)\b\S*/gi, ' ').replace(/[+\d][\d\s().-]{5,}\d/g, ' ')).slice(0, n));
+const six = (v) => Math.round(v * 1e6) / 1e6;
+const what = () => ($('[name=what]:checked') || {}).value || '';
+/** One row as the server gets it, or why it cannot be used. */
+function rowOf(r) {
+  const lat = degree(cellOf(r, 'lat')), lon = degree(cellOf(r, 'lon')), o = {}; if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return { why: 'position', o };
+  o.lat = six(lat); o.lon = six(lon); o.kind = map.kind >= 0 ? kindOf(cellOf(r, 'kind')) : what();
+  for (const f of ['name', 'area', 'floor', 'landmark', 'ref']) { const v = clean(cellOf(r, f), LEN[f]); if (v) o[f] = v; }
+  const pick = $('#dEm').value, em = pick === 'col' ? emOf(cellOf(r, 'em')) : pick; if (em) o.em = em;
+  const b = west(cellOf(r, 'bays')).trim(); if (/^\d{1,4}(\.0+)?$/.test(b) && +b) o.bays = +b;
+  return map.kind >= 0 && !o.kind ? { why: 'kind', o } : { o };
+}
+function changed() { if (busy) return; const had = done; done = null; $('#imp').disabled = true; $('#imp').textContent = 'Import'; $('#impRow').hidden = true; $('#report').innerHTML = $('#result').innerHTML = ''; $('#fail').hidden = true; $('#progT').textContent = had ? 'You changed something. Check again.' : ''; }
+function reset() { T = null; book = null; changed(); $('#progT').textContent = ''; $('#rest').hidden = $('#runCard').hidden = $('#sheetBox').hidden = true; $('#fileInfo').innerHTML = ''; $('#fileE').textContent = ''; $$('[name=what]').forEach(x => { x.checked = false; }); $('#dOff').checked = false; official(); $('#dNew').value = ''; for (const i of ['dName', 'dDate', 'dLic', 'dLink']) { $('#' + i).value = ''; if (i !== 'dLic') slip(i, ''); } }
+async function take(f) {
+  if (!f || busy) return; const me = ++token; reset(); file = f.name; $('#fileInfo').innerHTML = '<p style="margin-top:14px">Reading the file…</p>'; await pause();
+  try {
+    if (f.size > MAX_FILE) throw new Say('This file is too big. 15 MB is the most.'); if (!f.size) throw new Say('This file is empty.');
+    const buf = await f.arrayBuffer(), b = new Uint8Array(buf), ext = (/\.([a-z0-9]+)$/i.exec(f.name) || [])[1]?.toLowerCase() || '';
+    let t, bk = null;
+    if (b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0) throw new Say('This is an old Excel file (.xls), or it has a password. Open it in Excel and save it as .xlsx without a password.');
+    else if (b[0] === 0x50 && b[1] === 0x4B) { bk = await openXLSX(buf); t = await bk.read(0).catch(e => { if (e instanceof Say && bk.sheets.length > 1) return { bad: e.message }; throw e; }); }
+    else if (ext === 'xls' || ext === 'xlsx') throw new Say(BROKEN);
+    else if (ext === 'json' || ext === 'geojson') t = readGeo(buf);
+    else if (['csv', 'tsv', 'txt'].includes(ext)) t = readCSV(buf);
+    else throw new Say('This kind of file does not work. Choose CSV, Excel (.xlsx) or GeoJSON.');
+    if (me !== token) return; book = bk;
+    if (bk && bk.sheets.length > 1) { $('#sheetBox').hidden = false; $('#sheet').innerHTML = bk.sheets.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join(''); }
+    show(t);
+  } catch (e) { if (me !== token) return; $('#fileInfo').innerHTML = ''; $('#fileE').textContent = e instanceof Say ? e.message : 'This file cannot be read.'; }
+}
+function show(t) {
+  $('#fileE').textContent = t.bad ? t.bad + ' Choose another sheet.' : ''; if (t.bad) { T = null; $('#fileInfo').innerHTML = ''; $('#rest').hidden = $('#runCard').hidden = true; return; }
+  T = t; map = guess(t.heads, t.rows); if (t.geo) { map.lat = 0; map.lon = 1; for (const f of SHOW.slice(2)) if (map[f] === 0 || map[f] === 1) map[f] = -1; }
+  const notes = [...t.notes]; if (book && book.sheets.length > 1) notes.unshift(`This file has ${book.sheets.length} sheets. Choose the right one.`);
+  $('#fileInfo').innerHTML = `<p style="margin-top:14px"><b dir="auto">${esc(file)}</b><br>${esc(t.kind)}, ${many(t.rows.length, t.geo ? 'place' : 'row', t.geo ? 'places' : 'rows')}${t.at > 1 ? `. Names of the columns: row ${t.at}` : ''}</p>${notes.length ? `<div class="note">${notes.map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}`;
+  $('#cols').innerHTML = SHOW.map(f => `<div class="f"><label for="c-${f}">${LABEL[f]}${f === 'lat' || f === 'lon' ? ' *' : ''}</label><select id="c-${f}" data-col="${f}"><option value="-1">Not in the file</option>${t.heads.map((x, i) => { const v = tidy(String((t.rows.find(r => String(r.c[i] ?? '').trim()) || { c: [] }).c[i] ?? '')); return `<option value="${i}">${esc(tidy(x).slice(0, 40))}${v ? ` (${esc(v.length > 24 ? v.slice(0, 24) + '…' : v)})` : ''}</option>`; }).join('')}</select></div>`).join('');
+  $('#rest').hidden = $('#runCard').hidden = false; columns(true);
+}
+function columns(first) {
+  for (const f of SHOW) $('#c-' + f).value = map[f];
+  const e = $('#dEm'), was = first ? '' : e.value; e.innerHTML = (map.em >= 0 ? '<option value="col">From the column in the file</option>' : '') + '<option value="">I do not know (leave it empty)</option>' + EMS.map(x => `<option>${x}</option>`).join('');
+  e.value = first || (was === 'col' && map.em < 0) ? (map.em >= 0 ? 'col' : '') : was; draw();
+}
+function draw() {
+  const k = map.kind >= 0; $('#whatBig').hidden = k; $('#whatCol').hidden = !k; $('#whatE').textContent = '';
+  if (k) { const c = { bay: 0, place: 0, '': 0 }; for (const r of T.rows) c[kindOf(cellOf(r, 'kind'))]++; $('#whatCol').textContent = `The column “${T.heads[map.kind]}” says it for each row: ${many(c.bay, 'exact bay', 'exact bays')}, ${many(c.place, 'building or car park', 'buildings or car parks')}${c[''] ? `, ${num(c[''])} not clear. Rows that are not clear are refused` : ''}.`; }
+  let html = ''; const both = map.lat >= 0 && map.lon >= 0, g = both ? look() : null; T.meters = !!g && g.n > 0 && g.far * 2 >= g.n;
+  if (T.meters) html = `<div class="note"><p>${UTM}</p></div>`;
+  else if (g && g.n && g.swap * 2 > g.n) html = '<div class="note"><p>North and east look swapped.</p><button type="button" class="btn" id="swap">Swap them</button></div>';
+  if ($('#dEm').value === 'col') { const odd = new Set(); for (const r of T.rows) { const v = tidy(cellOf(r, 'em')); if (v && !emOf(v)) odd.add(v); if (odd.size > 50) break; } if (odd.size) html += `<div class="note"><p>I do not know this emirate: <span dir="auto">${[...odd].slice(0, 3).map(esc).join(', ')}</span>${odd.size > 3 ? ' and more' : ''}. It stays empty for these rows.</p></div>`; }
+  $('#colNote').innerHTML = html; $('#colsE').textContent = '';
+  $('#preview').innerHTML = !both ? '<p class="sub">Choose the latitude and the longitude first.</p>' : T.rows.slice(0, 5).map(r => { const { o, why } = rowOf(r); const line = (a, b) => b == null || b === '' ? '' : `<dt>${a}</dt><dd dir="auto">${esc(b)}</dd>`;
+    return `<div class="item ${why ? 'warn' : ''}"><b dir="auto">${esc(o.name || (why === 'position' ? clean(cellOf(r, 'name'), 60) : '') || 'No name')}</b>${why ? `<p class="err">${WHY[why]}</p>` : ''}${'lat' in o ? `<dl>${line('What', { bay: 'Exact bay', place: 'Building or car park' }[o.kind] || (why ? '' : 'Choose in step 2'))}${line('Position', o.lat + ', ' + o.lon)}${line('Area', o.area)}${line('Emirate', o.em || 'Not known')}${line('Floor', o.floor)}${line('Landmark', o.landmark)}${line('Bays', o.bays)}${line('Reference', o.ref)}</dl><p>${maps(o.lat, o.lon)}</p>` : ''}</div>`; }).join('');
+}
+const maps = (a, o) => `<a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(a + ',' + o)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:48px">See it on Google Maps</a>`;
+/** How many positions are not degrees, and how many look like the UAE only after swapping. */
+function look() { let n = 0, far = 0, swap = 0; for (const r of T.rows) { const a = degree(cellOf(r, 'lat')), o = degree(cellOf(r, 'lon')); if (isNaN(a) || isNaN(o)) continue; n++; if (Math.abs(a) > 90 || Math.abs(o) > 180) far++; else if (o > 22 && o < 27 && a > 51 && a < 57) swap++; } return { n, far, swap }; }
+const official = () => { $('#dLinkL').textContent = $('#dOff').checked ? 'Official website link' : 'Website link (you can leave it empty)'; };
+function slip(id, m) { const e = $('#' + id); $('#' + id + 'E').textContent = m; if (m) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); return m ? e : null; }
+
+$('#file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; take(f); });
+const drop = $('#drop'); for (const n of ['dragenter', 'dragover']) drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }); for (const n of ['dragleave', 'drop']) drop.addEventListener(n, () => drop.classList.remove('over'));
+for (const n of ['dragover', 'drop']) addEventListener(n, (e) => e.preventDefault());      // a file dropped next to the box must not open in the browser
+drop.addEventListener('drop', (e) => take(e.dataTransfer.files[0]));
+$('#sheet').addEventListener('change', async () => { if (!book || busy) return; const me = ++token, bk = book; changed(); $('#progT').textContent = ''; try { const t = await bk.read(+$('#sheet').value); if (me === token) show(t); } catch (e) { if (me === token) show({ bad: e instanceof Say ? e.message : 'This sheet cannot be read.' }); } });
+$('#cols').addEventListener('change', (e) => { const f = e.target.dataset.col; if (!f) return; map[f] = +e.target.value; changed(); columns(); });
+$('#colNote').addEventListener('click', (e) => { if (e.target.id !== 'swap') return; [map.lat, map.lon] = [map.lon, map.lat]; changed(); columns(); $('#c-lat').focus(); });
+$$('[name=what]').forEach(x => x.addEventListener('change', () => { changed(); draw(); }));
+$('#dEm').addEventListener('change', () => { changed(); draw(); });
+$('#dNew').addEventListener('change', changed);
+function copies() { const e = $('#dNew'), was = e.value; $('#newBox').hidden = !saved.length; e.innerHTML = '<option value="">A new file</option>' + saved.map(d => `<option value="${esc(d.id)}">Replace: ${esc(d.name)}</option>`).join(''); e.value = saved.some(d => d.id === was) ? was : ''; if (e.value !== was) changed(); }
+for (const i of ['dName', 'dDate', 'dLic', 'dLink']) $('#' + i).addEventListener('input', () => { changed(); if (i !== 'dLic') slip(i, ''); });
+$('#dOff').addEventListener('change', () => { official(); slip('dLink', ''); changed(); });
+
+/* ================= check and import ================= */
+const WHY = { position: 'No position, or it cannot be read', outside: 'Not in the UAE', kind: 'Not clear: bay or building', shape: 'This shape cannot be used (a line, for example)' };
+function ready() {
+  const bad = []; let e;
+  $('#whatE').textContent = $('#colsE').textContent = '';
+  if (map.kind < 0 && !what()) { $('#whatE').textContent = 'Choose one.'; bad.push($('[name=what]')); }
+  if (map.lat < 0 || map.lon < 0 || map.lat === map.lon) { $('#colsE').textContent = 'Choose the column for latitude and the column for longitude.'; bad.push($(map.lat < 0 ? '#c-lat' : '#c-lon')); } else if (T.meters) { $('#colsE').textContent = UTM; bad.push($('#c-lat')); }
+  if ((e = slip('dName', ($('#dName').value.match(/\p{L}/gu) || []).length > 1 ? '' : 'Write a name.'))) bad.push(e);
+  const d = $('#dDate').value, now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if ((e = slip('dDate', !/^\d{4}-\d\d-\d\d$/.test(d) ? 'Choose the date.' : d > today ? 'This day is in the future.' : d < '1990-01-01' ? 'This date is too old.' : ''))) bad.push(e);
+  const l = $('#dLink').value.trim(); let fine = !l; if (l) try { const u = new URL(l); fine = u.protocol === 'https:' && u.hostname.includes('.') && !u.username; } catch (z) { }
+  if ((e = slip('dLink', !fine ? 'The link must start with https://' : $('#dOff').checked && !l ? 'An official file needs the link of the government website.' : ''))) bad.push(e);
+  if (bad.length) { bad[0].focus(); $('#progT').textContent = 'Something is missing. Look at the yellow text.'; } return !bad.length;
+}
+const dataset = () => { const o = { name: $('#dName').value.trim(), official: $('#dOff').checked, date: $('#dDate').value }; const l = $('#dLink').value.trim(), c = $('#dLic').value.trim(); if (l) o.link = l; if (c) o.licence = c; return o; };
+const lock = (on) => { busy = on; $('#form').disabled = on; $('#check').disabled = on; if (on) $('#imp').disabled = true; };
+let job = null;
+/** Sends the rows in parts. A part counts only after the server said ok. A failed part can be sent again.
+    The server shows nothing to families before the last part is there. The page makes the id of a new list itself:
+    so when an answer gets lost and a part goes out again, the list is still there only once. */
+async function run() {
+  const J = job; lock(true); $('#fail').hidden = true; $('#prog').hidden = false;
+  try {
+    for (; J.at < J.parts; J.at++) {
+      $('#bar').max = J.parts; $('#bar').value = J.at; $('#progT').textContent = `${J.dry ? 'Checking' : 'Importing'}: part ${J.at + 1} of ${J.parts}…`;
+      const rows = J.rows.slice(J.at * PART, (J.at + 1) * PART);
+      const a = await call('import', { dry: J.dry, dataset: J.id ? { id: J.id, ...J.ds } : J.ds, rows: rows.map(x => x.o), part: J.at + 1, parts: J.parts });
+      if (!Number.isInteger(a.added) || !Array.isArray(a.refused)) throw new Say('The answer of the server is not clear.');
+      J.added += a.added; J.dup += +a.duplicates || 0; 
+      for (const f of a.refused) { const r = rows[f.row];      /* row = place in this part, from 0 */ J.refused.push({ n: r ? r.n : '?', why: String(f.why || '') }); }
+    }
+  } catch (e) {
+    lock(false); $('#prog').hidden = true; $('#progT').textContent = ''; const f = $('#fail'), n = J.at + 1, over = e.why === 'restart'; if (!J.dry) { $('#form').disabled = true; $('#check').disabled = true; }
+    f.innerHTML = `<p><b>Part ${n} of ${J.parts} did not work.</b></p><p>${esc(says(e))}</p><p>${J.dry ? 'Nothing is saved. This was only the check.' : 'The import is not finished. Families see the new places only when all parts are there.'}</p><div class="row" style="margin:0"><button type="button" class="btn" id="again">${over ? 'Start the import again' : `Try part ${n} again`}</button>${J.dry ? '' : '<button type="button" class="btn" id="quit">Stop here</button>'}</div>`; f.hidden = false; $('#again').focus();
+    $('#again').onclick = () => { if (over) Object.assign(J, { at: 0, added: 0, dup: 0, refused: J.local.slice() }); run(); }; if (!J.dry) $('#quit').onclick = () => stop(J); return;
+  }
+  $('#bar').value = J.parts; $('#prog').hidden = true; $('#progT').textContent = ''; lock(false); job = null; J.dry ? checked(J) : finish(J);
+}
+/** Stop: take the parts away again. A file that was there before stays as it is. */
+async function stop(J) {
+  lock(true); $('#fail').hidden = true; $('#progT').textContent = 'Stopping…'; let gone = false; if (!J.old) try { await call('delete-dataset', { id: J.id }); gone = true; } catch (e) { }
+  lock(false); job = null; finish(J, gone ? 'Stopped. Nothing from this file is saved.' : 'Stopped. The import is not finished.');
+}
+function start(dry) {
+  const good = [], refused = T.refused.map(x => ({ ...x })); for (const r of T.rows) { const x = rowOf(r); x.why ? refused.push({ n: r.n, why: x.why }) : good.push({ n: r.n, o: x.o }); }
+  job = { dry, rows: good, refused, ds: dataset(), at: 0, parts: Math.ceil(good.length / PART), added: 0, dup: 0, old: $('#dNew').value }; job.local = refused.slice(); job.id = job.old || (dry ? '' : Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('')); run();
+}
+function numbers(J, first) {
+  const by = new Map(); for (const x of J.refused) by.set(x.why, [...(by.get(x.why) || []), x.n]); const one = T && T.geo ? 'Place' : 'Row';
+  const list = [...by].map(([w, n]) => { const u = [...new Set(n)].sort((a, b) => a - b); return `<li><b>${esc(WHY[w] || 'Other reason: ' + w.slice(0, 40))}: ${num(n.length)}</b><br>${u.length === 1 ? one : one + 's'} ${esc(u.slice(0, 20).join(', '))}${u.length > 20 ? ` and ${num(u.length - 20)} more` : ''}</li>`; }).join('');
+  return `<div class="nums"><div><b>${num(J.added)}</b>${first}</div><div><b>${num(J.dup)}</b>double in the file</div><div class="${J.refused.length ? 'y' : ''}"><b>${num(J.refused.length)}</b>refused</div></div>${list ? `<h3>Refused</h3><ul class="why" style="margin-top:0">${list}</ul>` : ''}`;
+}
+function checked(J) {
+  done = J; const same = !J.old && saved.some(d => plain(d.name) === plain(J.ds.name));
+  $('#report').innerHTML = `<h3 tabindex="-1" id="repH">The check is finished. Nothing is saved yet.</h3>${numbers(J, 'ready')}${same ? '<div class="note"><p>A file with this name is already there. Is this a newer copy? Then choose “Replace” in step 4, or the places are there two times.</p></div>' : ''}`;
+  const b = $('#imp'); $('#impRow').hidden = false; b.disabled = !J.added; b.textContent = J.added ? `Import ${places(J.added)}` : 'Nothing to import'; $('#repH').focus();
+}
+function finish(J, stopped) {
+  done = null; $('#form').disabled = true; $('#check').disabled = true; $('#report').innerHTML = ''; $('#impRow').hidden = true; $('#progT').textContent = '';
+  $('#result').innerHTML = `<h3 tabindex="-1" id="resH" class="${stopped ? '' : 'good'}">${stopped || `Done. ${places(J.added)} ${J.added === 1 ? 'is' : 'are'} saved.${J.old ? ' The old file is replaced.' : ''}`}</h3>${stopped ? '<p class="sub">Families do not see anything from a file that is not finished. You can import it again.</p>' : numbers(J, 'saved')}<div class="row"><button type="button" class="btn" id="next">Import another file</button></div>`;
+  $('#next').onclick = () => { reset(); $('#form').disabled = false; $('#check').disabled = false; $('#title').focus(); }; $('#resH').focus(); loadFiles();
+}
+$('#check').addEventListener('click', () => { if (busy || !T) return; changed(); if (!ready()) return; if (T.rows.every(r => rowOf(r).why)) { const refused = [...T.refused, ...T.rows.map(r => ({ n: r.n, why: rowOf(r).why }))]; return checked({ added: 0, dup: 0, refused, ds: dataset() }); } start(true); });
+$('#imp').addEventListener('click', () => { if (busy || !done || !done.added) return; done = null; $('#report').innerHTML = ''; $('#impRow').hidden = true; start(false); });
+addEventListener('beforeunload', (e) => { if (job && !job.dry) e.preventDefault(); });
+
+/* ================= files, reports, OpenStreetMap ================= */
+const day = (v) => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'not known'; };
+const again = (box, e, f) => { box.innerHTML = `<p class="err" role="alert">${esc(says(e))}</p><div class="row"><button type="button" class="btn">Try again</button></div>`; $('button', box).onclick = f; };
+async function loadFiles() {
+  const box = $('#files'); if (!box.innerHTML) box.innerHTML = '<p>Loading…</p>'; let l; try { l = (await call('datasets')).datasets || []; } catch (e) { return again(box, e, loadFiles); }
+  saved = l; if (!busy && !job) copies(); box.innerHTML = l.length ? `<div class="grid">${l.map((d, i) => `<div class="item" data-i="${i}"><b dir="auto">${esc(d.name)}</b><p>${d.official === true ? '<span class="tag">Official</span>' : 'Not official'}</p><dl><dt>Date of the data</dt><dd>${esc(day(d.date))}</dd><dt>Imported</dt><dd>${esc(day(d.at))}</dd><dt>Parking places</dt><dd>${num(d.count)}</dd></dl><div class="row"><button type="button" class="btn" data-del>Delete<span hidden> ${esc(d.name)}</span></button></div></div>`).join('')}</div>` : '<p class="sub">No files yet.</p>';
+  $$('[data-del]', box).forEach(b => { const card = b.closest('.item'), d = l[card.dataset.i]; b.setAttribute('aria-label', 'Delete ' + d.name); b.onclick = () => {
+    b.parentNode.hidden = true; card.insertAdjacentHTML('beforeend', `<div class="note" role="group" aria-label="Delete this file?"><p><b>Delete this file?</b></p><p>${many(d.count, 'place goes', 'places go')} away.</p><div class="row" style="margin:0"><button type="button" class="btn" data-yes>Yes, delete</button><button type="button" class="btn" data-no>No</button></div><p class="err" role="alert"></p></div>`);
+    const n = $('.note', card); $('[data-no]', n).focus(); $('[data-no]', n).onclick = () => { n.remove(); b.parentNode.hidden = false; b.focus(); };
+    $('[data-yes]', n).onclick = async (e) => { const bs = $$('button', n); bs.forEach(x => { x.disabled = true; }); e.target.textContent = 'Deleting…'; try { await call('delete-dataset', { id: d.id }); await loadFiles(); $('[data-tab=files]').focus(); } catch (z) { bs.forEach(x => { x.disabled = false; }); e.target.textContent = 'Yes, delete'; $('.err', n).textContent = 'Not deleted. ' + says(z); } }; }; });
+}
+async function loadReports() {
+  const box = $('#reports'); if (!box.innerHTML) box.innerHTML = '<p>Loading…</p>'; let l; try { l = (await call('reported')).spots || []; } catch (e) { return again(box, e, loadReports); }
+  $('[data-tab=reports]').textContent = l.length ? `Reported (${num(l.length)})` : 'Reported';
+  const from = { osm: 'OpenStreetMap', data: 'Imported file', family: 'Added by a family', map: 'Families’ map' };
+  box.innerHTML = l.length ? `<div class="grid">${l.map((s, i) => { const la = Number(s.lat), lo = Number(s.lon); return `<div class="item" data-i="${i}"><b dir="auto">${esc(s.name || (s.kind === 'bay' ? 'Parking bay' : 'Parking place'))}</b><p dir="auto">${esc([s.area, s.em].filter(Boolean).join(', '))}</p>${s.hidden ? '<p class="err">Hidden now</p>' : ''}<dl><dt>From</dt><dd>${esc(from[s.src] || s.src)}</dd><dt>Say it is there</dt><dd>${num(s.ok)}</dd><dt>Say it is wrong</dt><dd>${num(s.bad)}</dd></dl>${s.lat != null && s.lon != null && isFinite(la) && isFinite(lo) ? `<p>${maps(la, lo)}</p>` : ''}<div class="row">${s.hidden ? '' : '<button type="button" class="btn" data-do="hide">Hide</button>'}<button type="button" class="btn" data-do="show">${s.hidden ? 'Show again' : 'Keep'}</button></div><p class="err" role="alert"></p></div>`; }).join('')}</div>` : '<p class="sub">No reports now.</p>';
+  $$('[data-do]', box).forEach(b => { const card = b.closest('.item'), s = l[card.dataset.i]; b.setAttribute('aria-label', `${b.textContent} ${s.name || 'this place'}`); b.onclick = async () => { const bs = $$('[data-do]', card); bs.forEach(x => { x.disabled = true; }); try { await call(b.dataset.do, { id: s.id }); $('.row', card).outerHTML = `<p class="good" tabindex="-1">${b.dataset.do === 'hide' ? 'Hidden. Families do not see it now.' : 'Kept. Families can see it.'}</p>`; $('.good', card).focus(); } catch (e) { bs.forEach(x => { x.disabled = false; }); $('.err[role=alert]', card).textContent = 'Not changed. ' + says(e); } }; });
+}
+async function loadStats() {
+  const box = $('#stats'); if (!box.innerHTML) box.innerHTML = '<p>Loading…</p>'; let s; try { s = (await ask('/api/parking?stats=1')).stats; if (!s || !s.emirates) throw new Say('The answer of the server is not clear.'); } catch (e) { return again(box, e, loadStats); }
+  const N = [['osmBays', 'Bays (OpenStreetMap)'], ['osmPlaces', 'Car parks (OpenStreetMap)'], ['official', 'Official files'], ['imported', 'Other files'], ['family', 'Added by families'], ['map', 'Families’ map']];
+  box.innerHTML = `<p class="sub">${typeof s.total === 'number' ? `${places(s.total)} in all. ` : ''}OpenStreetMap was read on: ${esc(day(s.at))}. Places without an emirate are only in the total. © OpenStreetMap contributors.</p><div class="grid">${Object.entries(s.emirates).map(([e, v]) => `<div class="item"><b>${esc(e)}</b><dl>${N.map(([k, t]) => `<dt>${t}</dt><dd>${v && typeof v[k] === 'number' ? num(v[k]) : 'not known'}</dd>`).join('')}</dl></div>`).join('')}</div>`;
+}
+$('#osmGo').addEventListener('click', async (e) => { const b = e.target; b.disabled = true; $('#osmT').className = ''; $('#osmT').textContent = 'Reading OpenStreetMap. This can take a minute…'; try { const a = await call('refresh-osm'); $('#osmT').className = 'good'; $('#osmT').textContent = `Done. ${places(a.count)} from OpenStreetMap.`; loadStats(); } catch (z) { $('#osmT').className = 'err'; $('#osmT').textContent = 'It did not work. The old copy stays. ' + says(z); } b.disabled = false; });
+}
+</script>
+</body>
+</html>

@@ -45,7 +45,7 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "learn.js", "lessons.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "scene.js", "messages.js"):
+for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js", "share.js", "map.js", "parking.js", "mission.js", "familysupport.js", "learn.js", "lessons.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "scene.js", "messages.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
@@ -58,13 +58,13 @@ js += "\n/* ================= RECORDED VOICE ================= */\n" + (SRC / "v
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "connections.js").read_text() + "\n" + (SRC / "phone.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "community.js").read_text() + "\n" + (SRC / "knows.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     img = (SRC / "art" / (name + ".webp")).read_bytes()
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
-for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js"):
+for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js", "parking-voice.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
 for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
@@ -109,3 +109,10 @@ html = f"""<!doctype html>
 fb = (SRC / "feedback.html").read_text()
 for a, b in (("<!--ICON-->", MARK_URI), ("/*FONT*/", FONT_CSS), ("/*KIDCSS*/", (SRC / "kid.css").read_text()), ("/*KIDJS*/", (SRC / "kid.js").read_text())): fb = fb.replace(a, b)
 (ROOT / "feedback.html").write_text(fb); print("feedback.html", len(fb), "bytes")
+
+# the parking import page (only for Jim: it needs his admin key)
+pa = SRC / "parking-admin.html"
+if pa.exists():
+    ph = pa.read_text()
+    for a, b in (("<!--ICON-->", MARK_URI), ("/*FONT*/", FONT_CSS)): ph = ph.replace(a, b)
+    (ROOT / "parking-admin.html").write_text(ph); print("parking-admin.html", len(ph), "bytes")

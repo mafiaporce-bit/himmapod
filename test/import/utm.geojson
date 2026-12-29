@@ -1,0 +1,31 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test bay 1"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     325000.5,
+     2787000.25
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test bay 2"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     325100.5,
+     2787100.25
+    ]
+   }
+  }
+ ]
+}

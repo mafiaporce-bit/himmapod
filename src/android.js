@@ -179,7 +179,7 @@ if (InApp) (() => {
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { Nav.cancel(); State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       let response;
@@ -211,7 +211,7 @@ if (InApp) (() => {
       this.say(reply, () => this.listen(), false, last);
     },
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
-    cutIn() { if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    cutIn() { Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
     ears() { const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return; this.open = want; try { if (want) Native.bargeStart && Native.bargeStart(); else Native.bargeStop && Native.bargeStop(); } catch (e) { } },
     stop() {
@@ -255,7 +255,7 @@ if (InApp) (() => {
       this.el.hidden = !this.on; if (!this.on) return;
       FS.stopRead();
       if (UI.sheetOpen) UI.closeSheet();
-      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close(); if (MyCard.isOpen()) MyCard.close(); if (HelpCard.isOpen()) HelpCard.close();
+      if (typeof Board !== 'undefined' && Board.isOpen()) Board.close(); if (typeof CMap !== 'undefined' && CMap.isOpen()) CMap.close(); if (Park.isOpen()) Park.close(); if (typeof Lost !== 'undefined' && Lost.isOpen()) Lost.close(); if (MyCard.isOpen()) MyCard.close(); if (HelpCard.isOpen()) HelpCard.close();
       if (typeof Pro !== 'undefined' && Pro.cur) Pro.hide();
       this.el.innerHTML = `<div class="in"><div class="lkic">${ICON.mic}</div><h1>${h(t('lockT'))}</h1><p>${h(t('lockL'))}</p>
         <button class="btn block primary" data-act="lock-unlock">${h(t('lockBtn'))}</button>
@@ -295,6 +295,7 @@ if (InApp) (() => {
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }
+    if (Park.isOpen()) { if (Park.adding) Park.stopAdd(); else Park.close(); return true; }
     if (typeof Lost !== 'undefined' && Lost.isOpen()) { Lost.close(); return true; }
     if ($('#ecard').classList.contains('show')) {
       ECard.close();

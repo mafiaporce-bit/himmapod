@@ -10,7 +10,7 @@ Object.assign(STR.en, {
   tour4T: 'Give Himmapod a job', tour4: 'This is the agent. Give it a goal: it plans, looks at the family\'s plan, does the small things, and asks before any big change. Every step shows why.',
   tour5T: 'Family Support', tour5: 'Picture routines with a calm Child View, home activities, and notes for appointments. Saved only on this phone.',
   tour6T: 'Emergency card', tour6: 'One tap for 998 and an emergency card with a QR code. Medical details never go to the AI.',
-  tour7T: 'Shared parking map', tour7: 'Families check PoD parking, step-free entrances and accessible toilets, and share them with each other.',
+  tour7T: 'Parking Finder', tour7: 'The nearest accessible parking, on a map and a list. One tap opens the navigation. Families add places and check them.',
   tour8T: 'Private by design', tour8: 'The family\'s data stays on the phone. The AI only sees what it needs, after the family agrees, and never medicine names or phone numbers.\n\nEvery star shines differently.',
 });
 Object.assign(STR.ar, {
@@ -22,7 +22,7 @@ Object.assign(STR.ar, {
   tour4T: 'أعطِ همّة مهمة', tour4: 'هذا هو المساعد. أعطه هدفاً: يخطط، وينظر في خطة العائلة، وينجز الأمور الصغيرة، ويسأل قبل أي تغيير كبير. كل خطوة تُظهر السبب.',
   tour5T: 'دعم الأسرة', tour5: 'روتين بالصور مع عرض هادئ للطفل، وأنشطة في البيت، وملاحظات للمواعيد. يُحفظ على هذا الهاتف فقط.',
   tour6T: 'بطاقة الطوارئ', tour6: 'ضغطة واحدة للاتصال بـ998 وبطاقة طوارئ برمز QR. لا تُرسل التفاصيل الطبية إلى المساعد الذكي أبداً.',
-  tour7T: 'خريطة المواقف المشتركة', tour7: 'تتحقق العائلات من مواقف أصحاب الهمم والمداخل بلا درج ودورات المياه المهيأة، وتشاركها مع بعضها.',
+  tour7T: 'الباحث عن المواقف', tour7: 'أقرب مواقف أصحاب الهمم على الخريطة وفي قائمة. نقرة واحدة تفتح الملاحة. والعائلات تضيف المواقف وتتحقق منها.',
   tour8T: 'الخصوصية أولاً', tour8: 'تبقى بيانات العائلة على الهاتف. لا يرى المساعد الذكي إلا ما يحتاجه، بعد موافقة العائلة، ولا يرى أسماء الأدوية أو أرقام الهواتف أبداً.\n\nكل نجمة تلمع بطريقتها.',
 });
 
@@ -35,14 +35,14 @@ const Tour = {
     { tab: 'ask', sel: '#ezActs [data-act=ms-new], .ezq [data-act=ms-new]', k: 4 },
     { tab: 'services', sel: '#s-services [data-act=fs-open]', k: 5 },
     { tab: 'today', sel: '#s-today [data-act=open-ecard]', k: 6 },
-    { tab: 'services', sel: '#s-services [data-act=cmap-open]', k: 7 },
+    { tab: 'services', sel: '#s-services [data-act=pk-open]', k: 7 },
     { tab: 'today', sel: null, k: 8, last: true },
   ],
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   start() {
     if (!State.get().onboarded) { Act['ob-demo'](); setTimeout(() => this.start(), 450); return; }
     if (UI.sheetOpen) UI.closeSheet();
-    [typeof Board !== 'undefined' && Board, typeof CMap !== 'undefined' && CMap, typeof FS !== 'undefined' && FS].forEach(o => { try { if (o && o.isOpen && o.isOpen()) o.close(); } catch (e) { } });
+    [typeof Board !== 'undefined' && Board, typeof CMap !== 'undefined' && CMap, Park, typeof FS !== 'undefined' && FS].forEach(o => { try { if (o && o.isOpen && o.isOpen()) o.close(); } catch (e) { } });
     if (!this.el) {
       const d = document.createElement('div'); d.id = 'tour'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'tourT');
       d.innerHTML = '<div class="tspot" aria-hidden="true"></div><div class="tcard" tabindex="-1"></div>'; document.body.appendChild(d); this.el = d;

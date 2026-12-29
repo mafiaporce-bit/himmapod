@@ -11,7 +11,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 - On the welcome screen, **Hear Himma** reads the introduction. It does not start the microphone. After setup, tap the blue circle or **Tap to talk**. Tap again to stop listening or speaking. The speaker beside the circle reads the greeting or current question.
 - Say “Hi, how are you?” or tap the sample under the circle. Himma greets you and offers today’s plan, accessible parking and the PoD card guide. The greeting stays off the chat history. Type a greeting for a quiet reply. The English recordings are inside the app. Android hands-free mode uses the phone voice.
 - In basic mode a spoken question can now get a spoken answer. **Type** keeps ordinary text replies quiet until **Listen** is tapped. If the microphone or speaker fails, a short notice explains what happened.
-- Try “Can you help me find parking?” or “How do I get a People of Determination card?” Himma asks before opening the saved parking details, shared map or card guide. Reply **Yes** or **No** by voice, by typing or by tapping. A saved place cannot confirm that a space is free.
+- Try “Can you help me find parking?” or “How do I get a People of Determination card?” For parking she says the nearest place and offers to take you there. She asks before opening the card guide. Reply **Yes** or **No** by voice, by typing or by tapping. A saved place cannot confirm that a space is free.
 - **More** offers other tasks. The original agent handles open questions and jobs with its existing permissions. The emergency card stays available without a network connection. A due reminder has its own space on the agent screen.
 - Local navigation questions stay in memory and expire on dismissal, a screen change, a lock or a reload. They do not send text to the AI. The five columns of dots move with the recorded voice. Device voices give playback events and, when available, word timing. During listening the app uses the existing recognizer’s volume or speech activity events. The animation does not open a second microphone or save audio. Reduced motion, easy mode and the moving pictures switch keep the circle still and update its status.
 
@@ -43,6 +43,8 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | Name | Needed? | What it does |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
+| `PARKING_ADMIN_KEY` | For the import page `/parking-admin` | A long password that you make yourself, 16 letters or more. Without it the page is switched off. |
+| `GOOGLE_PLACES_KEY` | For "More places from Google" | A Google Places API (New) key. Without it the button is hidden. `GOOGLE_PLACES_DAILY` = most calls in one day (150). |
 | `DEEPGRAM_API_KEY` | For Himma's voice for new answers | Your Deepgram key. English only, voice Thalia. Without it the phone's own voice reads new answers. |
 | `ELEVENLABS_API_KEY` | For the natural voice | Your ElevenLabs key (Text to Speech only, with a monthly credit limit). Without it the phone's own voice is used. ElevenLabs asks for its written approval before an app for people under 18 uses it. |
 | `ELEVENLABS_VOICE_EN`, `ELEVENLABS_VOICE_AR` | Optional | Voice ids. Default: Eryn (English), Lushe (Arabic). |
@@ -88,6 +90,14 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
+
+## What is new in version 4.16: Parking Finder
+- Services > Accessible parking: a map and a list, nearest first, with the distance. Search for a place, choose 500 m to 10 km.
+- One tap on "Go" opens Google Maps, Waze or the phone's own map app. The app is chosen once.
+- It always says if it knows the exact bay, or only the building.
+- By voice, in English and Arabic: "Take me to the nearest accessible parking."
+- Families add a place, say "It is there", or report a change. Similar places are found before adding.
+- Sources: © OpenStreetMap contributors (a copy, once a week), lists imported on `/parking-admin` (CSV, Excel, GeoJSON), families, and Google (only with a key). Nothing is invented, and nobody can see here if a space is free.
 
 ## What is new in version 4.15: Himma listens longer
 - A soft sound when Ask opens. Himma waits 10 seconds for you to start (10, 15 or 30 in Settings) and sends after 1.5 seconds of silence. The words box comes with the first word.

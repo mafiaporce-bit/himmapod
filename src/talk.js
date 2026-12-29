@@ -26,7 +26,7 @@ const Talk = (() => {
   const plain = text => String(text).trim().replace(/[\u2018\u2019]/g, "'").replace(/[.,!?،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim();
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
-  const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen());
+  const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
   function end() { on = auto = false; clearTimeout(timer); deaf(); }
   /** listen again, a moment after she has finished */
   function again(ms = 380) {
@@ -49,7 +49,7 @@ const Talk = (() => {
   /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {
     auto = false;
-    if (mic(text) || stops(text) && !answer(text)) { end(); Speech.speak(t('tkBye')); return true; }
+    if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); Speech.speak(t('tkBye')); return true; }
     on = keep(); return false;
   }
   /** nothing was heard. true = this was a "listen again", so no error is shown */
@@ -89,7 +89,7 @@ const Talk = (() => {
       if (!o.cut) { o.cut = true; const keepOn = on; o.sending = true; Speech.stop(); o.sending = false; on = keepOn; }   // quiet at once
       if (!list.every(x => x.isFinal !== false)) return;
       over = null; try { r.onend = null; r.abort(); } catch (err) { }
-      if (stops(said)) { again(120); return; }                 // "stop" while she talks: only be quiet, and listen
+      if (stops(said)) { Nav.cancel(); again(120); return; }                 // "stop" while she talks: only be quiet, and listen
       $('#askInput').value = said; Chat.voice = true; on = true; Act.send();
     };
     r.onerror = r.onend = () => { if (over !== o) return; over = null; if (o.cut) again(120); };

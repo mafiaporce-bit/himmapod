@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.15.0'; APP.build = 'himma-shapes-1';
+APP.version = '4.16.0'; APP.build = 'himma-shapes-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -260,7 +260,7 @@ const Actions = {
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
-          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', community: 'go-community', services: 'go-services', parking_map: 'cmap-open', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', community: 'go-community', services: 'go-services', parking_map: 'pk-open', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
       } catch (e) { console.warn('action skipped', a, e); }
     });
@@ -338,6 +338,7 @@ const Chat = {
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     P2.arr(m.posts).forEach(p => { x += Know.card(p); });
+    P2.arr(m.parks).forEach((p, j) => { x += Park.chatCard(p, i, j); });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
     (m.drafts || []).forEach((d, j) => {
       const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);

@@ -12,6 +12,12 @@
   to = "/feedback.html"
   status = 200
 
+# the parking import page (needs the admin key)
+[[redirects]]
+  from = "/parking-admin"
+  to = "/parking-admin.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

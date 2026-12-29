@@ -91,5 +91,7 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun remPlan(json: String) { Reminders.plan(a, json) }
     @JavascriptInterface fun remTake(): String = Reminders.take(a)
     @JavascriptInterface fun remTest(json: String) { Reminders.test(a, json) }
+    /** Parking Finder: open the navigation app with the position. false = that app is not on this phone (the page then opens its website). */
+    @JavascriptInterface fun navigate(app: String?, lat: Double, lon: Double, label: String?): Boolean = a.navigate(app ?: "", lat, lon, label ?: "")
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }

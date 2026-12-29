@@ -1,0 +1,160 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test bay 1",
+    "OBJECTID": 1
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     55.2701,
+     25.2001
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test bays 2",
+    "OBJECTID": 2
+   },
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      55.2711,
+      25.2011
+     ],
+     [
+      55.2712,
+      25.2012
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test car park 3",
+    "OBJECTID": 3
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       55.28,
+       25.21
+      ],
+      [
+       55.282000000000004,
+       25.21
+      ],
+      [
+       55.282000000000004,
+       25.212
+      ],
+      [
+       55.28,
+       25.212
+      ],
+      [
+       55.28,
+       25.21
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test car park 4",
+    "OBJECTID": 4
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        55.3,
+        25.3
+       ],
+       [
+        55.300999999999995,
+        25.3
+       ],
+       [
+        55.300999999999995,
+        25.301000000000002
+       ],
+       [
+        55.3,
+        25.301000000000002
+       ],
+       [
+        55.3,
+        25.3
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        55.4,
+        25.4
+       ],
+       [
+        55.403999999999996,
+        25.4
+       ],
+       [
+        55.403999999999996,
+        25.404
+       ],
+       [
+        55.4,
+        25.404
+       ],
+       [
+        55.4,
+        25.4
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test road 5",
+    "OBJECTID": 5
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      55.1,
+      25.1
+     ],
+     [
+      55.2,
+      25.2
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Test nothing 6"
+   },
+   "geometry": null
+  }
+ ]
+}

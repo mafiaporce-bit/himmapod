@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.15.0 (not uploaded yet): Himma listens longer; before that 4.14: Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
+Version 4.16.0 (not uploaded yet): Parking Finder; 4.15 (not uploaded yet): Himma listens longer; before that 4.14: Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.15.0 (not uploaded yet): Himma listens longer; before that 4.14: Setti
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, connections, phone, offers, community, benefits, himma-actions, himma-face, task, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night, task, connections.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, parking, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, connections, phone, offers, community, benefits, himma-actions, himma-face, task, himma, parking-voice. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night, task, connections, parking.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` lays out the main pages. `himma.js` adds the Ask and welcome views.
 
 ## Where each screen is
@@ -34,7 +34,8 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
 | Community (own page in the bottom bar, `UI.renderCommunity`) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
 | My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
-| Places and parking map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
+| Parking Finder | `Park` (page `#pk`) and `Nav` (Google Maps, Waze, Apple, phone's own; `settings.navApp`; Android `navigate`) in parking.js; voice EN + AR and all its texts in parking-voice.js (`Park.asks` = the whole sentence must fit, list in test/parking_words.json; `follow`, `answer`). Agreement with the server: `netlify/PARKING.md`. Four sources, never mixed up: OpenStreetMap (weekly copy, lib/osm.mjs), lists Jim imports (`/parking-admin` = src/parking-admin.html), families, the shared map. `kind` = `bay` (exact) or `place` (only the building: say so before navigation). Never invent a place or a number, never say a space is free. Google's list: only as a list with its name, never on our map, never stored. |
+| Places, entrances and toilets map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
 | Connections | `Conn` in connections.js, page `set-conn`. WhatsApp and email are coming soon, display only: no permission, login, API or saved field. `Conn.asks` finds "read my WhatsApp / email" in 6 languages and `Conn.answer` says honestly that nothing is connected; the AI has the same rule in `SCOPE`. Himma must never say that she read a message or email. |
 | Phone reminders (first card of Connections) | `Phone` in phone.js. Bridge `HimmaAndroid.remState remOn remOff remSettings remPlan remTake remTest`; the phone calls `HimmaNative.onReminders onReminderAnswer onReminderDue onReminderOpen`. `Phone.can()` = new app; the website and old apps only get a label. `push()` = first `take()` (answers), then `plan()` (30 days, at most 500, whole days), sent only when on and changed, after every `State.save`, `saveNow`, `Notify.schedule`, start, leaving and coming back. Rules: ask permission only at the switch; a "done" counts only for the same reminder, date and time without a status; never skip, move or stop; plan and medicine names go only to this phone, no log; no details while locked; in the background only the phone reminds (`Phone.works()` mutes `Pro.tick` and `Notify`). Phone side: `Reminders.kt` (one alarm at a time; again after a restart; `leave` = an unanswered card goes on as a notification; `guard` = private text within 15 seconds after locking). The whole contract and the checks without a phone: `android/test/REMINDERS.md`, `check.sh` (compile), `run.sh core|phone`. |
 | Family and Settings | `UI.renderFamily` (wrapped by several files), family sharing `Fam` in share.js |
@@ -89,12 +90,12 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - `localStorage` `himma.v1` = everything in `State`: `settings user person contacts reminders status moves docs benefits places chat missions board guides pro sync mapMine mapDevice offerVotes offerAsk offerMine benAsk commMine commVotes commGone helpCard meta`. New fields must work when missing (`defaultState`, `migrate`).
 - `himma.sync.base` = family sharing helper. `himma.fs` = Family Support hidden or not.
 - IndexedDB `himmapod-family-support` = Family Support only. IndexedDB `himmapod-mycard` = the card photo only.
-- Server: Netlify Blobs `himmapod-family` (locked text), `himmapod-map`, `himmapod-offers`, `himmapod-community`, `himmapod-feedback`, `himmapod-limits`. No accounts, no Supabase.
+- Server: Netlify Blobs `himmapod-family` (locked text), `himmapod-map`, `himmapod-parking`, `himmapod-offers`, `himmapod-community`, `himmapod-feedback`, `himmapod-limits`. No accounts, no Supabase.
 - There is no service worker, so no cache version to bump.
 
 ## Server (`netlify/functions`, shared gate and limits in `netlify/lib/guard.mjs`)
 - `agent.mjs` → `/api/agent`: tasks `chat explain_letter benefits_plan places mission share_post`. The rules for the AI are the texts `BASE`, `SCOPE`, `CHAT`, `EXPLAIN`, `PLAN`, `MISSION`. Model `claude-sonnet-5-6`, falls back to 5.5.
-- `family.mjs`, `map.mjs`, `offers.mjs`, `feedback.mjs`, `community.mjs`, `voice.mjs` → `/api/<same name>`.
+- `family.mjs`, `map.mjs`, `offers.mjs`, `feedback.mjs`, `community.mjs`, `voice.mjs`, `parking.mjs`, `parking-admin.mjs` → `/api/<same name>`; `parking-refresh.mjs` = every week. Jim's keys: `PARKING_ADMIN_KEY` (16 letters or more), `GOOGLE_PLACES_KEY`.
 - **How a job works:** the server asks Claude only for the next step; the phone runs the tools in `Mission.exec` and sends the results back. A new tool goes in three places: `M_TOOLS` in agent.mjs, `Mission.LOOK` or `WRITE`, and `Mission.exec` (see `find_offers` in offers.js). Old APKs stay on phones, so the server must still work with them.
 - Settings are Netlify environment variables (table in README). Only Jim adds keys, in Netlify.
 - Official offers: `OFFERS` and `OFFERS_CHECKED` in offers.js, and the same ids in `OFFICIAL` in offers.mjs. Use official websites only. Check them again every few months.
@@ -117,9 +118,9 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Tests use made-up people only. No Civil Defence name, logo, protocol or patient data.
 
 ## Tests
-- `npm test` runs the server checks with pretend services (7 files).
+- `npm test` runs the server checks with pretend services (9 files).
 - `python3 test/<name>_ui.py light` and `dark` (Playwright). 32 sets with `smoke.py`; allow time for each colour. The app starts dark blue on every phone, so for a real `light` run use a copy where `theme: 'auto', notify` in index.html says `'light'`. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
-- `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
+- `parking_ui.py`, `parking_real_ui.py` (real server code), `parking_admin_ui.py` = Parking Finder. `test/osm_live.mjs` reads the real OpenStreetMap and prints the count. `map_ui.py`, `parking_*` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 - `test/design_ui.py dark` opens about 45 screens and measures letters, contrast, cut-off and overlapping text, button sizes and repeated options; fails on serious problems. `design_ui.py all <folder> phone,pc` takes pictures of every screen and writes findings.json. Run it after every change of the design and look at the pictures.
 - `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech. `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
@@ -127,9 +128,8 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - `test/task_ui.py dark <folder>` plays "Give me a task" from the letter to Undo with a pretend AI, six languages, small phones, and saves pictures.
 - `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls. `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
 - `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes. `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
-- `heart_ui.py`, `look_ui.py` and `talk_ui.py` still expect version 4.10 (always a heart, same size): update them when Jim asks for tests.
-- `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark.
-- `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
+- `heart_ui.py`, `look_ui.py` and `talk_ui.py` still expect version 4.10 (always a heart, same size): update them when Jim asks for tests. `tour_ui`, `himma_ui`, `task_ui` and `fixes2_ui` have old texts too (seen 30 Dec 2026).
+- `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark. `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
 - `test/himma_ui.py` covers opening the agent, Home, choices, the local guide, speech through the fake Android bridge, stale prompts, consent and six languages. The circle and short sounds are embedded by build.py. No downloaded voice model.
 
 ## Release steps

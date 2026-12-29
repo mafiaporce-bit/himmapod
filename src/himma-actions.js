@@ -138,7 +138,7 @@ const HimmaActions = (() => {
     offeredPlaces = '';
     if (!approved) return false;
     if (!places.length) {
-      Act['cmap-open']();  // location still requires a separate tap on Near me
+      Park.open();
     } else if (places.length === 1) {
       Act['open-place']({ dataset: { id: places[0].id } });
     } else if (places.length > 1) {

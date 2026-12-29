@@ -1,0 +1,8 @@
+Ref;Parking name;اسم المنطقة;Latitude;Longitude;Emirate;Floor;Nearest landmark;Number of bays
+T-1;Test bay 1;منطقة تجريبية;25.2001;55.2701;Dubai;G;"Test door; ""north"" side";2
+T-2;=Test bay 2;Test area;25,2002;55,2702;دبي;B1;Test lift;1
+
+T-3;"<img src=x onerror=window.__x=1>";Test area;24.4501;54.3801;Abu Dhabi;;;
+T-4;Test bay 4;Test area;;55.2704;Dubai;;;
+T-5;Test bay 5;Test area;48.8500;2.3500;Dubai;;;
+T-6;Test bay 6;Test area;25.3301;55.4201;Test Emirate;;;x

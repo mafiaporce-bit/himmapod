@@ -7,6 +7,7 @@ const Overlays = (() => {
   const views = {
     board: { get: () => typeof Board !== 'undefined' ? Board : null, open: () => Board.isOpen(), el: () => Board.el },
     cmap: { get: () => typeof CMap !== 'undefined' ? CMap : null, open: () => CMap.isOpen(), el: () => CMap.el },
+    park: { get: () => Park, open: () => Park.isOpen(), el: () => Park.el },
     lost: { get: () => typeof Lost !== 'undefined' ? Lost : null, open: () => Lost.isOpen(), el: () => Lost.el },
     mycard: { get: () => MyCard, open: () => MyCard.isOpen(), el: () => MyCard.el },
     helpcard: { get: () => HelpCard, open: () => HelpCard.isOpen(), el: () => HelpCard.el },
@@ -83,6 +84,7 @@ const Overlays = (() => {
       if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
       const v = views[name];
       if (!v || !v.get() || !v.open()) return;
+      if (name === 'park' && Park.adding) { Park.stopAdd(); push(name); return; }
       if (name === 'fs' && FS.view !== 'home' && FS.cur()) { FS.back(); if (FS.isOpen()) push(name); return; }
       v.get().close();
     } finally { fromPop = false; ask(); }
@@ -91,7 +93,7 @@ const Overlays = (() => {
   // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || (typeof Tour !== 'undefined' && Tour.isOpen() && !UI.sheetOpen)) return;
-    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#nowcard.show.over') ? { el: () => $('#nowcard') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'board', 'fs', 'cmap'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#nowcard.show.over') ? { el: () => $('#nowcard') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'board', 'fs', 'cmap', 'park'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
     if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);

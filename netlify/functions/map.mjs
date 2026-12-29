@@ -16,13 +16,13 @@ import { hidePhones } from '../lib/phones.mjs';
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText } from '../lib/guard.mjs';
 
 const STORE = 'himmapod-map';
-const EMIRATES = { 'Abu Dhabi': 'abu-dhabi', 'Dubai': 'dubai', 'Sharjah': 'sharjah', 'Ajman': 'ajman', 'Umm Al Quwain': 'umm-al-quwain', 'Ras Al Khaimah': 'ras-al-khaimah', 'Fujairah': 'fujairah' };
+export const EMIRATES = { 'Abu Dhabi': 'abu-dhabi', 'Dubai': 'dubai', 'Sharjah': 'sharjah', 'Ajman': 'ajman', 'Umm Al Quwain': 'umm-al-quwain', 'Ras Al Khaimah': 'ras-al-khaimah', 'Fujairah': 'fujairah' };
 const TRI = new Set(['yes', 'no', 'unknown']);
 const WHERE = new Set(['', 'entrance', 'basement', 'outdoor', 'multistorey', 'roof']);
 const KEY = /^[a-z0-9][a-z0-9-]{2,59}$/;
 const DEVICE = /^[a-z0-9]{8,40}$/;
 const MAX_REPORTS = 4000;             // per emirate
-const BOX = { latMin: 22.4, latMax: 26.4, lonMin: 51.4, lonMax: 56.7 };   // the UAE
+export const BOX = { latMin: 22.4, latMax: 26.4, lonMin: 51.4, lonMax: 56.7 };   // the UAE
 
 const cors = (req) => corsFor(req, 'GET, POST, OPTIONS');
 /** a place name or area that is safe to show to everyone: no links, no phone numbers, no e-mail, no markup */
@@ -66,7 +66,7 @@ async function getMapStore() {
 }
 
 /** Works the place list out of the single reports. Only new or changed reports are read again. */
-async function buildList(store, slug) {
+export async function buildList(store, slug) {
   const prefix = `r/${slug}/`; const { blobs } = await store.list({ prefix });
   const idxKey = `idx/${slug}`; let idx = null; try { idx = await store.get(idxKey, { type: 'json' }); } catch (e) { idx = null; }
   const old = (idx && idx.entries) || {}; const entries = {}; const todo = []; let changed = !idx || Object.keys(old).length !== blobs.length;

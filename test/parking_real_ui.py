@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Parking Finder with the REAL server code (netlify/functions/parking*.mjs) on a pretend store: two phones, the owner's import and the page together.
+Everything is pretend and only in this test. OpenStreetMap, Google and the place search are pretend answers in dev_server.mjs."""
+import json, pathlib, subprocess, sys, time, urllib.request
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parents[1]; SCHEME = sys.argv[1] if len(sys.argv) > 1 else "dark"; LEAF = pathlib.Path(sys.argv[2]); PORT = 8854; B = f"http://127.0.0.1:{PORT}"; bad = []; errors = []
+srv = subprocess.Popen(["node", "test/dev_server.mjs", str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.5)
+def ok(c, n): print(("  ok   " if c else "  FAIL ") + n); c or bad.append(n)
+op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+get = lambda u: json.load(op.open(B + u)); admin = lambda b: json.load(op.open(urllib.request.Request(B + "/api/parking-admin", json.dumps(b).encode(), {"content-type": "application/json", "x-admin-key": "test-admin-key-123456"})))
+def phone(b, ip):
+    c = b.new_context(viewport={"width": 390, "height": 844}, geolocation={"latitude": 24.4539, "longitude": 54.3773, "accuracy": 8}, permissions=["geolocation"]); c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{window.out=[];Nav.leave=(u,k)=>{out.push(u);return true}})"); p = c.new_page(); p.route("**/api/**", lambda r: r.continue_(headers={**r.request.headers, "x-nf-client-connection-ip": ip})); p.on("pageerror", lambda e: errors.append(str(e)[:200])); p.route(lambda u: u.startswith("https://"), lambda r: r.fulfill(path=str(LEAF / r.request.url.split("/")[-1]), headers={"access-control-allow-origin": "*"}) if "/leaflet@" in r.request.url else r.abort())
+    p.goto(B); p.evaluate("s=>{State.get().settings.lang='en';Demo.load();Object.assign(State.get().settings,{theme:s,nowCard:false,brief:false,navApp:'google'});State.saveNow()}", SCHEME); p.reload(); p.wait_for_timeout(400); p.evaluate("Pro.hide();Park.open()"); p.wait_for_selector("#pkBody .pkrow"); p.wait_for_timeout(400); return p
+rows = lambda p: p.locator("#pkBody .pkt b").all_inner_texts()
+try:
+  with sync_playwright() as pw:
+    b = pw.chromium.launch(); a = phone(b, "10.0.0.1"); s0 = get("/api/parking?stats=1")["stats"]["emirates"]["Abu Dhabi"]; print("  stats (pretend data)", s0); ok("Test bay 1" in rows(a), f"the copy of OpenStreetMap reaches the phone {rows(a)}")
+    d = [float(x.split(" ")[0]) for x in a.locator("#pkBody .pkd").all_inner_texts() if " m" in x[:7]]; ok(d == sorted(d), f"nearest first {d}")
+    a.fill("#pkQ", "Test Mall"); a.press("#pkQ", "Enter"); a.wait_for_timeout(1500); ok("Test Mall" in a.inner_text("#pkBody h2") and a.locator("#pkBody .pkrow").count() >= 1, "search")
+    a.click("[data-act=pk-me]"); a.wait_for_timeout(700); a.click("[data-act=pk-add]"); a.wait_for_timeout(300); a.evaluate("Park.map.setView([24.4562,54.3773],17,{animate:false})"); a.wait_for_timeout(200); a.click("[data-act=pk-spot]"); a.wait_for_timeout(350); a.click(".pkpick[data-k=bay]"); a.fill("#pkName", "Test family bay"); a.fill("#pkFl", "B1"); a.click("#sheet .btn.primary"); a.wait_for_timeout(900); ok("Test family bay" in rows(a), "added on phone 1")
+    p2 = phone(b, "10.0.0.2"); ok("Test family bay" in rows(p2) and "Unverified community submission" in p2.inner_text("#pkBody"), "phone 2 sees it, as not verified"); fid = p2.evaluate("Park.all.find(s=>s.name==='Test family bay').id"); ok(fid.startswith("f-") and p2.evaluate("i=>!JSON.stringify(Park.all.find(s=>s.id===i)).match(/dev|\"ip|hash/)", fid), "no phone id goes out")
+    p2.click("[data-act=pk-add]"); p2.wait_for_timeout(300); p2.evaluate("Park.map.setView([24.45623,54.37731],17,{animate:false})"); p2.wait_for_timeout(200); p2.click("[data-act=pk-spot]"); p2.wait_for_timeout(350); p2.click(".pkpick[data-k=bay]"); p2.fill("#pkName", "Test family bay"); p2.click("#sheet .btn.primary"); p2.wait_for_timeout(700); ok("Is it one of these?" in p2.inner_text("#sheet"), "the same bay again: duplicate found by the real server"); p2.click("#sheetBody .pkgo, #sheetBody [data-act], #sheetBody button >> nth=0"); p2.wait_for_timeout(700); p2.evaluate("UI.closeSheet();Park.stopAdd()")
+    for i in (3, 4): q = phone(b, f"10.0.0.{i}"); q.click(f"#pk-{fid} .pkinfo"); q.wait_for_timeout(350); q.click("[data-act=pk-vote][data-v=ok]"); q.wait_for_timeout(600); last = q.evaluate("i=>Park.all.find(s=>s.id===i)", fid); q.context.close()
+    ok(last["label"] == "confirmed" and last["ok"] >= 3, f"three families: confirmed {last['ok']}")
+    r = admin({"action": "import", "dry": False, "part": 1, "parts": 1, "dataset": {"name": "Test list", "official": True, "date": "2026-01-02", "licence": "Test"}, "rows": [{"kind": "bay", "lat": 24.4530, "lon": 54.3770, "name": "Test imported bay", "em": "Abu Dhabi"}]}); ok(r["added"] == 1, "the owner imports a list"); a.evaluate("Park.close();Park.open()"); a.wait_for_timeout(300); a.click("[data-act=pk-me]"); a.wait_for_timeout(900)
+    if "Test imported bay" not in rows(a): a = phone(b, "10.0.0.9")
+    ok("Test imported bay" in rows(a) and "Officially verified parking" in a.inner_text("#pkBody"), "and phones show it as official"); s1 = get("/api/parking?stats=1")["stats"]["emirates"]["Abu Dhabi"]; ok(s1["official"] == s0["official"] + 1 and s1["family"] == s0["family"] + 1 and s1["osmBays"] == s0["osmBays"], f"the numbers count what is really there {s1}")
+    op.open(B + "/__google?on=1"); g = phone(b, "10.0.0.5"); g.click("[data-act=pk-goo]"); g.wait_for_timeout(900); t = g.inner_text(".pkgoo"); ok("Test Pharmacy" in t and "Test Hospital" in t and "Test Cafe" not in t and "Test Bank" not in t, "Google: only places that say they have wheelchair parking"); op.open(B + "/__google?on=0")
+    op.open(B + "/__down?on=1"); z = b.new_context(geolocation={"latitude": 24.4539, "longitude": 54.3773}, permissions=["geolocation"]).new_page(); z.goto(B); z.evaluate("Demo.load();State.saveNow()"); z.evaluate("Park.open()"); z.wait_for_timeout(1500); ok(z.locator("#pkBody .pkrow").count() == 0 and z.locator("#pkBody .alert, #pkBody [data-act=pk-again]").count() > 0, "server down: says so and invents nothing")
+    ok(not errors, f"no page errors {errors[:3]}")
+finally: srv.kill()
+print("FAILED" if bad else "ALL OK", bad); sys.exit(bool(bad))

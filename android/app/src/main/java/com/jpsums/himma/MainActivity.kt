@@ -189,6 +189,19 @@ class MainActivity : Activity() {
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
     }
 
+    /** Google Maps, Waze or the phone's own map app, straight to the navigation. Only numbers inside the UAE box are used. */
+    fun navigate(app: String, lat: Double, lon: Double, label: String): Boolean {
+        if (gone || phoneLocked() || lat.isNaN() || lon.isNaN() || lat !in 22.0..27.0 || lon !in 51.0..57.0) return false
+        val at = String.format(java.util.Locale.US, "%.6f,%.6f", lat, lon)
+        val i = when (app) {
+            "google" -> Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$at&mode=d")).setPackage("com.google.android.apps.maps")
+            "waze" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?ll=$at&navigate=yes")).setPackage("com.waze")
+            "device" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:$at?q=$at(" + Uri.encode(label.take(60)) + ")"))
+            else -> return false
+        }
+        return try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false }
+    }
+
     fun js(code: String) {
         runOnUiThread { if (pageReady && !gone) try { web.evaluateJavascript("try{$code}catch(e){}", null) } catch (_: Throwable) { } }
     }
