@@ -136,7 +136,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Before each change, suggest the model and effort (OH = Opus High, OM = Opus Medium) and wait for his OK. Ask if he wants a preview first or straight away.
 - "SPF" = show preview first: show the change and wait for his OK before applying it.
 - Questions as buttons to click, not to type.
-- This app only (Jim, 29 Dec 2026): put updates live without running the tests (CPST) until he asks for them. Say plainly what was not tested. When they do run: "✅ CPST passed", or say what failed.
+- This app only (Jim, 29 Dec 2026): do not run the tests (CPST) until he asks for them, and ask him before every upload. Say plainly what was not tested. When they do run: "✅ CPST passed", or say what failed.
 - Plain, simple English. Client-facing text says "I", not "we" (Jim works alone as JPSums).
 - Credit line, one line, JPSums in bold: `Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by <b>JPSums</b>`
 - Keep GitHub repos private where possible. Never put secret keys or passwords in the code.
