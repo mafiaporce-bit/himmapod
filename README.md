@@ -89,6 +89,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.14: give Himma a task
+- The Ask page says "Give me a task". Himma can do what a letter says (photo or PDF), plan a visit, or check the week. Each step is shown, she asks before she moves or stops something, and there is Undo.
+- Settings > Connections. Phone reminders work in the Android app, also when the app is closed. WhatsApp and email are coming soon: nothing is connected.
+- Community: topics with simple questions, and "share" or "only for me".
+- The Android app opens the camera for "Take a photo". Family and Settings open again.
+
 ## What is new in version 4.13: your words on the screen
 
 - While you talk, your words show in a small box under the ear. The arrow sends them now. The square stops and puts the words in the text box, so you can change them.

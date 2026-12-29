@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.14.0 (not uploaded yet): Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
+Version 4.14.0: Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
