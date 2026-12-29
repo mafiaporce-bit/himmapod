@@ -689,3 +689,4 @@ body.hm-front #hmAgent .hm-controls [data-act=hm-more]{display:none}
 body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-controls [data-act=hm-type]{width:46px;padding:0!important;justify-content:center}
 body.hm-front #hmAgent .hm-controls [data-act=hm-type]>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :root[data-contrast=high] body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) :is(.hm-choices,.hm-controls) button{background:var(--surface)!important;border:2px solid currentColor!important}
+.waitrow{padding:8px 0 14px}.waitrow b{display:block;font-weight:700}.waitrow span{display:block;margin:2px 0 10px;color:var(--ink-3);font-size:.85rem}.waitrow .seg button{min-height:48px;padding:6px 4px;line-height:1.25}

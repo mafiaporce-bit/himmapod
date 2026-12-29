@@ -190,7 +190,11 @@ const Task = {
     if (this.step === 'list') return `${this.title()} ${[t('gtLetter'), t('gtVisit'), t('gtWeek')].join(', ')}.`;
     return this.title();
   },
-  tell() { if (State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active || window.Hands?.on) return; Speech.speak(this.say()); },
+  tell() {
+    const H = window.Hands;
+    if (H?.on && !document.hidden && !UI.sheetOpen) { H.thinking = false; if (Mic.active) Mic.listen(); H.say(this.say(), () => H.listen(), true); return; }   // hands-free: say it, then listen for the answer
+    if (State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active) return; Speech.speak(this.say());
+  },
 
   /* ---------- the letter ---------- */
   pick(cam) { let i = $('#gtFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.id = 'gtFile'; i.hidden = true; document.body.append(i); i.addEventListener('change', e => { const f = e.target.files?.[0]; if (f) this.letter({ file: f }); e.target.value = ''; }); } i.accept = cam ? 'image/*' : 'image/*,application/pdf'; if (cam) i.setAttribute('capture', 'environment'); else i.removeAttribute('capture'); i.click(); },
@@ -259,7 +263,8 @@ Mission.sheet = Mission.open; Mission.open = function (id) { const m = this.get(
 { const _p = Mission.paint; Mission.paint = function (id) {
   _p.apply(this, arguments); const m = this.get(id); if (!m || m.mode !== 'goal') return;
   if (Task.step === 'work' && Task.id === id && UI.tab === 'ask' && Himma.front) Himma.render();
-  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) : ''}`; if (Task.told === key || !['waiting', 'done'].includes(m.status) || m.undone) return; Task.told = key;
+  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) : ''}`; if (Task.told === key || m.status === 'running' || m.undone) return; Task.told = key;
+  if (!['waiting', 'done'].includes(m.status)) { if (window.Hands?.on && Task.id === id) Hands.stop(); return; }
   if (Task.seen(id)) Task.tell(); else if (m.status === 'done' && State.get().onboarded && !UI.sheetOpen) UI.toast(t('gtReady'), 5000, { label: t('msOpen'), fn: () => this.open(id) });
 };
 const _n = Mission.notifyWait; Mission.notifyWait = function (m) { if (!Task.seen(m.id)) _n.apply(this, arguments); }; }

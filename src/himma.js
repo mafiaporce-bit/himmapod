@@ -215,7 +215,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const mode = live ? 'speaking' : Mic.active ? 'listening' :
       (Agent.busy || ask && Task.busy() || hands?.thinking || hands?.on || playing) ? 'thinking' : 'ready';
     const [tap, listen, think, speak, stop] = speechLabels[L()] || speechLabels.en;
-    const label = {ready:ask ? tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
+    const label = {ready:ask ? Mic.again ? t('lwAgain') : tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
     const icon = mode === 'speaking' || !ask && !busy ? ico('sound') :
       mode === 'listening' || mode === 'thinking' ? '<i aria-hidden="true"></i>' : ico('mic');
@@ -226,7 +226,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     button.setAttribute('aria-disabled', String(busy && !canStop));
     html($('.hm-state',button), icon + '<span>' + h(label) + '</span>');
     text($('.hm-stop',button),canStop ? cut ? tap : stop : '');
-    text($('.hm-announcement',button.parentElement), busy ? label : '');
+    text($('.hm-announcement',button.parentElement), busy && mode !== 'listening' ? label : '');   // while she listens the screen reader stays quiet: the sound says it
     HimmaFace.update(mode,recording);
   }
   // Keep due reminders in the page flow. The plan and overlay screens still
@@ -660,7 +660,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (locked()) return;
     if (UI.tab !== 'ask') UI.go('ask');
     if (!step) { if (Task.step) { interrupt(); clear(); returned = front = true; editing = false; render(); scrollTo(0,0); $('#bigMic').focus({preventScroll:true}); } return; }
-    interrupt();
+    if (step === 'work' || step === 'found' || step === 'read') { if (Speech.speaking || demo) interrupt(true); } else interrupt();   // a spoken task goes on as a talk
     if (!pending && !greetingOpen && !Task.step) Overlays.push('hm');
     greetingOpen=optionsShown=greetingSpeaking=declined=editing=false; pending = null;
     if (['list','letter','work'].includes(step)) { Task.run++; Task.drop(); }
@@ -699,6 +699,12 @@ Act['old-chat'] = () => { const S = State.get().settings; S.showChat = S.showCha
 const Cue = {
   ac: null, n: 0, last: '',
   on() { return State.get()?.settings.micCue !== false; },
+  /** Ask was opened: one soft sound, "I am here". Never over her voice, a talk or another sound. */
+  hello() {
+    if (!InApp && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // a browser allows no sound before the first tap
+    clearTimeout(this.wait); const n = this.n;
+    this.wait = setTimeout(() => { if (UI.tab === 'ask' && Himma.front && !Task.step && this.n === n && State.get()?.onboarded && !Speech.speaking && !Mic.active && !window.Hands?.on && !Agent.busy && !UI.sheetOpen && !document.hidden && !(window.Lock && Lock.on) && !Tour.isOpen()) this.play('listen'); }, 260);
+  },
   play(kind) {
     if (!this.on()) return; this.n++; this.last = kind;
     buzz(kind === 'listen' ? [35, 50, 35] : kind === 'stop' ? 45 : 25);
@@ -720,6 +726,8 @@ const Cue = {
   const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) Cue.play(was && !Mic.active ? 'stop' : 'tap'); return r; };
 }
 Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
+Act['mic-wait'] = el => { State.get().settings.micWait = +el.dataset.v; State.save(); $$('[data-act=mic-wait]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+function waitRow() { const d = document.createElement('div'), v = Wait.ms / 1000; d.className = 'waitrow'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', t('wtT')); d.innerHTML = `<b>${h(t('wtT'))}</b><span>${h(t('wtS'))}</span><div class="seg">${[10, 15, 30].map(n => `<button type="button" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}" data-act="mic-wait" data-v="${n}">${h(t('wtN', { n }))}</button>`).join('')}</div>`; return d; }
 function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
 
@@ -732,6 +740,13 @@ function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.cl
  ['tl', 'Itigil', 'Ipadala', 'Walang internet. Nandito pa ang mga sinabi mo.', 'Walang internet. Isinusulat ko pa rin ang sinasabi mo sa phone na ito.', 'May internet na ulit. Ipinapadala…', 'May internet na ulit. Ituloy ang sinasabi mo, o ipadala na.', 'Walang internet. Hindi kita marinig ngayon. Puwede kang mag-type.', 'Magsalita kahit walang internet', 'Ang phone mo ang nagsusulat ng sinasabi mo. Kailangan pa rin ni Himma ng internet para sumagot.', 'I-download', 'Handa na', 'Dina-download…', 'Hindi ito kaya ng phone na ito sa wika mo.'],
  ['ml', 'നിർത്തുക', 'അയയ്ക്കുക', 'ഇന്റർനെറ്റ് ഇല്ല. നിങ്ങളുടെ വാക്കുകൾ ഇവിടെയുണ്ട്.', 'ഇന്റർനെറ്റ് ഇല്ല. ഈ ഫോണിൽ ഞാൻ ഇപ്പോഴും നിങ്ങളുടെ വാക്കുകൾ എഴുതുന്നു.', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. അയയ്ക്കുന്നു…', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. ബാക്കി പറയുക, അല്ലെങ്കിൽ അയയ്ക്കുക.', 'ഇന്റർനെറ്റ് ഇല്ല. ഇപ്പോൾ എനിക്ക് കേൾക്കാൻ കഴിയില്ല. ടൈപ്പ് ചെയ്യാം.', 'ഇന്റർനെറ്റ് ഇല്ലാതെ സംസാരിക്കുക', 'നിങ്ങളുടെ ഫോൺ തന്നെ വാക്കുകൾ എഴുതും. മറുപടിക്ക് ഇന്റർനെറ്റ് വേണം.', 'ഡൗൺലോഡ്', 'തയ്യാർ', 'ഡൗൺലോഡ് ചെയ്യുന്നു…', 'ഈ ഫോണിന് നിങ്ങളുടെ ഭാഷയിൽ ഇത് കഴിയില്ല.']
 ].forEach(([l, ...x]) => ['lwStop', 'lwSend', 'lwKept', 'lwPhone', 'lwGoing', 'lwRest', 'lwDeaf', 'lwOffT', 'lwOffS', 'lwGet', 'lwReady', 'lwGetting', 'lwNone'].forEach((k, i) => { STR[l][k] = x[i]; }));
+[["en", "Listening…", "Still listening. Take your time.", "Tap to talk again", "How long Himma waits", "For you to start talking.", "{n} seconds"],
+ ["ar", "أستمع…", "ما زلت أستمع. خذ وقتك.", "اضغط للتحدث مرة أخرى", "كم تنتظر همّة", "حتى تبدأ الكلام.", "{n} ثانية"],
+ ["ur", "سن رہی ہوں…", "میں اب بھی سن رہی ہوں۔ آرام سے بولیں۔", "دوبارہ بولنے کے لیے دبائیں", "ہمّہ کتنی دیر انتظار کرے", "آپ کے بولنے کا۔", "{n} سیکنڈ"],
+ ["hi", "सुन रही हूँ…", "मैं अब भी सुन रही हूँ। आराम से बोलें।", "फिर बोलने के लिए टैप करें", "हिम्मा कितनी देर रुके", "आपके बोलने का इंतज़ार।", "{n} सेकंड"],
+ ["tl", "Nakikinig…", "Nakikinig pa rin ako. Huwag magmadali.", "Pindutin para magsalita ulit", "Gaano katagal maghihintay si Himma", "Para magsimula kang magsalita.", "{n} segundo"],
+ ["ml", "കേൾക്കുന്നു…", "ഞാൻ ഇപ്പോഴും കേൾക്കുന്നു. സാവധാനം പറയൂ.", "വീണ്ടും സംസാരിക്കാൻ തൊടൂ", "ഹിമ്മ എത്ര നേരം കാത്തിരിക്കണം", "നിങ്ങൾ സംസാരിച്ചു തുടങ്ങാൻ.", "{n} സെക്കൻഡ്"]
+].forEach(([l, ...x]) => ['lwListen', 'lwStill', 'lwAgain', 'wtT', 'wtS', 'wtN'].forEach((k, i) => { STR[l][k] = x[i]; }));
 const isOnline = () => { try { if (window.HimmaAndroid && typeof HimmaAndroid.online === 'function') return !!HimmaAndroid.online(); } catch (e) { } return navigator.onLine !== false; };
 const Live = {
   el: null, timer: 0, now: '', kept: null, note: '', sink: null, host: null,   // host: another page uses this box (Community): { ok, anchor, send, edit }. sink: a text box there shows the words itself
@@ -743,6 +758,8 @@ const Live = {
   words(text) { if (this.sink) { this.sink(text); return; } this.now = text; if (this.may()) this.draw(); },
   /** no internet: keep the words. whole = the person had finished */
   hold(text, whole) { if (this.sink) { UI.toast(t(text ? 'lwKept' : 'lwDeaf'), 6000); return; } this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
+  /** 8 seconds of silence: a kind word on the screen, not aloud */
+  nudge() { if (this.el && !this.text()) this.draw(); },
   draw() {
     if (!this.place()) return;
     if (!this.el) {
@@ -752,7 +769,7 @@ const Live = {
     }
     const p = $('p', this.el), n = $('small', this.el), text = this.text(), cut = this.now ? text.lastIndexOf(' ') + 1 : text.length;
     if (n.textContent !== this.note) n.textContent = this.note; n.hidden = !this.note;
-    $('span', p).textContent = text ? text.slice(0, cut) : '…'; $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text || !Mic.active && !isOnline(); p.scrollTop = p.scrollHeight;
+    $('span', p).textContent = text ? text.slice(0, cut) : Mic.active ? t(Wait.asked ? 'lwStill' : 'lwListen') : '…'; $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text || !Mic.active && !isOnline(); p.scrollTop = p.scrollHeight;
     document.body.classList.add('lw-on'); this.move();
   },
   /** just under the ear, never under the bottom bar */
@@ -804,3 +821,5 @@ Act['off-get'] = () => { try { HimmaAndroid.offlineWords(L()); HimmaNative.onOff
 
 /* the slogan in the carers' languages */
 Object.entries({ ur: 'ہر ستارہ الگ انداز سے چمکتا ہے', hi: 'हर सितारा अलग चमकता है', tl: 'Bawat bituin, iba ang ningning', ml: 'ഓരോ നക്ഷത്രവും വ്യത്യസ്തമായി തിളങ്ങുന്നു' }).forEach(([l, x]) => { STR[l].tagline = x; });
+/* opening Ask from another page, or the app itself on Ask: one soft sound */
+{ const g = UI.go; UI.go = function (tab) { const was = UI.tab, r = g.apply(this, arguments); if (tab === 'ask' && (was !== 'ask' || !Cue.met)) Cue.hello(); if (tab !== 'ask') Mic.again = false; Cue.met = true; return r; }; }

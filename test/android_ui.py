@@ -100,11 +100,10 @@ try:
         p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Shall I go ahead?', choices: ['Confirm', 'Cancel'] }); State.save(); UI.renderAsk(); })()""")
         clear(p); p.evaluate("HimmaNative.onHeard('cancel')"); p.wait_for_timeout(1200); sp = last(p, "speak"); assert sp and "Hey Himma" not in sp[1], sp
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen") and not calls(p, "endConversation")
-        # --- silence once: asks again; silence twice: stops and hands the mic back to the wake listener
-        clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200); sp = last(p, "speak"); assert "say it again" in sp[1]
-        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen")
-        clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(200)
-        assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1, "second silence ends the talk"
+        # --- the phone closes its microphone too early: she goes on listening quietly; when the time is over she stops and hands the mic back to the wake listener
+        clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(300); assert last(p, "listen") and not last(p, "speak")
+        clear(p); p.evaluate("Wait.t0 -= 60000"); p.wait_for_timeout(400)
+        assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1, "silence ends the talk"
         # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
         p.click(".tab[data-tab=today]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); p.click("#bigMic") if p.locator("#bigMic").count() else p.click("#micBtn"); p.wait_for_timeout(300); assert last(p, "listen")
         clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]

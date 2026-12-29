@@ -112,21 +112,38 @@ if (InApp) (() => {
   Mic.ok = () => true;
   Mic.listen = function (onText, onEnd) {
     if (this.active) { try { Native.stopListening(); } catch (e) { } micDone(); return; }
-    this.active = true; this._w = ''; this._t = onText; this._e = onEnd; Hands.paint();
+    this.active = true; this.again = false; this._w = this._s = ''; this._n = 0;
+    Wait.start(() => { try { Native.stopListening(); } catch (e) { } const [f] = micDone(); if (f) f(Mic._w); },
+      () => { try { Native.stopListening(); } catch (e) { } const [, e] = micDone(); Mic.again = true; Cue.play('stop'); if (Hands.on) Hands.stop(); else { if (e) e('quiet'); Native.endConversation(); } Himma.paintVoice?.(); });
+    this._w = ''; this._t = onText; this._e = onEnd; Hands.paint();
     try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
   };
-  const micDone = () => { Mic.active = false; const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
+  // The phone closes its microphone after a short silence. Open it again without a sound while there is time.
+  const reopen = () => { Mic._s = Mic._w; Mic._o = Date.now(); setTimeout(() => { if (!Mic.active || !Wait.more()) return; try { if (typeof Native.listenMore === 'function') Native.listenMore(L()); else Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); } }, 120); };
+  const micDone = () => { Mic.active = false; Wait.stop(); const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
   HimmaNative.onListening = () => { };   // the page plays its own soft sound (Cue in himma.js)
   HimmaNative.onMicLevel = level => {
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
-  HimmaNative.onPartial = (text) => { if (Mic.active) { Mic._w = String(text || '').trim(); Live.words(Mic._w); } };
-  Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) HimmaNative.onHeard(text); else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
+  HimmaNative.onPartial = (text) => { if (!Mic.active || !String(text || '').trim()) return; Mic._w = [Mic._s, String(text).trim()].filter(Boolean).join(' '); Wait.words(Mic._w); Live.words(Mic._w); };
+  Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) { const [f] = micDone(); if (f) f(text); } else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
   HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
-  HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
+  HimmaNative.onHeard = (text) => {
+    if (!Mic.active) return; const all = [Mic._s, String(text || '').trim()].filter(Boolean).join(' '); Mic._w = all; Wait.words(all); Live.words(all);
+    // closed too early? Listen on until 2.5 seconds are quiet. Only the newest app can do that without a beep.
+    if (all && typeof Native.listenMore === 'function' && Wait.more() && Date.now() - Wait.changed < Wait.PAUSE - 700 && !(Himma.pending && HimmaActions.reply(all)) && !Task.waits() && !Talk.stops(all) && !Chat.isEmergency(all)) { reopen(); return; }
+    const [f] = micDone(); if (f) f(all);
+  };
   HimmaNative.onListenEnd = (why) => {
     if (!Mic.active) return;  // late callback after Stop
+    if (why === 'closed') { if (Hands.on) Hands.stop(); else { const [, e] = micDone(); if (e) e(why); } return; }   // the app is not in front any more
+    if ((why === 'nomatch' || why === 'busy') && !document.hidden) {
+      if (Mic._w && !Wait.more()) { const [f] = micDone(); if (f) f(Mic._w); return; }
+      Mic._n = Date.now() - (Mic._o || 0) < 500 ? (Mic._n || 0) + 1 : 0;
+      if (Wait.more() && Mic._n < 5) { reopen(); return; }   // only silence: she goes on listening
+      if (Mic._w) { const [f] = micDone(); if (f) f(Mic._w); return; }
+    }
     const [, e] = micDone(), heard = Live.text();
     if (why === 'network' || heard && !isOnline()) { if (e) e(why); Live.hold(heard, false); if (!Hands.on) Native.endConversation(); return; }
     if (why === 'denied') voiceNotice('denied');
@@ -171,7 +188,8 @@ if (InApp) (() => {
       if (!this.on) return;
       // A local navigation question stays off the chat record and uses only the phone voice.
       if (response && response.himma) {
-        this.say(response.himma, () => this.listen(), true);
+        // a task is running: she says so, and listens again when she has a question or is done (Task.tell)
+        this.say(response.himma, () => { if (Task.busy()) { this.thinking = true; this.paint(); } else this.listen(); }, true);
         return;
       }
       const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages

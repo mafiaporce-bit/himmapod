@@ -226,59 +226,100 @@ const Speech = {
     Chat.paintSpeech();
     const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
 };
+/* How long Himma waits. One clock for the website and the Android app: it starts with the microphone, stands still while the
+   person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly). */
+const Wait = {
+  PAUSE: 2500, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, asked: false,
+  get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 15) * 1000; },
+  /** send = the person stopped talking for 2.5 seconds. expire = nobody spoke. */
+  start(send, expire) {
+    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = 0; this.text = ''; this.asked = false;
+    this.tick = setInterval(() => {
+      if (!Mic.active) { this.stop(); return; } const n = Date.now();
+      if (this.text) { if (n - this.changed >= this.PAUSE && !(this.talk && n - this.changed < 6000)) { this.stop(); send(); } return; }
+      if (this.talk && n - this.talk < 10000 || n - this.hushed < this.PAUSE) return;   // a voice, but no words yet (a noise that goes on does not count)
+      const gone = n - this.t0; if (gone >= this.ms) { this.stop(); expire(); } else if (gone >= 8000 && !this.asked) { this.asked = true; Live.nudge(); }
+    }, 150);
+  },
+  stop() { clearInterval(this.tick); this.tick = 0; },
+  /** new words count, the same words once more do not */
+  words(text) { const k = String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); if (k && k !== this.text) { this.text = k; this.changed = Date.now(); } },
+  voice(on) { if (on) this.talk = this.talk || Date.now(); else if (this.talk) { this.talk = 0; this.hushed = Date.now(); } },
+  /** the microphone closed by itself: is there still time? */
+  more() { return !!this.tick && !document.hidden; },
+};
 const Mic = {
-  rec: null, active: false,
+  rec: null, active: false, again: false,   // again = nobody spoke: "Tap to talk again"
   ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   listen(onText, onEnd) {
     if (this.active && this.rec) {
       // A second tap cancels. Never send a late transcript from a stopped mic.
       const old = this.rec;
-      this.rec = null; this.active = false;
+      this.rec = null; this.active = false; Wait.stop();
       try { old.abort(); } catch (_) {}
       HimmaFace.level?.(0);
       onEnd?.(); Himma.paintVoice?.(); return;
     }
     if (!this.ok()) { voiceNotice('unsupported'); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let r;
-    try { r = new SR(); } catch (_) { voiceNotice('unsupported'); return; }
-    r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
-    r.interimResults = true;   // the words show while the person talks (Live in himma.js)
-    let words = '';
-    this.rec = r; this.active = true;
-    // Reuse browser speech events. No second microphone stream is opened.
-    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1, true); };
-    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0, false); };
+    // A computer keeps one long recording. A phone closes it after each sentence, and then its own end counts.
+    const long = matchMedia('(pointer:fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    let r = null, said = '', words = '', opened = 0, quick = 0;
+    const join = (a, b) => [a, b].filter(Boolean).join(' ');
     // A browser may deliver both an error and an end event, or end after a new tap.
     const finish = () => {
-      if (this.rec !== r) return false;
+      if (!r || this.rec !== r) return false;
       const wanted = this.active && !!r.onresult;
-      this.rec = null; this.active = false;
+      this.rec = null; this.active = false; Wait.stop();
       HimmaFace.level?.(0);
       onEnd?.(); Himma.paintVoice?.();
       return wanted;
     };
-    r.onresult = e => {
-      if (this.rec !== r) return;
-      const all = Array.from(e.results), text = all.map(x => x[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
-      words = text; Live.words(text);
-      // Some phones call an unfinished sentence "final", with a confidence of 0. Then the end of the recording decides.
-      if (all.every(x => x.isFinal !== false && x[0]?.confidence !== 0) && finish()) onText(text);
+    const send = () => { const old = r; if (!finish()) return; try { old.abort(); } catch (_) {} onText(words); };
+    const expire = () => { const old = r; if (!finish()) return; try { old.abort(); } catch (_) {} this.again = true; Talk.missed(); Cue.play('stop'); Himma.paintVoice?.(); };
+    const open = () => {
+      const x = new SR(); r = this.rec = x; opened = Date.now();
+      x.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
+      x.interimResults = true;   // the words show while the person talks (Live in himma.js)
+      x.continuous = long;
+      // Reuse browser speech events. No second microphone stream is opened.
+      x.onspeechstart = () => { if (this.active && this.rec === x) { Wait.voice(true); HimmaFace.level?.(1, true); } };
+      x.onspeechend = () => { if (this.rec === x) { Wait.voice(false); HimmaFace.level?.(0, false); } };
+      x.onresult = e => {
+        if (this.rec !== x) return;
+        const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
+        words = join(said, text); Wait.words(words); Live.words(words);
+        // Some phones call an unfinished sentence "final", with a confidence of 0. Then the end of the recording decides.
+        if (!long && all.every(y => y.isFinal !== false && y[0]?.confidence !== 0)) send();
+      };
+      x.onerror = e => {
+        if (this.rec !== x) return;
+        if (e.error === 'no-speech' && this.active && x.onresult && Wait.more()) return;   // only silence: onend opens it again
+        if (!finish() || e.error === 'aborted') return;
+        if (e.error === 'network' || !isOnline()) { Talk.end(); Live.hold(Live.text() || words, false); return; }   // the internet went away: keep what was heard
+        const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
+        if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
+        voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
+      };
+      x.onend = () => {
+        if (this.rec !== x || x.over) return; x.over = true;
+        if (!this.active || !x.onresult || document.hidden) { finish(); return; }
+        if (words && !long) { send(); return; }
+        Wait.voice(false); said = words; quick = Date.now() - opened < 400 ? quick + 1 : 0;
+        if (quick > 4 || !Wait.more()) { if (words) send(); else if (finish() && !Talk.missed()) voiceNotice('missed'); return; }
+        setTimeout(() => { if (this.rec !== x || !this.active) return; try { open(); } catch (_) { if (words) send(); else if (finish() && !Talk.missed()) voiceNotice('unsupported'); } }, quick ? 400 : 60);   // quietly, no sound and no new clock
+      };
+      x.start();
     };
+    this.active = true; this.again = false; Wait.start(send, expire);
     /** the person taps "send": use the words heard so far */
-    this.take = () => { if (!(words || Live.kept) || !finish()) return; try { r.abort(); } catch (_) {} if (words) onText(words); else Live.give(); };
-    r.onerror = e => {
-      if (!finish() || e.error === 'aborted') return;
-      if (e.error === 'network' || !isOnline()) { Talk.end(); Live.hold(Live.text() || words, false); return; }   // the internet went away: keep what was heard
-      const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
-      if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
-      voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
-    };
-    r.onend = () => { if (!finish()) return; if (words) onText(words); else if (!Talk.missed()) voiceNotice('missed'); };
+    this.take = () => { if (!(words || Live.kept)) return; const old = r; if (!finish()) return; try { old.abort(); } catch (_) {} if (words) onText(words); else Live.give(); };
     Himma.paintVoice?.();
-    try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
+    try { open(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },
 };
+/* leaving the app or the browser page closes the microphone at once */
+document.addEventListener('visibilitychange', () => { if (document.hidden && Mic.active && !window.HimmaAndroid) Mic.listen(); });
 
 /* ------------------------------------------------------------ letter reader (OCR + dates) */
 const Reader = {

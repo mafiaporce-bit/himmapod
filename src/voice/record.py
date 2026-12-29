@@ -19,6 +19,7 @@ def even(path):
 
 total = 0
 for name, text in json.loads((HERE / 'sentences.json').read_text(encoding='utf8')).items():
+    if (OUT / f'{name}.mp3').exists(): continue   # recorded already. Delete the file to record a changed sentence again.
     for attempt in range(3):
         try:
             r = urllib.request.Request(URL, data=json.dumps({'text': text}).encode(), headers={'Authorization': 'Token ' + KEY, 'Content-Type': 'application/json'})

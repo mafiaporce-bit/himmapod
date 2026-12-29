@@ -33,6 +33,8 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun bargeStop() { a.runOnUiThread { WakeWordService.current?.bargeStop() } }
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
+    /** The page wants to go on listening (nobody spoke yet, or the phone stopped too early): without a new beep. */
+    @JavascriptInterface fun listenMore(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listenMore(lang) } }
     /** this app sends the words while the person talks (HimmaNative.onPartial) */
     @JavascriptInterface fun liveWords(): Boolean = true
     @JavascriptInterface fun online(): Boolean = a.voice.online()

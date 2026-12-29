@@ -9,6 +9,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
@@ -171,6 +173,29 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         }
     }
 
+    /** Listening goes on. Many phones beep at every start: keep the sound off for that short moment. */
+    fun listenMore(lang: String) {
+        if (!MainActivity.inForeground) { act.js("HimmaNative.onListenEnd('closed')"); return }
+        hush(true)
+        listen(lang)
+        if (!listening) hush(false)
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val loud = Runnable { hush(false) }
+    private var hushed = false
+    private fun hush(on: Boolean) {
+        main.removeCallbacks(loud)
+        if (on == hushed) { if (on) main.postDelayed(loud, 700); return }
+        try {
+            val am = act.getSystemService(AudioManager::class.java)
+            if (on && am.isStreamMute(AudioManager.STREAM_MUSIC)) return    // the person muted it: leave it so
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
+            hushed = on
+        } catch (_: Exception) { hushed = false }
+        if (on) main.postDelayed(loud, 700)     // always comes back, also when the phone says nothing
+    }
+
     fun online(): Boolean = try {
         val cm = act.getSystemService(ConnectivityManager::class.java)
         val c = cm.getNetworkCapabilities(cm.activeNetwork)
@@ -224,13 +249,14 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, noNet)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
         listening = true
         r.startListening(i)
         if (noNet) act.js("HimmaNative.onOffline && HimmaNative.onOffline()")
     }
 
-    fun stopListening() { listening = false; try { rec?.cancel() } catch (_: Exception) { } }
+    fun stopListening() { listening = false; hush(false); try { rec?.cancel() } catch (_: Exception) { } }
 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) { if (listening) act.js("HimmaNative.onListening()") }
@@ -293,6 +319,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     }
 
     fun destroy() {
+        hush(false)
         try { tts?.shutdown() } catch (_: Exception) { }
         try { rec?.destroy() } catch (_: Exception) { }
         try { tone?.release() } catch (_: Exception) { }

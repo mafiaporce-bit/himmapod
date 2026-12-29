@@ -14,11 +14,11 @@ window.voices = []; window.recs = [];
 Object.defineProperty(window, 'speechSynthesis', {value: { getVoices() {return []}, cancel() {}, speak(u) {voices.push(u)} }});
 window.SpeechRecognition = class {
   constructor() { recs.push(this); }
-  start() { if (recs.some(r => r !== this && r.live)) window.twoMics = true; this.live = true; if (!this.continuous) window.recorder = this; else window.over = this; this.onstart?.() }
+  start() { if (recs.some(r => r !== this && r.live)) window.twoMics = true; this.live = true; if (Mic.rec === this) window.recorder = this; else window.over = this; this.onstart?.() }
   stop() { this.live = false; this.onend?.() }
   abort() { this.live = false; this.onend?.() }
-  hear(text, isFinal = true) { const line = [{transcript: text}]; line.isFinal = isFinal; this.onresult?.({resultIndex: 0, results: [line]}); if (isFinal && !this.continuous) { this.live = false; this.onend?.(); } }
-  silence() { this.live = false; this.onerror?.({error: 'no-speech'}); this.onend?.() }
+  hear(text, isFinal = true) { const line = [{transcript: text}]; line.isFinal = isFinal; this.onresult?.({resultIndex: 0, results: [line]}); if (isFinal && Mic.rec === this) Wait.changed -= 3000; }   // 2.5 seconds of silence are over
+  silence() { Wait.t0 -= 60000; }   // nobody spoke until the time was over
 };
 /** she reads the newest answer to its end */
 window.readOut = () => { voices.filter(v => !v.done).forEach(v => { v.done = true; v.onstart?.(); v.onend?.(); }); };
@@ -65,7 +65,7 @@ def website(b):
     p.evaluate("document.querySelector('#toast').classList.remove('show'); recorder.silence()"); p.wait_for_timeout(700)
     assert not p.evaluate('Talk.on || Mic.active') and p.locator('#toast.show').count() == 0 and p.evaluate('recs.length') == 3
     # but after a tap by the person, silence is explained
-    p.evaluate("Act.mic(document.querySelector('#bigMic')); recorder.silence()"); assert p.locator('#toast.show').count() == 1
+    p.evaluate("Act.mic(document.querySelector('#bigMic')); recorder.silence()"); p.wait_for_timeout(400); assert p.locator('#toast.show').count() == 0 and p.evaluate('Mic.again && !Mic.active')
     # "stop" ends it, and is not sent as a question
     ask(p); p.evaluate('readOut()'); talking(p, 6); n = p.evaluate('State.get().chat.length'); p.evaluate("recorder.hear('Stop.')"); p.wait_for_timeout(200)
     assert not p.evaluate('Talk.on') and p.evaluate('State.get().chat.length') == n and 'Tap me' in p.evaluate('voices.at(-1).text')
