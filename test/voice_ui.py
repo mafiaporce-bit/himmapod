@@ -25,7 +25,8 @@ with sync_playwright() as pw:
     # every sentence has a recording and is still exactly the text of the app
     for k, text in SAID.items():
         assert (ROOT / 'src/voice/en' / f'{k}.mp3').stat().st_size > 1500 and p.evaluate('t => Recorded.find(t)?.length', text) == 1, k
-        if k not in ('greet', 'hello'): assert p.evaluate('([k, t]) => STR.en[k].replace(/[’]/g, "\\u0027") === t.replace(/[’]/g, "\\u0027")', [k, text]), ('the text of the app changed: record it again', k)
+        if k == 'gtHello': assert p.evaluate("t => `${STR.en.gtT} ${STR.en.gtS}` === t && !!Recorded.find(STR.en.gtT + ' ' + STR.en.gtS)", text), 'the first words of Ask changed: record them again'
+        if k not in ('greet', 'hello', 'gtHello'): assert p.evaluate('([k, t]) => STR.en[k].replace(/[’]/g, "\\u0027") === t.replace(/[’]/g, "\\u0027")', [k, text]), ('the text of the app changed: record it again', k)
     # a fixed sentence: the recording, not the phone. The end is reported once.
     assert p.evaluate("(()=>{window.ends=0;Speech.speak(t('mgCancel'),()=>ends++);return Speech.speaking})()"); p.wait_for_function('played.length===1'); p.wait_for_function('ends===1'); quiet(); assert p.evaluate('ph.length') == 0
     p.evaluate("Speech.speak(t('brNone')+' '+t('hmElse'))"); p.wait_for_function('played.length===3'); quiet()   # two fixed sentences one after the other
