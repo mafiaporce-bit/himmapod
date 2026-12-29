@@ -1,6 +1,6 @@
 /* Himma's agent: about 115,000 grains drawn by the phone's graphics chip.
-   Always a heart that beats with light, and always the same size. Thinking: a green light runs over it.
-   Listening and speaking: waves of light follow the voice. Speaking: a thin ring around it.
+   Waiting: a happy star that juggles three balls. Thinking: the same star, faster, with a green light.
+   Listening: one ear, with waves of sound. Speaking: a heart that beats clearly, inside a thin ring.
    The canvas and the microphone have separate lifetimes. */
 const grainSky = (() => {
   const VS = `precision highp float;
@@ -99,14 +99,17 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   /** without 3D graphics: the same ball and colours, with few grains */
   function simple(c, W, v) {
     c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
-    for (let i = 0; i < 1500; i++) {
+    const star = (v.I ?? 1) > .5, ear = (v.J || 0) > .5;
+    if (ear) { c.strokeStyle = 'rgba(150,225,230,.9)'; c.lineCap = c.lineJoin = 'round'; c.lineWidth = .10; for (const pts of [[[-.21, .12], [-.27, -.10], [-.25, -.38], [-.10, -.60], [.12, -.62], [.36, -.50], [.44, -.24], [.36, .04], [.20, .24], [.12, .44], [-.04, .60], [-.22, .52], [-.26, .32]], [[-.10, -.10], [-.06, -.34], [.08, -.41], [.22, -.28], [.20, -.08], [.05, .10], [0, .27]]]) { c.beginPath(); pts.forEach(([x, y], i) => { const n = pts[i + 1]; if (!i) c.moveTo(x, y); else if (n) c.quadraticCurveTo(x, y, (x + n[0]) / 2, (y + n[1]) / 2); else c.lineTo(x, y); }); c.stroke(); } }
+    else for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323, x = Math.cos(h) * q, z = Math.sin(h) * q;
       const rho = Math.hypot(x, y), a = Math.atan2(x, y), k = .66 * rho * (1 + .025 * Math.sin(x * 5 + v.T) + .05 * v.L * Math.sin(y * 9 + v.T * 5)) / 17, px = 16 * Math.sin(a) ** 3 * k, py = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k - .095;
+      if (star) { const R = .53 * rho * (1 + .215 * Math.cos(5 * a) + .035 * Math.cos(10 * a)); c.fillStyle = `rgba(255,${Math.round(214 - 34 * (x + 1) / 2)},112,${(.4 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(Math.sin(a) * R, .17 - Math.cos(a) * R, .014 + .006 * (z + 1), 0, 6.2832); c.fill(); continue; }
       const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
       c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
     }
-    if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955, -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
-    c.restore();
+    if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955 / (v.S || 1), -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
+    c.restore(); extras(c, W, v);
   }
   /** drawn on top: the star's happy face and its three balls, and the sound that goes into the ear */
   function extras(c, W, v) {

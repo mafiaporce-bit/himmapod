@@ -89,6 +89,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.11: a star, an ear and a heart
+
+- Himma waits as a happy star that juggles three small balls. After a while without a touch the star closes its eyes.
+- When she listens she becomes an ear. When she speaks she becomes a pink heart that beats clearly.
+- While she thinks, the star juggles faster.
+
 ## What is new in version 4.10: Himma is a heart
 
 - Himma is a heart of light that beats all the time. Its size stays the same. Waves of light follow the voice while she listens and speaks.
