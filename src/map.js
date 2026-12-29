@@ -126,7 +126,7 @@ const CMap = {
         if (!key) key = `p-${Math.round(pos.lat * 1e4)}-${Math.round(pos.lon * 1e4)}`;
         try { await this.call('POST', { em, key, name, area, lat: Math.round(pos.lat * 1e4) / 1e4, lon: Math.round(pos.lon * 1e4) / 1e4, device: this.device(), pod: ans.pod, entrance: ans.entrance, lift: ans.lift, toilet: ans.toilet, where: ans.pod === 'yes' ? ans.where : '' }); }
         catch (e) { UI.toast(e.server ? e.message : t('cmOff'), 5000); return false; }
-        this.mine()[key] = { ...ans }; State.save(); UI.toast(t('cmSent')); this.sel = key; this.load();
+        this.mine()[key] = { ...ans }; State.save(); UI.toast(t('cmSent')); this.sel = key; this.load(); if (!place && ans.pod === 'yes') Comm.park({ em, name, area, ...ans });
       } }]);
     $$('#sheetBody .seg[data-f]').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ans[seg.dataset.f] = b.dataset.v; $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); $('#cfWhereBox').hidden = ans.pod !== 'yes'; }));
     $('#cfWhere').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ans.where = ans.where === b.dataset.w ? '' : b.dataset.w; $$('#cfWhere .chip').forEach(x => x.classList.toggle('on', x.dataset.w === ans.where)); });

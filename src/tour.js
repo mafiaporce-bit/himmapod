@@ -33,7 +33,7 @@ const Tour = {
     { tab: 'today', sel: '.tab.mid', k: 2 },
     { tab: 'ask', sel: '#ezActs [data-act=read-letter], .ezq [data-act=read-letter]', k: 3 },
     { tab: 'ask', sel: '#ezActs [data-act=ms-new], .ezq [data-act=ms-new]', k: 4 },
-    { tab: 'today', sel: '#s-today [data-act=fs-open]', k: 5 },
+    { tab: 'services', sel: '#s-services [data-act=fs-open]', k: 5 },
     { tab: 'today', sel: '#s-today [data-act=open-ecard]', k: 6 },
     { tab: 'services', sel: '#s-services [data-act=cmap-open]', k: 7 },
     { tab: 'today', sel: null, k: 8, last: true },

@@ -27,8 +27,9 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | A longer talk | `Talk` in talk.js (website): listens again after an answer, `Talk.stops` = the words that end it (the whole sentence must fit), `Talk.mic` = "stop listening", which always ends it, talking over her on a computer. The Android app has `Hands` in android.js: `cutIn` (tap or "stop"), `ears` → `bargeStart` / `bargeStop` in WakeWordService.kt (needs "Hey Himma" on). `HimmaFace.done()` = pulse, `NAP` = seconds before sleep. Never start to listen without a tap or "Hey Himma", and never two microphones on a phone. |
 | Himma's recorded English voice | `Recorded` in voice.js wraps `Speech.speak`. Fixed sentences only: `src/voice/sentences.json`, recordings `src/voice/en/*.mp3`. If one of these texts changes in i18n.js, change the JSON too and push it to the branch `himma-voice`: GitHub records it again (record-voice.yml, secret `DEEPGRAM_API_KEY`). Never add a sentence with a name, plan, medicine or place. |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
-| Services (six buttons) | `UI.renderServices` in easy.js |
+| Services (eight buttons) | `UI.renderServices` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
+| Ways to share | `Comm.start(kind, topic, from)`: kinds `place`, `offer`, `cards` (how I got a card), topics in `Comm.TOPICS`, same kinds in community.mjs `KINDS`. Add a place = `from: 'places'` with "Share" or "Only for me" (`Comm.only`). Share an offer = `from: 'offers'`. A new place on the parking map also becomes a post (`Comm.park`). |
 | What Himma knows | `Know` in knows.js: `load` before an answer (2.5 s at most), `Agent.context` gets `community`, `parking_map`, `guides` (best match first), `answer` = without the AI, `card` = post under an answer (`show_posts`), job tool `find_community` (server: only when `ctx.community === true`). |
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
 | Community (own page in the bottom bar, `UI.renderCommunity`) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
@@ -48,7 +49,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Judges' tour, demo family | `Tour` in tour.js, `Demo` in app.js |
 | Tester form (`/feedback`) | `src/feedback.html` → `feedback.html` |
 
-Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Community: `cm-share`, `cm-check`. Services: `offers`. Benefits: `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-help`.
+Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Community: `cm-topics` (the question mark), `cm-share`, `cm-check`. Services: `offers`. Benefits: `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-help`.
 
 ## Key helpers (app.js unless named)
 - `State.get()`, `State.save()`; `UI.go(tab)`, `UI.render()`, `UI.toast()`, `UI.confirm()`.
@@ -79,7 +80,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Letters: page title 1.62rem, card title 1rem, big card title 1.18rem, note .86rem, bottom bar at least 11.5 px. Nothing under 11 px. Pictures in tiles 52 px, in wide cards 64 px.
 - Not too much on a page: one short line of explanation. Longer notes go in `noteBox(title, text)` (paper.js) and open with a tap. Never hide a safety or medicine warning there.
 - Ask in the bottom bar is a big round star button (`.askstar`, end of night.css) that stands out above the bar; small and inside the bar on the chat page.
-- No option twice: a page of the bottom bar is not in the Ask "More" list, and Talk board is on Today and in Family Support, not on Family. Family Support is on Today only. Emergency is on Today and in the Ask "More" list, not on Family.
+- No option twice: a page of the bottom bar is not in the Ask "More" list, and Talk board and Family Support are in Services (Talk board also inside Family Support). Today keeps only Emergency. Emergency is on Today and in the Ask "More" list, not on Family.
 - No coloured accent lines on cards.
 
 ## Saved data
