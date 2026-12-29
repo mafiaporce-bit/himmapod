@@ -158,7 +158,7 @@ if (InApp) (() => {
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       let response;

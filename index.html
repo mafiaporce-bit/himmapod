@@ -3982,7 +3982,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.12.0'; APP.build = 'himma-shapes-1';
+APP.version = '4.12.1'; APP.build = 'himma-shapes-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -9765,7 +9765,7 @@ if (InApp) (() => {
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       let response;
@@ -10144,6 +10144,12 @@ const Talk = (() => {
   const app = !!window.HimmaAndroid;
   const computer = !app && matchMedia('(pointer:fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const END = /^\s*(stop|stop it|bye|goodbye|good bye|thank you|thanks|that'?s all|that is all|cancel|nothing|no thanks|no thank you|شكرا|شكراً|خلاص|مع السلامة|توقف|وقف|لا شكرا|لا شكراً|بس|شکریہ|رکو|بس کرو|बस|धन्यवाद|शुक्रिया|रुको|tama na|salamat|hinto|മതി|നന്ദി|നിർത്തൂ)[\s.!،۔।]*$/i;
+  // Said in more words: "okay stop listening", "please turn off the mic", "that's enough, thank you". The whole sentence must fit, so "stop my reminder" is still a job.
+  const BEFORE = "(?:(?:ok|okay|alright|all right|please|pls|hey|himma|hema|now|just|you can|can you|could you|no|yes|and|so) )*", AFTER = "(?: (?:now|please|himma|hema|thanks|thank you|bye|for now|for today|any ?more|okay|ok))*";
+  const MIC = new RegExp('^(?:' + BEFORE + "(?:stop (?:listening|hearing|recording)(?: to (?:me|us))?|(?:don'?t|do not) listen(?: to (?:me|us))?|(?:turn|switch) (?:off|of) (?:the |your )?(?:mic|mike|microphone|listening)|(?:turn|switch) (?:the |your )?(?:mic|mike|microphone) off|(?:close|mute) (?:the |your )?(?:mic|mike|microphone))" + AFTER
+    + '|(?:توقفي|توقف|وقفي|وقف|اوقفي|أوقفي|اوقف|أوقف)(?: عن)? (?:الاستماع|السماع|الميكروفون|المايك)|لا (?:تستمعي|تستمع|تسمعي|تسمع)|(?:سننا|مائیک) بند (?:کرو|کریں|کر دو)|(?:सुनना|माइक) बंद (?:करो|करें|कर दो)|(?:itigil|ihinto|tigil(?:an)?)(?: mo)?(?: na)?(?: ang)? (?:pakikinig|makinig|mic|mikropono)(?: na)?|huwag (?:ka )?(?:na|nang) makinig|(?:കേൾക്കുന്നത്|കേൾക്കൽ|മൈക്ക്) (?:നിർത്തൂ|നിർത്തുക|ഓഫ് ചെയ്യൂ))$', 'i');
+  const MORE = new RegExp('^' + BEFORE + "(?:stop(?: (?:it|talking|speaking|the talk|the conversation|the chat|this))?|be quiet|quiet|shut up|go to sleep|(?:that'?s |that is )?enough|(?:i'?m|i am|we'?re|we are) (?:done|finished)|nothing(?: else| more)?|no more|(?:that'?s|that is) (?:all|it)|(?:end|finish) (?:the |this )?(?:talk|conversation|chat|call)|good ?bye|bye(?: bye)?|thanks|thank you(?: (?:so|very) much)?|cancel)" + AFTER + '$', 'i');
+  const plain = text => String(text).trim().replace(/[\u2018\u2019]/g, "'").replace(/[.,!?،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim();
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
   const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen());
@@ -10159,15 +10165,17 @@ const Talk = (() => {
     }, ms);
   }
   /** words that end the talk. The same words can also be the answer to a question she just asked. */
-  const stops = text => END.test(text);
+  const stops = text => END.test(text) || MIC.test(plain(text)) || MORE.test(plain(text));
+  /** "stop listening": about the microphone itself, so never an answer to her question */
+  const mic = text => MIC.test(plain(text));
   function answer(text) {
     const said = String(text).trim().toLowerCase().replace(/[.!]$/, ''), last = State.get().chat.slice().reverse().find(m => m.role === 'bot');
     return !!(Himma.pending && HimmaActions.reply(text)) || !!Chat.waiting() || Msg.live() || !!last?.choices?.some(c => c.toLowerCase() === said);
   }
-  /** something was heard. true = it ended the talk */
+  /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {
     auto = false;
-    if (on && stops(text) && !answer(text)) { end(); Speech.speak(t('tkBye')); return true; }
+    if (mic(text) || stops(text) && !answer(text)) { end(); Speech.speak(t('tkBye')); return true; }
     on = keep(); return false;
   }
   /** nothing was heard. true = this was a "listen again", so no error is shown */
@@ -10241,7 +10249,7 @@ const Talk = (() => {
     card.insertAdjacentHTML('beforeend', `<div class="switch"><div class="t"><b>${h(t('tkT'))}</b><span class="sub">${h(t('tkS'))}</span></div><button class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" data-act="tog-keep" aria-label="${h(t('tkT'))}"></button></div>`);
   }; }
   Act['tog-keep'] = el => { const S = State.get().settings; S.keepTalking = !keep(); if (!S.keepTalking) end(); State.save(); el.classList.toggle('on', S.keepTalking); el.setAttribute('aria-checked', S.keepTalking); };
-  return { heard, missed, again, end, stops, mine, get on() { return on; }, get listeningOver() { return !!over; } };
+  return { heard, missed, again, end, stops, mic, mine, get on() { return on; }, get listeningOver() { return !!over; } };
 })();
 
 
