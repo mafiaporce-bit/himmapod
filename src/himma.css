@@ -529,7 +529,7 @@ body.hm-front #hmAgent .hm-voice[data-mode=listening] .hm-state{color:var(--acce
 :root:not([data-contrast=high]) body.hm-front #hmAgent{
   background:radial-gradient(ellipse 57% 21% at 12% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 55% 23% at 84% 25%,#006f9137,transparent 95%);
 }
-:root:not([data-contrast=high]) body.hm-front:not(.simple) .hm-sky-dots{display:block}
+:root:not([data-contrast=high]) body.hm-front .hm-sky-dots{display:block}
 :root:not([data-contrast=high]) body.hm-front #hmAgent .hm-copy h1{color:#f3f8ff}
 :root:not([data-contrast=high]) body.hm-front #hmAgent .hm-hero #readBtn:not(.hm-playing){
   color:#b0dbff;background:#192f54a1;border-color:#88bdff36

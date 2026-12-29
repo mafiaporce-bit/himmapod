@@ -86,6 +86,8 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - The lessons are general advice in my own words, checked against WHO, NHS, HSE, CDC and Dubai Health pages on 29 December 2026 (`LS_CHECKED` in `src/lessons.js`). A specialist and native speakers have not reviewed them yet.
 - All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
 
+- **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
+
 ## What is new in version 4.5: a new look for Himma
 
 - Himma is now a ball of about 100,000 small grains of light. It rests while it waits, follows your voice while it listens, gets smaller and glows while it thinks, and opens like smoke inside a thin ring while it speaks.

@@ -87,6 +87,13 @@ def phones(b):
     # A slow phone gets fewer grains, not a frozen page
     p = page(b, "const _r=requestAnimationFrame;window.requestAnimationFrame=f=>_r(t=>{const e=performance.now()+70;while(performance.now()<e);f(performance.now())});"); ask(p); p.wait_for_timeout(4500)
     assert p.evaluate('HimmaFace.share') < .35, p.evaluate('HimmaFace.share'); p.close()
+    # Easy mode has bigger buttons and fewer words, but Himma still moves; the "moving pictures" switch stops it, and starts it again
+    p = ask(page(b), "State.get().settings.simple=true;UI.applySettings();UI.render()"); pic = lambda: p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()")
+    def moves(): a = pic(); p.wait_for_timeout(500); return a != pic()
+    assert p.evaluate("document.body.classList.contains('simple')") and moves() and p.locator('.hm-sky-dots').is_visible(), 'Easy mode does not stop Himma'
+    p.evaluate("Speech.speaking=Speech.voicing=true;Himma.paintVoice()"); p.wait_for_timeout(500); assert moves(); p.evaluate("Speech.speaking=Speech.voicing=false;Himma.paintVoice()")
+    p.evaluate("State.get().settings.moving=false;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert not moves()
+    p.evaluate("State.get().settings.moving=true;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert moves(); p.close()
     # No movement for people who turn it off, but the mood still shows
     p = ask(page(b, motion='reduce')); a = p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()"); p.wait_for_timeout(400); assert a == p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()")
     p.evaluate("Speech.speaking=Speech.voicing=true;Himma.paintVoice()"); p.wait_for_timeout(200); c = p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()"); assert c != a; p.wait_for_timeout(300); assert c == p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()"); p.close()

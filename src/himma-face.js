@@ -128,7 +128,8 @@ const HimmaFace = (() => {
   const samples = [[4,7,9,10,10,13,28,61,85,93,89,62,27,31,77,99,100,99,94,88,70,38,31,51,68,67,46,18,14,19,29,47,54,51,41,28,16,6,1,0,0,0,0,0,0],[1,4,11,26,52,87,100,100,100,100,97,85,75,72,66,51,37,16,14,48,83,92,85,78,84,92,78,46,20,24,42,67,78,76,76,77,73,70,64,54,43,30,12,3,1,1,1,1,1,7,30,54,80,96,94,85,85,89,89,85,80,79,72,62,65,73,78,85,87,80,59,43,29,13,15,28,36,36,24,19,34,59,78,85,85,76,54,23,15,31,35,42,36,39,74,82,75,74,74,71,62,54,44,30,14,6,2,1,1,1,0,0]];
   const loudness = () => samples[clip.hmAnswer ? 1 : 0][Math.floor(clip.currentTime * 30)] || 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const still = () => reduced.matches || document.body.matches('.still, .simple');
+  // Easy mode means bigger buttons and fewer words. It does not stop Himma: only "moving pictures" off, or the phone's own setting, does.
+  const still = () => reduced.matches || document.body.classList.contains('nomove');
   // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
   let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
   function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
