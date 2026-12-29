@@ -112,3 +112,16 @@ body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-row{margin-bottom:26p
 @media (hover:hover){:root:not([data-contrast=high]) body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-row button:hover{opacity:1}}
 @media (min-width:900px){.tab.mid{justify-content:flex-start;padding-bottom:0}.askstar,body.hm-chat .askstar{position:static;width:38px;height:38px;margin:0;border:0;box-shadow:none!important;background-size:38px,0}:root body[data-tab] .tabbar .inner .tab.mid.active{background:var(--night-fill)!important}}
 .tab.mid span{position:relative;font-weight:600}
+
+/* Today: one simple view for every age, in the look of Ask */
+.tdhello{margin:4px 0 14px}.tdhello p{color:var(--ink-2);font-size:.98rem;margin:0}.tdhello h1{font-size:1.9rem;line-height:1.15;margin:2px 0 4px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.tdcard{border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.tdnext{text-align:center;padding:17px 18px 17px}.tdnext p{margin:0;color:var(--ink-2)}.tdnext h2{font-size:1.62rem;line-height:1.2;margin:6px 0 4px;letter-spacing:-.015em;overflow-wrap:anywhere}.tdnext .btn{margin:12px auto 0;min-width:min(190px,100%);min-height:50px;border-radius:26px;justify-content:center}
+.tdlist{margin-top:14px;padding:2px 16px}.tdline{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;text-align:start;color:var(--ink);background:none}.tdline+.tdline{border-top:1px solid var(--line)}
+.tdline time{flex:none;min-width:4.6em;color:var(--ink-2);font-size:.92rem}.tdline b{flex:1;min-width:0;font-weight:550;overflow-wrap:anywhere}.tdline>span{color:var(--ink-2);font-size:.86rem;flex:none}.tdline svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.tdst{display:flex;align-items:center;gap:5px}.tdst i{font-style:normal}.tdline.missed .tdst{color:var(--warn-ink,#ffd98a);font-weight:600}.tdline.done b,.tdline.skipped b{color:var(--ink-2)}
+.tdquick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 34px}.tdquick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;padding:8px 4px;border-radius:20px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--ink);font-size:.86rem;line-height:1.2;font-weight:550;text-align:center;overflow-wrap:anywhere}.tdquick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tdquick .sos{background:#b3213f;border-color:#ff9db0;color:#fff}
+:root[data-contrast=high] :is(.tdcard,.tdquick button){border:2px solid currentColor}
+@media (min-width:900px){#s-today :is(.tdhello,.tdcard,.tdquick){max-width:640px;margin-inline:auto}}
+body.bigtext .tdline:has(time){flex-wrap:wrap;gap:2px 12px}body.bigtext .tdline time{width:100%}body.bigtext .tdquick button{font-size:.76rem}

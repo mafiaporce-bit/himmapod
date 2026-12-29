@@ -43,16 +43,8 @@ const Scene = {
   boat(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})"><g class="bob"><path d="M2 -5L4 -44Q26 -26 30 -9z" fill="var(--sail)"/><path d="M0 -4L1 -36Q-12 -18 -15 -8z" fill="var(--sail2)"/><path d="M2 -46V-3" stroke="#6B4226" stroke-width="2.400" stroke-linecap="round"/><path d="M-27 -8Q-4 -1 36 -9Q31 7 15 7H-12Q-23 5 -27 -8z" fill="#8A5530"/><path d="M-25 -4Q-4 2 34 -5" stroke="#F4E3C4" stroke-width="1.800" fill="none"/></g></g>`; },
   house(x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 0v-42h12v-12h46v12h12V0z" fill="var(--wall)"/><path d="M-34 -42h12v-12h46v12h12v5h-70z" fill="var(--wall2)"/><path d="M-8 0v-19q0-10 9-10t9 10V0z" fill="#0A6F62"/><circle cx="6.500" cy="-11" r="1.500" fill="#FFD36B"/><g fill="var(--lamp)"><path d="M-27 -14v-11q0-5 5-5t5 5v11zM18 -14v-11q0-5 5-5t5 5v11z"/></g><path d="M-22 -30v16M23 -30v16" stroke="var(--wall2)" stroke-width="1.300"/><g fill="#E94F8A"><circle cx="-36" cy="-4" r="5"/><circle cx="-30" cy="-2" r="4"/><circle cx="34" cy="-3" r="5"/></g><g fill="var(--leaf)"><circle cx="-39" cy="0" r="4"/><circle cx="38" cy="0" r="4"/></g></g>`; },
   /** the person on the road: feet at 0,0, looking forward */
-  where(o, now) { const u = Math.max(0, Math.min(1, (now - o.t0) / (o.t1 - o.t0))); return o.from + (o.to - o.from) * (u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); },
   /** paper confetti when something is done */
-  party(el, x, y) {
-    const r = el.getBoundingClientRect(); if (r.bottom < 60) return; const c = ['#FFC93C', '#FF5A4E', '#06B798', '#0059C1', '#FF7C8C', '#fff']; const b = document.createElement('div'); b.className = 'party'; b.style.cssText = `left:${r.left + x}px;top:${r.top + y}px`; b.setAttribute('aria-hidden', 'true');
-    b.innerHTML = Array.from({ length: 28 }, (_, i) => { const a = -Math.PI * (.06 + .88 * Math.random()); const d = 50 + Math.random() * 80; return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;background:${c[i % 6]};animation-delay:${(Math.random() * .16).toFixed(2)}s"></i>`; }).join('');
-    document.body.appendChild(b); setTimeout(() => b.remove(), 1700);
-  },
   /** the child in a drawing: feet at 0,0 and px pixels tall */
-  person(wheel, px = 74, look) { return `<g class="kid" transform="scale(${(px / 226).toFixed(4)})">${Kid.art(wheel, look || this.kidLook())}</g>`; },
-  kidLook() { return State.get().settings.kid === 'g' ? 'g' : 'b'; },
   sun(W, hz) {   // where the sun or moon is right now
     const p = this.phase(); const m = typeof this.force === 'string' || !this.force ? nowMin() : this.force;
     if (p === 'night') return `<g class="stars" fill="#fff">${[[.03, 6], [.5, 12], [.62, 58], [.7, 92], [.58, 96], [.97, 34], [.94, 112], [.76, 120], [.66, 128], [.9, 8], [.54, 40]].map(([x, y], i) => `<circle cx="${W * x}" cy="${y}" r="${i % 3 ? 1.200 : 1.900}" opacity="${i % 2 ? .65 : .95}"/>`).join('')}</g><g transform="translate(${W * .84} 66)"><circle r="34" fill="#fff" opacity=".08"/><path d="M8 -20A21 21 0 1 0 17 11 17 17 0 0 1 8 -20z" fill="#FFF3CF"/></g>`;
@@ -76,41 +68,6 @@ const Scene = {
   },
 
   /* ---------- Today ---------- */
-  stops(W) {
-    const all = Sched.on(todayKey()); const max = Math.max(3, Math.floor((W - 96) / 66)); const nx = all.findIndex(o => !o.status && !Sched.isMissed(o)); let from = 0;
-    if (all.length > max) { from = Math.max(0, Math.min(all.length - max, (nx < 0 ? all.length : nx) - 1)); }
-    return { all, list: all.slice(from, from + max), nx, from, rest: all.length - Math.min(all.length, from + max) };
-  },
-  today() {
-    const host = $('#s-today'); const hello = $('#s-today .hello'); if (!host || !hello) return;
-    const el = document.createElement('div'); el.className = 'scene'; el.id = 'dayScene'; hello.before(el); el.appendChild(hello);
-    const W = Math.round(el.clientWidth) || 390; this.W = W; const H = W > 700 ? 340 : 240; const hz = H - 158; const R = this.rtl(); const px = (x) => R ? W - x : x;
-    const S = this.stops(W); const n = S.list.length; const a = 40, b = W - 96; const xs = S.list.map((_, i) => n === 1 ? (a + b) / 2 : a + 8 + (b - a - 8) * (i / Math.max(1, n - 1)) * (n === 2 ? .8 : .94) + (n === 2 ? (b - a) * .1 : 0));
-    const st = State.get(); const wheel = st.person.needs.includes('mobility'); const KH = W > 700 ? 150 : 104, KW = Math.round(KH * 150 / 266);
-    // where the person stands: just before the next sign, or home when nothing is left
-    const li = S.nx < 0 ? n : S.nx - S.from; const xNow = !n ? W * .45 - 74 : li >= n ? W - 92 : Math.max(26, xs[li] - (li ? Math.min(62, (xs[li] - xs[li - 1]) * .66) : 58));
-    const signs = S.list.map((o, i) => { const miss = Sched.isMissed(o); const s = o.status === 'done' ? 'done' : o.status === 'skipped' ? 'skip' : miss ? 'late' : i === li ? 'next' : ''; const y = this.roadY(xs[i], W, H);
-      const lab = `${o.r.title}, ${fmtTime(o.time)}${s === 'done' ? ', ' + t('done') : s === 'late' ? ', ' + t('missed') : s === 'skip' ? ', ' + t('skipped') : ''}`;
-      return `<button class="stop ${KIND_CLASS[o.r.kind] || ''} ${s}${n > 4 && W < 500 ? ' sm' : ''}" style="left:${px(xs[i])}px;top:${y - 15}px" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(todayKey())}" aria-label="${h(lab)}"><span class="sg">${s === 'done' ? ICON.check : ICON[KIND_ICON[o.r.kind]]}</span><span class="tm" aria-hidden="true">${h(fmtTime(o.time))}</span></button>`; }).join('');
-    const add = n ? '' : `<button class="stop add" style="left:${px(W * .45)}px;top:${this.roadY(W * .45, W, H) - 15}px" data-act="new-reminder" data-date="${h(todayKey())}" aria-label="${h(t('qRemind'))}"><span class="sg">${ICON.plus}</span><span class="tm" aria-hidden="true">${h(t('scAdd'))}</span></button>`;
-    const more = S.rest > 0 ? `<span class="scmore">${h(t('scMore', { n: S.rest }))}</span>` : '';
-    const after = this.palm(W - 78, hz + 74, .84) + this.house(W - 37, this.roadY(W - 37, W, H) - 13, .88) + (W > 700 ? this.palm(W * .34, hz + 70, .8, true) + this.palm(W * .38, hz + 74, 1) + this.palm(W * .66, hz + 66, .8) : '') + this.palm(12, hz + 84, .8, true);
-    el.insertAdjacentHTML('afterbegin', this.svg(W, H, hz, { road: true, after, boatX: .6 }));
-    el.insertAdjacentHTML('beforeend', `<div class="road" role="group" aria-label="${h(st.user.role === 'self' || !st.person.name ? t('scRoadYou') : t('scRoad', { who: st.person.name }))}">${signs}${add}${more}</div><div class="me"><div class="flip">${Kid.svg({ h: KH, wheel, look: this.kidLook() })}</div></div>`);
-    el.style.height = H + 'px';
-    const me = el.querySelector('.me'); const put = (x) => { me.style.transform = `translate(${px(x) - KW / 2}px,${this.roadY(x, W, H) + 9 - KH * 256 / 266}px)`; };
-    const key = `${W}|${n}|${S.from}`; const day = todayKey(); cancelAnimationFrame(this.raf);
-    const was = this.at && this.at.key === key && this.at.day === day ? this.at : null;
-    if (!was || this.still() || (Math.abs(was.x - xNow) < 2)) this.at = { key, day, x: xNow, run: was && !this.still() ? was.run : null };
-    else { const now = performance.now(); const o = was.run; const from = o && now < o.t1 ? this.where(o, now) : was.x; const fwd = xNow > from; this.at = { key, day, x: xNow, run: { from, to: xNow, home: li >= n, t0: now + (fwd ? 950 : 0), t1: now + (fwd ? 950 : 0) + 1500, t2: now + 2450 + (li >= n ? 2200 : 0) } }; if (fwd) this.party(el, px(from), this.roadY(from, W, H) - KH * .7); }
-    const run = this.at.run;   // drawing the screen again half way does not stop the walk
-    const f = (now) => { const a = !!run && now < run.t2; const walk = a && now >= run.t0 && now < run.t1; const yay = a && !walk && run.to > run.from && (now < run.t0 || run.home); me.classList.toggle('go', walk); me.classList.toggle('yay', yay); me.classList.toggle('back', walk && run.to < run.from); put(a ? this.where(run, now) : xNow); if (a) this.raf = requestAnimationFrame(f); };
-    f(performance.now());
-    // what is next sits right under the picture, then the briefing, then everything else
-    const hero = $('#s-today .hero'); if (hero) { const nx = Sched.next(); if (nx) hero.insertAdjacentHTML('afterbegin', `<span class="hic ${KIND_CLASS[nx.r.kind] || ''}">${ICON[KIND_ICON[nx.r.kind]]}</span>`); el.after(hero); }
-    const brief = $('#brief'); if (brief) (hero || el).after(brief);
-    this.tiles();
-  },
   ART: {
     talk: '<svg viewBox="0 0 120 96"><g class="snd" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M28 34q-9 14 0 28" opacity=".85"/><path d="M15 25q-15 23 0 46" opacity=".5"/><path d="M92 34q9 14 0 28" opacity=".85"/><path d="M105 25q15 23 0 46" opacity=".5"/></g><rect x="45" y="8" width="30" height="50" rx="15" fill="#fff"/><path d="M52 24h16M52 33h16M52 42h16" stroke="#9CC4F5" stroke-width="3.500" stroke-linecap="round"/><path d="M38 44v4a22 22 0 0 0 44 0v-4M60 70v14M46 86h28" fill="none" stroke="#FFC542" stroke-width="6" stroke-linecap="round"/></svg>',
     'open-board': '<svg viewBox="0 0 72 56"><g transform="rotate(-7 24 30)"><rect x="4" y="9" width="36" height="42" rx="8" fill="#fff"/><circle cx="22" cy="27" r="11" fill="#FFD84D"/><path d="M17 30q5 5 10 0" stroke="#7A4B00" stroke-width="2.600" fill="none" stroke-linecap="round"/><circle cx="18.500" cy="24" r="1.700" fill="#7A4B00"/><circle cx="25.500" cy="24" r="1.700" fill="#7A4B00"/><path d="M12 44h20" stroke="#C9D3E6" stroke-width="3.400" stroke-linecap="round"/></g><g transform="rotate(8 50 28)"><rect x="32" y="6" width="36" height="42" rx="8" fill="#fff"/><path d="M41 14h18l-3 20h-12z" fill="#4DB6F2"/><path d="M40 14h20" stroke="#1B5FA8" stroke-width="3" stroke-linecap="round"/><path d="M40 41h20" stroke="#C9D3E6" stroke-width="3.400" stroke-linecap="round"/></g></svg>',
@@ -137,7 +94,7 @@ const Scene = {
 };
 
 /* ---------- hook the pictures into the screens ---------- */
-{ const _t = UI.renderToday; UI.renderToday = function () { Scene.tint(); _t.apply(this, arguments); Scene.today(); }; }
+{ const _t = UI.renderToday; UI.renderToday = function () { Scene.tint(); _t.apply(this, arguments); }; }
 ['Benefits', 'Places', 'Family'].forEach(n => { const k = 'render' + n; const _r = UI[k]; UI[k] = function () { _r.apply(this, arguments); Scene.band(n.toLowerCase()); }; });
 { const _s = UI.applySettings; UI.applySettings = function () { _s.apply(this, arguments); Scene.tint(); }; }
 { const _o = Onboard.render; Onboard.render = function () { _o.apply(this, arguments); Himma.welcome(); Scene.tint(); }; }
@@ -146,8 +103,7 @@ const Scene = {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Scene.tint());
 /* the switch, next to Easy mode in Family → Settings */
 Act['tog-moving'] = (el) => { const S = State.get().settings; S.moving = S.moving === false; State.save(); el.classList.toggle('on', S.moving); el.setAttribute('aria-checked', S.moving); Scene.tint(); };
-{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = State.get().settings.moving !== false; row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(t('scMoveSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div><div class="field kidpick"><span class="lbl">${h(t('kidT'))}</span><div class="seg">${['b', 'g'].map(k => `<button class="${Scene.kidLook() === k ? 'on' : ''}" aria-pressed="${Scene.kidLook() === k}" data-act="kid-look" data-v="${k}">${Kid.svg({ h: 56, look: k })}<span>${h(t(k === 'b' ? 'kidB' : 'kidG'))}</span></button>`).join('')}</div></div>`); }; }
-Act['kid-look'] = (el) => { State.get().settings.kid = el.dataset.v; State.save(); const y = scrollY; UI.renderFamily(); scrollTo(0, y); };
+{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = State.get().settings.moving !== false; row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(t('scMoveSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div>`); }; }
 /* the demo family gets a fuller day, so the road shows what it can do (made-up, today only) */
 { const _d = Demo.load; Demo.load = function () { _d.apply(this, arguments); const nm = nowMin(); if (nm < 180 || nm > 1140) return; const s = State.get(), tk = todayKey(), ar = s.settings.lang === 'ar'; const at = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; const left = Math.min(330, 1420 - nm);
   const add = (title, m, who) => { const r = { id: uid(), title, kind: 'other', time: at(m), once: true, days: [], date: tk, who, notes: '', active: true, start: tk }; s.reminders.push(r); return r.id; };
