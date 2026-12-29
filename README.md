@@ -99,6 +99,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - The speaker button on the Ask page turns Himma's voice off and on.
 - Activities: big buttons in line, one colour for each group.
 - Family sharing: the code is black on white with a copy button, short numbered steps, and the other options under Settings.
+- Himma has six more looks: moon, flower, falcon, pearl, coffee pot and palm tree. The small picture at the top of the Ask page changes it.
 
 ## What is new in version 4.16: Parking Finder
 - Services > Accessible parking: a map and a list, nearest first, with the distance. Search for a place, choose 500 m to 10 km.
