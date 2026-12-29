@@ -154,3 +154,7 @@ body.bigtext .tdline:has(time){flex-wrap:wrap;gap:2px 12px}body.bigtext .tdline 
 :root[data-theme=light] .side-brand{background:#0b1d4d;border-radius:20px;padding:12px;margin-bottom:18px}
 .topbar .wm{font-size:min(1.62rem,6.6vw)!important}.side-brand .wm{font-size:1.45rem}
 .hm-line{flex-direction:column!important;align-items:center!important;gap:2px!important}.hm-brand .wm img{height:1.4em}
+/* posts are solid sky blue sheets on the dark page, so they never look see-through; the bar above them is solid too */
+:root[data-theme=dark]:not([data-contrast=high]) .cmpost{--surface:#a6c1ee;--ink:#0d1e45;--ink-2:#2b3e6d;--line:#83a3da;--accent:#0b3f82;--info-bg:#c6d9f8;--info-ink:#12366f;--ok-bg:#bdf0dd;--ok-ink:#084d37;--warn-bg:#ffe7a6;--warn-ink:#5c3d00;background:#a6c1ee;border-color:#c7dafa;box-shadow:0 12px 26px -14px #000a}
+:root[data-theme=dark]:not([data-contrast=high]) .cmpost footer .on{background:#86a8e2}
+:root[data-theme=dark]:not([data-contrast=high]) body[data-tab=benefits].ezinsub .topbar{background:#0a1a48;box-shadow:0 8px 14px -8px #000a}
