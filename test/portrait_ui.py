@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEME = sys.argv[1] if len(sys.argv) > 1 else 'light'
 
 SETUP = r"""
+// these tests are about the phone's own voice; voice_ui.py checks the recordings
+document.addEventListener('DOMContentLoaded', () => { Recorded.find = () => null; });
 window.voices = [];
 Object.defineProperty(window, 'speechSynthesis', {value: {
   getVoices() {return []}, cancel() {}, speak(u) {voices.push(u)}

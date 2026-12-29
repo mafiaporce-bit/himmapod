@@ -216,7 +216,7 @@ if (InApp) (() => {
     },
   };
   window.Hands = Hands;
-  HimmaNative.onBarge = word => { if (Hands.on && Speech.speaking && utterance && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(utterance.said || '')) Hands.cutIn(); };   // not when she says that word herself
+  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };

@@ -88,6 +88,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.9: Himma's English voice
+
+- 29 short fixed sentences in English have a recorded AI voice (Deepgram, voice Thalia). They were recorded once and are inside the app: no key, no internet and nothing sent while the app runs.
+- Everything else uses the phone's own voice: Arabic and the other languages, every text with a plan, a medicine, a place or a name, the answers of the AI and the children's pages. A text never has two voices.
+- There is a switch in Settings, Voice.
+
 ## What is new in version 4.8: one look
 
 - Every page has the dark blue sky, stars, see-through cards and blue buttons of the Ask page. The light look is still in Settings, Look and text size. High contrast keeps its own look.

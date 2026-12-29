@@ -8,6 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT / "test" / "shots
 SCHEME = sys.argv[1] if len(sys.argv) > 1 else "light"; PORT = 8783
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "-d", str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = """
+// these tests are about the phone's own voice; voice_ui.py checks the recordings
+document.addEventListener('DOMContentLoaded', () => { Recorded.find = () => null; });
 window.__calls = [];
 window.__wake = {state:'ready', percent:100, wanted:false, running:false, listening:false, error:'', heard:'hey hima', sens:'normal', lastWake:'', lastWakeAgo:-1, lastReject:''};
 const rec = (n) => (...a) => { window.__calls.push([n, ...a]); };

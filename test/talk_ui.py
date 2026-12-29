@@ -8,6 +8,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]; SCHEME = sys.argv[1] if len(sys.argv) > 1 else 'light'
 OUT = ROOT / 'test' / 'shots'; OUT.mkdir(parents=True, exist_ok=True)
 SETUP = r"""
+// these tests are about the phone's own voice; voice_ui.py checks the recordings
+document.addEventListener('DOMContentLoaded', () => { Recorded.find = () => null; });
 window.voices = []; window.recs = [];
 Object.defineProperty(window, 'speechSynthesis', {value: { getVoices() {return []}, cancel() {}, speak(u) {voices.push(u)} }});
 window.SpeechRecognition = class {
@@ -22,6 +24,8 @@ window.SpeechRecognition = class {
 window.readOut = () => { voices.filter(v => !v.done).forEach(v => { v.done = true; v.onstart?.(); v.onend?.(); }); };
 """
 APP = r"""
+// these tests are about the phone's own voice; voice_ui.py checks the recordings
+document.addEventListener('DOMContentLoaded', () => { Recorded.find = () => null; });
 window.calls = []; const rec = n => (...a) => { calls.push([n, ...a]); };
 window.HimmaAndroid = Object.fromEntries(['speak','stopSpeaking','listen','stopListening','beep','endConversation','askMic','pauseWake'].map(n => [n, rec(n)]));
 Object.assign(window.HimmaAndroid, {wakeStatus: () => JSON.stringify({state:'ready',percent:100,wanted:true,running:true}), micAllowed: () => true, canOverlay: () => true, batteryOk: () => true, version: () => '2.1.9'});

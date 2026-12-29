@@ -153,3 +153,7 @@ if (typeof Board !== 'undefined') {
 }
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
+Object.assign(STR.ur, { rTrip: 'یہ آپ کی محفوظ جگہیں اور ان کی خصوصی پارکنگ ہیں۔', rBenefits: 'یہ آپ کی سہولتوں کی فہرست ہے۔ اگلا قدم دیکھنے کے لیے کسی ایک کو دبائیں۔' });
+Object.assign(STR.hi, { rTrip: 'ये आपकी सेव की हुई जगहें और उनकी विशेष पार्किंग हैं।', rBenefits: 'यह आपके लाभों की सूची है। अगला कदम देखने के लिए किसी एक पर टैप करें।' });
+Object.assign(STR.tl, { rTrip: 'Ito ang mga na-save mong lugar at ang PoD parking nila.', rBenefits: 'Ito ang listahan ng mga benepisyo mo. Pindutin ang isa para makita ang susunod na gagawin.' });
+Object.assign(STR.ml, { rTrip: 'നിങ്ങൾ സേവ് ചെയ്ത സ്ഥലങ്ങളും അവിടത്തെ പ്രത്യേക പാർക്കിംഗും ഇതാ.', rBenefits: 'നിങ്ങളുടെ ആനുകൂല്യങ്ങളുടെ പട്ടിക ഇതാ. അടുത്തത് കാണാൻ ഒന്നിൽ തൊടുക.' });

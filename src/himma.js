@@ -367,13 +367,13 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
     if (!message) return;
     // Both English clips are fixed local phrases, without names or family data.
-    if (!first && !pending && !declined && L() === 'en') {
+    if (!first && !pending && !declined && L() === 'en' && Recorded.on) {
       playIntro();
       const clip = demo = new Audio(greetingOpen ? '@@himma-reply.mp3@@' : '@@himma-demo.mp3@@');
       clip.hmAnswer=greetingOpen;
       // Let the greeting finish before showing choices. The same clip can be replayed.
       clip.ontimeupdate = () => {
-        if(clip===demo && clip.hmAnswer && clip.currentTime >= 3.44) revealOptions();
+        if(clip===demo && clip.hmAnswer && clip.currentTime >= 3) revealOptions();
       };
       const end = () => {
         if (clip !== demo) return;
