@@ -185,18 +185,38 @@ const Places = {
   clean(p) { p = p || {}; const url = P2.str(p.mapsUrl, 400); return { name: P2.str(p.name, 100), address: P2.str(p.address, 180), lat: typeof p.lat === 'number' ? p.lat : null, lng: typeof p.lng === 'number' ? p.lng : null, mapsUrl: /^https:\/\//.test(url) ? url : '', pod: P2.tri(p.pod), entrance: P2.tri(p.entrance), toilet: P2.tri(p.toilet), note: P2.str(p.note, 140), source: p.source === 'google' ? 'google' : 'osm' }; },
   maps(p) { return p.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name} ${p.address || p.area || ''}`.trim())}`; },
   area(p) { const parts = String(p.address || '').split(/[,،]/).map(x => x.trim()).filter(x => x && x.toLowerCase() !== p.name.toLowerCase()); const em = parts.find(x => EMIRATES.some(e => x.toLowerCase().includes(e.toLowerCase())) || Object.values(EMIRATES_AR).some(e => x.includes(e))); return (em || parts[0] || '').slice(0, 60); },
+  /** the same name: capital letters, signs and the word "the" do not count */
+  nameKey(n) { const x = String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/&/g, ' and ').replace(/['’‘`]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); return x.split(' ').filter(w => w !== 'the').join(' ') || x; },
+  /** the emirate that is named last in an address, or '' */
+  emOf(p) { const x = `${p.area || ''} , ${p.address || ''}`.toLowerCase(); let em = '', at = -1; EMIRATES.forEach(e => { const i = Math.max(x.lastIndexOf(e.toLowerCase()), x.lastIndexOf(EMIRATES_AR[e])); if (i > at) { at = i; em = e; } }); return em; },
+  /** the saved place that this one is, or null. Same name, but far away or in another emirate = another branch. */
+  saved(o) {
+    const k = this.nameKey(P2.str(o.name, 80)), num = Number.isFinite; if (!k) return null; const lng = o.lng ?? o.lon, em = this.emOf(o);
+    const l = State.get().places.filter(x => { if (this.nameKey(x.name) !== k) return false; if (num(x.lat) && num(x.lng) && num(o.lat) && num(lng)) return Math.hypot((x.lat - o.lat) * 111, (x.lng - lng) * 101) < 2; const e = this.emOf(x); return !e || !em || e === em; });
+    return l.find(x => x.name.toLowerCase() === String(o.name).trim().toLowerCase()) || l[0] || null;
+  },
   /** Adds or updates a saved place by name. Never replaces a known value with "unknown". */
   upsert(o) {
     const st = State.get(); const name = P2.str(o.name, 80); if (!name) return null;
-    let p = st.places.find(x => x.name.toLowerCase() === name.toLowerCase());
+    let p = this.saved({ ...o, name });
     if (!p) { p = { id: uid(), name, area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' }; st.places.push(p); }
     ['pod', 'entrance', 'lift', 'toilet'].forEach(k => { const v = P2.tri(o[k]); if (v !== 'unknown') p[k] = v; });
     [['area', 60], ['spots', 120], ['quiet', 80], ['notes', 300]].forEach(([k, n]) => { const v = P2.str(o[k], n); if (v) p[k] = v; });
+    const lng = o.lng ?? o.lon; if (Number.isFinite(o.lat) && Number.isFinite(lng)) { p.lat = o.lat; p.lng = lng; }   // tells two branches with one name apart
     p.updated = new Date().toISOString(); return p;
+  },
+  /** "Save place", or a green "Saved" that opens it */
+  saveBtn(p, act, attrs, label, cls = '') { const s = this.saved(p); return `<button class="btn sm plsave ${s ? 'is-saved' : cls}" data-act="${act}" ${attrs}${s ? ` aria-label="${h(t('mgOpen', { place: p.name }))}"` : ''}>${s ? ICON.check : ICON.plus}<span>${h(s ? t('mgSaved') : label)}</span></button>`; },
+  /** the save buttons on the page follow what is saved; the buttons themselves stay, so the focus stays too */
+  sync() { $$('.plsave').forEach(b => { const map = b.dataset.act === 'cmap-save', p = map ? CMap.places.find(x => x.key === b.dataset.key) : this.from(b); if (!p || !!this.saved(p) === b.classList.contains('is-saved')) return; const x = document.createElement('template'); x.innerHTML = this.saveBtn(p, b.dataset.act, '', t(map ? 'cmSaveMine' : 'savePlace'), map ? '' : 'primary'); const n = x.content.firstChild; b.className = n.className; b.innerHTML = n.innerHTML; if (n.hasAttribute('aria-label')) b.setAttribute('aria-label', n.getAttribute('aria-label')); else b.removeAttribute('aria-label'); }); },
+  /** a tap on the button: saves once, with the stars; when it is saved already, it opens the place */
+  tapSave(el, p, make) {
+    const s = this.saved(p); if (s) { if (Date.now() - (this.savedAt || 0) > 900) Act['open-place']({ dataset: { id: s.id } }); return; }   // the second tap of a double tap does nothing
+    this.savedAt = Date.now(); Magic.save(el); this.upsert(make()); State.save(); buzz(20); this.sync(); UI.toast(t('placeSaved'));
   },
   card(p, attrs) {
     const tag = (k, label) => `<span class="tag ${p[k]}">${h(label)}: ${h(t(p[k]))}</span>`;
-    return `<div class="pcard"><b dir="auto">${h(p.name)}</b>${p.address ? `<div class="addr" dir="auto">${h(p.address)}</div>` : ''}<div class="tags"><span class="tag ${p.pod}">P · ${h(t(p.pod))}</span>${tag('entrance', t('entrance'))}${tag('toilet', t('toilet'))}</div>${p.note ? `<div class="small" style="margin-top:6px">${h(p.note)}</div>` : ''}<div class="acts"><button class="btn sm primary" data-act="place-save" ${attrs}>${ICON.plus}<span>${t('savePlace')}</span></button><a class="btn sm" target="_blank" rel="noopener" href="${h(this.maps(p))}">${ICON.map}<span>${t('openMaps')}</span></a><button class="btn sm" data-act="place-plan" ${attrs}>${t('planVisitAi')}</button></div><div class="small" style="margin-top:8px">${h(t(p.source === 'google' ? 'srcGoogle' : 'srcOsm'))} · ${h(t('confirmArrival'))}</div></div>`;
+    return `<div class="pcard"><b dir="auto">${h(p.name)}</b>${p.address ? `<div class="addr" dir="auto">${h(p.address)}</div>` : ''}<div class="tags"><span class="tag ${p.pod}">P · ${h(t(p.pod))}</span>${tag('entrance', t('entrance'))}${tag('toilet', t('toilet'))}</div>${p.note ? `<div class="small" style="margin-top:6px">${h(p.note)}</div>` : ''}<div class="acts placts" dir="${document.documentElement.dir || 'ltr'}">${this.saveBtn(p, 'place-save', attrs, t('savePlace'), 'primary')}<a class="btn sm" target="_blank" rel="noopener" href="${h(this.maps(p))}">${ICON.map}<span>${t('openMaps')}</span></a><button class="btn sm" data-act="place-plan" ${attrs}>${ICON.appointment}<span>${t('planVisitAi')}</span></button></div><div class="small" style="margin-top:8px">${h(t(p.source === 'google' ? 'srcGoogle' : 'srcOsm'))} · ${h(t('confirmArrival'))}</div></div>`;
   },
   from(el) { const d = el.dataset; if (d.src === 'chat') { const m = State.get().chat[+d.i]; return m && m.places ? m.places[+d.j] : null; } return (UI.placeResults || [])[+d.j] || null; },
 };
@@ -493,7 +513,7 @@ Act['place-search'] = async () => {
   catch (e) { console.warn('place search failed', e); UI.placeResults = null; UI.placeMsg = e.server ? e.message : t('searchNeedAgent'); }
   finally { UI.placeBusy = false; if (UI.tab === 'places') UI.renderPlaces(); }
 };
-Act['place-save'] = (el) => { const p = Places.from(el); if (!p) return; Places.upsert({ name: p.name, area: Places.area(p), pod: p.pod, entrance: p.entrance, toilet: p.toilet, spots: p.note, notes: `${t(p.source === 'google' ? 'srcGoogle' : 'srcOsm')} · ${t('confirmArrival')}` }); State.save(); UI.toast(t('placeSaved')); if (UI.tab === 'places') UI.renderPlaces(); };
+Act['place-save'] = (el) => { const p = Places.from(el); if (!p) return; const had = Places.saved(p); Places.tapSave(el, p, () => ({ name: p.name, area: Places.area(p), lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance, toilet: p.toilet, spots: p.note, notes: `${t(p.source === 'google' ? 'srcGoogle' : 'srcOsm')} · ${t('confirmArrival')}` })); if (!had && UI.tab === 'places') { const j = document.activeElement === el ? el.dataset.j : ''; UI.renderPlaces(); if (j) $(`#s-places .plsave[data-j="${j}"]`)?.focus({ preventScroll: true }); } };
 Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visitMsg', { place: p.name })); };
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
