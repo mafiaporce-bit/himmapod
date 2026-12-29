@@ -73,7 +73,8 @@ for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio
 css = css.replace("@@night@@", "".join((SRC / f).read_text().split(':root[data-theme="dark"]{', 1)[1].split("}", 1)[0].rstrip().rstrip(";") + ";" for f in ("style.css", "look.css")))
 manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
             "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#00153D", "theme_color": "#00153D",
-            "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+            # real picture files: Chrome can make a real app (without the Chrome sign on the icon) only when it can load the icons from the website
+            "icons": [{"src": "./assets/" + n, "sizes": f"{z}x{z}", "type": "image/png", "purpose": p} for n, z, p in (("icon-192.png", 192, "any"), ("icon-512.png", 512, "any"), ("icon-512.png", 512, "maskable"))]}
 # a real file (not a data: link), so "Share → Himmapod" from Google Maps works once the site is added to the home screen
 (ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, separators=(",", ":")))
 mf = "manifest.webmanifest"

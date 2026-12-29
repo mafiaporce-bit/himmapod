@@ -80,7 +80,7 @@ const Scene = {
   BAND: {
     benefits: (s) => `<g transform="translate(300 132)"><path d="M-3 0v-40M41 0v-40" stroke="#7C8BA8" stroke-width="5" stroke-linecap="round"/><g transform="rotate(-3)"><rect x="-26" y="-86" width="92" height="56" rx="9" fill="#fff"/><path d="M-26 -77a9 9 0 0 1 9-9h74a9 9 0 0 1 9 9v6h-92z" fill="#0059C1"/><circle cx="-7" cy="-54" r="9" fill="#FFD36B"/><path d="M-17 -36q10-12 20 0z" fill="#04B597"/><path d="M14 -58h42M14 -48h42M14 -39h24" stroke="#C4D2EA" stroke-width="4" stroke-linecap="round"/></g></g>${s.palm(372, 134, .8)}`,
     places: (s) => `<g transform="translate(340 134)"><path d="M0 0v-52" stroke="#7C8BA8" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="-92" width="40" height="42" rx="9" fill="#0059C1"/><path${s.rtl() ? ' transform="scale(-1 1)"' : ''} d="M-6 -58v-26h8a8 8 0 0 1 0 16h-8" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(284 140)"><path d="M-34 -6v-11q0-4 5-5l10-2 9-10q2-3 6-3h16q4 0 7 3l8 10q9 1 9 8v10z" fill="#FFB627"/><path d="M-13 -24l7-8q1-2 4-2h5v10zM7 -34h5q2 0 4 2l6 8H7z" fill="#DDF1FF"/><circle cx="-18" cy="-5" r="7" fill="#14254A"/><circle cx="20" cy="-5" r="7" fill="#14254A"/><circle cx="-18" cy="-5" r="2.600" fill="#fff"/><circle cx="20" cy="-5" r="2.600" fill="#fff"/></g>${s.palm(378, 134, .8)}`,
-    family: (s) => `${s.palm(374, 132, .8)}${s.house(322, 136, 1.1)}<g transform="translate(244 147)">${s.person(State.get().person.needs.includes('mobility'), 104)}</g>`,
+    family: (s) => `${s.palm(374, 132, .8)}${s.house(322, 136, 1.1)}`,
     ask: () => '',
   },
   band(tab) {
