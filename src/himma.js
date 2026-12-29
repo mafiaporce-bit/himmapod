@@ -510,7 +510,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         }
       }
     }
-    const key = HimmaActions.match(value);
+    let key = HimmaActions.match(value);
+    if (['park','offers'].includes(key) && !front && last && Agent.status === 'online' && State.get().settings.aiConsent) key = '';   // in a talk, "where is the parking?" is about the place they speak of
     if (key === 'emergency') { Act['hm-sos'](); return { himma: t('rEmergency') }; }
     if (key) return select(key,voice);
     clear(); front = editing = false;

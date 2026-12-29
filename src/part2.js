@@ -260,7 +260,7 @@ const Actions = {
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
-          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
+          if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', community: 'go-community', services: 'go-services', parking_map: 'cmap-open', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
       } catch (e) { console.warn('action skipped', a, e); }
     });
@@ -337,6 +337,7 @@ const Chat = {
     const st = State.get(); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(m.text)}</span>`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
+    P2.arr(m.posts).forEach(p => { x += Know.card(p); });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
     (m.drafts || []).forEach((d, j) => {
       const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);
@@ -394,13 +395,14 @@ Act['send'] = async () => {
   if (local) return local;
   Chat.push({ role: 'me', text });
   UI.renderAsk();
-  let useAI = (await Agent.health()) === 'online'; if (useAI) useAI = await Agent.ensureConsent();
+  Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said())]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
+  let useAI = health === 'online'; if (useAI) useAI = await Agent.ensureConsent();
   if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
     const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
-    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
+    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
     if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
@@ -408,6 +410,7 @@ Act['send'] = async () => {
     if (voice && !out.emergency) Chat.saySoon(msg);
   } catch (e) {
     console.warn('agent failed', e); if (!e.server) Agent.reset();
+    const k = Know.answer(text); if (k) { const m = { role: 'bot', ...k }; Chat.push(m); if (voice) Chat.saySoon(m); return; }   // no AI right now: what the lists on the phone say
     const r = Ask.route(text), msg = { role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go };
     Chat.push(msg);
     if (voice && r.go !== 'open-ecard') Chat.saySoon(msg);

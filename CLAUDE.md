@@ -29,6 +29,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
 | Services (six buttons) | `UI.renderServices` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
+| What Himma knows | `Know` in knows.js: `load` before an answer (2.5 s at most), `Agent.context` gets `community`, `parking_map`, `guides` (best match first), `answer` = without the AI, `card` = post under an answer (`show_posts`), job tool `find_community` (server: only when `ctx.community === true`). |
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
 | Community (own page in the bottom bar, `UI.renderCommunity`) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
 | My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
