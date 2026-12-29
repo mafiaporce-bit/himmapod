@@ -680,3 +680,13 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
 body.lw-on #hmAgent .hm-state,body.lw-on #hmAgent .hm-stop,body.lw-on #hmAgent .hm-sample,body.lw-on:not(.phone-locked) #handsBar{visibility:hidden}
 :root[data-contrast=high] #liveBox{background:#000;border:2px solid #fff;color:#fff}
 @media (min-width:900px){#liveBox{inset-inline-start:calc(var(--side) + 20px)}}
+
+/* under Himma: one row of small buttons, parking, card and the keyboard. "More" is on the chat page only: all of it is also on the other pages. */
+body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices,body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-controls{display:flex!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;gap:8px!important}
+.hm-row{display:contents}body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:clamp(12px,2.4dvh,24px)}
+body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button,body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-controls button{width:auto;min-height:46px!important;padding:6px 14px!important;border:1px solid var(--hm-edge)!important;border-radius:23px!important;background:var(--hm-glass)!important;font-size:.88rem!important;gap:7px;white-space:nowrap}
+body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices svg{width:19px;height:19px}
+body.hm-front #hmAgent .hm-controls [data-act=hm-more]{display:none}
+body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-controls [data-act=hm-type]{width:46px;padding:0!important;justify-content:center}
+body.hm-front #hmAgent .hm-controls [data-act=hm-type]>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root[data-contrast=high] body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) :is(.hm-choices,.hm-controls) button{background:var(--surface)!important;border:2px solid currentColor!important}

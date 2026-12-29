@@ -178,11 +178,11 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke="none" d="M9.5 7.7v8.6L16.7 12z"/></svg>
         <span></span>
       </button>
-      <div class="hm-choices"></div>
+      <div class="hm-row"><div class="hm-choices"></div>
       <div class="hm-controls">
         <button data-act="hm-type"><span class="hm-round">${ico('key')}</span><span></span></button>
         <button data-act="hm-more"><span class="hm-round">${ico('more')}</span><span></span></button>
-      </div>`;
+      </div></div>`;
     $('#s-ask').prepend(root);
     $('.hm-hero', root).insertAdjacentHTML('beforeend', heroButton('hm-back','back',t('hmReturn')) + heroButton('hm-sos','sign',t('ezEm')));
     paintStarField(root);
@@ -328,7 +328,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const active = Mission.active();
     let job = $('#hmJob');
     if (active && !q && front) {
-      if (!job) { job = document.createElement('button'); job.id = 'hmJob'; job.dataset.act = 'ms-open'; $('.hm-choices',root).before(job); }
+      if (!job) { job = document.createElement('button'); job.id = 'hmJob'; job.dataset.act = 'ms-open'; $('.hm-row',root).before(job); }
       job.dataset.id = active.id; text(job, t(active.status === 'waiting' ? 'msWaiting' : 'msWorking', { n: active.trail.length + 1 }));
     } else job?.remove();
     $('.hm-back-circle').setAttribute('aria-label',t('hmReturn'));
@@ -336,6 +336,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     html(copy, q ? `<h1>${h(q.title)}</h1><p>${h(q.question)}</p>` :
       `<h1>${h(greetingOpen ? lines[0] : t(declined ? 'hmElse' : 'hmNeed'))}</h1>`);
     const opts = $('.hm-choices',root);
+    const chip = (key,short,full) => `<button data-act="hm-select" data-key="${key}" aria-label="${h(t(full))}">${ico(key)}<span>${h(t(short))}</span></button>`;   // small, side by side, with the keyboard next to them
     const row = (key,caption) => `<button data-act="hm-select" data-key="${key}">${ico(key)}<span>${h(t(caption))}</span>${ico('next','hm-end')}</button>`;
     const answer = key => `<button data-act="hm-${key}">${ico(key)}<span>${h(t(key))}</span></button>`;
     if(greetingOpen && optionsShown) {
@@ -346,7 +347,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         +row('plan','ezPlan')+row('park','haFindParking')+row('card','haHelpCard'));
     } else {
       opts.removeAttribute('role'); opts.removeAttribute('aria-labelledby');
-      html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : row('park','haFindParking') + row('card','haHelpCard'));
+      html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : chip('park','hsPark','haFindParking') + chip('card','hsCard','haHelpCard'));
     }
     text($('[data-act=hm-type]',root).lastElementChild,t('hmType'));
     placeMore(!front && !Tour.isOpen());
@@ -770,3 +771,6 @@ function offRow() {
 }
 HimmaNative.onOfflineWords = s => { if (s === offWords) return; offWords = s; const old = $('#offRow'), n = old && offRow(); if (n) old.replaceWith(n); };
 Act['off-get'] = () => { try { HimmaAndroid.offlineWords(L()); HimmaNative.onOfflineWords('getting'); } catch (e) { } };
+
+/* short words for the small buttons under Himma */
+[['en', 'Parking', 'PoD card'], ['ar', 'موقف', 'بطاقة الهمم'], ['ur', 'پارکنگ', 'PoD کارڈ'], ['hi', 'पार्किंग', 'PoD कार्ड'], ['tl', 'Paradahan', 'PoD card'], ['ml', 'പാർക്കിംഗ്', 'PoD കാർഡ്']].forEach(([l, a, b]) => Object.assign(STR[l], { hsPark: a, hsCard: b }));
