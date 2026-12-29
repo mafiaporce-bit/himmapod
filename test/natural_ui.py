@@ -13,13 +13,13 @@ SPY = "window.__said = []; if (window.speechSynthesis) { speechSynthesis.speak =
 def voice(r):
     q = r.request; hd = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
     if q.method == "OPTIONS": return r.fulfill(status=204, headers=hd)
-    if q.method == "GET": return r.fulfill(status=200, headers=hd, content_type="application/json", body=json.dumps({"ok": True, "service": "himma-voice", "on": mode["on"]}))
+    if q.method == "GET": return r.fulfill(status=200, headers=hd, content_type="application/json", body=json.dumps({"ok": True, "service": "himma-voice", "on": mode["on"], "by": "deepgram"}))
     posts.append(q.post_data_json)
     if len(posts) > mode["fail_after"]: return r.fulfill(status=502, headers=hd, content_type="application/json", body="{}")
     r.fulfill(status=200, headers=hd, content_type="audio/wav", body=WAV)
 def page(b, android=False):
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai"); c.add_init_script(ANDROID if android else SPY); p = c.new_page()
-    p.on("pageerror", lambda e: errors.append(str(e))); p.route(lambda u: u.startswith("https://") and "/api/voice" not in u, lambda r: r.abort()); p.route("**/api/voice", voice)
+    p.on("pageerror", lambda e: errors.append(str(e))); p.route(lambda u: u.startswith("https://") and "/api/voice" not in u, lambda r: r.abort()); p.route("**/api/voice*", voice)
     p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(500)
     # The Android call recorder must start without unrelated demo alerts. Keep
     # the separate briefing check on the web page below, including its privacy check.
@@ -35,15 +35,15 @@ try:
         b = pw.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); p = page(b)
         # asks first; nothing is sent before the answer (the briefing spoke with the phone's voice when the demo opened)
         p.wait_for_timeout(600); first = said(p); assert not posts, posts;
-        bot(p, LONG); p.wait_for_selector("#sheet.show"); assert "ElevenLabs" in p.inner_text("#sheetBody") and not posts; p.wait_for_timeout(300); p.screenshot(path=str(OUT / f"{SCHEME}-nv-ask.png"))
+        bot(p, LONG); p.wait_for_selector("#sheet.show"); assert "Deepgram" in p.inner_text("#sheetBody") and not posts; p.wait_for_timeout(300); p.screenshot(path=str(OUT / f"{SCHEME}-nv-ask.png"))
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500); idle(p); assert len(posts) >= 2 and "".join(x["text"].replace(" ", "") for x in posts) == LONG.replace(" ", "") and len(posts[0]["text"]) < 90 and all(x["lang"] == "en" for x in posts), posts; assert not said(p)
         n = len(posts); p.locator("#chat [data-act=msg-speak]").last.click(); p.wait_for_timeout(300); idle(p); assert len(posts) == n, "the same answer again is not paid for twice"
         # what stays on the phone
-        med = p.evaluate("State.get().reminders.find(r => r.kind === 'medicine').title"); posts.clear(); bot(p, f"Omar has {med} at eight."); p.wait_for_timeout(300); idle(p); assert posts and med not in json.dumps(posts) and "medicine" in posts[0]["text"], posts
-        for private in ["He is allergic to peanuts.", "Call Ahmed on 050 123 4567.", "Omar has autism spectrum disorder."]: posts.clear(); said(p); bot(p, private); p.wait_for_timeout(500); assert not posts and said(p) == [private], private
+        med = p.evaluate("State.get().reminders.find(r => r.kind === 'medicine').title"); posts.clear(); bot(p, f"Omar has {med} at eight."); p.wait_for_timeout(300); idle(p); assert not posts and said(p) == [f"Omar has {med} at eight."], "a text about medicine stays on the phone"
+        for private in ["He is allergic to peanuts.", "Call Ahmed on 050 123 4567.", "Omar has autism spectrum disorder.", "Give the second dose at noon."]: posts.clear(); said(p); bot(p, private); p.wait_for_timeout(500); assert not posts and said(p) == [private], private
         posts.clear(); p.evaluate("Act['open-board']()"); p.wait_for_timeout(200); p.click(".bb >> nth=7"); p.evaluate("Board.say('Water')"); p.evaluate("Board.close(); Lost.open(); Lost.say('I am lost'); Lost.close(); ECard.open(); Act['ecard-speak'](); ECard.close(); Pro.say('It is time for the pill')"); p.wait_for_timeout(400); assert not posts, posts
         # Arabic, and languages it does not cover
-        said(p); bot(p, "صباح الخير يا مريم."); p.wait_for_timeout(300); idle(p); assert posts[-1]["lang"] == "ar"; posts.clear(); bot(p, "नमस्ते मरियम।"); p.wait_for_timeout(300); assert not posts and said(p)
+        said(p); bot(p, "صباح الخير يا مريم."); p.wait_for_timeout(300); idle(p); assert not posts and said(p); posts.clear(); bot(p, "नमस्ते मरियम।"); p.wait_for_timeout(300); assert not posts and said(p)
         # fails in the middle: the phone says the rest
         posts.clear(); p.evaluate("Natural.cache.clear()"); mode["fail_after"] = 1; bot(p, LONG); p.wait_for_function("window.__said.length > 0", timeout=8000); s = " ".join(said(p)); assert "Good morning" in s and len(s) < len(LONG) - 20; mode["fail_after"] = 99; p.evaluate("Speech.stop()")
         # stop really stops
@@ -51,9 +51,15 @@ try:
         # the switch in Family; off means off
         p.evaluate("UI.go('family'); Easy.open('set-voice')"); p.wait_for_selector("#s-family [data-act=tog-natural].on"); p.evaluate("document.querySelector('[data-act=tog-natural]').scrollIntoView({block:'center'})"); p.screenshot(path=str(OUT / f"{SCHEME}-nv-switch.png")); p.click("[data-act=tog-natural]"); posts.clear(); said(p); bot(p, "Hello Mariam."); p.wait_for_timeout(300); assert not posts and said(p) == ["Hello Mariam."]
         # the briefing, and a person under 18 who uses it alone
-        p.evaluate("State.get().settings.naturalVoice = true; UI.go('today'); Act['brief-listen']()"); p.wait_for_timeout(400); assert posts and med not in json.dumps(posts); p.evaluate("Speech.stop()"); posts.clear(); p.evaluate("State.get().user.role = 'self'; State.get().person.age = '12'"); bot(p, "Hello again."); p.wait_for_timeout(300); assert not posts
+        p.evaluate("State.get().settings.liveVoice = true; UI.go('today'); Act['brief-listen']()"); p.wait_for_timeout(400); assert not posts and said(p), "a briefing with a medicine stays on the phone"; p.evaluate("Speech.stop()"); posts.clear(); p.evaluate("State.get().user.role = 'self'; State.get().person.age = '12'"); bot(p, "Hello again."); p.wait_for_timeout(300); assert not posts
+        # the first tap on the microphone asks once, then she listens; "no" is remembered
+        m = page(b); m.evaluate("UI.go('ask'); Mic.listen = () => { window.heard = (window.heard || 0) + 1; }"); m.wait_for_function("Natural.on === true"); posts.clear()
+        m.evaluate("Act.mic(document.querySelector('#bigMic'))"); m.wait_for_selector("#sheet.show"); assert not m.evaluate("window.heard"); m.wait_for_timeout(300); m.click("#sheetFoot .btn:not(.primary)"); m.wait_for_function("window.heard === 1"); assert m.evaluate("State.get().settings.liveVoice") is False and not posts
+        m.evaluate("Act.mic(document.querySelector('#bigMic'))"); assert m.evaluate("window.heard") == 2 and m.locator("#sheet.show").count() == 0
+        # a fixed sentence is never sent, also with the live voice on
+        m.evaluate("State.get().settings.liveVoice = true; Speech.nice(t('hmElse'))"); m.wait_for_timeout(300); assert not posts; m.context.close()
         # a server that does not answer: the phone speaks after a short wait
-        held = []; slow = page(b); slow.unroute("**/api/voice"); slow.route("**/api/voice", lambda route: held.append(route)); slow.wait_for_timeout(700); said(slow); slow.evaluate("Natural.on = null; State.get().settings.naturalVoice = true"); bot(slow, "Hello Mariam."); slow.wait_for_timeout(2100); assert said(slow) == ["Hello Mariam."]
+        held = []; slow = page(b); slow.unroute("**/api/voice*"); slow.route("**/api/voice*", lambda route: held.append(route)); slow.wait_for_timeout(700); said(slow); slow.evaluate("Natural.on = null; State.get().settings.liveVoice = true"); bot(slow, "Hello Mariam."); slow.wait_for_timeout(2100); assert said(slow) == ["Hello Mariam."]
         # Release the blocked requests only after the timeout and local voice have been checked.
         assert held
         for route in held: route.abort()
@@ -61,7 +67,7 @@ try:
         # off at the server: never mentioned
         mode["on"] = False; q = page(b); q.wait_for_timeout(700); said(q); posts.clear(); bot(q, "Hello Mariam."); q.wait_for_timeout(500); assert not posts and said(q) == ["Hello Mariam."] and q.locator("#sheet.show").count() == 0; q.evaluate("UI.go('family'); Easy.open('set-voice')"); q.wait_for_timeout(400); assert q.locator("[data-act=tog-natural]").count() == 0; mode["on"] = True
         # the Android app: hands-free talk
-        a = page(b, True); a.evaluate("State.get().settings.agentUrl = 'https://himma.test'; State.get().settings.naturalVoice = true; State.save()"); posts.clear(); a.evaluate("Hands.start()"); a.wait_for_timeout(200)
+        a = page(b, True); a.evaluate("State.get().settings.agentUrl = 'https://himma.test'; State.get().settings.liveVoice = true; State.save()"); posts.clear(); a.evaluate("Hands.start()"); a.wait_for_timeout(200)
         a.evaluate("HimmaNative.onHeard('what is the weather')"); a.wait_for_function("window.__calls.filter(c => c[0] === 'listen').length >= 2", timeout=12000); names = [c[0] for c in a.evaluate("window.__calls")]; assert posts and "pauseWake" in names and "speak" not in names and "endConversation" not in names, names
         a.evaluate("window.__calls.length = 0; Hands.stop()"); a.wait_for_timeout(200); assert "endConversation" in [c[0] for c in a.evaluate("window.__calls")]
         mode["fail_after"] = 0; posts.clear(); a.evaluate("Natural.cache.clear(); window.__calls.length = 0; Speech.nice('Hello Mariam.', () => { window.__ok = 1; })"); a.wait_for_function("window.__calls.some(c => c[0] === 'speak')"); sp = [c for c in a.evaluate("window.__calls") if c[0] == "speak"][-1]; a.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); assert a.evaluate("window.__ok") == 1

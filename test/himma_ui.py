@@ -59,7 +59,7 @@ def demo(browser, posts, errors, native=False):
     expect(p.locator("#onboard.show .hm-hero")).to_be_visible()
     expect(p.locator("#obRoot [data-act=set-lang]")).to_have_count(6)
     p.evaluate("""Object.assign(State.get().settings, {nowCard:false, speakOut:false,
-                  brief:false, checkin:false, naturalVoice:false, aiConsent:false})""")
+                  brief:false, checkin:false, liveVoice:false, aiConsent:false})""")
     p.click("#obRoot [data-act=ob-demo]")
     expect(p.locator("body.hm-front #s-ask.active .hm-hero")).to_be_visible()
     expect(p.locator(COPY)).to_have_text("How can I help you?")

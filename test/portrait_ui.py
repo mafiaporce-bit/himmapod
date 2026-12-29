@@ -51,7 +51,7 @@ def page(browser, errors, fallback=False):
     p.add_init_script(SETUP + (NO_CANVAS if fallback else ''))
     p.goto((ROOT / 'index.html').as_uri())
     p.evaluate("""Object.assign(State.get().settings, {moving:true, nowCard:false, brief:false,
-                simple:false, speakOut:false, naturalVoice:false, checkin:false})""")
+                simple:false, speakOut:false, liveVoice:false, checkin:false})""")
     return p
 
 

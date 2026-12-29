@@ -43,6 +43,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | Name | Needed? | What it does |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
+| `DEEPGRAM_API_KEY` | For Himma's voice for new answers | Your Deepgram key. English only, voice Thalia. Without it the phone's own voice reads new answers. |
 | `ELEVENLABS_API_KEY` | For the natural voice | Your ElevenLabs key (Text to Speech only, with a monthly credit limit). Without it the phone's own voice is used. ElevenLabs asks for its written approval before an app for people under 18 uses it. |
 | `ELEVENLABS_VOICE_EN`, `ELEVENLABS_VOICE_AR` | Optional | Voice ids. Default: Eryn (English), Lushe (Arabic). |
 | `VOICE_CHARS_PER_DAY` | Optional | Letters the natural voice may speak per day, for everyone together. Default 12000. |
@@ -92,7 +93,8 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - 29 short fixed sentences in English have a recorded AI voice (Deepgram, voice Thalia). They were recorded once and are inside the app: no key, no internet and nothing sent while the app runs.
 - Everything else uses the phone's own voice: Arabic and the other languages, every text with a plan, a medicine, a place or a name, the answers of the AI and the children's pages. A text never has two voices.
-- There is a switch in Settings, Voice.
+- New answers of the AI in English can have the same voice, live from Deepgram through this app's own server. The app asks an adult first. A text about medicine, with medical details or a phone number is never sent: the phone reads it. Without internet, or when the daily limit is reached, the phone reads too.
+- There are switches in Settings, Voice.
 
 ## What is new in version 4.8: one look
 

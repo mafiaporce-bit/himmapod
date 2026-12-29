@@ -16,7 +16,7 @@ def page(b, extra=PHONE):
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else (NET.append(r.request.url), r.abort()))
     p.add_init_script(extra + "window.played=[];addEventListener('playing',e=>{if(e.target.id==='ttsAudio'&&e.target.src.startsWith('blob:'))played.push(1)},true);")
     p.goto((ROOT / 'index.html').as_uri()); p.click('[data-act=ob-demo]'); p.wait_for_timeout(300)
-    p.evaluate("Object.assign(State.get().settings,{nowCard:false,brief:false,checkin:false,naturalVoice:false});State.save();Pro.hide();UI.go('ask')"); return p
+    p.evaluate("Object.assign(State.get().settings,{nowCard:false,brief:false,checkin:false,liveVoice:false});State.save();Pro.hide();UI.go('ask')"); return p
 
 
 with sync_playwright() as pw:

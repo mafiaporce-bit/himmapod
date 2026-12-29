@@ -1,16 +1,16 @@
-/* Himmapod — the natural voice (ElevenLabs, through this app's own server).
+/* Himmapod — Himma's voice for new English answers (Deepgram, Thalia, through this app's own server).
    Only for the ADULT assistant, and only after the adult says yes: answers in Ask, jobs, guides and the morning briefing.
    Always the phone's own voice: the talk board, picture routines, "I'm lost", the emergency card, letters and medicine reminders.
-   Before anything is sent, medicine names become the word "medicine"; a text with medical details or a phone number is not sent at all.
+   A text about medicine, with medical details or a phone number is not sent at all: the phone reads the whole text. Fixed sentences: voice.js.
    If the internet or the service fails, the phone's own voice says the rest. */
 Object.assign(STR.en, {
-  nvT: 'Natural voice', nvSub: 'Sounds like a real person. For adults (18+).', nvAskT: 'Use the natural voice?', nvAskL: 'It sounds much more like a real person.',
-  nvSent: 'What Himmapod says to you is sent to ElevenLabs, a voice company, to be read aloud. It can include names and plans.', nvNot: 'Never sent: medicine names, medical details, phone numbers, letters, the emergency card, and everything on the children\'s screens. Those use the phone\'s own voice.',
+  nvT: "Himma's voice for new answers", nvSub: 'An AI voice, for English answers. For adults (18+).', nvAskT: "Use Himma's voice for answers?", nvAskL: 'Then new answers in English sound the same as Himma. It is an AI voice.',
+  nvSent: 'What Himmapod says to you is sent to Deepgram, a voice company, to be read aloud. It can include names and plans.', nvNot: 'Never sent: anything about medicine, medical details, phone numbers, letters, the emergency card, and everything on the children\'s screens. Those use the phone\'s own voice.',
   nvYes: 'Yes, use it', nvNo: 'No, use the phone voice', nvMed: 'medicine',
 });
 Object.assign(STR.ar, {
-  nvT: 'الصوت الطبيعي', nvSub: 'يشبه صوت شخص حقيقي. للبالغين (18+).', nvAskT: 'هل تريد استخدام الصوت الطبيعي؟', nvAskL: 'يشبه صوت شخص حقيقي أكثر بكثير.',
-  nvSent: 'ما يقوله لك Himmapod يُرسل إلى شركة الصوت ElevenLabs لقراءته. قد يتضمن أسماء وخططاً.', nvNot: 'لا يُرسل أبداً: أسماء الأدوية والتفاصيل الطبية وأرقام الهواتف والرسائل وبطاقة الطوارئ وكل ما في شاشات الأطفال. هذه يقرؤها صوت الهاتف.',
+  nvT: 'الصوت الطبيعي', nvSub: 'صوت بالذكاء الاصطناعي للإجابات بالإنجليزية. للبالغين (18+).', nvAskT: 'هل تريد استخدام الصوت الطبيعي؟', nvAskL: 'صوت بالذكاء الاصطناعي للإجابات بالإنجليزية.',
+  nvSent: 'ما يقوله لك Himmapod يُرسل إلى شركة الصوت Deepgram لقراءته. قد يتضمن أسماء وخططاً.', nvNot: 'لا يُرسل أبداً: أسماء الأدوية والتفاصيل الطبية وأرقام الهواتف والرسائل وبطاقة الطوارئ وكل ما في شاشات الأطفال. هذه يقرؤها صوت الهاتف.',
   nvYes: 'نعم، استخدمه', nvNo: 'لا، استخدم صوت الهاتف', nvMed: 'الدواء',
 });
 const Natural = {
@@ -20,7 +20,7 @@ const Natural = {
   /** is the voice switched on at the server? (asked at most every 10 minutes, and only when it could be used) */
   async check(force) {
     if (!force && this.on !== null && Date.now() - this.at < 600000) return this.on; const u = this.url(); if (!u || navigator.onLine === false) return false;
-    try { const r = await Agent.fetchT(u, { headers: Agent.headers() }, 5000); const j = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null; this.on = !!(r.ok && j && j.service === 'himma-voice' && j.on); } catch (e) { this.on = false; }
+    try { const r = await Agent.fetchT(u + '?by=deepgram', { headers: Agent.headers() }, 5000); const j = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null; this.on = !!(r.ok && j && j.service === 'himma-voice' && j.on && j.by === 'deepgram'); } catch (e) { this.on = false; }
     this.at = Date.now(); return this.on;
   },
   /** the quick answer when someone is waiting to hear something: what is known, or at most 1.5 seconds of asking */
@@ -28,7 +28,8 @@ const Natural = {
   /** the text that may be sent, or '' when it must stay on the phone */
   safe(text) {
     const st = State.get(), P = st.person; let s = String(text || '').trim();
-    st.reminders.filter(r => r.kind === 'medicine' && String(r.title || '').trim().length > 2).map(r => r.title.trim()).sort((a, b) => b.length - a.length).forEach(n => { s = s.split(n).join(t('nvMed')); });
+    const low0 = s.toLowerCase();
+    if (/\b(medic\w*|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drug|prescri\w*)\b/.test(low0) || st.reminders.some(r => r.kind === 'medicine' && String(r.title || '').trim().length > 2 && low0.includes(r.title.trim().toLowerCase()))) return '';
     const low = s.toLowerCase(); const bits = [P.conditions, P.allergies, P.meds].join('\n').toLowerCase().split(/[,.;\n،؛]+/).map(x => x.trim()).filter(x => x.length > 3);
     if (bits.some(b => low.includes(b)) || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(s)) return '';
     return s;
@@ -41,7 +42,7 @@ const Natural = {
   async get(text, lang) {
     const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
     const c = this.ctl; const tm = setTimeout(() => c.abort(), 15000);
-    try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
+    try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang, by: 'deepgram' }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
     finally { clearTimeout(tm); }
   },
   sound(blob, text) {
@@ -82,8 +83,11 @@ const Natural = {
     this.playing = false; Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
   },
+  /** the first tap on the microphone: a good moment to ask once */
+  mayAsk() { return !this.asked && this.on === true && State.get().settings.liveVoice === undefined && L() === 'en' && this.adult() && !Mic.active && !Speech.speaking && !UI.sheetOpen && !(window.Hands && window.Hands.on) && !(window.Lock && window.Lock.on); },
   offer() {
-    return new Promise(res => { const S = State.get().settings; const done = (v, keep) => { UI.pendingConfirm = null; if (keep) { S.naturalVoice = v; State.save(); } setTimeout(() => res(v), 290); };
+    this.asked = true;
+    return new Promise(res => { const S = State.get().settings; const done = (v, keep) => { UI.pendingConfirm = null; if (keep) { S.liveVoice = v; State.save(); } setTimeout(() => res(v), 290); };
       UI.pendingConfirm = () => done(false);   // closed without an answer: the phone voice this time, and Himmapod may ask again
       UI.sheet(t('nvAskT'), `<p class="muted">${h(t('nvAskL'))}</p><div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('nvSent'))}</div></div><div class="alert ok">${ICON.check}<div>${h(t('nvNot'))}</div></div><p class="privacy">${h(t('nvSub'))}</p>`,
         [{ label: t('nvNo'), onClick: () => done(false, true) }, { label: t('nvYes'), cls: 'primary', onClick: () => done(true, true) }]); });
@@ -95,21 +99,22 @@ const phoneSay = (text, done, reply) => Speech.speak(text, done, reply);
 { const _s = Speech.speak; Speech.speak = function () { Natural.halt(); return _s.apply(this, arguments); }; const _x = Speech.stop; Speech.stop = function () { Natural.halt(); return _x.apply(this, arguments); }; }
 /** say something from the adult assistant. tapped: the person pressed a button, so Himmapod may ask about the natural voice once */
 Speech.nice = async function (text, done, tapped, reply) {
-  text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'ar-AE' ? 'ar' : tag === 'en-US' ? 'en' : '';
-  if (!text || !lang || S.naturalVoice === false || (S.naturalVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done, reply);
+  text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'en-US' && L() === 'en' ? 'en' : '';
+  if (Recorded.on && Recorded.find(text)) return phoneSay(text, done, reply);   // a fixed sentence is already in the app
+  if (!text || !lang || S.liveVoice === false || (S.liveVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done, reply);
   const s = Natural.safe(text); if (!s) return phoneSay(text, done, reply);
   this.unlock(); const run = this.run;
   if (reply) { this.reply = reply; this.preparingRun = run; Chat.paintSpeech(); }
   const on = await Natural.ready();
   if (run !== this.run) return;
-  const accepted = on && (S.naturalVoice === true || await Natural.offer());
+  const accepted = on && (S.liveVoice === true || await Natural.offer());
   if (run !== this.run) return; // Stop, another reply or leaving the chat cancelled this request
   if (!accepted) return phoneSay(text, done, reply);
   return Natural.say(s, lang, done, reply);
 };
 Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.nice(text, null, true); };
-Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.naturalVoice === true) { S.naturalVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.naturalVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
-{ const row = () => { const e = $('#s-family [data-act=test-voice]'); if (!e || !Natural.on || !Natural.adult() || $('#s-family [data-act=tog-natural]')) return; const on = State.get().settings.naturalVoice === true; e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('nvT'))}</b><span>${h(t('nvSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-natural" aria-label="${h(t('nvT'))}"></button></div>`); };
+Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.liveVoice === true) { S.liveVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.liveVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
+{ const row = () => { const e = $('#s-family [data-act=test-voice]'); if (!e || !Natural.on || L() !== 'en' || !Natural.adult() || $('#s-family [data-act=tog-natural]')) return; const on = State.get().settings.liveVoice === true; e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('nvT'))}</b><span>${h(t('nvSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-natural" aria-label="${h(t('nvT'))}"></button></div>`); };
   const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family') return; row(); if (Natural.on === null || Date.now() - Natural.at > 600000) Natural.check().then(row); }; }
 /* someone who uses the natural voice: find out early that it is there, so the first answer starts at once */
-setTimeout(() => { const st = State.get(); if (st && st.settings.naturalVoice === true) Natural.check(); }, 1200);
+setTimeout(() => { const st = State.get(); if (st && st.onboarded && st.settings.liveVoice !== false && st.settings.lang === 'en') Natural.check(); }, 1200);

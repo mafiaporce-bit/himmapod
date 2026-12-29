@@ -599,6 +599,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Speech.stop = function() { stopAudio(); return stopSpeech.apply(this,arguments); };
   const mic = Act.mic;
   Act.mic = function(el) {
+    if (el && Natural.mayAsk()) { interrupt(); Natural.offer().then(() => { if (inAsk() && !UI.sheetOpen) Act.mic(el); }); return; }
     if (el?.id === 'bigMic' && (demo || Speech.speaking || Speech.reply || window.Hands?.on)) {
       // In a longer talk, a tap on the ball while she speaks means "let me talk". The Stop button at the top ends the talk.
       if (window.Hands?.on && Speech.speaking && !demo) { window.Hands.cutIn(); return; }

@@ -9,7 +9,7 @@ SCHEME = sys.argv[1] if len(sys.argv) > 1 else 'light'
 SHOTS = ROOT / 'test' / 'shots'
 SHOTS.mkdir(exist_ok=True)
 ERRORS = []
-QUIET = "Object.assign(State.get().settings,{nowCard:false,brief:false,speakOut:false,naturalVoice:false,checkin:false,moving:true});Pro.hide();"
+QUIET = "Object.assign(State.get().settings,{nowCard:false,brief:false,speakOut:false,liveVoice:false,checkin:false,moving:true});Pro.hide();"
 WATCH = """window.gls=[];const _gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k==='webgl'&&window.noGL)return null;const g=_gc.call(this,k,...a);if(k==='webgl'&&g)gls.push(g);return g;};"""
 # Draws moods with a made-up clock, on a canvas of its own
 LAB = """window.lab=(mode,from,secs,level,fps=20,share=.4)=>{const c=window.labC||(window.labC=Object.assign(document.createElement('canvas'),{width:320,height:320}));let t=from;const n=Math.round(secs*fps),out=[];

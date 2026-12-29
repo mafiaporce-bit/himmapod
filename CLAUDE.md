@@ -58,7 +58,7 @@ Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefi
 - Phone numbers: save with `cleanPhone()`, call with `dial()`. Vibrate with `buzz()`.
 - `State.pull()` takes in what another tab saved (`merge3`, `adopt`). Never keep `State.get().reminders` (or another list) in a variable across a wait. Save an edited item with `keepItem(list, item, changes)`. A job runs in one tab at a time (`Mission.run` holds a lock, `Mission.work` does it).
 - The reminder card: `Pro.recheck()` runs after every save. A card about a changed or finished reminder goes away by itself.
-- Voice: `Speech.speak` / `toggle` = the device's own voice (never load a voice model in the page: Kokoro froze phones); `Speech.nice` in natural.js = the ElevenLabs voice (adult answers only). `Mic.listen`.
+- Voice: `Speech.speak` / `toggle` = the device's own voice (never load a voice model in the page: Kokoro froze phones); `Speech.nice` in natural.js = the live Deepgram voice for new English answers (adults only, after a yes: `settings.liveVoice`; server voice.mjs with `by: 'deepgram'`, key `DEEPGRAM_API_KEY` in Netlify). `Natural.safe` keeps texts about medicine, medical details and phone numbers on the phone. `Mic.listen`.
 
 ## Languages
 English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens. Texts: i18n.js, langs.js, and at the top of each newer file (`Object.assign(STR.en, …)`). A new text needs all 6 languages, except guides and official offers (English and Arabic). Arabic and Urdu are right to left: use `inset-inline`, `margin-inline`, `padding-inline`. Family Support has its own texts in `FS_STR`.
@@ -92,7 +92,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 `MainActivity.kt` (page, permissions, Back), `Bridge.kt` (what the page can call as `window.HimmaAndroid`), `Voice.kt`, `WakeWordService.kt` ("Hey Himma", Vosk), `Sms.kt`, `Crash.kt`. The page side is `src/android.js` (`Native`, `HimmaNative`). Kotlin is compiled by GitHub, so check the Actions run after a push. The signing key must stay the same, or phones cannot update.
 
 ## Safety rules that must never break
-- Never send to the AI, ElevenLabs or any server: phone numbers, the medical details on the emergency card, medicine names (sent as "Medicine").
+- Never send to the AI, Deepgram, ElevenLabs or any server: phone numbers, the medical details on the emergency card, medicine names (sent as "Medicine").
 - Family Support stays on the phone. Keep it out of `himma.v1`, backup, sharing, AI, links and logs.
 - Read a child step with a local browser voice or Android `speakLocal` only. Stop the mic first. Without a local voice, keep the picture and show a notice.
 - The family's own pictures for the games stay in Family Support's database, like all of it.
@@ -101,7 +101,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - The app never gives medical advice, and the AI never adds, moves, stops or skips medicine (`Actions.isMed`). Emergency buttons work without internet.
 - Moving, stopping or sending always waits for a clear yes. Say what is unknown; never invent fees, rules, phone numbers or offers.
 - Locked phone: only voice talk and the emergency card, no changes.
-- The ElevenLabs voice stays off until ElevenLabs allows it in writing. Never on children's screens.
+- The ElevenLabs voice (only older apps ask for it) stays off until ElevenLabs allows it in writing. No live or recorded voice on children's screens. Always say that Himma's voice is an AI voice.
 - Tests use made-up people only. No Civil Defence name, logo, protocol or patient data.
 
 ## Tests

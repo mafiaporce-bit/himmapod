@@ -40,7 +40,7 @@ def page(b, phone=True, setup=SETUP, width=390, start=True):
     p.add_init_script(setup); p.goto((ROOT / 'index.html').as_uri())
     if start:
         p.click('[data-act=ob-demo]'); p.wait_for_timeout(300)
-        p.evaluate("Object.assign(State.get().settings, {nowCard:false, brief:false, checkin:false, naturalVoice:false, simple:false}); State.save(); Pro.hide(); UI.go('ask'); voices.length = 0" if 'voices' in setup else "Object.assign(State.get().settings, {nowCard:false, brief:false, checkin:false, naturalVoice:false}); State.save(); Pro.hide(); UI.go('ask')")
+        p.evaluate("Object.assign(State.get().settings, {nowCard:false, brief:false, checkin:false, liveVoice:false, simple:false}); State.save(); Pro.hide(); UI.go('ask'); voices.length = 0" if 'voices' in setup else "Object.assign(State.get().settings, {nowCard:false, brief:false, checkin:false, liveVoice:false}); State.save(); Pro.hide(); UI.go('ask')")
     return p
 
 

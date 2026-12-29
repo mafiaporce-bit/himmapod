@@ -43,7 +43,7 @@ def setup(browser, android=False):
     p.goto((ROOT / 'index.html').as_uri())
     p.click('[data-act=ob-demo]')
     p.evaluate("""() => {
-        Object.assign(State.get().settings, {naturalVoice:false, nowCard:false, speakOut:false,
+        Object.assign(State.get().settings, {liveVoice:false, nowCard:false, speakOut:false,
           brief:false, checkin:false, theme:'auto', textSize:1});
         Scene.force='night'; Pro.hide(); UI.applySettings(); Scene.tint(); UI.go('ask');
     }""")
