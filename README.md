@@ -88,6 +88,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.7: a longer talk with Himma
+
+- **Keep talking:** after a spoken answer Himma listens again, so there is no need to tap each time. It starts only after a person taps the ball and speaks. It ends when the person says "stop", says nothing, types, opens another page or hides the app. There is a switch in Settings, Voice.
+- **The ball follows the voice:** it grows and shines with the voice. The Android app and a computer use the real loudness. A phone's browser only tells the page "talking" or "quiet", so there the ball moves in a talking rhythm. The loudness is not kept or sent.
+- **Interrupting:** a tap on the ball while Himma speaks makes her quiet and she listens. On a computer the person can also talk over her. In the Android app the words "stop", "wait" and "cancel" work while she speaks, when "Hey Himma" is on. They are heard on the phone itself.
+- **Sleep, wake and pulse:** after 25 seconds of quiet the ball gets dimmer and slower. A touch or a word wakes it. When a job is done it gives one soft pulse. Nothing flashes, and people who turn off movement see none of this.
+
 ## What is new in version 4.5: a new look for Himma
 
 - Himma is now a ball of about 100,000 small grains of light. It rests while it waits, follows your voice while it listens, gets smaller and glows while it thinks, and opens like smoke inside a thin ring while it speaks.

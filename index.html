@@ -2230,6 +2230,7 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
     max-width:clamp(100px,calc(100dvh - 535px - env(safe-area-inset-top)),165px)
   }
 }
+#s-family [data-act=test-voice] + .switch { margin-top: 12px; }
 
 /* The pictures are part of the page. The selected word is always a real text label. */
 .paper-art {
@@ -3359,8 +3360,8 @@ const Mic = {
     r.interimResults = false;
     this.rec = r; this.active = true;
     // Reuse browser speech events. No second microphone stream is opened.
-    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1); };
-    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0); };
+    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1, true); };
+    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0, false); };
     // A browser may deliver both an error and an end event, or end after a new tap.
     const finish = () => {
       if (this.rec !== r) return false;
@@ -3377,9 +3378,10 @@ const Mic = {
     r.onerror = e => {
       if (!finish() || e.error === 'aborted') return;
       const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
+      if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
       voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
     };
-    r.onend = () => { if (finish()) voiceNotice('missed'); };
+    r.onend = () => { if (finish() && !Talk.missed()) voiceNotice('missed'); };
     Himma.paintVoice?.();
     try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },
@@ -3876,7 +3878,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.6.1'; APP.build = 'learn-and-play-2';
+APP.version = '4.7.0'; APP.build = 'longer-talk-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -4253,7 +4255,7 @@ Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
-Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
+Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
   const voice = Chat.voice; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
@@ -9556,7 +9558,7 @@ if (InApp) (() => {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
     this.run++; clearVoice();
     const id = 's' + (++seq);
-    utterance = { id, onDone, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
+    utterance = { id, onDone, said: text, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
     this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
     // Old APKs can report only completion. Ignore late starts after Stop or another reply.
     utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
@@ -9629,7 +9631,7 @@ if (InApp) (() => {
   };
 
   /* ---------- hands-free talk ---------- */
-  const STOP = /^\s*(stop|bye|goodbye|good bye|thank you|thanks|that'?s all|that is all|cancel|nothing|no thanks|no thank you|شكرا|شكراً|خلاص|مع السلامة|توقف|وقف|لا شكرا|لا شكراً)[\s.!،]*$/i;
+  // the words that end a talk are in talk.js (Talk.stops)
   const Hands = {
     on: false, misses: 0, bar: null,
     start() {
@@ -9652,7 +9654,7 @@ if (InApp) (() => {
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (!isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       let response;
@@ -9682,6 +9684,10 @@ if (InApp) (() => {
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen(), false, last);
     },
+    /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
+    cutIn() { if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
+    ears() { const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return; this.open = want; try { if (want) Native.bargeStart && Native.bargeStart(); else Native.bargeStop && Native.bargeStop(); } catch (e) { } },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
@@ -9699,12 +9705,14 @@ if (InApp) (() => {
           size.observe(b);
         }
       }
+      this.ears();
       const show = this.on; this.bar.hidden = !show;
       if (show) { const key = Speech.speaking ? 'hfSpeaking' : this.thinking ? 'hfThinking' : 'hfListening'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });
     },
   };
   window.Hands = Hands;
+  HimmaNative.onBarge = word => { if (Hands.on && Speech.speaking && utterance && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(utterance.said || '')) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };
@@ -9951,6 +9959,128 @@ Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.natur
   const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family') return; row(); if (Natural.on === null || Date.now() - Natural.at > 600000) Natural.check().then(row); }; }
 /* someone who uses the natural voice: find out early that it is there, so the first answer starts at once */
 setTimeout(() => { const st = State.get(); if (st && st.settings.naturalVoice === true) Natural.check(); }, 1200);
+
+/* ================= LONGER TALK ================= */
+/* Himmapod: a longer talk on the website, like a phone call. The Android app has its own (Hands in android.js).
+   It starts only after a person taps the microphone and speaks. After each spoken answer Himma listens again. It ends when the
+   person says "stop", says nothing, types, taps Stop, leaves Ask or hides the page. It never starts by itself.
+   On a computer the loudness of the voice moves the ball (measured in the page, nothing is kept or sent), and talking over
+   Himma makes her stop: what is heard is compared with what she is saying, so her own voice does not count. */
+{
+  const T = {
+    en: ['Keep talking', 'After an answer, Himma listens again. Say "stop" to end.', 'Okay. Tap me when you need me.'],
+    ar: ['استمرار الحديث', 'بعد الإجابة تستمع هِمّة مرة أخرى. قل "توقف" للإنهاء.', 'حسناً. اضغط عليّ عندما تحتاجني.'],
+    ur: ['بات جاری رکھیں', 'جواب کے بعد ہمّہ دوبارہ سنتی ہے۔ ختم کرنے کے لیے "بس" کہیں۔', 'ٹھیک ہے۔ ضرورت ہو تو مجھے دبائیں۔'],
+    hi: ['बातचीत जारी रखें', 'जवाब के बाद हिम्मा फिर सुनती है। खत्म करने के लिए "बस" कहें।', 'ठीक है। ज़रूरत हो तो मुझे टैप करें।'],
+    tl: ['Tuloy-tuloy na usapan', 'Pagkatapos sumagot, makikinig ulit si Himma. Sabihin ang "tama na" para tapusin.', 'Sige. Pindutin mo ako kapag kailangan mo ako.'],
+    ml: ['സംസാരം തുടരുക', 'മറുപടിക്കു ശേഷം ഹിമ്മ വീണ്ടും കേൾക്കും. നിർത്താൻ "മതി" എന്ന് പറയുക.', 'ശരി. എന്നെ വേണ്ടപ്പോൾ തൊടുക.'],
+  };
+  Object.entries(T).forEach(([l, [tkT, tkS, tkBye]]) => Object.assign(STR[l] = STR[l] || {}, { tkT, tkS, tkBye }));
+}
+const Talk = (() => {
+  const app = !!window.HimmaAndroid;
+  const computer = !app && matchMedia('(pointer:fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const END = /^\s*(stop|stop it|bye|goodbye|good bye|thank you|thanks|that'?s all|that is all|cancel|nothing|no thanks|no thank you|شكرا|شكراً|خلاص|مع السلامة|توقف|وقف|لا شكرا|لا شكراً|بس|شکریہ|رکو|بس کرو|बस|धन्यवाद|शुक्रिया|रुको|tama na|salamat|hinto|മതി|നന്ദി|നിർത്തൂ)[\s.!،۔।]*$/i;
+  let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
+  const keep = () => State.get().settings.keepTalking !== false;
+  const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen());
+  function end() { on = auto = false; clearTimeout(timer); deaf(); }
+  /** listen again, a moment after she has finished */
+  function again(ms = 380) {
+    if (!on || app) return; clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!on || Speech.speaking || Mic.active) return;
+      if (Agent.busy) return;                                   // the answer comes later and is spoken then
+      if (!here() || !keep() || $('#askInput').value.trim()) { end(); return; }
+      auto = true; Act.mic();
+    }, ms);
+  }
+  /** words that end the talk. The same words can also be the answer to a question she just asked. */
+  const stops = text => END.test(text);
+  function answer(text) {
+    const said = String(text).trim().toLowerCase().replace(/[.!]$/, ''), last = State.get().chat.slice().reverse().find(m => m.role === 'bot');
+    return !!(Himma.pending && HimmaActions.reply(text)) || !!Chat.waiting() || Msg.live() || !!last?.choices?.some(c => c.toLowerCase() === said);
+  }
+  /** something was heard. true = it ended the talk */
+  function heard(text) {
+    auto = false;
+    if (on && stops(text) && !answer(text)) { end(); Speech.speak(t('tkBye')); return true; }
+    on = keep(); return false;
+  }
+  /** nothing was heard. true = this was a "listen again", so no error is shown */
+  function missed() { const quiet = auto; end(); return quiet; }
+
+  // The end of a spoken answer. stop() counts a new run, so only an answer that was read to its end leads to listening again.
+  const paint = Speech.paint;
+  Speech.paint = function () {
+    const r = paint.apply(this, arguments), now = !!this.speaking;
+    if (now) { run = this.run; if (!was) setTimeout(ears, 0); }
+    else if (was) { deaf(); if (on && run === this.run) again(); }
+    was = now; return r;
+  };
+  const speak = Speech.speak; Speech.speak = function (text) { saying = String(text || ''); return speak.apply(this, arguments); };
+  const nice = Speech.nice; Speech.nice = function (text) { saying = String(text || ''); return nice.apply(this, arguments); };
+  const send = Act.send; Act.send = function () { if (!Chat.voice && !(over && over.sending)) end(); return send.apply(this, arguments); };
+  { const m = Act['msg-speak']; Act['msg-speak'] = function () { end(); return m.apply(this, arguments); }; }
+  { const g = UI.go; UI.go = function (tab) { if (tab !== 'ask') end(); return g.apply(this, arguments); }; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) end(); });
+
+  /* ---------- on a computer: talking over her ---------- */
+  const words = s => String(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  /** which words are not hers? null = nothing that counts */
+  function mine(text) {
+    const hers = new Set(words(saying)), all = words(text), first = all.findIndex(w => !hers.has(w)); if (first < 0) return null;
+    const rest = all.slice(first), fresh = rest.filter(w => !hers.has(w)).length;
+    if (stops(rest.join(' '))) return rest.join(' ');
+    return fresh >= 2 && fresh / rest.length >= .6 ? rest.join(' ') : null;
+  }
+  function deaf() { if (!over || over.sending) return; const r = over.rec; over = null; try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch (e) { } }
+  function ears() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!computer || !on || !SR || over || Mic.active || !Speech.speaking) return;
+    let r; try { r = new SR(); } catch (e) { return; }
+    const o = over = { rec: r, cut: false, sending: false }; r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US'); r.continuous = r.interimResults = true;
+    r.onresult = e => {
+      if (over !== o) return; const list = Array.from(e.results).slice(e.resultIndex || 0), text = list.map(x => x[0]?.transcript || '').join(' '), said = mine(text); if (!said) return;
+      if (!o.cut) { o.cut = true; const keepOn = on; o.sending = true; Speech.stop(); o.sending = false; on = keepOn; }   // quiet at once
+      if (!list.every(x => x.isFinal !== false)) return;
+      over = null; try { r.onend = null; r.abort(); } catch (err) { }
+      if (stops(said)) { again(120); return; }                 // "stop" while she talks: only be quiet, and listen
+      $('#askInput').value = said; Chat.voice = true; on = true; Act.send();
+    };
+    r.onerror = r.onend = () => { if (over !== o) return; over = null; if (o.cut) again(120); };
+    try { r.start(); } catch (e) { over = null; }
+  }
+
+  /* ---------- on a computer: how loud is the person? ---------- */
+  let stream = null, ctx = null;
+  function quiet() { if (stream) { stream.getTracks().forEach(x => x.stop()); stream = null; } if (ctx) { ctx.close().catch(() => { }); ctx = null; } }
+  async function loud() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!computer || stream || !AC || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      if (!Mic.active) { s.getTracks().forEach(x => x.stop()); return; }
+      stream = s; ctx = new AC(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(s).connect(an); const b = new Uint8Array(an.fftSize);
+      const step = () => {
+        if (!Mic.active || !stream) { quiet(); return; }
+        an.getByteTimeDomainData(b); let e = 0; for (const x of b) e += ((x - 128) / 128) ** 2; const v = Math.sqrt(e / b.length);
+        HimmaFace.level(v < .012 ? 0 : Math.min(1, (v - .012) * 7)); setTimeout(step, 50);
+      }; step();
+    } catch (e) { quiet(); }   // not allowed or no microphone: the ball still shows "talking" and "quiet"
+  }
+  const listen = Mic.listen; if (!app) Mic.listen = function () { deaf(); const r = listen.apply(this, arguments); if (this.active) loud(); return r; };
+
+  /* a job was done from the chat: one soft pulse */
+  const push = Chat.push; Chat.push = function (m) { const r = push.apply(this, arguments); if (m && m.role === 'bot' && P2.arr(m.cards).some(c => c.ok)) setTimeout(() => HimmaFace.done(), 250); return r; };
+
+  /* the switch, in Voice settings */
+  if (!app) { const f = UI.renderFamily; UI.renderFamily = function () {
+    f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'), card = e && e.closest('.switch')?.parentElement; if (!card || $('#s-family [data-act=tog-keep]')) return; const v = keep();
+    card.insertAdjacentHTML('beforeend', `<div class="switch"><div class="t"><b>${h(t('tkT'))}</b><span class="sub">${h(t('tkS'))}</span></div><button class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" data-act="tog-keep" aria-label="${h(t('tkT'))}"></button></div>`);
+  }; }
+  Act['tog-keep'] = el => { const S = State.get().settings; S.keepTalking = !keep(); if (!S.keepTalking) end(); State.save(); el.classList.toggle('on', S.keepTalking); el.setAttribute('aria-checked', S.keepTalking); };
+  return { heard, missed, again, end, stops, mine, get on() { return on; }, get listeningOver() { return !!over; } };
+})();
+
 
 /* ================= EASY LAYOUT ================= */
 /* Himmapod — the easy layout: one main thing on each page, everything else one clear tap away.
@@ -10518,7 +10648,7 @@ const HimmaActions = (() => {
 const grainSky = (() => {
   const VS = `precision highp float;
 attribute vec4 a; attribute vec3 k;
-uniform float T,B,L,Q,W,P,H,Z,D; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
+uniform float T,B,L,Q,W,P,H,Z,D,S,G; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
 vec4 m4(vec4 x){return mod(((x*34.)+1.)*x,289.);}
 float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=mod(i,289.);
  vec4 p=m4(m4(m4(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n=.142857142857;vec3 ns=n*vec3(0.,.5,1.)*vec3(1.);ns=vec3(n*2.,n*.5-1.,n);
@@ -10539,7 +10669,7 @@ void main(){
  vec3 mv=p-o-M; float far=length(mv);
  p+=B*mv*w*w*w*.45;                          /* long plumes */
  p+=(vec3(fract(u*91.7),fract(v*57.3),fract(w*73.1))-.5)*far*far*.20*step(.55,w);   /* loose grains at the edge */
- p-=M; p*=1.+.05*P; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
+ p-=M; p*=(1.+.05*P)*S; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
  float q=1./(1.-p.z*.28); vec2 xy=p.xy*q;
  gl_Position=vec4(xy*.94,0.,1.); if(Y*(p.z+M.z)<0.)gl_Position=vec4(3.,3.,0.,1.);
  float rim=1.-abs(normalize(o).z), side=smoothstep(-.32,.34,o.x*.9-o.y*.35+.10*sn(d*1.4+T*.1));
@@ -10548,7 +10678,7 @@ void main(){
  float band=exp(-pow((o.x*.8+o.y*.55-W)*4.2,2.)); col=mix(col,vec3(.25,.90,.80),band*Q*.85);
  float core=exp(-dot(xy-vec2(.07,-.06),xy-vec2(.07,-.06))*7.5); vec3 hot=mix(vec3(.24,.80,.72),vec3(.95,.62,.27),H);
  col=mix(col,hot,core*P*B*.95); col=mix(col,vec3(.84,.85,.82),B*smoothstep(.22,.60,far)*.60);
- float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
+ col=mix(col,vec3(.50,.93,.84),G*.55); float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
  c=vec4(col*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
  gl_PointSize=Z*(soft>.5?mix(34.,20.+14.*v+5.,B):(1.25+.75*u*u+.55*B*smoothstep(.2,.6,far))*q);
 }`;
@@ -10583,7 +10713,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     for (; o < D.length;) add(0, 0, 0, 0, .3);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const U = {}; for (const x of 'TBLQWPHZDMY') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
+    const U = {}; for (const x of 'TBLQWPHZDMYSG') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
     return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), x: gl.getAttribLocation(R, 'x') };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
@@ -10593,7 +10723,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   }
   /** without 3D graphics: the same ball and colours, with few grains */
   function simple(c, W, v) {
-    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2, W / 2);
+    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
     for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323 + v.T * .16, x = Math.cos(h) * q, z = Math.sin(h) * q;
       const w = Math.sin(x * 2.1 + v.T * .5) * Math.cos(y * 2.4 - v.T * .4), r = (.56 + .07 * w + .06 * v.L * Math.sin(y * 5 + v.T * 3)) * (1 - .1 * v.Q) + v.B * (.18 * w + .16 * ((i * .618) % 1));
@@ -10611,7 +10741,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 28, 16);
-    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, 1); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
+    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
     gl.disableVertexAttribArray(g.k); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
@@ -10621,12 +10751,23 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
 
 /* The mood of the agent follows what Himma does, and every change is soft.
    The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
-const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0 };
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0 };
+/** one soft swell. size 0-1; job 1 = with a light, for a finished job */
+function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
+const NAP = 25;   // seconds without a touch or a word before it dozes off
 function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
   const go = (k, to, speed) => { m[k] += (to - m[k]) * (still ? 1 : 1 - Math.exp(-dt * speed)); };
   const talk = mode === 'speaking', hear = mode === 'listening', think = mode === 'thinking';
-  m.T += dt * (talk ? 1.7 : hear ? 1.1 : .6);
+  // Quiet for a while: it dozes off, dimmer and slower. A touch or a word wakes it with one soft swell. A finished job gives one soft pulse.
+  if (still) { m.nap = 0; m.at = -9; } else {
+    if (seconds < m.since || seconds - m.since > 1e5) m.since = seconds;
+    if (mode !== 'ready') { if (m.nap > .25) swell(.75, 0); m.since = seconds; }
+    go('nap', seconds - m.since > NAP ? 1 : 0, seconds - m.since > NAP ? .8 : 2.4);
+  }
+  const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
+  m.S = 1 - .09 * m.nap + .10 * up + .09 * m.L; m.D = 1 - .48 * m.nap; m.G = up * m.job;
+  m.T += dt * (talk ? 1.7 : hear ? 1.1 + 1.6 * m.L : .6 - .36 * m.nap);
   go('B', talk ? 1 : 0, talk ? 5.2 : 2.4); go('Q', think ? 1 : 0, 5); go('L', hear ? level : 0, 12);
   if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
@@ -10647,11 +10788,13 @@ const HimmaFace = (() => {
   // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
   let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
   function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
-  let canvas, clip, frame, visible = true, drawn = 0, beat = 0, micLevel = 0, lastLevel = 0, levelAt = 0;
+  let canvas, clip, frame, visible = true, drawn = 0, beat = 0, micLevel = 0, lastLevel = 0, levelAt = 0, held = false;
   function strength(time, mode) {
     if (mode === 'listening') {
       const sensed = time - levelAt < 550;
-      lastLevel += ((sensed ? micLevel : .35) - lastLevel) * .55;
+      // Real loudness when there is any. A phone's browser only says "talking" or "quiet": then it moves in a talking rhythm.
+      const to = sensed ? micLevel : held ? .5 + .4 * Math.abs(Math.sin(time * .0061) * Math.sin(time * .0023)) : .12;
+      lastLevel += (to - lastLevel) * (to > lastLevel ? .6 : .28);
       return lastLevel;
     }
     if (mode !== 'speaking') return 0;
@@ -10665,7 +10808,7 @@ const HimmaFace = (() => {
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
     const mode = canvas.dataset.mode, fixed = still();
-    if (force || time - drawn >= (mode === 'ready' ? 65 : 32)) {
+    if (force || time - drawn >= (mode === 'ready' ? agentMood.nap > .9 ? 80 : 40 : 32)) {
       drawn = time;
       try {
         drawVoiceOrb(canvas, time / 1000, mode, strength(time, mode), fixed, share);
@@ -10704,7 +10847,7 @@ const HimmaFace = (() => {
     if (changed) {
       canvas.dataset.mode = mode;
       if (mode === 'speaking') beat = performance.now();
-      if (mode !== 'listening') micLevel = lastLevel = levelAt = 0;
+      if (mode !== 'listening') { micLevel = lastLevel = levelAt = 0; held = false; }
     }
     clip = recording;
     if (changed || !frame && !drawn) refresh();
@@ -10713,7 +10856,8 @@ const HimmaFace = (() => {
     if (kind !== 'end') beat = performance.now();
     if (kind !== 'boundary' && canvas) Himma.paintVoice();
   }
-  function level(value) {
+  function level(value, hold) {
+    if (hold !== undefined) held = !!hold;
     if (canvas?.dataset.mode !== 'listening' || !Number.isFinite(value)) return;
     levelAt = performance.now(); micLevel = Math.max(0, Math.min(1, value));
   }
@@ -10726,7 +10870,11 @@ const HimmaFace = (() => {
     else if (still() || !frame) refresh();
   }).observe(document.body, {attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',refresh);
-  return { mount, stop, update, cue, level, get share() { return share; } };
+  /** someone touches the screen, or a job is finished */
+  function stir() { if (!canvas) return; if (agentMood.nap > .25 && !still()) swell(.75, 0); agentMood.since = performance.now() / 1000; }
+  function done() { if (canvas && !still()) { agentMood.since = performance.now() / 1000; swell(1, 1); } }
+  document.addEventListener('pointerdown', stir, { passive: true }); document.addEventListener('keydown', stir);
+  return { mount, stop, update, cue, level, stir, done, get share() { return share; } };
 })();
 
 /* ================= himma.js ================= */
@@ -10950,12 +11098,13 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
     const icon = mode === 'speaking' || !ask && !busy ? ico('sound') :
       mode === 'listening' || mode === 'thinking' ? '<i aria-hidden="true"></i>' : ico('mic');
-    const accessible = canStop ? label + ' · ' + stop : label;
+    const cut = mode === 'speaking' && !!(Talk.on || hands?.on);   // in a longer talk a tap lets the person speak
+    const accessible = canStop ? label + ' · ' + (cut ? tap : stop) : label;
     if (button.dataset.mode !== mode) button.dataset.mode = mode;
     if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label',accessible);
     button.setAttribute('aria-disabled', String(busy && !canStop));
     html($('.hm-state',button), icon + '<span>' + h(label) + '</span>');
-    text($('.hm-stop',button),canStop ? stop : '');
+    text($('.hm-stop',button),canStop ? cut ? tap : stop : '');
     text($('.hm-announcement',button.parentElement), busy ? label : '');
     HimmaFace.update(mode,recording);
   }
@@ -11110,7 +11259,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         if (clip !== demo) return;
         demo = null;
         if(clip.hmAnswer) revealOptions();
-        paint();
+        paint(); Talk.again();
       };
       const fallback = () => { if (clip === demo) { end(); Speech.speak(message); } };
       clip.onended = end; clip.onerror = fallback;
@@ -11131,7 +11280,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     greetingOpen=optionsShown=greetingSpeaking=false;
     pending = null; declined = false;
   }
-  function interrupt() {
+  function interrupt(more) {
+    if (!more) Talk.end();
     if (window.Hands?.on) window.Hands.stop();
     else if (Mic.active && Mic.rec) {
       Mic.rec.onresult = null;
@@ -11330,7 +11480,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const mic = Act.mic;
   Act.mic = function(el) {
     if (el?.id === 'bigMic' && (demo || Speech.speaking || Speech.reply || window.Hands?.on)) {
-      interrupt(); revealOptions(); return;
+      // In a longer talk, a tap on the ball while she speaks means "let me talk". The Stop button at the top ends the talk.
+      if (window.Hands?.on && Speech.speaking && !demo) { window.Hands.cutIn(); return; }
+      const more = Talk.on && (demo || Speech.speaking);
+      interrupt(more); revealOptions(); if (more) Talk.again(120); return;
     }
     if (el?.id === 'bigMic' && Agent.busy && !Mic.active) return;
     if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();

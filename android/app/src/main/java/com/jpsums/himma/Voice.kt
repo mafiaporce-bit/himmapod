@@ -166,7 +166,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             act.js("HimmaNative.onListenEnd('denied')"); return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(act)) { act.js("HimmaNative.onListenEnd('unavailable')"); return }
-        WakeWordService.current?.pause()   // free the microphone
+        WakeWordService.current?.let { it.bargeStop(); it.pause() }   // free the microphone
         stopSpeaking()
         val r = rec ?: SpeechRecognizer.createSpeechRecognizer(act).also { it.setRecognitionListener(listener); rec = it }
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)

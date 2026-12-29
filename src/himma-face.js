@@ -4,7 +4,7 @@
 const grainSky = (() => {
   const VS = `precision highp float;
 attribute vec4 a; attribute vec3 k;
-uniform float T,B,L,Q,W,P,H,Z,D; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
+uniform float T,B,L,Q,W,P,H,Z,D,S,G; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
 vec4 m4(vec4 x){return mod(((x*34.)+1.)*x,289.);}
 float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=mod(i,289.);
  vec4 p=m4(m4(m4(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n=.142857142857;vec3 ns=n*vec3(0.,.5,1.)*vec3(1.);ns=vec3(n*2.,n*.5-1.,n);
@@ -25,7 +25,7 @@ void main(){
  vec3 mv=p-o-M; float far=length(mv);
  p+=B*mv*w*w*w*.45;                          /* long plumes */
  p+=(vec3(fract(u*91.7),fract(v*57.3),fract(w*73.1))-.5)*far*far*.20*step(.55,w);   /* loose grains at the edge */
- p-=M; p*=1.+.05*P; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
+ p-=M; p*=(1.+.05*P)*S; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
  float q=1./(1.-p.z*.28); vec2 xy=p.xy*q;
  gl_Position=vec4(xy*.94,0.,1.); if(Y*(p.z+M.z)<0.)gl_Position=vec4(3.,3.,0.,1.);
  float rim=1.-abs(normalize(o).z), side=smoothstep(-.32,.34,o.x*.9-o.y*.35+.10*sn(d*1.4+T*.1));
@@ -34,7 +34,7 @@ void main(){
  float band=exp(-pow((o.x*.8+o.y*.55-W)*4.2,2.)); col=mix(col,vec3(.25,.90,.80),band*Q*.85);
  float core=exp(-dot(xy-vec2(.07,-.06),xy-vec2(.07,-.06))*7.5); vec3 hot=mix(vec3(.24,.80,.72),vec3(.95,.62,.27),H);
  col=mix(col,hot,core*P*B*.95); col=mix(col,vec3(.84,.85,.82),B*smoothstep(.22,.60,far)*.60);
- float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
+ col=mix(col,vec3(.50,.93,.84),G*.55); float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
  c=vec4(col*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
  gl_PointSize=Z*(soft>.5?mix(34.,20.+14.*v+5.,B):(1.25+.75*u*u+.55*B*smoothstep(.2,.6,far))*q);
 }`;
@@ -69,7 +69,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     for (; o < D.length;) add(0, 0, 0, 0, .3);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const U = {}; for (const x of 'TBLQWPHZDMY') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
+    const U = {}; for (const x of 'TBLQWPHZDMYSG') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
     return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), x: gl.getAttribLocation(R, 'x') };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
@@ -79,7 +79,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   }
   /** without 3D graphics: the same ball and colours, with few grains */
   function simple(c, W, v) {
-    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2, W / 2);
+    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
     for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323 + v.T * .16, x = Math.cos(h) * q, z = Math.sin(h) * q;
       const w = Math.sin(x * 2.1 + v.T * .5) * Math.cos(y * 2.4 - v.T * .4), r = (.56 + .07 * w + .06 * v.L * Math.sin(y * 5 + v.T * 3)) * (1 - .1 * v.Q) + v.B * (.18 * w + .16 * ((i * .618) % 1));
@@ -97,7 +97,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 28, 16);
-    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, 1); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
+    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
     gl.disableVertexAttribArray(g.k); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
@@ -107,12 +107,23 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
 
 /* The mood of the agent follows what Himma does, and every change is soft.
    The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
-const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0 };
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0 };
+/** one soft swell. size 0-1; job 1 = with a light, for a finished job */
+function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
+const NAP = 25;   // seconds without a touch or a word before it dozes off
 function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
   const go = (k, to, speed) => { m[k] += (to - m[k]) * (still ? 1 : 1 - Math.exp(-dt * speed)); };
   const talk = mode === 'speaking', hear = mode === 'listening', think = mode === 'thinking';
-  m.T += dt * (talk ? 1.7 : hear ? 1.1 : .6);
+  // Quiet for a while: it dozes off, dimmer and slower. A touch or a word wakes it with one soft swell. A finished job gives one soft pulse.
+  if (still) { m.nap = 0; m.at = -9; } else {
+    if (seconds < m.since || seconds - m.since > 1e5) m.since = seconds;
+    if (mode !== 'ready') { if (m.nap > .25) swell(.75, 0); m.since = seconds; }
+    go('nap', seconds - m.since > NAP ? 1 : 0, seconds - m.since > NAP ? .8 : 2.4);
+  }
+  const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
+  m.S = 1 - .09 * m.nap + .10 * up + .09 * m.L; m.D = 1 - .48 * m.nap; m.G = up * m.job;
+  m.T += dt * (talk ? 1.7 : hear ? 1.1 + 1.6 * m.L : .6 - .36 * m.nap);
   go('B', talk ? 1 : 0, talk ? 5.2 : 2.4); go('Q', think ? 1 : 0, 5); go('L', hear ? level : 0, 12);
   if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
@@ -133,11 +144,13 @@ const HimmaFace = (() => {
   // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
   let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
   function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
-  let canvas, clip, frame, visible = true, drawn = 0, beat = 0, micLevel = 0, lastLevel = 0, levelAt = 0;
+  let canvas, clip, frame, visible = true, drawn = 0, beat = 0, micLevel = 0, lastLevel = 0, levelAt = 0, held = false;
   function strength(time, mode) {
     if (mode === 'listening') {
       const sensed = time - levelAt < 550;
-      lastLevel += ((sensed ? micLevel : .35) - lastLevel) * .55;
+      // Real loudness when there is any. A phone's browser only says "talking" or "quiet": then it moves in a talking rhythm.
+      const to = sensed ? micLevel : held ? .5 + .4 * Math.abs(Math.sin(time * .0061) * Math.sin(time * .0023)) : .12;
+      lastLevel += (to - lastLevel) * (to > lastLevel ? .6 : .28);
       return lastLevel;
     }
     if (mode !== 'speaking') return 0;
@@ -151,7 +164,7 @@ const HimmaFace = (() => {
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
     const mode = canvas.dataset.mode, fixed = still();
-    if (force || time - drawn >= (mode === 'ready' ? 65 : 32)) {
+    if (force || time - drawn >= (mode === 'ready' ? agentMood.nap > .9 ? 80 : 40 : 32)) {
       drawn = time;
       try {
         drawVoiceOrb(canvas, time / 1000, mode, strength(time, mode), fixed, share);
@@ -190,7 +203,7 @@ const HimmaFace = (() => {
     if (changed) {
       canvas.dataset.mode = mode;
       if (mode === 'speaking') beat = performance.now();
-      if (mode !== 'listening') micLevel = lastLevel = levelAt = 0;
+      if (mode !== 'listening') { micLevel = lastLevel = levelAt = 0; held = false; }
     }
     clip = recording;
     if (changed || !frame && !drawn) refresh();
@@ -199,7 +212,8 @@ const HimmaFace = (() => {
     if (kind !== 'end') beat = performance.now();
     if (kind !== 'boundary' && canvas) Himma.paintVoice();
   }
-  function level(value) {
+  function level(value, hold) {
+    if (hold !== undefined) held = !!hold;
     if (canvas?.dataset.mode !== 'listening' || !Number.isFinite(value)) return;
     levelAt = performance.now(); micLevel = Math.max(0, Math.min(1, value));
   }
@@ -212,5 +226,9 @@ const HimmaFace = (() => {
     else if (still() || !frame) refresh();
   }).observe(document.body, {attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',refresh);
-  return { mount, stop, update, cue, level, get share() { return share; } };
+  /** someone touches the screen, or a job is finished */
+  function stir() { if (!canvas) return; if (agentMood.nap > .25 && !still()) swell(.75, 0); agentMood.since = performance.now() / 1000; }
+  function done() { if (canvas && !still()) { agentMood.since = performance.now() / 1000; swell(1, 1); } }
+  document.addEventListener('pointerdown', stir, { passive: true }); document.addEventListener('keydown', stir);
+  return { mount, stop, update, cue, level, stir, done, get share() { return share; } };
 })();

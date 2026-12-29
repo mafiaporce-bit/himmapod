@@ -2,7 +2,7 @@
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.6.1'; APP.build = 'learn-and-play-2';
+APP.version = '4.7.0'; APP.build = 'longer-talk-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -379,7 +379,7 @@ Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
-Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
+Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
   const voice = Chat.voice; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;

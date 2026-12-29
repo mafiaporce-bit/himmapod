@@ -218,12 +218,13 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
     const icon = mode === 'speaking' || !ask && !busy ? ico('sound') :
       mode === 'listening' || mode === 'thinking' ? '<i aria-hidden="true"></i>' : ico('mic');
-    const accessible = canStop ? label + ' · ' + stop : label;
+    const cut = mode === 'speaking' && !!(Talk.on || hands?.on);   // in a longer talk a tap lets the person speak
+    const accessible = canStop ? label + ' · ' + (cut ? tap : stop) : label;
     if (button.dataset.mode !== mode) button.dataset.mode = mode;
     if (button.getAttribute('aria-label') !== accessible) button.setAttribute('aria-label',accessible);
     button.setAttribute('aria-disabled', String(busy && !canStop));
     html($('.hm-state',button), icon + '<span>' + h(label) + '</span>');
-    text($('.hm-stop',button),canStop ? stop : '');
+    text($('.hm-stop',button),canStop ? cut ? tap : stop : '');
     text($('.hm-announcement',button.parentElement), busy ? label : '');
     HimmaFace.update(mode,recording);
   }
@@ -378,7 +379,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         if (clip !== demo) return;
         demo = null;
         if(clip.hmAnswer) revealOptions();
-        paint();
+        paint(); Talk.again();
       };
       const fallback = () => { if (clip === demo) { end(); Speech.speak(message); } };
       clip.onended = end; clip.onerror = fallback;
@@ -399,7 +400,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     greetingOpen=optionsShown=greetingSpeaking=false;
     pending = null; declined = false;
   }
-  function interrupt() {
+  function interrupt(more) {
+    if (!more) Talk.end();
     if (window.Hands?.on) window.Hands.stop();
     else if (Mic.active && Mic.rec) {
       Mic.rec.onresult = null;
@@ -598,7 +600,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const mic = Act.mic;
   Act.mic = function(el) {
     if (el?.id === 'bigMic' && (demo || Speech.speaking || Speech.reply || window.Hands?.on)) {
-      interrupt(); revealOptions(); return;
+      // In a longer talk, a tap on the ball while she speaks means "let me talk". The Stop button at the top ends the talk.
+      if (window.Hands?.on && Speech.speaking && !demo) { window.Hands.cutIn(); return; }
+      const more = Talk.on && (demo || Speech.speaking);
+      interrupt(more); revealOptions(); if (more) Talk.again(120); return;
     }
     if (el?.id === 'bigMic' && Agent.busy && !Mic.active) return;
     if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();

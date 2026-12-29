@@ -305,6 +305,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         inForeground = false
+        WakeWordService.current?.bargeStop()
         super.onPause()
     }
 

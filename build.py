@@ -55,6 +55,7 @@ for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js"
 ap = SRC / "android.js"
 if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n" + ap.read_text()
 js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "natural.js").read_text()
+js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
 for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css"):

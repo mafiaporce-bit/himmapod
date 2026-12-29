@@ -10,7 +10,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -25,8 +30,10 @@ import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import kotlin.concurrent.thread
 
@@ -394,11 +401,104 @@ class WakeWordService : Service() {
         closeLater(r)
     }
 
+    // ---------- "stop" while Himma talks (same approach as Zenix) ----------
+    // Only during a hands-free talk, only while she speaks, and only when "Hey Himma" is on. It uses the phone's call microphone,
+    // which takes out the phone's own speaker sound. It knows a few words, keeps nothing and sends nothing.
+    // It runs on the engine thread, so the model can never be closed while this uses it.
+    @Volatile private var bargeGen = 0
+    @Volatile private var bargeDone: CountDownLatch? = null
+    private val bargeWords = mapOf("stop" to "stop", "stop it" to "stop", "stop talking" to "stop", "wait" to "wait", "wait a minute" to "wait", "cancel" to "cancel")
+
+    /** Main thread. The wake listener is paused then, so the microphone is free. */
+    fun bargeStart() {
+        if (destroyed || !paused || model == null || bargeDone != null) return
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val my = ++bargeGen
+        val done = CountDownLatch(1); bargeDone = done
+        try { engine.execute { try { if (my == bargeGen && !destroyed) bargeLoop(my) } catch (_: Throwable) { } finally { done.countDown() } } }
+        catch (_: Throwable) { done.countDown(); bargeDone = null }
+    }
+
+    /** Main thread. Ends it and waits a moment, until the microphone is free again. */
+    fun bargeStop() {
+        bargeGen++
+        val d = bargeDone ?: return
+        bargeDone = null
+        try { d.await(400, TimeUnit.MILLISECONDS) } catch (_: Exception) { }
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun bargeMic(source: Int, size: Int): AudioRecord? = try {
+        val r = AudioRecord(source, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+        if (r.state == AudioRecord.STATE_INITIALIZED) r else { r.release(); null }
+    } catch (_: Exception) { null }
+
+    /** A command said just now: one of the last words heard. */
+    private fun bargeCommand(raw: String): Pair<Int, String>? {
+        val w = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        for (end in w.size downTo maxOf(1, w.size - 2)) for (n in 3 downTo 1) {
+            if (end - n < 0) continue
+            bargeWords[w.subList(end - n, end).joinToString(" ")]?.let { return Pair(end, it) }
+        }
+        return null
+    }
+
+    private fun bargeLoop(my: Int) {
+        val m = model ?: return
+        var mic: AudioRecord? = null
+        var rec: Recognizer? = null
+        var echo: AcousticEchoCanceler? = null
+        var noise: NoiseSuppressor? = null
+        try {
+            rec = Recognizer(m, 16000.0f, JSONArray().apply { bargeWords.keys.forEach { put(it) }; put("[unk]") }.toString())
+            try { rec.setWords(true) } catch (_: Throwable) { }
+            val size = maxOf(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 6400)
+            mic = bargeMic(MediaRecorder.AudioSource.VOICE_COMMUNICATION, size) ?: return
+            try { if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(mic.audioSessionId)?.also { it.enabled = true } } catch (_: Throwable) { }
+            try { if (NoiseSuppressor.isAvailable()) noise = NoiseSuppressor.create(mic.audioSessionId)?.also { it.enabled = true } } catch (_: Throwable) { }
+            mic.startRecording()
+            val buf = ShortArray(800)   // a twentieth of a second
+            var last = ""; var steady = 0
+            while (my == bargeGen && !destroyed) {
+                val n = mic.read(buf, 0, buf.size)
+                if (n < 0) break
+                if (n == 0) continue
+                val whole = rec.acceptWaveForm(buf, n)
+                val j = JSONObject(if (whole) rec.result else rec.partialResult)
+                val hit = bargeCommand(j.optString(if (whole) "text" else "partial"))
+                var word: String? = null
+                if (hit == null) { last = ""; steady = 0 }
+                else if (whole) {   // the whole phrase: only when the listener is sure of the word itself
+                    val sure = j.optJSONArray("result")?.optJSONObject(hit.first - 1)?.optDouble("conf", 1.0) ?: 1.0
+                    if (sure >= 0.8) word = hit.second
+                    last = ""; steady = 0
+                } else {            // before the end of the phrase: only "stop", held steady for about a third of a second
+                    val key = "${hit.first}:${hit.second}"
+                    if (key == last) steady++ else { last = key; steady = 1 }
+                    if (hit.second == "stop" && steady >= 7) word = hit.second
+                }
+                if (word != null && my == bargeGen) {
+                    val heard = word
+                    main.post { if (my == bargeGen) MainActivity.instance?.get()?.js("HimmaNative.onBarge && HimmaNative.onBarge(${JSONObject.quote(heard)})") }
+                    try { rec.reset() } catch (_: Throwable) { }
+                    last = ""; steady = 0
+                }
+            }
+        } finally {
+            try { mic?.stop() } catch (_: Exception) { }
+            try { echo?.release() } catch (_: Exception) { }
+            try { noise?.release() } catch (_: Exception) { }
+            try { mic?.release() } catch (_: Exception) { }
+            try { rec?.close() } catch (_: Throwable) { }
+        }
+    }
+
     /** Free the microphone. Done at once when possible, so the talk or the voice never fights the listener for the mic. */
     fun pause() { paused = true; if (Looper.myLooper() == Looper.getMainLooper()) stopEngine() else main.post { stopEngine() } }
     fun resume() {
         main.post {
             if (!paused || MainActivity.talking) return@post
+            bargeStop()
             paused = false; quietUntil = System.currentTimeMillis() + 4000
             main.postDelayed({ startListening() }, 400)
         }
@@ -407,7 +507,7 @@ class WakeWordService : Service() {
     fun restart() { main.post { stopEngine(); if (!paused && !destroyed) main.postDelayed({ startListening() }, 300) } }
 
     override fun onDestroy() {
-        destroyed = true
+        destroyed = true; bargeGen++
         main.removeCallbacksAndMessages(null)
         stopEngine()
         // close the model on the engine thread, after any listener that is still being built or closed

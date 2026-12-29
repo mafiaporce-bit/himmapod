@@ -662,3 +662,4 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
     max-width:clamp(100px,calc(100dvh - 535px - env(safe-area-inset-top)),165px)
   }
 }
+#s-family [data-act=test-voice] + .switch { margin-top: 12px; }

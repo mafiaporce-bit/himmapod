@@ -62,7 +62,7 @@ if (InApp) (() => {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
     this.run++; clearVoice();
     const id = 's' + (++seq);
-    utterance = { id, onDone, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
+    utterance = { id, onDone, said: text, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
     this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
     // Old APKs can report only completion. Ignore late starts after Stop or another reply.
     utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
@@ -135,7 +135,7 @@ if (InApp) (() => {
   };
 
   /* ---------- hands-free talk ---------- */
-  const STOP = /^\s*(stop|bye|goodbye|good bye|thank you|thanks|that'?s all|that is all|cancel|nothing|no thanks|no thank you|شكرا|شكراً|خلاص|مع السلامة|توقف|وقف|لا شكرا|لا شكراً)[\s.!،]*$/i;
+  // the words that end a talk are in talk.js (Talk.stops)
   const Hands = {
     on: false, misses: 0, bar: null,
     start() {
@@ -158,7 +158,7 @@ if (InApp) (() => {
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
-      if (!isAnswer && !Msg.live() && STOP.test(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
+      if (!isAnswer && !Msg.live() && Talk.stops(text)) { State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
       const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
       this.thinking = true; this.paint();
       let response;
@@ -188,6 +188,10 @@ if (InApp) (() => {
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen(), false, last);
     },
+    /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
+    cutIn() { if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
+    ears() { const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return; this.open = want; try { if (want) Native.bargeStart && Native.bargeStart(); else Native.bargeStop && Native.bargeStop(); } catch (e) { } },
     stop() {
       const was = this.on; this.on = false; this.thinking = false;
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
@@ -205,12 +209,14 @@ if (InApp) (() => {
           size.observe(b);
         }
       }
+      this.ears();
       const show = this.on; this.bar.hidden = !show;
       if (show) { const key = Speech.speaking ? 'hfSpeaking' : this.thinking ? 'hfThinking' : 'hfListening'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });
     },
   };
   window.Hands = Hands;
+  HimmaNative.onBarge = word => { if (Hands.on && Speech.speaking && utterance && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(utterance.said || '')) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };

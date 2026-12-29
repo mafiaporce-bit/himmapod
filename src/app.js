@@ -246,8 +246,8 @@ const Mic = {
     r.interimResults = false;
     this.rec = r; this.active = true;
     // Reuse browser speech events. No second microphone stream is opened.
-    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1); };
-    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0); };
+    r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1, true); };
+    r.onspeechend = () => { if (this.rec === r) HimmaFace.level?.(0, false); };
     // A browser may deliver both an error and an end event, or end after a new tap.
     const finish = () => {
       if (this.rec !== r) return false;
@@ -264,9 +264,10 @@ const Mic = {
     r.onerror = e => {
       if (!finish() || e.error === 'aborted') return;
       const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
+      if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
       voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
     };
-    r.onend = () => { if (finish()) voiceNotice('missed'); };
+    r.onend = () => { if (finish() && !Talk.missed()) voiceNotice('missed'); };
     Himma.paintVoice?.();
     try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },

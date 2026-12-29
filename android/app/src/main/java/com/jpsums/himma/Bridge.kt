@@ -28,6 +28,9 @@ class Bridge(private val a: MainActivity) {
     }
     /** The page plays the natural voice itself: stop listening for "Hey Himma" meanwhile (endConversation starts it again). */
     @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause() } }
+    /** Hands-free talk, while she speaks: hear "stop" on the phone itself (needs "Hey Himma" switched on). */
+    @JavascriptInterface fun bargeStart() { a.runOnUiThread { if (MainActivity.inForeground) WakeWordService.current?.bargeStart() } }
+    @JavascriptInterface fun bargeStop() { a.runOnUiThread { WakeWordService.current?.bargeStop() } }
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
     @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
