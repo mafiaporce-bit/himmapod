@@ -64,7 +64,7 @@ try:
         # --- wake-up: goes to Ask and listens right away, no spoken greeting
         clear(p); p.evaluate("HimmaNative.onWake()"); p.wait_for_timeout(300)
         assert p.locator(".tab.active[data-tab=ask]").count() == 1 and last(p, "listen") == ["listen", "en"] and not calls(p, "speak")
-        p.evaluate("HimmaNative.onListening()"); assert calls(p, "beep"), "beep when listening"
+        p.evaluate("HimmaNative.onListening()"); assert not calls(p, "beep") and p.evaluate("Cue.last") == "listen", "one soft sound, not two"
         assert p.locator("#handsBar:not([hidden])").count() == 1 and "Listening" in p.inner_text("#handsBar"); shot = OUT / f"{SCHEME}-and-01-listening.png"; p.screenshot(path=str(shot))
         # The same microphone drives the circle. Only a real playback cue means speaking.
         assert p.evaluate("document.querySelector('#bigMic .hm-orb').dataset.mode === 'listening'")

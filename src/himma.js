@@ -666,3 +666,32 @@ function foldChat() {
 }
 Act['old-chat'] = () => { const S = State.get().settings; S.showChat = S.showChat !== true; State.save(); foldChat(); };
 { const r = UI.renderAsk; UI.renderAsk = function () { r.apply(this, arguments); foldChat(); }; }
+
+/* ---------- A soft sound and a short vibration: Himma felt the tap, she listens, she stopped listening ---------- */
+[['en', 'Sound and vibration for the microphone', 'A soft sound when you tap and when Himma starts to listen'], ['ar', 'صوت واهتزاز للميكروفون', 'صوت خفيف عند اللمس وعندما تبدأ همّة الاستماع'], ['ur', 'مائیکروفون کے لیے آواز اور وائبریشن', 'چھونے پر اور جب ہمہ سننا شروع کرے تو ہلکی آواز'], ['hi', 'माइक्रोफ़ोन के लिए आवाज़ और कंपन', 'छूने पर और जब हिम्मा सुनना शुरू करे तो हल्की आवाज़'], ['tl', 'Tunog at vibrate para sa mikropono', 'Mahinang tunog kapag pinindot mo at kapag nakikinig na si Himma'], ['ml', 'മൈക്രോഫോണിന് ശബ്ദവും വൈബ്രേഷനും', 'തൊടുമ്പോഴും ഹിമ്മ കേൾക്കാൻ തുടങ്ങുമ്പോഴും ചെറിയ ശബ്ദം']].forEach(([l, a, b]) => Object.assign(STR[l], { cueSet: a, cueNote: b }));
+const Cue = {
+  ac: null, n: 0, last: '',
+  on() { return State.get()?.settings.micCue !== false; },
+  play(kind) {
+    if (!this.on()) return; this.n++; this.last = kind;
+    buzz(kind === 'listen' ? [35, 50, 35] : kind === 'stop' ? 45 : 25);
+    // [note, start, length, loudness]: up = "I listen", down = "I stopped", one tick = "I felt your tap"
+    const notes = { listen: [[659.3, 0, .16, .16], [987.8, .09, .30, .18]], stop: [[784, 0, .13, .13], [523.3, .08, .22, .13]], tap: [[1175, 0, .05, .12]] }[kind];
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); if (ac.state === 'suspended') ac.resume().catch(() => {});
+      notes.forEach(([f, at, len, loud]) => [[1, 1], [2, .22]].forEach(([k, part]) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + at; o.type = 'sine'; o.frequency.value = f * k;
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(loud * part, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + len);
+        o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + len + .02);
+      }));
+    } catch (_) { }
+  }
+};
+{
+  const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) Cue.play('listen'); else if (was && !this.active) Cue.play('stop'); return r; };
+  // Every tap on the heart or the microphone answers at once, also when it only stops her voice or she is still thinking.
+  const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) Cue.play(was && !Mic.active ? 'stop' : 'tap'); return r; };
+}
+Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
+function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
+{ const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }

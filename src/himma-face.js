@@ -1,10 +1,11 @@
 /* Himma's agent: about 115,000 grains drawn by the phone's graphics chip.
-   Waiting: a soft ball. Thinking: a green light runs over it. Speaking: it opens into smoke, inside a thin ring.
+   Always a heart that beats with light, and always the same size. Thinking: a green light runs over it.
+   Listening and speaking: waves of light follow the voice. Speaking: a thin ring around it.
    The canvas and the microphone have separate lifetimes. */
 const grainSky = (() => {
   const VS = `precision highp float;
 attribute vec4 a; attribute vec3 k;
-uniform float T,B,L,Q,W,P,H,Z,D,S,G; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
+uniform float T,B,L,Q,W,P,H,Z,D,S,G,E; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
 vec4 m4(vec4 x){return mod(((x*34.)+1.)*x,289.);}
 float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=mod(i,289.);
  vec4 p=m4(m4(m4(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n=.142857142857;vec3 ns=n*vec3(0.,.5,1.)*vec3(1.);ns=vec3(n*2.,n*.5-1.,n);
@@ -14,10 +15,11 @@ float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=
 vec3 fl(vec3 p,float t){return vec3(sin(p.y*1.3+t)+cos(p.z*1.1-t*.7),sin(p.z*1.2+t*.8)+cos(p.x*1.4+t*.5),sin(p.x*1.1-t*.6)+cos(p.y*1.5+t*.9));}
 void main(){
  vec3 d=a.xyz; float u=a.w, v=k.x, w=k.y, soft=k.z;
- float lob=.30*sn(d*.58+vec3(1.7,T*.10,4.2))+.085*sn(d*.95+vec3(T*.13,3.,9.))+L*.17*sn(d*1.15+vec3(0.,T*1.3,2.));
- float R=mix(.60,.52,B)*(1.+lob+(u-.5)*.03)*(1.-.10*Q)*(1.-.35*B*fract(w*31.)*step(.6,v));
- vec3 p=d*R; float e=T*.16; p.xz=mat2(cos(e),-sin(e),sin(e),cos(e))*p.xz;
- p.x*=.96-.17*Q; p.y*=1.07+.08*Q; p.x+=.12*Q*p.y; float back=smoothstep(.10,-.42,p.z)*(1.-B); p.x+=.17*back; p.y+=.05*back;
+ float rho=length(d.xy), t=atan(d.x,d.y), st=sin(t);                /* a sphere, pulled into the shape of a heart. Its size never changes. */
+ vec2 hc=vec2(16.*st*st*st,13.*cos(t)-5.*cos(2.*t)-2.*cos(3.*t)-cos(4.*t))/17.;
+ float skin=.030*sn(d*1.6+vec3(1.7,T*.22,4.2))+L*.055*sn(d*2.6+vec3(0.,T*1.5,2.));
+ vec3 p=vec3(hc*rho*.66,d.z*.36*(.55+.45*smoothstep(0.,.5,rho)+.22*E*(1.-rho)))*(1.+skin+(u-.5)*.035); p.y+=.095;
+ float e=.34*sin(T*.42); p.xz=mat2(cos(e),-sin(e),sin(e),cos(e))*p.xz; float back=0.;
  vec3 o=p; vec3 z0=d*.80+vec3(T*.09,-T*.06,5.+T*.05); float way=sn(z0*1.25), arm=pow(max(0.,sn(z0*1.12+11.)+.08),1.15), v2=mix(v,.5,.45);
  float g=B*(.50+.42*way+.34*v2), F=2.1, A=.150*g; p*=1.-.34*B*(1.-min(1.,arm*1.6));
  p+=normalize(o)*arm*B*(.22+.78*v)*1.15;
@@ -32,10 +34,11 @@ void main(){
  side=max(side,back*.9); vec3 cream=vec3(.93,.89,.70), sea=vec3(.38,.66,.76), sage=vec3(.60,.74,.66), dust=vec3(.80,.72,.64);
  cream=mix(cream,vec3(.72,.69,.60),B); sage=mix(sage,vec3(.52,.66,.62),B); vec3 col=mix(cream,sea,side); col=mix(col,mix(dust,sage,smoothstep(-.25,.30,xy.x)),B*.85);
  float band=exp(-pow((o.x*.8+o.y*.55-W)*4.2,2.)); col=mix(col,vec3(.25,.90,.80),band*Q*.85);
+ float pulse=exp(-pow((rho-(1.-E)*1.05)*3.6,2.))*E; col=mix(col,vec3(1.,.66,.50),min(.80,pulse*.62+E*.40*(1.-rho*rho))); col=mix(col,vec3(.62,.98,.94),L*.45*smoothstep(.35,1.,rho));
  float core=exp(-dot(xy-vec2(.07,-.06),xy-vec2(.07,-.06))*7.5); vec3 hot=mix(vec3(.24,.80,.72),vec3(.95,.62,.27),H);
  col=mix(col,hot,core*P*B*.95); col=mix(col,vec3(.84,.85,.82),B*smoothstep(.22,.60,far)*.60);
  col=mix(col,vec3(.50,.93,.84),G*.55); float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
- c=vec4(col*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
+ c=vec4(col*(1.+.16*E+.14*L)*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
  gl_PointSize=Z*(soft>.5?mix(34.,20.+14.*v+5.,B):(1.25+.75*u*u+.55*B*smoothstep(.2,.6,far))*q);
 }`;
   const FS = `precision mediump float; varying vec4 c; varying float s;
@@ -58,7 +61,10 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
     const P = prog(VS, FS), R = prog(RV, RF); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
     const grains = 68000, soft = 11000, hairs = 1500, per = 24, n = grains + soft + hairs * per, D = new Float32Array(n * 7); let o = 0;
-    const add = (y, h, v, w, k) => { const q = Math.sqrt(Math.max(0, 1 - y * y)); D[o++] = Math.cos(h) * q; D[o++] = y; D[o++] = Math.sin(h) * q; D[o++] = rnd(); D[o++] = v; D[o++] = w; D[o++] = k; };
+    // Spread the grains evenly around the heart. Without this they pile up in a line down the middle.
+    const X = t => 16 * Math.sin(t) ** 3, Y = t => 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), turn = new Float32Array(1025);
+    for (let i = 0, j = 0; i <= 1024; i++) { const want = Math.PI * i / 1024; while (j < 8192 && Math.atan2(X(Math.PI * j / 8192), Y(Math.PI * j / 8192)) < want) j++; turn[i] = Math.PI * j / 8192; }
+    const add = (y, h, v, w, k) => { const q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(h) * q, r = Math.hypot(x, y), a = Math.atan2(x, y), t = turn[Math.round(Math.abs(a) / Math.PI * 1024)] * Math.sign(a); D[o++] = Math.sin(t) * r; D[o++] = Math.cos(t) * r; D[o++] = Math.sin(h) * q; D[o++] = rnd(); D[o++] = v; D[o++] = w; D[o++] = k; };
     // Each next grain falls into the largest gap. So any first part of the list covers the whole ball evenly, and a slow phone draws only that part.
     const spot = (i) => [1 - 2 * ((.5 + i * .7548776662) % 1), ((i * .5698402910) % 1) * 6.2832];
     for (let i = 0; i < soft; i++) { const [y, h] = spot(i); add(y, h, rnd(), rnd(), 1); }
@@ -69,7 +75,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     for (; o < D.length;) add(0, 0, 0, 0, .3);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const U = {}; for (const x of 'TBLQWPHZDMYSG') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
+    const U = {}; for (const x of 'TBLQWPHZDMYSGE') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
     return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), x: gl.getAttribLocation(R, 'x') };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
@@ -81,10 +87,10 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   function simple(c, W, v) {
     c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
     for (let i = 0; i < 1500; i++) {
-      const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323 + v.T * .16, x = Math.cos(h) * q, z = Math.sin(h) * q;
-      const w = Math.sin(x * 2.1 + v.T * .5) * Math.cos(y * 2.4 - v.T * .4), r = (.56 + .07 * w + .06 * v.L * Math.sin(y * 5 + v.T * 3)) * (1 - .1 * v.Q) + v.B * (.18 * w + .16 * ((i * .618) % 1));
-      const near = Math.exp(-(x * x + y * y) * 3) * v.P * v.B, side = (x + 1) / 2; const mixc = (a, b, d) => Math.round((a + (b - a) * side) * (1 - near) + d * near);
-      c.fillStyle = `rgba(${mixc(236, 97, 60 + 182 * v.H)},${mixc(226, 168, 204 - 46 * v.H)},${mixc(178, 194, 184 - 115 * v.H)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(x * r, y * r, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
+      const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323, x = Math.cos(h) * q, z = Math.sin(h) * q;
+      const rho = Math.hypot(x, y), a = Math.atan2(x, y), k = .66 * rho * (1 + .025 * Math.sin(x * 5 + v.T) + .05 * v.L * Math.sin(y * 9 + v.T * 5)) / 17, px = 16 * Math.sin(a) ** 3 * k, py = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k - .095;
+      const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
+      c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
     }
     if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955, -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
     c.restore();
@@ -97,7 +103,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 28, 16);
-    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
+    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform1f(U.E, v.E || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
     gl.disableVertexAttribArray(g.k); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
@@ -107,7 +113,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
 
 /* The mood of the agent follows what Himma does, and every change is soft.
    The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
-const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0 };
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0 };
 /** one soft swell. size 0-1; job 1 = with a light, for a finished job */
 function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
 const NAP = 25;   // seconds without a touch or a word before it dozes off
@@ -122,9 +128,12 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
     go('nap', seconds - m.since > NAP ? 1 : 0, seconds - m.since > NAP ? .8 : 2.4);
   }
   const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
-  m.S = 1 - .09 * m.nap + .10 * up + .09 * m.L; m.D = 1 - .48 * m.nap; m.G = up * m.job;
+  // The heart beats all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
+  go('pace', m.nap > .5 ? .55 : talk ? 1.25 : hear || think ? 1.05 : .85, 1.5); m.beat = (m.beat + dt * m.pace) % 1;
+  const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .085) + .62 * knock(.47, .095)) * (1 - .45 * m.nap) + up * .5);
+  m.S = 1; m.D = 1 - .48 * m.nap; m.G = up * m.job;
   m.T += dt * (talk ? 1.7 : hear ? 1.1 + 1.6 * m.L : .6 - .36 * m.nap);
-  go('B', talk ? 1 : 0, talk ? 5.2 : 2.4); go('Q', think ? 1 : 0, 5); go('L', hear ? level : 0, 12);
+  m.B = 0;   /* always a heart: it never opens into smoke */ go('Q', think ? 1 : 0, 5); go('L', hear ? level : talk ? level * .9 : 0, 12);
   if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
   go('H', m.hue, 7); go('P', talk ? still ? .6 : Math.min(1, .15 + level) : 0, level > m.P ? 12 : 5);

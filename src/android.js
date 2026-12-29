@@ -116,7 +116,7 @@ if (InApp) (() => {
     try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
   };
   const micDone = () => { Mic.active = false; const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
-  HimmaNative.onListening = () => { if (Hands.on && Mic.active) Native.beep(); };
+  HimmaNative.onListening = () => { };   // the page plays its own soft sound (Cue in himma.js)
   HimmaNative.onMicLevel = level => {
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
