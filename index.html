@@ -10705,11 +10705,11 @@ const Phone = {
   hm(x) { const m = toMin(x); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; },
   texts() { return { channel: t('phChan'), private: t('phPriv'), done: t('markDone'), later: t('phLater'), renew: t('phRenew') }; },
   plan() {
-    const st = State.get(), tk = todayKey(), snooze = Pro.mem().snooze, now = Date.now(); let items = [], until = addDays(tk, this.DAYS), cut = false; const old = new Set(Pro.today().filter(o => o.over).map(o => o.occ));
-    for (let i = -1; i <= this.DAYS; i++) {   // yesterday only for "in 10 minutes" over midnight
+    const st = State.get(), tk = todayKey(), snooze = Pro.mem().snooze, now = Date.now(); let items = [], until = addDays(tk, this.DAYS), cut = false;
+    for (let i = -1; i <= this.DAYS; i++) {   // yesterday's unanswered ones too: their notification and its buttons stay
       const date = addDays(tk, i);
       Sched.on(date).forEach(o => {
-        if (o.status || !isTime(o.time)) return; const due = snooze[Pro.key(o)], wait = due > now - 36e5; if (i < 0 && !old.has(o.occ)) return;
+        if (o.status || !isTime(o.time)) return; const due = snooze[Pro.key(o)], wait = due > now - 36e5; 
         items.push({ id: o.occ, date, time: this.hm(o.time), title: String(o.r.title || t('kind_' + o.r.kind)), body: [t('kind_' + o.r.kind), o.r.who].filter(Boolean).join(' · '), ...(wait ? { due } : {}) });
       });
     }

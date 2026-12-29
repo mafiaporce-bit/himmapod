@@ -109,7 +109,8 @@ object RemCore {
     fun replace(s: RemState, plan: RemPlan, now: Long, z: ZoneId): RemStep {
         val items = withAnswers(plan.items.distinctBy { it.id }.take(MAX), s.answers)
         val by = items.associateBy { it.id }
-        val show = due(s, now, z).filter { by[it.id] == it }
+        // unchanged = the same day and time; a "later" whose moment has just passed may come without its due
+        val show = due(s, now, z).filter { o -> by[o.id].let { it != null && samePlace(it, o.date, o.time) && (it.due == o.due || (it.due == 0L && o.due <= now)) } }
         val fired = s.fired.filter { (id, f) -> by[id].let { it != null && wasShown(it, mapOf(id to f)) } }
         return finish(s.copy(plan = plan.copy(items = items), fired = fired), show, now, z)
     }
@@ -141,6 +142,9 @@ object Reminders {
     private const val DONE = "com.jpsums.himma.REM_DONE"
     private const val LATER = "com.jpsums.himma.REM_LATER"
     private const val TESTING = "com.jpsums.himma.REM_TEST"
+    private const val GUARD = "com.jpsums.himma.REM_GUARD"
+    private const val GUARD_MS = 15_000L
+    private const val GUARD_MAX = 40             // 10 minutes
 
     private data class Texts(val channel: String = "Reminders", val hidden: String = "You have a reminder from Himma",
                              val done: String = "Done", val later: String = "In 10 minutes", val renew: String = "Open Himma to keep your reminders coming")
@@ -154,6 +158,7 @@ object Reminders {
     private var armed: Long? = -1L              // -1 = not known (a new process: "Force stop" removes alarms)
     private var armedExact = false
     private var watching = false
+    private val onPage = LinkedHashMap<String, RemItem>()   // the page showed its own card for these; not answered yet, as far as the phone knows
     private val main by lazy { Handler(Looper.getMainLooper()) }
     /** The last state the page knows. */
     @Volatile var told = ""
@@ -225,7 +230,8 @@ object Reminders {
         st = RemState(answers = st.answers)     // answers the page did not take yet are not lost
         save(c)
         safe(Unit) { arm(c, true) }
-        safe(Unit) { alarms(c).cancel(alarmIntent(c, TESTING)) }
+        safe(Unit) { alarms(c).cancel(alarmIntent(c, TESTING)); alarms(c).cancel(alarmIntent(c, GUARD)) }
+        onPage.clear()
         ids.forEach { cancel(c, tag(it)) }
         safe(Unit) { nm(c).activeNotifications.filter { it.id == NOTE }.forEach { cancel(c, it.tag) } }
         cancel(c, TEST); cancel(c, RENEW)
@@ -345,7 +351,7 @@ object Reminders {
 
     private fun base(c: Context) = Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify).setCategory(Notification.CATEGORY_REMINDER).setShowWhen(false)
 
-    private fun build(c: Context, tag: String, i: RemItem, locked: Boolean, all: JSONObject?): Notification {
+    private fun build(c: Context, tag: String, i: RemItem, locked: Boolean, all: JSONObject?, quiet: Boolean = false): Notification {
         val w = if (locked) null else words(c, tag, i, all)?.takeIf { it.first.isNotBlank() }
         val text = w?.let { listOf(clock(c, it.third), it.second).filter { s -> s.isNotBlank() }.joinToString(" · ") }
         val go = PendingIntent.getActivity(c, 0, openApp(c, tag, i.id), FLAGS)
@@ -360,6 +366,7 @@ object Reminders {
         val b = base(c).setContentTitle(w?.first ?: tx.hidden).setContentIntent(go)
             .setOnlyAlertOnce(true)     // an update of a shown one is silent
             .addAction(done.build()).addAction(button(LATER, tx.later).build())
+        if (quiet) b.setGroup(tag).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         b.extras.putInt(LOOK, listOf(locked, w?.first, text, tx.hidden, tx.done, tx.later).hashCode())   // to see later if it must change
         // The private one holds nothing private. Public, so its buttons also show where Android hides private notifications.
         if (w == null) b.setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -373,10 +380,10 @@ object Reminders {
             val lock = locked(c); val all = allTitles(c)
             val page = MainActivity.instance?.get()?.takeIf { st.plan.inApp && !lock && it.pageInFront() }
             for (i in step.show) safe(Unit) {
-                if (page != null) JSONObject.quote(i.id).let { page.js("HimmaNative.onReminderDue&&HimmaNative.onReminderDue($it)") }
+                if (page != null) JSONObject.quote(i.id).also { onPage[i.id] = i }.let { page.js("HimmaNative.onReminderDue&&HimmaNative.onReminderDue($it)") }
                 else nm(c).notify(tag(i.id), NOTE, build(c, tag(i.id), i, lock, all))
             }
-            if (page == null) watch(c)
+            if (page == null) { watch(c); if (!lock) guard(c, 0) }
         }
         if (step.renew) safe(Unit) {    // gentle: no sound (a group that only its missing summary may ring for)
             nm(c).notify(RENEW, NOTE, base(c).setContentTitle(tx.renew).setStyle(Notification.BigTextStyle().setBigContentTitle(tx.renew))
@@ -394,7 +401,39 @@ object Reminders {
             if (b.extras.getInt(LOOK) == n.notification.extras.getInt(LOOK)) null else n.tag to b
         }
         change.take(4).forEach { (tag, b) -> nm(c).notify(tag, NOTE, b) }
+        if (!lock && change.isNotEmpty()) guard(c, 0)
         if (change.size > 4) main.postDelayed({ refresh(c) }, 1200)     // Android drops more than about 5 updates a second
+    }
+
+    /** The person left the app. A reminder that only the page showed, and that nobody answered, goes on as a notification. */
+    fun leave(c: Context) { safe(Unit) { main.postDelayed({ if (!MainActivity.inForeground) left(c) }, 1500) } }   // first the page sends what was just answered
+    @Synchronized fun left(c: Context) = safe(Unit) {
+        val now = System.currentTimeMillis()
+        val open = onPage.values.filter { o -> st.plan.items.any { it.id == o.id && it.date == o.date && it.time == o.time && it.due <= now } }
+        onPage.clear()
+        if (!on || open.isEmpty()) return@safe
+        val lock = locked(c); val all = allTitles(c)
+        // the person is still using the phone: quiet. The screen went off by itself: it rings, maybe nobody was there.
+        for (i in open) safe(Unit) { nm(c).notify(tag(i.id), NOTE, build(c, tag(i.id), i, lock, all, quiet = !lock)) }
+        watch(c); if (!lock) guard(c, 0)
+    }
+
+    /**
+     * Android may not tell a sleeping app that the screen was locked. So while a full text is on the screen a short
+     * alarm looks every 15 seconds: locked (or after 10 minutes) = only the private text. A tap still opens the reminder.
+     */
+    private fun guard(c: Context, step: Int) = safe(Unit) {
+        val at = System.currentTimeMillis() + GUARD_MS
+        val pi = PendingIntent.getBroadcast(c, 0, own(c, GUARD).putExtra("step", step.toString()), FLAGS)
+        if (exact(c)) try { alarms(c).setExact(AlarmManager.RTC_WAKEUP, at, pi); return@safe } catch (_: SecurityException) { }
+        alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+    }
+    private fun guarded(c: Context, step: Int) {
+        if (shown(c).none { it.tag != RENEW }) return
+        val lock = locked(c)
+        if (!lock && MainActivity.inForeground) guard(c, step)
+        else if (lock || step >= GUARD_MAX) refresh(c, true)
+        else guard(c, step + 1)
     }
 
     /** While this process lives: full texts after unlocking, private ones when the screen goes off. */
@@ -416,7 +455,8 @@ object Reminders {
         load(c)
         when (i.action) {
             DONE, LATER -> answer(c, i)
-            TESTING -> { channel(c); nm(c).notify(TEST, NOTE, build(c, TEST, RemItem("", "", ""), locked(c), null)); watch(c) }
+            TESTING -> { channel(c); val lock = locked(c); nm(c).notify(TEST, NOTE, build(c, TEST, RemItem("", "", ""), lock, null)); watch(c); if (!lock) guard(c, 0) }
+            GUARD -> guarded(c, i.getStringExtra("step")?.toIntOrNull() ?: 0)
             ALARM, Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
                 if (on) { tick(c, true); if (i.action != ALARM) refresh(c) }

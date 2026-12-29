@@ -384,6 +384,7 @@ class MainActivity : Activity() {
         inForeground = false
         WakeWordService.current?.bargeStop()
         super.onPause()
+        Reminders.leave(this)
     }
 
     @Deprecated("Deprecated in Java")
