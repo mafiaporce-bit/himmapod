@@ -92,7 +92,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 ## What is new in version 4.13: your words on the screen
 
 - While you talk, your words show in a small box under the ear. The arrow sends them now. The square stops and puts the words in the text box, so you can change them.
-- Under Himma: small buttons in one row (parking, PoD card, keyboard). More is on the chat page.
+- Ask is a big star button in the bottom bar. Under Himma: small, faded buttons in one row (parking, PoD card, keyboard). More is on the chat page.
 - No internet: your words stay in the box and can be sent when the internet is back. The Android app can also write your words without internet (Settings, Voice and reminders, Talk without internet; Android 13 or newer). Your voice is never saved or sent by Himmapod.
 
 ## What is new in version 4.11: a star, an ear and a heart

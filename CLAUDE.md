@@ -74,6 +74,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Letter size `settings.textSize` 0 to 3. Nothing may stick out at 320 px with size 3.
 - Letters: page title 1.62rem, card title 1rem, big card title 1.18rem, note .86rem, bottom bar at least 11.5 px. Nothing under 11 px. Pictures in tiles 52 px, in wide cards 64 px.
 - Not too much on a page: one short line of explanation. Longer notes go in `noteBox(title, text)` (paper.js) and open with a tap. Never hide a safety or medicine warning there.
+- Ask in the bottom bar is a big round star button (`.askstar`, end of night.css) that stands out above the bar; small and inside the bar on the chat page.
 - No option twice: a page of the bottom bar is not in the Ask "More" list, and Talk board is on Today and in Family Support, not on Family. Family Support is on Today only. Emergency is on Today and in the Ask "More" list, not on Family.
 - No coloured accent lines on cards.
 

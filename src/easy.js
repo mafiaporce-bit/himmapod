@@ -63,7 +63,7 @@ Act['ez-open'] = (el) => Easy.open(el.dataset.sub); Act['ez-back'] = () => Easy.
 Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
 { const _go = UI.go; UI.go = function (tab) { if (Easy.sub) { Easy.sub = ''; Overlays.drop('ez'); } document.body.dataset.tab = tab; return _go.apply(this, arguments); }; }
 /* the bottom bar: Himmapod himself in the middle, one tap away on every page */
-{ const bar = $('.tabbar .inner'), ask = bar.querySelector('[data-tab=ask]'); bar.insertBefore(ask, bar.querySelector('[data-tab=places]')); ask.classList.add('mid'); ask.querySelector('svg').outerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'; }
+{ const bar = $('.tabbar .inner'), ask = bar.querySelector('[data-tab=ask]'); bar.insertBefore(ask, bar.querySelector('[data-tab=places]')); ask.classList.add('mid'); ask.querySelector('svg').outerHTML = '<i class="askstar" aria-hidden="true"></i>'; }
 
 /* ---------- Today: the picture, what is next, and three big buttons ---------- */
 { const _r = UI.renderToday; UI.renderToday = function () {
