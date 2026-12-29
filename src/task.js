@@ -85,6 +85,8 @@ const Task = {
   I: { visit: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0ZM12 7.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z', letter: 'M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6', week: 'M7 5.500h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM4 10.500h16M8.500 3.500v4M15.500 3.500v4', cam: 'M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4zM12 9.700a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600Z', pic: 'M6.500 5h11A2.500 2.500 0 0 1 20 7.500v9a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500v-9A2.500 2.500 0 0 1 6.500 5ZM4.500 16 9 11.500l4 4 2.500-2.500 4 4', check: 'M5 12.500l4.500 4.500L19 7.500', bag: 'M8 6.500V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1.500M5 6.500h14v13H5zM9 13h6', no: 'M7 7l10 10M17 7 7 17' },
   svg(k) { return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${this.I[k]}"/></svg>`; },
   m() { return this.id ? Mission.get(this.id) : null; },
+  /** her question is on the page: whatever is said now belongs to it */
+  waits() { return this.step === 'work' && this.m()?.status === 'waiting'; },
   busy() { return this.step === 'read' || (this.step === 'work' && this.m()?.status === 'running'); },
   /** the person looks at this job right now */
   seen(id) { return this.step === 'work' && this.id === id && UI.tab === 'ask' && Himma.front && !UI.sheetOpen && !document.hidden; },

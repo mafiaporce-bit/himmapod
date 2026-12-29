@@ -391,7 +391,7 @@ Act['send'] = async () => {
   const w = Chat.waiting(), yes = w && (Msg.is(text, 'msYes') || Msg.yes(text)), no = w && !yes && (Msg.is(text, 'msNo') || Msg.no(text) || Msg.stop(text));
   if (yes || no) { Chat.push({ role: 'me', local: true, askR: true, text }); const c = State.get().chat, i = c.indexOf(w.m); const said = Chat.decide(i, w.j, yes), more = Chat.waiting(); Chat.push({ role: 'bot', local: true, askR: true, text: said, ...(more ? { tail: `${t('msAskT')} ${more.q.text}`, choices: [t('msYes'), t('msNo')] } : {}) }); UI.render(); if (voice) Chat.saySoon(c.slice(-1)[0]); return; }
   // Message, emergency, lost and existing change approvals always have priority.
-  const asks = !Himma.pending && Conn.asks(text), local = asks ? Himma.leave() : Himma.request(text, voice);   // "read my WhatsApp": answered here, honestly, without the AI
+  const asks = !Himma.pending && !Task.waits() && Conn.asks(text), local = asks ? Himma.leave() : Himma.request(text, voice);   // "read my WhatsApp": answered here, honestly, without the AI
   if (asks) return Conn.answer(text, voice);
   if (local) return local;
   Chat.push({ role: 'me', text });

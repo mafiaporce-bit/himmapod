@@ -11,4 +11,5 @@
 .cncard summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;color:var(--accent);font-size:.96rem;font-weight:600;list-style:none;cursor:pointer}.cncard summary::-webkit-details-marker{display:none}.cncard summary svg{width:20px;height:20px;stroke-width:2.2}.cncard details[open] summary svg{transform:rotate(180deg)}
 .cncard ul{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:10px}.cncard li{display:flex;gap:11px;color:var(--ink-2);font-size:.94rem;line-height:1.42}.cncard li span{min-width:0;overflow-wrap:anywhere}.cncard li b{display:block;color:var(--ink);font-weight:600}
 .cncard li svg{width:22px;height:22px;stroke-width:2.3}.cncard .will svg{stroke:var(--ok-ink)}.cncard .not svg{stroke:var(--ink-2)}
-:root[data-contrast=high] :is(.cnok,.cncard,.cnh em,.cnh .toggle){border:2px solid currentColor}
+:root[data-contrast=high] :is(.cnok,.cncard,.cnh em){border:2px solid currentColor}
+:root[data-contrast=high] .cnh .toggle{opacity:1;outline:2px solid currentColor}:root[data-theme=dark][data-contrast=high] .cnh .toggle{background:#000}
