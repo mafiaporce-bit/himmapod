@@ -68,12 +68,7 @@ try:
         p.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
         p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
         p.route("**/api/agent", handle); p.route("**/.netlify/functions/agent", handle); p.route("**/api/map**", maproute); p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
-        # An overdue demo reminder can appear between opening Today and tapping a job.
-        # Close it normally. Never click through the alert or mark anything done.
-        def close_reminder():
-            p.locator("#nowcard.show [data-act=now-close]").click()
-        p.add_locator_handler(p.locator("#nowcard.show"), close_reminder)
-        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
+        p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.evaluate("Object.assign(State.get().settings, { nowCard: false, brief: false }); State.save(); Pro.hide()"); p.wait_for_timeout(500)   # about jobs; the reminder card has its own checks
         p.evaluate("UI.go('ask')"); p.wait_for_timeout(500); assert p.locator("#ezActs [data-act=ms-new]").is_visible(); shot(p, "00-talk")
         before = state(p); old = next(r for r in before["reminders"] if r["title"] == "Speech therapy"); n_rem = len(before["reminders"])
 
