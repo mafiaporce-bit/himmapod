@@ -118,11 +118,11 @@ Object.assign(STR.ar, { gStart: 'قبل أن تبدأ', gWho: 'الجهة الم
 
 /* ---------- the one-step-at-a-time walk-through ---------- */
 const Guide = {
-  find(key) { const g = GUIDES[key]; if (!g) return null; const em = State.get().person.emirate; return g[em] || g['*'] || null; },
+  find(key, at) { const g = GUIDES[key]; if (!g) return null; const em = at || State.get().person.emirate; return g[em] || g['*'] || null; },
   tx(o) { return o ? (L() === 'ar' ? (o.ar || o.en) : (o.en || o.ar)) : ''; },
   /** from a curated guide, or from the AI plan item when there is no checked guide */
-  build(key, item) {
-    const g = key && this.find(key);
+  build(key, item, at) {
+    const g = key && this.find(key, at);
     if (g) return { id: key, title: item ? item.title : Benefits.title({ key }), who: this.tx(g.who), docs: g.docs.map(d => this.tx(d)), steps: g.steps.map(s => ({ text: this.tx(s), link: s.link && GUIDE_LINKS[s.link] })), note: this.tx(g.note), checked: true, key };
     if (!item) return null;
     return { id: 'ai:' + item.title, title: item.title, who: item.authority, docs: item.documents || [], steps: item.steps.map(s => ({ text: s.text })), note: item.verify, checked: false, key: item.key || '' };

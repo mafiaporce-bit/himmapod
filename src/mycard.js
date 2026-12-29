@@ -51,7 +51,7 @@ const MyCard = {
     else {
       const seg = this.has.back ? `<div class="mcseg">${['front', 'back'].map(s => `<button class="${this.side === s ? 'on' : ''}" aria-pressed="${this.side === s}" data-act="mc-side" data-side="${s}">${h(t(s === 'front' ? 'mcFront' : 'mcBack'))}</button>`).join('')}</div>` : '';
       this.el.innerHTML = `<div class="in">${this.head()}${seg}<button class="mcphoto" data-act="mc-turn" aria-label="${h(t('mcTurn'))}">${u ? `<img src="${u}" alt="${h(t('mcT'))}">` : `<span>${h(t('mcBad'))}</span>`}</button>
-        <button class="btn block mchelp" data-act="hc-open">${ICON.speak}<span>${h(t('hcT'))}</span></button>
+        <button class="btn block mchelp" data-act="hc-open">${ICON.speak}<span>${h(t('hcOpen'))}</span></button>
         <div class="mctools"><button class="btn" data-act="mc-turn">${McIC.turn}<span>${h(t('mcTurn'))}</span></button>${this.has.back ? '' : `<button class="btn" data-act="mc-add" data-side="back">${ICON.plus}<span>${h(t('mcAddB'))}</span></button>`}<button class="btn" data-act="mc-add" data-side="${this.side}">${McIC.pic}<span>${h(t('mcChange'))}</span></button><button class="btn" data-act="mc-del">${McIC.bin}<span>${h(t('mcDel'))}</span></button></div>
         <p class="mcp small">${McIC.lock}<span>${h(t('mcPriv'))} ${h(t('mcN2'))}</span></p></div>${this.turned && u ? `<button class="mcfull" data-act="mc-turn" aria-label="${h(t('close'))}"><img src="${u}" alt=""></button>` : ''}`;
     }

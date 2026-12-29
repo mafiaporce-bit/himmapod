@@ -91,6 +91,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.16.1
+- 64 more official benefits in all emirates, each with its official link and the date it was checked. Groups: Fun, Shops, Car, Travel, Services.
+- "Help me get it" on every offer: one step at a time, read aloud, with the official page, parking near the place, and Himma.
+- "What is on today?" shows each reminder with Cancel (only that day) and Undo. Medicine has no Cancel button there.
+- The page to share something is shorter and in line. Himma waits 3 seconds of silence before she answers.
+
 ## What is new in version 4.16: Parking Finder
 - Services > Accessible parking: a map and a list, nearest first, with the distance. Search for a place, choose 500 m to 10 km.
 - One tap on "Go" opens Google Maps, Waze or the phone's own map app. The app is chosen once.
@@ -100,7 +106,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - Sources: © OpenStreetMap contributors (a copy, once a week), lists imported on `/parking-admin` (CSV, Excel, GeoJSON), families, and Google (only with a key). Nothing is invented, and nobody can see here if a space is free.
 
 ## What is new in version 4.15: Himma listens longer
-- A soft sound when Ask opens. Himma waits 10 seconds for you to start (10, 15 or 30 in Settings) and sends after 1.5 seconds of silence. The words box comes with the first word.
+- A soft sound when Ask opens. Himma waits 10 seconds for you to start (10, 15 or 30 in Settings) and sends after 3 seconds of silence. The words box comes with the first word.
 - If nobody speaks: "Tap to talk again".
 - "Give me a task" in Himma's recorded AI voice.
 

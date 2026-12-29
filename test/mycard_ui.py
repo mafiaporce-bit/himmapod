@@ -57,7 +57,7 @@ try:
         p.click("[data-act=hc-edit]"); p.click("[data-act=hc-who][data-k=me]"); p.click("[data-act=hc-show]"); assert "I cannot hear well" in p.inner_text("#helpcard") and "Please help me" in p.inner_text("#helpcard"); p.click("[data-act=hc-close]"); assert p.evaluate("State.get().helpCard.picks.length") == 3 and not p.evaluate("document.body.classList.contains('board-open')")
         assert "helpCard" not in p.evaluate("JSON.stringify([Agent.context(), Fam.pack()])")
         # --- from an offer, and from the chat (typed without the AI, and opened by the AI)
-        p.evaluate("State.get().helpCard = null; Offers.open('louvre')"); p.wait_for_timeout(350); assert not p.locator("#sheetBody [data-act=mc-open]").count(); p.click("#sheetBody [data-act=hc-open]"); p.wait_for_timeout(350); assert "on" in p.locator(".hcpick[data-k=free]").get_attribute("class"); p.evaluate("HelpCard.close()")
+        p.evaluate("State.get().helpCard = null; Offers.open('louvre')"); p.wait_for_timeout(350); assert not p.locator("#sheetBody [data-act=mc-open]").count(); assert not p.locator('#sheetBody [data-act=hc-open]').count() and p.locator('#sheetBody [data-act=offer-help]').count() == 1, 'the button helps, it does not open the sign'
         assert p.evaluate("[Ask.route('show my card').go, Ask.route('open the help sign').go]") == ["mc-open", "hc-open"]
         out = p.evaluate("Actions.apply([{ type: 'open', what: 'helpsign' }, { type: 'open', what: 'mycard' }]).go"); assert out == "mc-open", out; p.context.close()
         # --- inside the Android app: one button, Back, and a locked phone shows nothing

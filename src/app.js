@@ -229,7 +229,7 @@ const Speech = {
 /* How long Himma waits. One clock for the website and the Android app: it starts with the microphone, stands still while the
    person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly). */
 const Wait = {
-  PAUSE: 1500, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0,
+  PAUSE: 3000, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0,
   get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
   /** send = the person stopped talking for 1.5 seconds. expire = nobody spoke. */
   start(send, expire) {

@@ -2,7 +2,7 @@
 .ezhead .oftool{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px 0 12px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:600}
 .oftool svg,.ofcats svg,.ofi svg,.ofcard em svg,.oftrust svg,.ofvote svg,.ofask .btn svg,.ofhero i svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .oftool svg{width:20px;height:20px;stroke-width:2.6}
-.ofcats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:4px}
+.ofcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:4px}
 .ofcats button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 9px;border-radius:20px;background:var(--surface);color:var(--ink);font-weight:600;font-size:min(.86rem,3.9vw)}
 .ofcats svg{width:26px;height:26px}.ofcats .on{background:var(--accent);color:var(--accent-ink)}
 .ofcard{display:flex;align-items:center;gap:13px;width:100%;text-align:start;background:var(--surface);border-radius:24px;padding:13px 14px;margin-bottom:10px;min-height:88px}
@@ -35,3 +35,9 @@
 .ofvote .row,.ofask .row{flex-wrap:wrap}.ofvote .btn,.ofask .btn{flex:1 1 132px;min-width:0;white-space:normal}.ofcard .ezt,.ofask b{min-width:0;overflow-wrap:anywhere}
 .ofseg{flex-wrap:wrap}.ofseg button{flex:1 1 auto;padding:6px 10px}.ezideas.of3{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.4em),1fr))}.ezideas.of3 .ezidea b{overflow-wrap:anywhere;hyphens:auto}
 .ofcats button{min-width:0}.ofcats span{max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.15}.ofhow span,.ofhero .big{overflow-wrap:anywhere}
+/* "Help me get it": the buttons stand out from the card of the step */
+.ofhelp .btn.block{margin-top:10px}:root[data-theme=dark] .ofhelp .btn:not(.primary){background:#152a5c;border:1px solid #35598f}:root[data-theme=light] .ofhelp .btn:not(.primary){background:var(--bg);border:1px solid var(--line)}
+.ofi.go{background:#0059C1}.ofi.svc{background:#0C8F7B}
+/* other emirates: one line each, a tap opens it */
+.ofem{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;margin:0 0 9px;padding:8px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);text-align:start}.ofem b{flex:1;font-weight:600}.ofem em{font-style:normal;color:var(--ink-2)}.ofem svg{width:20px;height:20px;transition:transform .2s}.ofem.on svg{transform:rotate(90deg)}[dir=rtl] .ofem:not(.on) svg{transform:scaleX(-1)}
+.cmget{width:calc(100% - 26px);margin:10px 13px 4px}.cmtags em.off svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2}

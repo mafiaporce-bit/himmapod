@@ -91,7 +91,7 @@ const Park = {
       <div id="pkMapBox"><div id="pkMap" class="cmmap"><p class="cmwait">${h(t('cmLoading'))}</p></div><div id="pkCross" hidden aria-hidden="true">${ICON.pin || PkI.chair}</div></div><p id="pkLive" class="sr" role="status"></p><div id="pkBody"></div>`;
     $('#pkForm').addEventListener('submit', e => { e.preventDefault(); this.search($('#pkQ').value); });
     this.map = this.layer = null; this.marks(); CMap.leaflet().then(() => this.draw()).catch(() => { const m = $('#pkMap'); if (m && !this.map) m.innerHTML = `<p class="cmwait">${h(t('cmNoMap'))}</p>`; });
-    if (at) this.load(at); else this.me();
+    if (at?.ask) { $('#pkQ').value = at.ask; this.search(at.ask); } else if (at) this.load(at); else this.me();
   },
   close() { if (!this.isOpen()) return; Nav.cancel(); this.job++; this.tmp = 0; this.max = 60; if (Mic.active) Mic.listen(); try { this.map?.remove(); } catch (e) { } this.map = this.layer = null; this.el.classList.remove('show'); this.el.innerHTML = ''; document.body.classList.remove('board-open'); UI.render(); },
   marks() { if (!this.isOpen()) return; $$('.pkr button', this.el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === this.r)); $$('.pkseg button', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === this.view)); $('.pkme', this.el).setAttribute('aria-pressed', !!this.at?.me); this.el.classList.toggle('list', this.view === 'list' && !this.adding); this.el.classList.toggle('adding', this.adding); },

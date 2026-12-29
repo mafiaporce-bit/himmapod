@@ -19,7 +19,8 @@ const EMIRATES = new Set(['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwa
 const KINDS = { free: 'fun', pct: 'shop', park: 'car' };
 const PCTS = new Set([10, 20, 25, 30, 50]);
 /** the offers read on official websites live in the app (src/offers.js); families can only answer about these */
-export const OFFICIAL = new Set(['louvre', 'qasr', 'yas', 'gv', 'darb', 'adtaxi', 'salik', 'dmall', 'eand', 'du']);
+export const OFFICIAL = new Set(['louvre', 'qasr', 'yas', 'gv', 'darb', 'adtaxi', 'salik', 'dmall', 'eand', 'du',
+  'admawaqif', 'adpermit', 'yasmallpark', 'adbus', 'alainzoo', 'zayedmuseum', 'guggenheim', 'seaworld', 'yaswater', 'wbworld', 'ferrari', 'aquarium', 'cornicheblind', 'grandmosque', 'alwahda', 'yasmallwc', 'yasquiet', 'galleria', 'marinamall', 'reemmall', 'aljimi', 'auhlanyard', 'auhsensory', 'dxnol', 'dxpark', 'dxtaxi', 'dxcarreg', 'dxlicence', 'dxframe', 'dxparks', 'dxchildren', 'dxsafari', 'dxshindagha', 'dxbutterfly', 'dxdolphin', 'dxterra', 'dxvision', 'dxalif', 'dxbpark', 'dxblanyard', 'dxblounge', 'dxbplanner', 'moewc', 'dmallwc', 'dfcwc', 'greenplanet', 'voxmoe', 'aquaventure', 'shaquarium', 'shislamic', 'sharchaeology', 'shhisn', 'shnaboodah', 'shrain', 'shbus', 'shjpark', 'shjwc', 'dreamland', 'rakairport', 'fujpermit', 'fazaa', 'passport', 'icp', 'enbd']);
 const ID = /^f[a-f0-9]{14}$/; const DEVICE = /^[a-z0-9]{8,40}$/;
 const MAX_OFFERS = 1500;
 const cors = (req) => corsFor(req, 'GET, POST, OPTIONS');
