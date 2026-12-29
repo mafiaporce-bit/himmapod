@@ -60,7 +60,7 @@ said = json.loads((SRC / "voice" / "sentences.json").read_text(encoding="utf8"))
 sounds = {k: base64.b64encode((SRC / "voice" / "en" / f"{k}.mp3").read_bytes()).decode() for k in said if (SRC / "voice" / "en" / f"{k}.mp3").exists()}
 js += "\n/* ================= RECORDED VOICE ================= */\n" + (SRC / "voice.js").read_text().replace("/*@@voice-text@@*/{}", json.dumps(said, ensure_ascii=False)).replace("/*@@voice-sound@@*/{}", json.dumps(sounds))
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
-js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
+js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "community.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
 for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css"):
     css += "\n" + (SRC / sheet).read_text()

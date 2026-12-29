@@ -92,6 +92,8 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 ## What is new in version 4.13: your words on the screen
 
 - While you talk, your words show in a small box under the ear. The arrow sends them now. The square stops and puts the words in the text box, so you can change them.
+- Today is one simple view for every age: the next thing, the times of today, and three buttons.
+- Community, in Benefits: families share free entry, discounts and quiet places by voice or typing. Himma sorts the words and shows what is missing. Filter by topic or mall. New posts are checked by the AI first; a report hides them. The owner deletes or restores posts at `/feedback#results` with `FEEDBACK_CODE`. Limits: `COMMUNITY_DAILY_PER_IP` (10), `COMMUNITY_DAILY_LIMIT` (200).
 - Ask is a big star button in the bottom bar. Under Himma: small, faded buttons in one row (parking, PoD card, keyboard). More is on the chat page.
 - No internet: your words stay in the box and can be sent when the internet is back. The Android app can also write your words without internet (Settings, Voice and reminders, Talk without internet; Android 13 or newer). Your voice is never saved or sent by Himmapod.
 

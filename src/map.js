@@ -33,7 +33,7 @@ const CMap = {
   async call(method, body, em) {
     const base = this.url(); if (!base) throw new Error('off'); let r;
     try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
-    let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); throw e; } return j;
+    let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); e.why = j && j.why; e.status = r.status; throw e; } return j;
   },
   async load() { const em = this.em, id = this.loadId = (this.loadId || 0) + 1; this.state = 'loading'; this.places = []; this.paint(); try { const j = await this.call('GET', null, em); if (id !== this.loadId || em !== this.em) return;   /* a late answer for another emirate is ignored */ this.places = P2.arr(j.places).filter(p => p && p.key && typeof p.lat === 'number' && typeof p.lon === 'number'); this.state = 'ok'; } catch (e) { if (id !== this.loadId) return; this.state = 'off'; } this.paint(); this.draw(); },
   open() {

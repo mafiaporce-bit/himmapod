@@ -708,13 +708,13 @@ function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.cl
 ].forEach(([l, ...x]) => ['lwStop', 'lwSend', 'lwKept', 'lwPhone', 'lwGoing', 'lwRest', 'lwDeaf', 'lwOffT', 'lwOffS', 'lwGet', 'lwReady', 'lwGetting', 'lwNone'].forEach((k, i) => { STR[l][k] = x[i]; }));
 const isOnline = () => { try { if (window.HimmaAndroid && typeof HimmaAndroid.online === 'function') return !!HimmaAndroid.online(); } catch (e) { } return navigator.onLine !== false; };
 const Live = {
-  el: null, timer: 0, now: '', kept: null, note: '',
+  el: null, timer: 0, now: '', kept: null, note: '', sink: null,   // sink: another page shows the words (Community)
   place() { return UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
   may() { return this.place() && (Mic.active || !!this.kept); },
   /** the microphone opened. Words kept from before stay in front. An older Android app sends no words: then the box waits for the first one. */
   start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { this.end(); if (this.place() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(); } },
   text() { return [this.kept?.text, this.now].filter(Boolean).join(' '); },
-  words(text) { this.now = text; if (this.may()) this.draw(); },
+  words(text) { if (this.sink) { this.sink(text); return; } this.now = text; if (this.may()) this.draw(); },
   /** no internet: keep the words. whole = the person had finished */
   hold(text, whole) { this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
   draw() {

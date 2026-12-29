@@ -32,8 +32,8 @@ export function useStore(s) { storeOverride = s; }
 async function getOffersStore() { if (storeOverride) return storeOverride; const { getStore } = await import('@netlify/blobs'); return getStore({ name: STORE, consistency: 'strong' }); }
 
 /** Reads every record; only new or changed ones are read again (a cached copy keeps it fast). */
-async function readAll(store) {
-  const { blobs: all } = await store.list(); const blobs = all.filter(b => /^[ov]\//.test(b.key));
+export async function readAll(store, keys = /^[ov]\//) {
+  const { blobs: all } = await store.list(); const blobs = all.filter(b => keys.test(b.key));
   let idx = null; try { idx = await store.get('idx', { type: 'json' }); } catch (e) { idx = null; }
   const old = (idx && idx.entries) || {}; const entries = {}; const todo = []; let changed = !idx || Object.keys(old).length !== blobs.length;
   for (const b of blobs) { const e = old[b.key]; if (e && e.etag === b.etag) entries[b.key] = e; else { todo.push(b); changed = true; } }
