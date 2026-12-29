@@ -64,7 +64,7 @@ for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", 
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     img = (SRC / "art" / (name + ".webp")).read_bytes()
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
-for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js", "parking-voice.js", "quiet.js"):
+for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js", "parking-voice.js", "quiet.js", "look-art.js", "look.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
 for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()

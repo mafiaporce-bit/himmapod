@@ -4,7 +4,7 @@
    The canvas and the microphone have separate lifetimes. */
 const grainSky = (() => {
   const VS = `precision highp float;
-attribute vec4 a; attribute vec3 k,st; attribute vec4 er;
+attribute vec4 a; attribute vec3 k,st; attribute vec4 er,cc;   /* cc: the grain's own colour in another look (Look), alpha 0 = the star */
 uniform float T,B,L,Q,W,P,H,Z,D,S,G,E,I,J,K; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
 vec4 m4(vec4 x){return mod(((x*34.)+1.)*x,289.);}
 float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=mod(i,289.);
@@ -29,17 +29,18 @@ void main(){
  vec3 mv=p-o-M; float far=length(mv);
  p+=B*mv*w*w*w*.45;                          /* long plumes */
  p+=(vec3(fract(u*91.7),fract(v*57.3),fract(w*73.1))-.5)*far*far*.20*step(.55,w);   /* loose grains at the edge */
- p-=M; p*=(1.+.05*P)*S; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
+ p-=M; p*=(1.+.05*P)*S; float l=length(p.xy); p.xy*=mix(l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.,1.,cc.a*I);
  float q=1./(1.-p.z*.28); vec2 xy=p.xy*q;
  gl_Position=vec4(xy*.94,0.,1.); if(Y*(p.z+M.z)<0.)gl_Position=vec4(3.,3.,0.,1.);
  float rim=1.-abs(normalize(o).z), side=smoothstep(-.32,.34,o.x*.9-o.y*.35+.10*sn(d*1.4+T*.1));
  side=max(side,back*.9); vec3 cream=vec3(.93,.89,.70), sea=vec3(.38,.66,.76), sage=vec3(.60,.74,.66), dust=vec3(.80,.72,.64);
- cream=mix(cream,vec3(.72,.69,.60),B); sage=mix(sage,vec3(.52,.66,.62),B); vec3 col=mix(cream,sea,side); col=mix(col,mix(vec3(1.,.86,.46),vec3(1.,.66,.36),side*.8),I*.92); col=mix(col,mix(mix(vec3(.10,.27,.42),vec3(.42,.66,.72),smoothstep(.05,.45,er.w)),vec3(1.,.90,.78),smoothstep(.40,.95,er.w)),J); col=mix(col,mix(vec3(1.,.66,.60),vec3(.98,.42,.56),side),(1.-I-J)*.78); col=mix(col,mix(dust,sage,smoothstep(-.25,.30,xy.x)),B*.85);
+ cream=mix(cream,vec3(.72,.69,.60),B); sage=mix(sage,vec3(.52,.66,.62),B); vec3 col=mix(cream,sea,side); col=mix(col,mix(vec3(1.,.86,.46),vec3(1.,.66,.36),side*.8),I*.92); col=mix(col,cc.rgb*1.06,I*cc.a); col=mix(col,mix(mix(vec3(.10,.27,.42),vec3(.42,.66,.72),smoothstep(.05,.45,er.w)),vec3(1.,.90,.78),smoothstep(.40,.95,er.w)),J); col=mix(col,mix(vec3(1.,.66,.60),vec3(.98,.42,.56),side),(1.-I-J)*.78); col=mix(col,mix(dust,sage,smoothstep(-.25,.30,xy.x)),B*.85);
  float band=exp(-pow((o.x*.8+o.y*.55-W)*4.2,2.)); col=mix(col,vec3(.25,.90,.80),band*Q*.85);
  float pulse=exp(-pow((rho-(1.-E)*1.05)*3.6,2.))*E; col=mix(col,vec3(1.,.66,.50),min(.80,pulse*.62+E*.40*(1.-rho*rho))); col=mix(col,vec3(.62,.98,.94),L*.45*smoothstep(.35,1.,rho));
  float core=exp(-dot(xy-vec2(.07,-.06),xy-vec2(.07,-.06))*7.5); vec3 hot=mix(vec3(.24,.80,.72),vec3(.95,.62,.27),H);
  col=mix(col,hot,core*P*B*.95); col=mix(col,vec3(.84,.85,.82),B*smoothstep(.22,.60,far)*.60);
  col=mix(col,vec3(.50,.93,.84),G*.55); float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)*(1.-.75*I)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
+ al*=1.-.72*step(.5,soft)*cc.a*I;
  al=mix(al,soft>.5?.022*er.w:(.30+.60*er.w)*(1.-hair),J);
  c=vec4(col*(1.+.16*E+.14*L)*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
  gl_PointSize=Z*(soft>.5?mix(34.,20.+14.*v+5.,B):(1.25+.75*u*u+J*(.35+1.5*step(.86,u))+.55*B*smoothstep(.2,.6,far))*q);
@@ -112,7 +113,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const U = {}; for (const x of 'TBLQWPHZDMYSGEIJK') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
-    return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), x: gl.getAttribLocation(R, 'x') };
+    return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), cc: gl.getAttribLocation(P, 'cc'), looks: {}, x: gl.getAttribLocation(R, 'x') };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
   /** where the middle of the smoke goes, so it can stay in the ring */
@@ -122,8 +123,9 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   /** without 3D graphics: the same ball and colours, with few grains */
   function simple(c, W, v) {
     c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
-    const star = (v.I ?? 1) > .5, ear = (v.J || 0) > .5;
-    if (ear) { let seed = 7; const pick = earShape(), rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296); for (let i = 0; i < 3200; i++) { const [x, y, , b] = pick(rnd); c.fillStyle = `rgba(${Math.round(70 + 185 * b)},${Math.round(125 + 105 * b)},${Math.round(150 + 50 * b)},${(.25 + .7 * b).toFixed(2)})`; c.beginPath(); c.arc(x, -y, .009, 0, 6.2832); c.fill(); } }
+    const star = (v.I ?? 1) > .5, ear = (v.J || 0) > .5, own = star && Look.key !== 'star' && Look.image(Look.key);
+    if (own) c.drawImage(own, -Look.SIZE, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2);
+    else if (ear) { let seed = 7; const pick = earShape(), rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296); for (let i = 0; i < 3200; i++) { const [x, y, , b] = pick(rnd); c.fillStyle = `rgba(${Math.round(70 + 185 * b)},${Math.round(125 + 105 * b)},${Math.round(150 + 50 * b)},${(.25 + .7 * b).toFixed(2)})`; c.beginPath(); c.arc(x, -y, .009, 0, 6.2832); c.fill(); } }
     else for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323, x = Math.cos(h) * q, z = Math.sin(h) * q;
       const rho = Math.hypot(x, y), a = Math.atan2(x, y), k = .66 * rho * (1 + .025 * Math.sin(x * 5 + v.T) + .05 * v.L * Math.sin(y * 9 + v.T * 5)) / 17, px = 16 * Math.sin(a) ** 3 * k, py = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k - .095;
@@ -138,7 +140,13 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
   function extras(c, W, v) {
     const u = W / 2, soft = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, star = soft((v.I - .45) / .5), ear = soft((v.J - .6) / .4);
     c.save(); c.translate(u, u); c.scale(u * .94, u * .94); c.lineCap = 'round';
-    if (star > .01) {
+    if (star > .01 && Look.key !== 'star' && Look.image(Look.key)) {   // another look: its face, without the balls
+      const f = LOOK_ART[Look.key], z = f.k * .873, X = f.x * Look.SIZE - Math.sin(.24 * Math.sin(v.T * .42)) * .28, Y = f.y * Look.SIZE + Look.DOWN + .06 * z, nap = v.nap || 0;
+      c.save(); c.rotate(-(v.K || 0)); c.translate(X, Y); c.scale(z, z); c.globalAlpha = star; const ink = '#3b2410', blink = nap > .5 || v.jug % 4.2 < .13;
+      for (const x of [-.135, .135]) { c.beginPath(); c.fillStyle = c.strokeStyle = ink; if (blink) { c.lineWidth = .026; c.arc(x, -.075, .045, .15 * Math.PI, .85 * Math.PI); c.stroke(); } else { c.ellipse(x, -.06, .038, .054, 0, 0, 6.2832); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + .012, -.08, .014, 0, 6.2832); c.fill(); } }
+      const low = f.beak ? .085 : 0; if (f.beak) { c.fillStyle = c.strokeStyle = '#f6b040'; c.lineJoin = 'round'; c.lineWidth = .03; c.beginPath(); [[-.062, -.01], [.062, -.01], [.04, .055], [.006, .098], [-.03, .058]].forEach(p => c.lineTo(...p)); c.closePath(); c.fill(); c.stroke(); }
+      c.strokeStyle = ink; c.lineWidth = .028; c.beginPath(); c.arc(0, .015 + low, .10, .12 * Math.PI, .88 * Math.PI); c.stroke(); c.fillStyle = 'rgba(255,120,110,.5)'; for (const x of [-.225, .225]) { c.beginPath(); c.ellipse(x, .035, .046, .03, 0, 0, 6.2832); c.fill(); } c.restore();
+    } else if (star > .01) {
       const dim = Math.min(1, v.D ?? 1), nap = v.nap || 0, side = -.24 * Math.sin(v.T * .42) * .34;
       c.save(); c.translate(0, .17); c.rotate(v.K || 0); c.translate(side, 0); c.globalAlpha = star; c.fillStyle = c.strokeStyle = '#3b2410';
       const blink = nap > .5 || v.jug % 4.2 < .13; for (const x of [-.135, .135]) { c.beginPath(); if (blink) { c.lineWidth = .026; c.arc(x, -.075, .045, .15 * Math.PI, .85 * Math.PI); c.stroke(); } else { c.ellipse(x, -.06, .038, .054, 0, 0, 6.2832); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + .012, -.08, .014, 0, 6.2832); c.fill(); c.fillStyle = '#3b2410'; } }
@@ -154,6 +162,17 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     if (ear > .01) for (let i = 0; i < 3; i++) { const f = (v.jug * .75 + i / 3) % 1, x = -.90 + .40 * f; c.globalAlpha = ear * Math.sin(Math.PI * f) * (.18 + .8 * Math.min(1, v.L || 0)); c.strokeStyle = '#a9f3ec'; c.lineWidth = .022; c.beginPath(); c.arc(x + .12, .06, .30 - .14 * f, Math.PI * .74, Math.PI * 1.26); c.stroke(); }
     c.restore();
   }
+  /** another look: every grain gets a place inside the picture and the colour it has there. Made once for each look, when its picture is loaded. */
+  function lookGrains(key) {
+    if (g.looks[key]) return g.looks[key]; const im = Look.image(key); if (!im) return null;
+    const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N); const px = x.getImageData(0, 0, N, N).data;
+    const small = document.createElement('canvas'); small.width = small.height = 18; const y = small.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(cv, 0, 0, 18, 18); x.clearRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(small, 0, 0, N, N); const round = x.getImageData(0, 0, N, N).data;   // a soft copy = how far the body comes forward
+    const cells = []; for (let i = 0; i < N * N; i++) if (px[i * 4 + 3] > 130) cells.push(i); if (!cells.length) return null;
+    const pos = new Float32Array(g.n * 3), col = new Uint8Array(g.n * 4); let seed = 11; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+    for (let n = 0; n < g.n; n++) { const i = cells[Math.floor(((n * .6180339887 + rnd() * .004) % 1) * cells.length)], u = (i % N + rnd()) / N * 2 - 1, v = 1 - (Math.floor(i / N) + rnd()) / N * 2, c = px.subarray(i * 4, i * 4 + 3), light = .88 + .24 * rnd();
+      pos[n * 3] = u * Look.SIZE; pos[n * 3 + 1] = v * Look.SIZE - Look.DOWN; pos[n * 3 + 2] = .05 + .25 * Math.sqrt(round[i * 4 + 3] / 255); for (let k = 0; k < 3; k++) col[n * 4 + k] = Math.min(255, c[k] * light); col[n * 4 + 3] = 255; }
+    const { gl } = g, pb = gl.createBuffer(), cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW); return g.looks[key] = { pb, cb };
+  }
   /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange, ring 0-1, turn 0-1. share: which part of the grains */
   return function draw(target, v, share = 1) {
     const c = target.getContext('2d'), W = target.width; if (!c) throw new Error('2D drawing unavailable');
@@ -162,10 +181,13 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 56, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 56, 16); gl.enableVertexAttribArray(g.st); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 56, 28); gl.enableVertexAttribArray(g.er); gl.vertexAttribPointer(g.er, 4, gl.FLOAT, false, 56, 40);
+    const own = Look.key !== 'star' && lookGrains(Look.key); if (own) { gl.bindBuffer(gl.ARRAY_BUFFER, own.pb); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, own.cb); gl.enableVertexAttribArray(g.cc); gl.vertexAttribPointer(g.cc, 4, gl.UNSIGNED_BYTE, true, 0, 0); } else { gl.disableVertexAttribArray(g.cc); gl.vertexAttrib4f(g.cc, 0, 0, 0, 0); }
     for (const x of 'TBLQWPHIJK') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform1f(U.E, v.E || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
-    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.cc); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
+    const base = own && Look.image(Look.key); if (base) {   // the same picture softly behind the grains, so small details (feathers, dates) stay clear, also on a slow phone with few grains
+      const s = Math.max(0, Math.min(1, (v.I - .55) / .4)) * Math.min(1, v.D ?? 1); if (s > .01) { const e = .24 * Math.sin(v.T * .42), z = W / 2 * .94 * (v.S ?? 1), q = 1 / (1 - .2 * .28); c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0)); c.scale(z * q * Math.cos(e), z * q); c.globalAlpha = s * .96; c.drawImage(base, -Look.SIZE - Math.sin(e) * .2, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2); c.restore(); } }
     c.drawImage(canvas, 0, 0, W, W); extras(c, W, v);
   };
 })();
