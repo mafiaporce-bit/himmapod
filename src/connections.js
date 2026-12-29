@@ -75,7 +75,7 @@ const Conn = {
       `(?:(?:हिम्मा|मेरे|मेरा|मेरी|नए|नये|नई|नया|कोई|सब|सारे|कृपया|क्या|आप|तुम|मुझे) )*(?:(?:व्हाट्स|वॉट्स|वाट्स) ?[एऐ]प|व्हाट्सएप्प|ईमेल|ई-मेल|जीमेल|संदेश|मैसेज|मेसेज)(?: (?:संदेश|मैसेज|मेसेज|के|को))* (?:पढ़\\S*|देख\\S*|खोल\\S*|चेक|जोड़\\S*|सुना\\S*|आया|आई|आए|है|हैं)(?: (?:करो|करें|कर|दो|दीजिए|सकती|सकते|हो|है|हैं))*`,
       `(?:(?:himma|pwede|puwede|please|mo|ba|bang|nga) )*(?:paki-?)?(?:basahin|basa|tingnan|buksan|i-?check|check|ikonekta)(?: (?:mo|nga|ba|ang|mga|aking|bagong|lahat|ng))* (?:whatsapp|email|gmail|mensahe|sms|message)(?: (?:ko|mo|na|po|ba|messages?|mensahe|emails?))*`, `(?:may|meron)(?: (?:ba|bang|ako|akong|bagong|mga))* (?:email|mensahe|whatsapp|message|sms)(?: (?:ba|ako|akong|ko|sa whatsapp))*`,
       `(?:(?:ഹിമ്മ|എന്റെ|പുതിയ|ദയവായി) )*(?:വാട്ട?്?സ് ?ആപ്പ്|വാട്ട്സ് ?ആപ്പ്|വാട്സാപ്പ്|ഇ-?മെയി(?:ൽ|ലുകൾ)|ജിമെയിൽ|സന്ദേശങ്ങൾ|സന്ദേശം|മെസേജ്)(?: (?:സന്ദേശങ്ങൾ|സന്ദേശം|മെസേജ്\\S*))* (?:വായിക്ക\\S*|വായിക്കൂ|നോക്ക\\S*|തുറക്ക\\S*|ഉണ്ടോ|വന്നോ|ബന്ധിപ്പിക്ക\\S*|കാണിക്ക\\S*)`,
-    ].map(r => new RegExp(`^${r}$`.normalize('NFC'), 'iu'));
+    ].map(r => new RegExp(`^${r}$`.normalize('NFC').replace(/آ/g, 'ا'), 'iu'));
   })(),
   tidy(text) { return String(text || '').normalize('NFC').replace(/[’‘]/g, "'").replace(/[\u064b-\u0652\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ہمّہ/g, 'ہمہ').trim().replace(/[\s.!?؟۔।]+$/u, '').replace(/[,،]/g, ' ').replace(/\s+/g, ' '); },
   asks(text) { const s = this.tidy(text); return s && s.length <= 90 && this.RULES.some(r => r.test(s)) ? this.MAIL.test(s) ? 'E' : 'M' : ''; },
