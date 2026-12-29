@@ -219,4 +219,4 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 @media(min-width:640px){#fsv .fscats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Community, official offers: the help button is readable on the light card */
 .cmpost .cmget.btn{background:#1b4a85!important;color:#fff!important;border:1px solid #8fd0ff!important;box-shadow:none!important}:root[data-contrast=high] .cmpost .cmget.btn{background:#000!important;border:2px solid #fff!important}
-.cmhint>svg:last-child{margin-inline-start:auto}
+.cmhint>span:last-child:not(:only-of-type){flex:none}

@@ -3100,7 +3100,7 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 @media(min-width:640px){#fsv .fscats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Community, official offers: the help button is readable on the light card */
 .cmpost .cmget.btn{background:#1b4a85!important;color:#fff!important;border:1px solid #8fd0ff!important;box-shadow:none!important}:root[data-contrast=high] .cmpost .cmget.btn{background:#000!important;border:2px solid #fff!important}
-.cmhint>svg:last-child{margin-inline-start:auto}
+.cmhint>span:last-child:not(:only-of-type){flex:none}
 
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
