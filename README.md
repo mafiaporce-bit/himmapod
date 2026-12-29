@@ -94,6 +94,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - Himma waits as a happy star that juggles three small balls. After a while without a touch the star closes its eyes.
 - When she listens she becomes a real 3D ear made of dots. When she speaks she becomes a pink heart that beats clearly.
 - While she thinks, the star juggles faster.
+- 4.12: with every word she says, small hearts fly out, float up and burst softly. Off when moving pictures are off.
 
 ## What is new in version 4.10: Himma is a heart
 

@@ -3982,7 +3982,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.11.1'; APP.build = 'himma-shapes-1';
+APP.version = '4.12.0'; APP.build = 'himma-shapes-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -11007,6 +11007,39 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   grainSky(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share);
 }
 
+/* Small hearts that fly out of the heart with every word, float up, and burst softly into dots.
+   They have a see-through canvas of their own over the whole screen. It takes no taps, and it is removed when the last heart is gone. */
+const Hearts = (() => {
+  const COLORS = ['255,150,170', '255,184,150', '255,120,160', '214,160,255', '255,205,214'], sprites = []; let list = [], cv = null, frame = 0, last = 0;
+  function sprite(i) {
+    if (sprites[i]) return sprites[i]; const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 50); g.scale(1.75, 1.75);
+    g.beginPath(); for (let k = 0; k <= 60; k++) { const t = k / 60 * 6.2832; g.lineTo(16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }
+    g.closePath(); g.shadowColor = `rgba(${COLORS[i]},.9)`; g.shadowBlur = 14; g.fillStyle = `rgb(${COLORS[i]})`; g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-7.5, -6, 3.6, 2.4, -.6, 0, 6.2832); g.fill(); return sprites[i] = c;
+  }
+  function clear() { if (frame) cancelAnimationFrame(frame); frame = 0; list = []; cv?.remove(); cv = null; }
+  function step(now) {
+    frame = 0; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!cv) return;
+    const r = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+    const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    list = list.filter(p => (p.age += dt) < p.life + .5);
+    for (const p of list) {
+      const slow = Math.exp(-dt * 1.5); p.vx *= slow; p.vy = p.vy * slow - 16 * dt; p.x += (p.vx + Math.sin(p.age * 3 + p.turn) * 10) * dt; p.y += p.vy * dt;
+      if (p.age < p.life) { const q = Math.min(1, p.age / .22), s = p.size * (q * (2 - q)); g.globalAlpha = .92 * q; g.save(); g.translate(p.x, p.y); g.rotate(Math.sin(p.age * 2.2 + p.turn) * .28); g.drawImage(sprite(p.c), -s, -s, s * 2, s * 2); g.restore(); }
+      else { const b = (p.age - p.life) / .5, e = 1 - (1 - b) ** 2; g.fillStyle = `rgb(${COLORS[p.c]})`; g.globalAlpha = .9 * (1 - b); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + p.turn, d = p.size * (.35 + 1.25 * e); g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.max(.5, p.size * .13 * (1 - b * .6)), 0, 6.2832); g.fill(); } }
+    }
+    g.globalAlpha = 1; if (list.length) frame = requestAnimationFrame(step); else clear();
+  }
+  /** one word: one to three small hearts leave the big one */
+  function word(from, few) {
+    const box = from.getBoundingClientRect(); if (!box.width || list.length > (few ? 10 : 34)) return;
+    if (!cv) { cv = document.createElement('canvas'); cv.className = 'hm-hearts'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${from.closest('#onboard') ? 61 : 31}`; document.body.append(cv); last = performance.now(); }
+    const R = box.width / 2, n = few ? 1 : 2 + (Math.random() < .3 ? 1 : 0);
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 4.6, v = (.75 + Math.random() * .9) * Math.max(95, R * .95); list.push({ x: box.left + R + Math.cos(a) * R * .42, y: box.top + R + Math.sin(a) * R * .36, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 8 + Math.random() * 9, life: 1.1 + Math.random() * .9, age: 0, turn: Math.random() * 6.28, c: Math.floor(Math.random() * COLORS.length) }); }
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+  return { word, clear, get count() { return list.length; } };
+})();
+
 const HimmaFace = (() => {
   'use strict';
   // The loudness of the two recorded greetings, 30 numbers per second.
@@ -11035,6 +11068,13 @@ const HimmaFace = (() => {
     // cadence between events, keeps voices without boundaries responsive too.
     return Math.min(1,.42 + .18*Math.sin(dt*26) + .13*Math.sin(dt*15) + .31*Math.exp(-dt*6));
   }
+  // A word = the phone's own word signal, or the voice getting loud again, or else a talking rhythm.
+  let wordAt = 0, quiet = true, gap = 340, signalAt = -9999;
+  function words(time, level) {
+    let now = false; if (clip) { if (level < .3) quiet = true; else if (level > .45 && quiet) { quiet = false; now = true; } } else if (time - signalAt > 900) now = time - wordAt > gap;
+    if (now && time - wordAt > 170) word(time);
+  }
+  function word(time) { wordAt = time; gap = 280 + Math.random() * 220; Hearts.word(canvas, share < .35); }
   function pause() { if (frame) cancelAnimationFrame(frame); frame = 0; }
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
@@ -11042,7 +11082,7 @@ const HimmaFace = (() => {
     if (force || time - drawn >= (mode === 'ready' ? agentMood.nap > .9 ? 80 : 40 : 32)) {
       drawn = time;
       try {
-        drawVoiceOrb(canvas, time / 1000, mode, strength(time, mode), fixed, share);
+        const loud = strength(time, mode); drawVoiceOrb(canvas, time / 1000, mode, loud, fixed, share); if (mode === 'speaking' && !fixed) words(time, loud);
       } catch (_) {
         // Keep a tappable control even on a device without a drawing context.
         canvas.parentElement.classList.add('hm-no-canvas'); pause(); return;
@@ -11058,7 +11098,7 @@ const HimmaFace = (() => {
     }
   }) : null;
   function stop() {
-    pause(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
+    pause(); Hearts.clear(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
     canvas = clip = null; levelAt = lastLevel = micLevel = 0;
   }
   function mount(root) {
@@ -11085,6 +11125,7 @@ const HimmaFace = (() => {
   }
   function cue(kind) {
     if (kind !== 'end') beat = performance.now();
+    if (kind === 'boundary' && canvas?.dataset.mode === 'speaking' && frame && !still()) { signalAt = beat; if (beat - wordAt > 120) word(beat); }
     if (kind !== 'boundary' && canvas) Himma.paintVoice();
   }
   function level(value, hold) {
