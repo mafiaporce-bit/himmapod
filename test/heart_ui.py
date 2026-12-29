@@ -54,7 +54,13 @@ def chat(b):
     see = lambda s: p.locator('#chat .msg', has_text=s).first.is_visible()
     assert see('NEW ANSWER') and not see('OLD ANSWER'), 'only the new talk'; p.screenshot(path=str(SHOTS / f'heart-{SCHEME}-chat.png'))
     p.click('#oldChat'); assert see('OLD ANSWER') and see('NEW ANSWER'); p.click('#oldChat'); assert not see('OLD ANSWER')
-    assert p.evaluate("State.get().chat.some(m => m.text === 'OLD ANSWER')"), 'hidden, not deleted'; p.close()
+    assert p.evaluate("State.get().chat.some(m => m.text === 'OLD ANSWER')"), 'hidden, not deleted'
+    # an answer that comes while the big heart is open is never hidden
+    p.evaluate("UI.go('today'); UI.go('ask')"); p.wait_for_timeout(300); assert p.evaluate("document.body.classList.contains('hm-front')")
+    p.evaluate("State.get().chat.push({role:'bot',ai:true,text:'FRESH ANSWER'}); State.saveNow(); UI.renderAsk(); Himma.paintVoice(); UI.renderAsk()"); assert see('FRESH ANSWER') and not see('NEW ANSWER')
+    # Undo for something she did stays one tap away after leaving and coming back
+    p.evaluate("(()=>{const s=State.get(); s.undo={id:'u1',ops:[]}; s.chat.push({role:'bot',ai:true,text:'SAVED IT',undoId:'u1'}); State.saveNow(); UI.go('today')})()"); p.wait_for_timeout(200); p.evaluate("UI.go('ask')"); p.wait_for_timeout(400)
+    assert not p.locator('[data-act=ai-undo]').is_visible(); p.click('#oldChat'); p.click('[data-act=ai-undo]'); p.wait_for_timeout(200); assert not p.evaluate('!!State.get().undo'); p.close()
 
 
 def family(b):

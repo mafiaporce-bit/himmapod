@@ -33,7 +33,7 @@ def page(b, at="2026-12-25T14:00:00", w=390, hh=844, lang="en", ctx=None, consen
     p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", agent); p.goto(BASE + "/index.html"); wait(p, 500, live)
     if demo and p.locator("#onboard.show").count(): p.click("[data-act=ob-demo]"); wait(p, 500, live)
     if demo: home(p)
-    p.evaluate("([l, c, card]) => { const s = State.get().settings; s.lang = l; s.aiConsent = c; s.nowCard = card; if (!card) Pro.hide(); State.saveNow(); UI.applySettings(); UI.render(); }", [lang, consent, card]); wait(p, 150, live); return p
+    p.evaluate("([l, c, card]) => { const s = State.get().settings; s.lang = l; s.aiConsent = c; s.nowCard = card; s.showChat = true; if (!card) Pro.hide(); State.saveNow(); UI.applySettings(); UI.render(); }", [lang, consent, card]); wait(p, 150, live); return p
 def wait(p, ms, live=False): p.clock.run_for(ms) if live else p.wait_for_timeout(ms)
 def st(p): return p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
 def say(p, text, ms=500): p.evaluate("UI.go('ask')"); p.fill("#askInput", text); p.evaluate("Act.send(); 0"); p.wait_for_timeout(ms)

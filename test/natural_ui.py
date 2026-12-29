@@ -26,7 +26,7 @@ def page(b, android=False):
     if android: p.evaluate("Object.assign(State.get().settings, {brief:false, nowCard:false})")
     p.click("[data-act=ob-demo]"); p.wait_for_timeout(400)
     p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.voice = 'phone'"); return p
-def bot(p, text): p.evaluate("(x) => { State.get().chat.push({ role: 'bot', ai: true, text: x }); State.save(); UI.go('ask'); UI.renderAsk(); }", text); p.wait_for_timeout(150); p.locator("#chat [data-act=msg-speak]").last.click()
+def bot(p, text): p.evaluate("(x) => { State.get().settings.showChat = true; State.get().chat.push({ role: 'bot', ai: true, text: x }); State.save(); UI.go('ask'); UI.renderAsk(); }", text); p.wait_for_timeout(150); p.locator("#chat [data-act=msg-speak]").last.click()
 def idle(p): p.wait_for_function("!Speech.speaking", timeout=9000)
 said = lambda p: p.evaluate("window.__said.splice(0)")
 LONG = "Good morning Mariam. Omar has speech therapy today at four thirty. I found parking near the entrance. Shall I tell Ahmed? " * 4

@@ -569,7 +569,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       placeReader(false); placeMore(false);
       if (inAsk()) $('#askInput').blur();
       if (Pro.el && Pro.el.parentElement !== document.body) document.body.appendChild(Pro.el);
-      document.body.classList.remove('hm-front','hm-writing','hm-chat');
+      document.body.classList.remove('hm-front','hm-writing','hm-chat'); inFront = false;
       $('#langBtn').textContent = L() === 'ar' ? 'EN' : 'ع';
       HimmaFace.stop();
     }
@@ -652,10 +652,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
 /* Earlier messages stay out of sight. A new talk starts clean, and one button shows or hides the old ones. Nothing is deleted.
    A question that still waits for a yes or a no is never hidden. */
 [['en', 'Show earlier chat', 'Hide earlier chat'], ['ar', 'عرض المحادثة السابقة', 'إخفاء المحادثة السابقة'], ['ur', 'پچھلی گفتگو دکھائیں', 'پچھلی گفتگو چھپائیں'], ['hi', 'पिछली बातचीत दिखाएँ', 'पिछली बातचीत छिपाएँ'], ['tl', 'Ipakita ang lumang usapan', 'Itago ang lumang usapan'], ['ml', 'പഴയ സംഭാഷണം കാണിക്കുക', 'പഴയ സംഭാഷണം മറയ്ക്കുക']].forEach(([l, a, b]) => Object.assign(STR[l], { ocShow: a, ocHide: b }));
-let chatMark = null;
+let chatMark = null, inFront = false;   // the mark is set when the page with the big heart opens, never while it is open: a new answer there must stay visible
 function foldChat() {
   const box = $('#chat'), chat = State.get()?.chat; if (!box || !chat) return;
-  if (document.body.classList.contains('hm-front')) chatMark = chat[chat.length - 1] || null;
+  const front = UI.tab === 'ask' && document.body.classList.contains('hm-front'); if (front && !inFront) chatMark = chat[chat.length - 1] || null; inFront = front;
   let cut = chatMark ? chat.lastIndexOf(chatMark) : -1; if (cut === chat.length - 1 && cut >= 0 && (Chat.waiting() || Msg.live())) cut--;
   const rows = [...box.children].filter(e => e.classList.contains('msg') && e.getAttribute('role') !== 'status'), base = chat.length - rows.length, show = State.get().settings.showChat === true; let old = 0;
   rows.forEach((e, i) => { const past = base + i <= cut; if (past) old++; e.hidden = past && !show; });
