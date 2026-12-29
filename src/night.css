@@ -166,3 +166,11 @@ body.bigtext .ezhead:has(.cmwhat){flex-wrap:wrap}body.bigtext .cmwhat{flex:1 1 6
 /* the microphone sits inside the box to share, so all the words fit */
 .ezhead .cmwhat{margin-inline-end:-52px;padding-inline:13px 46px;font-size:.92rem;color:var(--ink)}.ezhead .cmmic{position:relative;background:none;border-color:transparent;color:var(--accent)}body.bigtext .ezhead .cmwhat{margin-inline-end:-52px}body.bigtext .cmpick{padding-inline:11px 7px;gap:5px}body.bigtext .cmpick>svg:first-child{display:none}
 .ezhead .cmmic.on{color:#ffd98a;animation:pulse2 1.1s infinite}body.nomove .cmmic.on{animation:none}
+/* small, tidy posts: three short lines on top, one coloured line, and a little logo on each label */
+.cmfeed{gap:11px}.cmpost{border-radius:18px}.cmpost header,[dir=rtl] .cmpost header{padding:9px 13px 8px;gap:10px}.cmpost header{padding-inline-end:4px!important}.cmava{width:38px;height:38px}.cmava svg{width:21px;height:21px}
+.cmpost header b{font-size:.94rem;line-height:1.22}.cmpost header span{font-size:.8rem;line-height:1.3}.cmpost header .cmday{font-size:.75rem}.cmdots{width:44px;height:44px}.cmdots svg{width:20px;height:20px}
+.cmtopic{min-height:54px;padding:9px 18px}.cmtopic h2{font-size:1.08rem;line-height:1.22}.cmtopic svg{width:66px;height:66px;inset-inline-end:-6px;bottom:-14px}
+.cmtext{padding:8px 13px 0;font-size:.84rem;line-height:1.35}.cmtext p{display:flex;gap:7px;margin:0 0 3px}.cmtext svg,.cmtags svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cmtext svg{margin-top:.08em;color:var(--ink-2)}.cmtext small{font-size:inherit}
+.cmpost .cmtags{padding:7px 12px 9px;gap:5px 9px}.cmpost .cmtags em{display:inline-flex;align-items:center;gap:3px;padding:0;background:none;border-radius:0;font-size:.72rem;font-weight:550;white-space:nowrap;color:var(--ink)}.cmpost .cmtags .ok{color:var(--ok-ink)}.cmpost .cmtags .new{color:var(--warn-ink)}
+.cmpost footer button{min-height:44px;padding:4px;font-size:.84rem;gap:6px}.cmpost footer svg{width:18px;height:18px}
+.cmpost header :is(b,span){text-align:left}[dir=rtl] .cmpost header :is(b,span){text-align:right}.cmpost .cmtags svg{width:16px;height:16px;stroke-width:2.1}
