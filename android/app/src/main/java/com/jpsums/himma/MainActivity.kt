@@ -41,6 +41,7 @@ class MainActivity : Activity() {
         private const val REQ_PERMS = 78
         private const val REQ_GEO = 79
         private const val REQ_SMS = 80
+        private const val REQ_REM = 81
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -60,7 +61,10 @@ class MainActivity : Activity() {
     private var geoWaiting = false
     private var geoRetry = 0
     private var pendingShare: String? = null
-    private var pageReady = false
+    private var pendingOpen: String? = null   // a tapped reminder, until the page is there and the phone is unlocked
+    private var remWaiting = false
+    private var remRetry = 0
+    @Volatile private var pageReady = false
     private var pendingWake = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,6 +111,7 @@ class MainActivity : Activity() {
                 pageReady = true
                 if (pendingWake) { pendingWake = false; js("HimmaNative.onWake(${phoneLocked()})") }
                 pendingShare?.let { pendingShare = null; js("HimmaNative.onShared(${JSONObject.quote(it)})") }
+                sendOpen()
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -137,6 +142,7 @@ class MainActivity : Activity() {
         }
         File(cacheDir, "photos").deleteRecursively()   // the last photo does not stay on the phone
         web.loadUrl(START)
+        if (savedInstanceState != null) intent?.removeExtra(Reminders.OPEN)   // opened again by Android: that tap was long ago
         handleIntent(intent)
         askFirstPermissions()
     }
@@ -201,10 +207,25 @@ class MainActivity : Activity() {
             if (text.isNotBlank()) { if (pageReady) js("HimmaNative.onShared(${JSONObject.quote(text)})") else pendingShare = text }
             return
         }
+        i.getStringExtra(Reminders.OPEN)?.let { id ->   // a reminder in the notifications was tapped
+            i.removeExtra(Reminders.OPEN)
+            if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) { pendingOpen = id.take(300); if (phoneLocked()) askUnlock() else sendOpen() }
+        }
         if (!i.getBooleanExtra("wake", false)) return
         i.removeExtra("wake")
         onWake()
     }
+
+    /** Tells the page which reminder was tapped: only when it is ready and the phone is unlocked. */
+    private fun sendOpen() {
+        val id = pendingOpen ?: return
+        if (!pageReady || phoneLocked()) return
+        pendingOpen = null
+        js("HimmaNative.onReminderOpen&&HimmaNative.onReminderOpen(${JSONObject.quote(id)})")
+    }
+
+    /** The page is open in front, so it can show its own reminder card. */
+    fun pageInFront(): Boolean = inForeground && pageReady && !gone
 
     /** "Hey Himma" was heard: show over the lock screen and start talking. */
     fun onWake() {
@@ -233,7 +254,8 @@ class MainActivity : Activity() {
         if (!phoneLocked()) { js("HimmaNative.onUnlocked()"); return }
         try {
             getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() { js("HimmaNative.onUnlocked()") }
+                override fun onDismissSucceeded() { js("HimmaNative.onUnlocked()"); sendOpen() }
+                override fun onDismissError() { sendOpen() }   // it was open already
             })
         } catch (_: Exception) { }
     }
@@ -248,9 +270,10 @@ class MainActivity : Activity() {
     fun setWake(on: Boolean) {
         prefs(this).edit().putBoolean("wake_on", on).apply()
         if (on) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMic(); return }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMic(true); return }
             if (!WakeWordService.modelReady(this)) WakeWordService.download(this)
             startWake()
+            askMic(true)   // the microphone is allowed already: asks only for notifications, if they are missing
         } else {
             try { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_OFF)) } catch (_: Exception) { }
         }
@@ -262,9 +285,10 @@ class MainActivity : Activity() {
         try { startForegroundService(Intent(this, WakeWordService::class.java)) } catch (_: Exception) { }
     }
 
-    fun askMic() {
+    /** notes = also ask for notifications ("Hey Himma" needs them). The first start asks only for the microphone. */
+    fun askMic(notes: Boolean = false) {
         val want = mutableListOf(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (notes && Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) { permsAsking = true; requestPermissions(missing.toTypedArray(), REQ_PERMS) }
     }
@@ -274,6 +298,24 @@ class MainActivity : Activity() {
         if (sms.state() != "ask") { js("HimmaNative.onSmsPermission(${sms.state() == "ok"})"); return }
         permsAsking = true
         requestPermissions(arrayOf(Manifest.permission.SEND_SMS), REQ_SMS)
+    }
+
+    /** Reminders were switched on: ask for notifications if needed, then tell the page. */
+    fun askReminders() {
+        remWaiting = false
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (permsAsking) { remWaiting = true; return }
+            permsAsking = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_REM)
+        } else remindersReady()
+    }
+
+    private fun remindersReady() { remRetry = 0; Reminders.setOn(this, Reminders.allowed(this)); tellReminders() }
+
+    fun tellReminders() {
+        val s = Reminders.state(this)
+        Reminders.told = s
+        js("HimmaNative.onReminders&&HimmaNative.onReminders($s)")
     }
 
     private fun askFirstPermissions() {
@@ -287,6 +329,10 @@ class MainActivity : Activity() {
         permsAsking = false
         if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
         if (requestCode == REQ_SMS) js("HimmaNative.onSmsPermission(${sms.state() == "ok"})")
+        if (requestCode == REQ_REM) {
+            if (grantResults.isEmpty() && remRetry++ < 1) { askReminders(); return }   // the question was interrupted: ask again
+            remindersReady()
+        }
         if (requestCode == REQ_GEO) {
             val ok = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
             val origin = geoOrigin
@@ -294,7 +340,7 @@ class MainActivity : Activity() {
             geoCb?.invoke(origin, ok, false)
             geoCb = null; geoOrigin = null; geoRetry = 0
         }
-        if (geoWaiting && geoCb != null) askGeo()
+        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders()
     }
 
     private fun photoUri(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.photos", f)
@@ -329,6 +375,9 @@ class MainActivity : Activity() {
         inForeground = true
         startWake()
         js("HimmaNative.onResume(${phoneLocked()})")
+        Reminders.resume(this)
+        if (pageReady && Reminders.told.isNotEmpty() && Reminders.told != Reminders.state(this)) tellReminders()
+        sendOpen()
     }
 
     override fun onPause() {

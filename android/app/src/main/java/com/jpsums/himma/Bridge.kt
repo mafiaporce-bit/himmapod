@@ -76,5 +76,18 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun smsState(): String = a.sms.state()
     @JavascriptInterface fun askSms() { a.runOnUiThread { a.askSms() } }
     @JavascriptInterface fun sendSms(number: String, text: String, id: String) { a.runOnUiThread { a.sms.send(number, text, id) } }
+    /** Real phone reminders (Reminders.kt): they come with the app closed. Off until the person switches them on. */
+    @JavascriptInterface fun remState(): String = Reminders.state(a).also { Reminders.told = it }
+    @JavascriptInterface fun remOn() { a.runOnUiThread { a.askReminders() } }
+    @JavascriptInterface fun remOff() { Reminders.setOn(a, false); a.runOnUiThread { a.tellReminders() } }
+    @JavascriptInterface fun remSettings() {
+        a.runOnUiThread {
+            try { a.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName)) }
+            catch (_: Exception) { try { a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { } }
+        }
+    }
+    @JavascriptInterface fun remPlan(json: String) { Reminders.plan(a, json) }
+    @JavascriptInterface fun remTake(): String = Reminders.take(a)
+    @JavascriptInterface fun remTest(json: String) { Reminders.test(a, json) }
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }
