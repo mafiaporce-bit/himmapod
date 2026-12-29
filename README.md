@@ -98,6 +98,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - The page to share something is shorter and in line. Himma waits 3 seconds of silence before she answers.
 - The speaker button on the Ask page turns Himma's voice off and on.
 - Activities: big buttons in line, one colour for each group.
+- Family sharing: the code is black on white with a copy button, short numbered steps, and the other options under Settings.
 
 ## What is new in version 4.16: Parking Finder
 - Services > Accessible parking: a map and a list, nearest first, with the distance. Search for a place, choose 500 m to 10 km.

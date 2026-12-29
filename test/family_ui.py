@@ -64,9 +64,9 @@ try:
         assert C.evaluate("Fam.on()") is False and "replaced" in C.locator("#sheetBody").inner_text(); C.click("#famJoin"); C.wait_for_timeout(3000); assert C.evaluate("Fam.on()") is True and "Swimming" in titles(C) and len(C.evaluate("State.get().benefits")) == 7
         sync(A); assert len(A.evaluate("Fam.devices()")) == 3; A.evaluate("UI.go('family')"); A.wait_for_timeout(200); assert "3 phones" in A.locator("#s-family [data-act=fam-open]").inner_text()
         # --- C stops on its own phone: the others carry on
-        C.click("#famLeave"); C.wait_for_timeout(150); C.click("#famLeave"); C.wait_for_timeout(500); assert C.evaluate("Fam.on()") is False and "Swimming" in titles(C); sync(A)
+        C.click(".fammore summary"); C.click("#famLeave"); C.wait_for_timeout(150); C.click("#famLeave"); C.wait_for_timeout(500); assert C.evaluate("Fam.on()") is False and "Swimming" in titles(C); sync(A)
         # --- A deletes the shared copy: B is told and keeps its plan
-        A.click("[data-act=fam-open]"); A.wait_for_timeout(350); A.click("#famDel"); A.wait_for_timeout(150); A.click("#famDel"); A.wait_for_timeout(1200); assert store() == [] and A.evaluate("Fam.on()") is False
+        A.click("[data-act=fam-open]"); A.wait_for_timeout(350); A.click(".fammore summary"); A.click("#famDel"); A.wait_for_timeout(150); A.click("#famDel"); A.wait_for_timeout(1200); assert store() == [] and A.evaluate("Fam.on()") is False
         assert B.evaluate("Fam.sync(true)") is False and B.evaluate("Fam.on()") is False and "Swimming" in titles(B); B.wait_for_timeout(300); assert "stopped" in B.locator("#toast").inner_text()
         # Arabic sheet
         A.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.render(); Act['fam-open']()"); A.wait_for_timeout(350); assert "مشاركة العائلة" in A.locator("#sheetTitle").inner_text(); shot(A, "04-ar")

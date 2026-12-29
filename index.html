@@ -3103,6 +3103,14 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 .cmhint>span:last-child:not(:only-of-type){flex:none}
 /* Himma's voice is off: the crossed speaker is yellow, so it is easy to see */
 #readBtn.muted{border:1.5px solid #ffd98a!important;color:#ffd98a!important}
+/* Family sharing: the code is black on white, with a copy button beside it */
+#sheet .famcode{background:#fff!important;border:1px solid #c9d6ee!important;border-radius:22px;padding:14px 14px 16px;margin-top:12px;text-align:start}#sheet .famcode small{color:#41506e!important;font-size:.88rem;font-weight:600;padding-inline-start:3px}
+.famrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}#sheet .famrow b{flex:1 1 auto;margin:0;color:#000!important;font-size:min(1.62rem,6.6vw);letter-spacing:.02em;white-space:nowrap}
+#famCopy{display:grid;justify-items:center;gap:2px;flex:none;min-width:66px;min-height:60px;padding:7px 9px;border-radius:15px;border:1.5px solid #14438a;background:#e9f1ff;color:#0f2f66;font-weight:650;font-size:.82rem}#famCopy svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#famCopy.ok{background:#d7f3e4;border-color:#12704c;color:#0b5237}
+#sheet .famwa{margin-top:11px;min-height:58px;background:#12704c!important;color:#fff!important;border:1px solid #7fe0b6!important;font-size:1.04rem;font-weight:650}
+.famonly{display:flex;gap:9px;align-items:center;margin:11px 3px 0;font-size:.88rem;color:var(--ink-2);line-height:1.35}.famonly svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.famhow{margin:16px 0;padding:13px 15px;border:1px solid var(--line);border-radius:20px}.famhow ol{list-style:none;margin:9px 0 0;padding:0;counter-reset:f;display:grid;gap:8px}.famhow li{counter-increment:f;display:flex;align-items:center;gap:11px;font-size:.98rem}.famhow li::before{content:counter(f);flex:none;width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#1b4a85;color:#fff;font-weight:700;font-size:.88rem}
+#famDev{margin:6px 0 14px}.fammore{border:1px solid var(--line);border-radius:20px;padding:0 14px}.fammore[open]{padding-bottom:14px}.fammore summary{display:flex;align-items:center;gap:11px;min-height:54px;font-weight:600;cursor:pointer;list-style:none}.fammore summary::-webkit-details-marker{display:none}.fammore summary span{flex:1}.fammore summary .chev{flex:none}.fammore summary svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fammore[open] summary>:last-child{transform:rotate(90deg)}
 
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
@@ -6608,6 +6616,8 @@ UI.renderFamily = function () {
   _renderFamilyFam.call(this); const lists = $$('#s-family .list'); const last = lists[lists.length - 1]; const n = Fam.devices().length;
   if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'fam-open', icon: ICON.family, cls: 'therapy', title: t('famT'), sub: h(Fam.on() ? (n > 1 ? t('famOnSub', { n }) : t('famOnSub1')) : t('famOff')), end: ICON.chev }));
 };
+const FAM_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.500" y="8.500" width="12" height="12" rx="2.600"/><path d="M15.500 8.500V6a2.500 2.500 0 0 0-2.500-2.500H6A2.500 2.500 0 0 0 3.500 6v7A2.500 2.500 0 0 0 6 15.500h2.500"/></svg>';
+Object.entries({ en: 'Give this code only to your family. With it they can see and change your plan.', ar: 'أعطِ هذا الرمز لعائلتك فقط. به يمكنهم رؤية خطتك وتغييرها.', ur: 'یہ کوڈ صرف اپنے خاندان کو دیں۔ اس سے وہ آپ کا پلان دیکھ اور بدل سکتے ہیں۔', hi: 'यह कोड सिर्फ़ अपने परिवार को दें। इससे वे आपकी योजना देख और बदल सकते हैं।', tl: 'Ibigay lang ang code na ito sa pamilya mo. Makikita at mababago nila ang plano mo.', ml: 'ഈ കോഡ് കുടുംബത്തിന് മാത്രം നൽകൂ. ഇതുകൊണ്ട് അവർക്ക് നിങ്ങളുടെ പ്ലാൻ കാണാനും മാറ്റാനും കഴിയും.' }).forEach(([l, x]) => { if (STR[l]) STR[l].famOnly = x; });
 Act['fam-open'] = () => {
   const c = Fam.cfg(); const why = Fam.why(); const nameField = `<div class="field"><label for="famName">${t('famName')}</label><input class="input" id="famName" dir="auto" maxlength="30" value="${h(c.name || '')}" placeholder="${h(Fam.devName())}"></div>`;
   const saveName = () => { const el = $('#famName'); if (el) { const v = el.value.trim().slice(0, 30); if (v !== (c.name || '')) { c.name = v; if (c.code) c.dirty = true; State.save(); } } };
@@ -6628,17 +6638,21 @@ Act['fam-open'] = () => {
     return;
   }
   const code = Fam.pretty(c.code); const site = window.HimmaAndroid ? '' : location.origin + '\n';
+  // the way on the other phone, as short numbered steps (the text has arrows between them)
+  const [lead, ...rest] = t('famHow').split(/[:：]/), steps = rest.join(':').split(/[→←]/).map(x => x.trim().replace(/[.।۔]$/, '')).filter(Boolean), up = x => x.charAt(0).toUpperCase() + x.slice(1);
   UI.sheet(t('famT'), `<div id="famSt" class="alert ok" role="status">${Fam.statusHTML()}</div>
-    <div class="famcode"><small>${t('famCode')}</small><b dir="ltr" id="famCodeShow">${h(code)}</b><div class="row"><button class="btn sm" id="famCopy">${t('copy')}</button><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('famSendMsg', { site, code }))}">${t('famSend')}</a></div></div>
-    <p class="small" style="margin:10px 0 14px">${h(t('famHow'))}</p>
-    <span class="lbl">${t('famDevices')}</span><div id="famDev" style="margin-bottom:12px">${Fam.devHTML()}</div>
-    ${nameField}
+    <div class="famcode"><small>${h(t('famCode'))}</small><div class="famrow"><b dir="ltr" id="famCodeShow">${h(code)}</b><button id="famCopy" aria-label="${h(t('copy'))}: ${h(t('famCode'))}">${FAM_COPY}<span>${h(t('copy'))}</span></button></div></div>
+    <a class="btn block famwa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('famSendMsg', { site, code }))}">${ICON.msg}<span>${h(t('famSend'))}</span></a>
+    <p class="famonly">${Easy.I.lock}<span>${h(t('famOnly'))}</span></p>
+    <section class="famhow"><b>${h(lead)}</b><ol>${steps.map(x => `<li><span>${h(up(x))}</span></li>`).join('')}</ol></section>
+    <span class="lbl">${h(t('famDevices'))}</span><div id="famDev">${Fam.devHTML()}</div>
+    <details class="fammore"><summary>${Easy.I.gear}<span>${h(t('ezSet'))}</span>${ICON.chev}</summary>${nameField}
     <button class="btn block" id="famSync">${t('famSync')}</button>
     <button class="btn block" id="famLeave" style="margin-top:10px">${t('famLeave')}</button>
     <button class="btn block danger" id="famDel" style="margin-top:10px">${t('famDelete')}</button>
-    <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p>`, [{ label: t('close'), cls: 'primary', onClick: () => { saveName(); UI.render(); } }]);
+    <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p></details>`, [{ label: t('close'), cls: 'primary', onClick: () => { saveName(); UI.render(); } }]);
   Fam.paint();
-  $('#famCopy').addEventListener('click', () => P2.copy(code));
+  $('#famCopy').addEventListener('click', e => { const b = e.currentTarget; P2.copy(code); const v = $('svg', b); if (v) v.outerHTML = ICON.check; b.classList.add('ok'); setTimeout(() => { const y = $('svg', b); if (y) y.outerHTML = FAM_COPY; b.classList.remove('ok'); }, 2500); });
   $('#famSync').addEventListener('click', async () => { saveName(); await Fam.sync(true); Fam.paint(); });
   const twice = (id, q, run) => $(id).addEventListener('click', async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.insertAdjacentHTML('afterend', `<p class="small" style="margin-top:8px">${h(t(q))}</p>`); b.textContent = `${t('yes')} — ${b.textContent}`; return; } b.disabled = true; try { await run(); UI.closeSheet(); UI.render(); } catch (err) { b.disabled = false; UI.toast(Fam.msg(err), 5000); } });
   twice('#famLeave', 'famLeaveQ', async () => { Fam.stopLocal('famLeft'); });

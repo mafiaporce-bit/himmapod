@@ -228,6 +228,8 @@ UI.renderFamily = function () {
   _renderFamilyFam.call(this); const lists = $$('#s-family .list'); const last = lists[lists.length - 1]; const n = Fam.devices().length;
   if (last) last.insertAdjacentHTML('afterbegin', this.item({ act: 'fam-open', icon: ICON.family, cls: 'therapy', title: t('famT'), sub: h(Fam.on() ? (n > 1 ? t('famOnSub', { n }) : t('famOnSub1')) : t('famOff')), end: ICON.chev }));
 };
+const FAM_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.500" y="8.500" width="12" height="12" rx="2.600"/><path d="M15.500 8.500V6a2.500 2.500 0 0 0-2.500-2.500H6A2.500 2.500 0 0 0 3.500 6v7A2.500 2.500 0 0 0 6 15.500h2.500"/></svg>';
+Object.entries({ en: 'Give this code only to your family. With it they can see and change your plan.', ar: 'أعطِ هذا الرمز لعائلتك فقط. به يمكنهم رؤية خطتك وتغييرها.', ur: 'یہ کوڈ صرف اپنے خاندان کو دیں۔ اس سے وہ آپ کا پلان دیکھ اور بدل سکتے ہیں۔', hi: 'यह कोड सिर्फ़ अपने परिवार को दें। इससे वे आपकी योजना देख और बदल सकते हैं।', tl: 'Ibigay lang ang code na ito sa pamilya mo. Makikita at mababago nila ang plano mo.', ml: 'ഈ കോഡ് കുടുംബത്തിന് മാത്രം നൽകൂ. ഇതുകൊണ്ട് അവർക്ക് നിങ്ങളുടെ പ്ലാൻ കാണാനും മാറ്റാനും കഴിയും.' }).forEach(([l, x]) => { if (STR[l]) STR[l].famOnly = x; });
 Act['fam-open'] = () => {
   const c = Fam.cfg(); const why = Fam.why(); const nameField = `<div class="field"><label for="famName">${t('famName')}</label><input class="input" id="famName" dir="auto" maxlength="30" value="${h(c.name || '')}" placeholder="${h(Fam.devName())}"></div>`;
   const saveName = () => { const el = $('#famName'); if (el) { const v = el.value.trim().slice(0, 30); if (v !== (c.name || '')) { c.name = v; if (c.code) c.dirty = true; State.save(); } } };
@@ -248,17 +250,21 @@ Act['fam-open'] = () => {
     return;
   }
   const code = Fam.pretty(c.code); const site = window.HimmaAndroid ? '' : location.origin + '\n';
+  // the way on the other phone, as short numbered steps (the text has arrows between them)
+  const [lead, ...rest] = t('famHow').split(/[:：]/), steps = rest.join(':').split(/[→←]/).map(x => x.trim().replace(/[.।۔]$/, '')).filter(Boolean), up = x => x.charAt(0).toUpperCase() + x.slice(1);
   UI.sheet(t('famT'), `<div id="famSt" class="alert ok" role="status">${Fam.statusHTML()}</div>
-    <div class="famcode"><small>${t('famCode')}</small><b dir="ltr" id="famCodeShow">${h(code)}</b><div class="row"><button class="btn sm" id="famCopy">${t('copy')}</button><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('famSendMsg', { site, code }))}">${t('famSend')}</a></div></div>
-    <p class="small" style="margin:10px 0 14px">${h(t('famHow'))}</p>
-    <span class="lbl">${t('famDevices')}</span><div id="famDev" style="margin-bottom:12px">${Fam.devHTML()}</div>
-    ${nameField}
+    <div class="famcode"><small>${h(t('famCode'))}</small><div class="famrow"><b dir="ltr" id="famCodeShow">${h(code)}</b><button id="famCopy" aria-label="${h(t('copy'))}: ${h(t('famCode'))}">${FAM_COPY}<span>${h(t('copy'))}</span></button></div></div>
+    <a class="btn block famwa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('famSendMsg', { site, code }))}">${ICON.msg}<span>${h(t('famSend'))}</span></a>
+    <p class="famonly">${Easy.I.lock}<span>${h(t('famOnly'))}</span></p>
+    <section class="famhow"><b>${h(lead)}</b><ol>${steps.map(x => `<li><span>${h(up(x))}</span></li>`).join('')}</ol></section>
+    <span class="lbl">${h(t('famDevices'))}</span><div id="famDev">${Fam.devHTML()}</div>
+    <details class="fammore"><summary>${Easy.I.gear}<span>${h(t('ezSet'))}</span>${ICON.chev}</summary>${nameField}
     <button class="btn block" id="famSync">${t('famSync')}</button>
     <button class="btn block" id="famLeave" style="margin-top:10px">${t('famLeave')}</button>
     <button class="btn block danger" id="famDel" style="margin-top:10px">${t('famDelete')}</button>
-    <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p>`, [{ label: t('close'), cls: 'primary', onClick: () => { saveName(); UI.render(); } }]);
+    <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p></details>`, [{ label: t('close'), cls: 'primary', onClick: () => { saveName(); UI.render(); } }]);
   Fam.paint();
-  $('#famCopy').addEventListener('click', () => P2.copy(code));
+  $('#famCopy').addEventListener('click', e => { const b = e.currentTarget; P2.copy(code); const v = $('svg', b); if (v) v.outerHTML = ICON.check; b.classList.add('ok'); setTimeout(() => { const y = $('svg', b); if (y) y.outerHTML = FAM_COPY; b.classList.remove('ok'); }, 2500); });
   $('#famSync').addEventListener('click', async () => { saveName(); await Fam.sync(true); Fam.paint(); });
   const twice = (id, q, run) => $(id).addEventListener('click', async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.insertAdjacentHTML('afterend', `<p class="small" style="margin-top:8px">${h(t(q))}</p>`); b.textContent = `${t('yes')} — ${b.textContent}`; return; } b.disabled = true; try { await run(); UI.closeSheet(); UI.render(); } catch (err) { b.disabled = false; UI.toast(Fam.msg(err), 5000); } });
   twice('#famLeave', 'famLeaveQ', async () => { Fam.stopLocal('famLeft'); });
