@@ -1,0 +1,27 @@
+name: Record Himma's voice
+
+# Only by hand, or when the list of sentences changes on the branch himma-voice. It never runs for other people's copies.
+on:
+  push:
+    branches: [ himma-voice ]
+    paths: [ 'src/voice/**', '.github/workflows/record-voice.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    if: github.repository == 'mafiaporce-bit/himmapod'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the fixed sentences
+        env:
+          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+        run: python3 src/voice/record.py out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: himma-voice-en
+          path: out
+          retention-days: 7
