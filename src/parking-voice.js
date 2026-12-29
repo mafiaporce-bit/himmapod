@@ -109,7 +109,7 @@
     const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Himma.leave(); Chat.push({ role: 'me', local: true, text }); Agent.busy = true; UI.renderAsk(); let a; try { a = await Park.answer(q); } catch (e) { console.warn('parking', e); a = { msg: { text: t('pkOff') } }; } finally { Agent.busy = false; }
     const msg = { role: 'bot', local: true, ...a.msg }; Chat.push(msg); UI.renderAsk(); const said = [msg.text, msg.tail].filter(Boolean).join(' ');
     if (voice && !window.Hands?.on) Chat.saySoon(msg);
-    if (a.spot && UI.tab === 'ask' && !document.hidden) { if (window.Lock?.on) UI.toast(t('pkLock')); else Nav.go(a.spot, { wait: voice || window.Hands?.on ? Math.min(6000, 1200 + said.length * 45) : 0 }); }   // she says it first, then the navigation opens
+    if (a.spot && UI.tab === 'ask' && !document.hidden) { if (window.Lock?.on) UI.toast(t('pkLock')); else Nav.go(a.spot, { wait: !Quiet.on && (voice || window.Hands?.on) ? Math.min(6000, 1200 + said.length * 45) : 0 }); }   // she says it first, then the navigation opens
   };
 }
 /* Settings, Voice and reminders: which navigation app opens */

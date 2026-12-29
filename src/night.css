@@ -220,3 +220,5 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 /* Community, official offers: the help button is readable on the light card */
 .cmpost .cmget.btn{background:#1b4a85!important;color:#fff!important;border:1px solid #8fd0ff!important;box-shadow:none!important}:root[data-contrast=high] .cmpost .cmget.btn{background:#000!important;border:2px solid #fff!important}
 .cmhint>span:last-child:not(:only-of-type){flex:none}
+/* Himma's voice is off: the crossed speaker is yellow, so it is easy to see */
+#readBtn.muted{border:1.5px solid #ffd98a!important;color:#ffd98a!important}

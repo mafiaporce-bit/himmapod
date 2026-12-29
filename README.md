@@ -96,6 +96,8 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - "Help me get it" on every offer: one step at a time, read aloud, with the official page, parking near the place, and Himma.
 - "What is on today?" shows each reminder with Cancel (only that day) and Undo. Medicine has no Cancel button there.
 - The page to share something is shorter and in line. Himma waits 3 seconds of silence before she answers.
+- The speaker button on the Ask page turns Himma's voice off and on.
+- Activities: big buttons in line, one colour for each group.
 
 ## What is new in version 4.16: Parking Finder
 - Services > Accessible parking: a map and a list, nearest first, with the distance. Search for a place, choose 500 m to 10 km.

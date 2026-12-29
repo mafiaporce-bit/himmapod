@@ -125,12 +125,12 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const message=greetingLine().slice(0,2).join(' ');
     if(!greetingOpen && !Task.step) Overlays.push('hm');
     Task.clear();
-    greetingOpen=true; optionsShown=!(voice || window.Hands?.on);
+    greetingOpen=true; optionsShown=Quiet.on || !(voice || window.Hands?.on);
     returned=front=true;editing=declined=false;
     $('#askInput').blur();
     render();scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true});
-    if(voice && !window.Hands?.on) hear();
+    if(voice && !window.Hands?.on && !Quiet.on) hear();
     return {himma:message};
   }
   function tryGreeting() {
@@ -203,11 +203,12 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const read = $('#readBtn');
     if (read) {
       const local = ask && front;
-      const label = local ? t(playing ? 'stop' : 'hmHear') : t('readScreen');
-      if (local) html(read,ico(playing ? 'stop' : 'sound') + '<span>' + h(t(playing ? 'stop' : 'listen')) + '</span>');
+      const label = local ? t(Quiet.on ? 'qOff' : 'qOn') : t('readScreen');
+      if (local) html(read,(Quiet.on ? Quiet.MUTE : ico('sound')) + '<span>' + h(t('qName')) + '</span>');   // her voice off or on
       read.setAttribute('aria-label',label);
       if (local) read.title = label; else read.removeAttribute('title');
-      read.classList.toggle('hm-playing', local && playing);
+      read.classList.toggle('hm-playing', local && playing && !Quiet.on); read.classList.toggle('muted', local && Quiet.on);
+      if (local) read.setAttribute('aria-pressed', String(Quiet.on)); else read.removeAttribute('aria-pressed');
     }
     const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
     if (!button || locked()) return;
@@ -255,7 +256,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         $('#hmAgent .hm-hero').append(read);
       }
     } else if (read.classList.contains('hm-listen')) {
-      read.classList.remove('hm-listen','hm-playing');
+      read.classList.remove('hm-listen','hm-playing','muted'); read.removeAttribute('aria-pressed');
       read.innerHTML = screenIcon; read._hm = null;
       $('span',read).textContent = t('listen');
       read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title');
@@ -476,7 +477,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const copy = $('#hmAgent .hm-copy');
     copy.tabIndex = -1; copy.focus({preventScroll:true});
     const message = prompt.title + ' ' + prompt.question;
-    if (speak && !window.Hands?.on) Speech.speak(message);
+    if (speak && !window.Hands?.on && !Quiet.on) Speech.speak(message);
     return { himma: message };
   }
   function offerPage(key, voice) {
@@ -493,7 +494,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (!HimmaActions.accept(key)) UI.toast(t('sfOld'));
     } else {
       $('#bigMic').focus({preventScroll:true});
-      if (voice && !window.Hands?.on) Speech.speak(t('hmElse'));
+      if (voice && !window.Hands?.on && !Quiet.on) Speech.speak(t('hmElse'));
     }
     return { himma: t('hmElse') };
   }
@@ -515,7 +516,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (/^(?:(?:hi|hello|hey) him+ah?|(?:مرحبا|مرحباً|أهلا|أهلاً) (?:يا )?همّ?ة|سلام ہمّ?ہ|नमस्ते हिम्मा|kumusta himma|നമസ്കാരം ഹിമ്മ)$/u.test(hello)) {
         const message = $('#hmAgent .hm-copy')?.innerText;
         if (message) {
-          if (!window.Hands?.on) hear();
+          if (!window.Hands?.on && !Quiet.on) hear();
           return {himma:message};
         }
       }
@@ -532,7 +533,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (front) tools.unshift(['open-ecard','ezEm'],['lang-toggle',null]);
     if (!front) {
       tools.unshift(['hm-back','hmReturn'], ['open-ecard','ezEm']);
-      tools.push(['read-screen','readScreen'], ['lang-toggle',null]);
+      tools.push(['read-screen','qName'], ['lang-toggle',null]);
       if (State.get().chat.length && !Agent.busy && !Chat.waiting() && !Msg.live()) tools.push(['chat-clear','clearChat']);
     }
     const actions = [['offers','ofT'],['board','tBoard'],['help','hcT']];   // not the pages of the bar below: they are always in sight
@@ -572,7 +573,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Act['hm-yes'] = () => decide(true,false);
   Act['hm-no'] = () => { interrupt(); decide(false,false); };
   const readPage = Act['read-screen'];
-  Act['read-screen'] = () => inAsk() && (front || pending) ? hear() : readPage();
+  Act['read-screen'] = () => { if (inAsk()) { interrupt(); Quiet.toggle(); paint(); } else readPage(); };   // on the Ask page: her voice off or on
   const go = UI.go;
   UI.go = function(tab) {
     if (inAsk()) interrupt();

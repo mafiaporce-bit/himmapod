@@ -193,7 +193,7 @@ const Task = {
   tell() {
     const H = window.Hands;
     if (H?.on && !document.hidden && !UI.sheetOpen) { H.thinking = false; if (Mic.active) Mic.listen(); H.say(this.say(), () => H.listen(), true); return; }   // hands-free: say it, then listen for the answer
-    if (State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active) return; Speech.speak(this.say());
+    if (Quiet.on || State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active) return; Speech.speak(this.say());
   },
 
   /* ---------- the letter ---------- */
@@ -233,7 +233,7 @@ const Task = {
     plan: /^(?:hey |please |can you |could you |himma+,? )*(?:plan|organi[sz]e|arrange|help me (?:plan|prepare|get ready)|prepare|get ready for) .{4,}|^(?:خط[طّ]\S*|رت[بّ]\S*|نظ[مّ]\S*|جه[زّ]\S*) .{4,}|^(?:iplano|planuhin|ayusin) .{4,}|منصوبہ بنا|योजना बना|പ്ലാൻ ചെയ്യ/i },
   /** null = not for me */
   hear(text, voice) {
-    const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && r) Speech.speak(r); return { himma: r }; };
+    const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && !Quiet.on && r) Speech.speak(r); return { himma: r }; };
     if (m?.status === 'waiting') { if (!yn) return on(this.ask(m).text); Mission.answer(m.id, yn === 'yes'); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (this.step === 'found' && yn) { if (yn === 'yes') this.accept(); else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (Agent.status !== 'online') return null;

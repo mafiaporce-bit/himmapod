@@ -49,7 +49,7 @@ const Talk = (() => {
   /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {
     auto = false;
-    if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); Speech.speak(t('tkBye')); return true; }
+    if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); if (!Quiet.on) Speech.speak(t('tkBye')); return true; }
     on = keep(); return false;
   }
   /** nothing was heard. true = this was a "listen again", so no error is shown */

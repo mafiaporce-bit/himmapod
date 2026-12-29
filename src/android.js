@@ -173,7 +173,7 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
+    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"

@@ -3101,6 +3101,8 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 /* Community, official offers: the help button is readable on the light card */
 .cmpost .cmget.btn{background:#1b4a85!important;color:#fff!important;border:1px solid #8fd0ff!important;box-shadow:none!important}:root[data-contrast=high] .cmpost .cmget.btn{background:#000!important;border:2px solid #fff!important}
 .cmhint>span:last-child:not(:only-of-type){flex:none}
+/* Himma's voice is off: the crossed speaker is yellow, so it is easy to see */
+#readBtn.muted{border:1.5px solid #ffd98a!important;color:#ffd98a!important}
 
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
@@ -10175,7 +10177,7 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
+    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
@@ -10593,7 +10595,7 @@ const Talk = (() => {
   /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {
     auto = false;
-    if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); Speech.speak(t('tkBye')); return true; }
+    if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); if (!Quiet.on) Speech.speak(t('tkBye')); return true; }
     on = keep(); return false;
   }
   /** nothing was heard. true = this was a "listen again", so no error is shown */
@@ -12439,7 +12441,7 @@ const Task = {
   tell() {
     const H = window.Hands;
     if (H?.on && !document.hidden && !UI.sheetOpen) { H.thinking = false; if (Mic.active) Mic.listen(); H.say(this.say(), () => H.listen(), true); return; }   // hands-free: say it, then listen for the answer
-    if (State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active) return; Speech.speak(this.say());
+    if (Quiet.on || State.get().settings.speakOut === false || document.hidden || UI.sheetOpen || Mic.active) return; Speech.speak(this.say());
   },
 
   /* ---------- the letter ---------- */
@@ -12479,7 +12481,7 @@ const Task = {
     plan: /^(?:hey |please |can you |could you |himma+,? )*(?:plan|organi[sz]e|arrange|help me (?:plan|prepare|get ready)|prepare|get ready for) .{4,}|^(?:خط[طّ]\S*|رت[بّ]\S*|نظ[مّ]\S*|جه[زّ]\S*) .{4,}|^(?:iplano|planuhin|ayusin) .{4,}|منصوبہ بنا|योजना बना|പ്ലാൻ ചെയ്യ/i },
   /** null = not for me */
   hear(text, voice) {
-    const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && r) Speech.speak(r); return { himma: r }; };
+    const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && !Quiet.on && r) Speech.speak(r); return { himma: r }; };
     if (m?.status === 'waiting') { if (!yn) return on(this.ask(m).text); Mission.answer(m.id, yn === 'yes'); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (this.step === 'found' && yn) { if (yn === 'yes') this.accept(); else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (Agent.status !== 'online') return null;
@@ -12647,12 +12649,12 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const message=greetingLine().slice(0,2).join(' ');
     if(!greetingOpen && !Task.step) Overlays.push('hm');
     Task.clear();
-    greetingOpen=true; optionsShown=!(voice || window.Hands?.on);
+    greetingOpen=true; optionsShown=Quiet.on || !(voice || window.Hands?.on);
     returned=front=true;editing=declined=false;
     $('#askInput').blur();
     render();scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true});
-    if(voice && !window.Hands?.on) hear();
+    if(voice && !window.Hands?.on && !Quiet.on) hear();
     return {himma:message};
   }
   function tryGreeting() {
@@ -12725,11 +12727,12 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const read = $('#readBtn');
     if (read) {
       const local = ask && front;
-      const label = local ? t(playing ? 'stop' : 'hmHear') : t('readScreen');
-      if (local) html(read,ico(playing ? 'stop' : 'sound') + '<span>' + h(t(playing ? 'stop' : 'listen')) + '</span>');
+      const label = local ? t(Quiet.on ? 'qOff' : 'qOn') : t('readScreen');
+      if (local) html(read,(Quiet.on ? Quiet.MUTE : ico('sound')) + '<span>' + h(t('qName')) + '</span>');   // her voice off or on
       read.setAttribute('aria-label',label);
       if (local) read.title = label; else read.removeAttribute('title');
-      read.classList.toggle('hm-playing', local && playing);
+      read.classList.toggle('hm-playing', local && playing && !Quiet.on); read.classList.toggle('muted', local && Quiet.on);
+      if (local) read.setAttribute('aria-pressed', String(Quiet.on)); else read.removeAttribute('aria-pressed');
     }
     const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
     if (!button || locked()) return;
@@ -12777,7 +12780,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         $('#hmAgent .hm-hero').append(read);
       }
     } else if (read.classList.contains('hm-listen')) {
-      read.classList.remove('hm-listen','hm-playing');
+      read.classList.remove('hm-listen','hm-playing','muted'); read.removeAttribute('aria-pressed');
       read.innerHTML = screenIcon; read._hm = null;
       $('span',read).textContent = t('listen');
       read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title');
@@ -12998,7 +13001,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const copy = $('#hmAgent .hm-copy');
     copy.tabIndex = -1; copy.focus({preventScroll:true});
     const message = prompt.title + ' ' + prompt.question;
-    if (speak && !window.Hands?.on) Speech.speak(message);
+    if (speak && !window.Hands?.on && !Quiet.on) Speech.speak(message);
     return { himma: message };
   }
   function offerPage(key, voice) {
@@ -13015,7 +13018,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (!HimmaActions.accept(key)) UI.toast(t('sfOld'));
     } else {
       $('#bigMic').focus({preventScroll:true});
-      if (voice && !window.Hands?.on) Speech.speak(t('hmElse'));
+      if (voice && !window.Hands?.on && !Quiet.on) Speech.speak(t('hmElse'));
     }
     return { himma: t('hmElse') };
   }
@@ -13037,7 +13040,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (/^(?:(?:hi|hello|hey) him+ah?|(?:مرحبا|مرحباً|أهلا|أهلاً) (?:يا )?همّ?ة|سلام ہمّ?ہ|नमस्ते हिम्मा|kumusta himma|നമസ്കാരം ഹിമ്മ)$/u.test(hello)) {
         const message = $('#hmAgent .hm-copy')?.innerText;
         if (message) {
-          if (!window.Hands?.on) hear();
+          if (!window.Hands?.on && !Quiet.on) hear();
           return {himma:message};
         }
       }
@@ -13054,7 +13057,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (front) tools.unshift(['open-ecard','ezEm'],['lang-toggle',null]);
     if (!front) {
       tools.unshift(['hm-back','hmReturn'], ['open-ecard','ezEm']);
-      tools.push(['read-screen','readScreen'], ['lang-toggle',null]);
+      tools.push(['read-screen','qName'], ['lang-toggle',null]);
       if (State.get().chat.length && !Agent.busy && !Chat.waiting() && !Msg.live()) tools.push(['chat-clear','clearChat']);
     }
     const actions = [['offers','ofT'],['board','tBoard'],['help','hcT']];   // not the pages of the bar below: they are always in sight
@@ -13094,7 +13097,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Act['hm-yes'] = () => decide(true,false);
   Act['hm-no'] = () => { interrupt(); decide(false,false); };
   const readPage = Act['read-screen'];
-  Act['read-screen'] = () => inAsk() && (front || pending) ? hear() : readPage();
+  Act['read-screen'] = () => { if (inAsk()) { interrupt(); Quiet.toggle(); paint(); } else readPage(); };   // on the Ask page: her voice off or on
   const go = UI.go;
   UI.go = function(tab) {
     if (inAsk()) interrupt();
@@ -13458,11 +13461,32 @@ Object.entries({ ur: 'ہر ستارہ الگ انداز سے چمکتا ہے', h
     const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Himma.leave(); Chat.push({ role: 'me', local: true, text }); Agent.busy = true; UI.renderAsk(); let a; try { a = await Park.answer(q); } catch (e) { console.warn('parking', e); a = { msg: { text: t('pkOff') } }; } finally { Agent.busy = false; }
     const msg = { role: 'bot', local: true, ...a.msg }; Chat.push(msg); UI.renderAsk(); const said = [msg.text, msg.tail].filter(Boolean).join(' ');
     if (voice && !window.Hands?.on) Chat.saySoon(msg);
-    if (a.spot && UI.tab === 'ask' && !document.hidden) { if (window.Lock?.on) UI.toast(t('pkLock')); else Nav.go(a.spot, { wait: voice || window.Hands?.on ? Math.min(6000, 1200 + said.length * 45) : 0 }); }   // she says it first, then the navigation opens
+    if (a.spot && UI.tab === 'ask' && !document.hidden) { if (window.Lock?.on) UI.toast(t('pkLock')); else Nav.go(a.spot, { wait: !Quiet.on && (voice || window.Hands?.on) ? Math.min(6000, 1200 + said.length * 45) : 0 }); }   // she says it first, then the navigation opens
   };
 }
 /* Settings, Voice and reminders: which navigation app opens */
 function navRow() { const d = document.createElement('div'); d.className = 'ezlist'; d.innerHTML = Easy.row({ act: 'pk-nav', icon: PkI.go, title: t('pkNav'), note: Nav.pref() ? Nav.name(Nav.pref()) : '' }); return d; }
+
+/* ================= quiet.js ================= */
+/* Himmapod — the speaker button on the Ask page: Himma's voice off or on.
+   Off = she never talks by herself (answers, questions, tasks, the morning briefing). She still listens and writes the answer.
+   A tap on "Listen" still reads one answer. Reminders that are due, the emergency card and "I am lost" always keep their voice.
+   On the other pages the same button reads the page aloud, as before. */
+Object.entries({
+  en: ["Himma's voice is on. Tap to turn it off.", "Himma's voice is off. Tap to turn it on.", 'Himma is quiet now. Tap Listen to hear an answer.', 'Himma talks again.', "Himma's voice"],
+  ar: ['صوت همّة يعمل. اضغط لإيقافه.', 'صوت همّة متوقف. اضغط لتشغيله.', 'همّة صامتة الآن. اضغط «استمع» لسماع الإجابة.', 'همّة تتكلم من جديد.', 'صوت همّة'],
+  ur: ['ہمّہ کی آواز آن ہے۔ بند کرنے کے لیے دبائیں۔', 'ہمّہ کی آواز بند ہے۔ آن کرنے کے لیے دبائیں۔', 'ہمّہ اب خاموش ہے۔ جواب سننے کے لیے سنیں دبائیں۔', 'ہمّہ پھر سے بولے گی۔', 'ہمّہ کی آواز'],
+  hi: ['हिम्मा की आवाज़ चालू है। बंद करने के लिए दबाएँ।', 'हिम्मा की आवाज़ बंद है। चालू करने के लिए दबाएँ।', 'हिम्मा अब चुप है। जवाब सुनने के लिए सुनें दबाएँ।', 'हिम्मा फिर से बोलेगी।', 'हिम्मा की आवाज़'],
+  tl: ['Naka-on ang boses ni Himma. Pindutin para patayin.', 'Naka-off ang boses ni Himma. Pindutin para buksan.', 'Tahimik na si Himma. Pindutin ang Listen para marinig ang sagot.', 'Magsasalita na ulit si Himma.', 'Boses ni Himma'],
+  ml: ['ഹിമ്മയുടെ ശബ്ദം ഓണാണ്. ഓഫ് ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മയുടെ ശബ്ദം ഓഫാണ്. ഓൺ ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മ ഇപ്പോൾ മിണ്ടാതിരിക്കും. ഉത്തരം കേൾക്കാൻ കേൾക്കൂ അമർത്തൂ.', 'ഹിമ്മ വീണ്ടും സംസാരിക്കും.', 'ഹിമ്മയുടെ ശബ്ദം'],
+}).forEach(([l, x]) => Object.assign(STR[l], { qOn: x[0], qOff: x[1], qNow: x[2], qBack: x[3], qName: x[4] }));
+const Quiet = {
+  get on() { return State.get().settings.quiet === true; },
+  MUTE: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>',
+  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) Speech.stop(); buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
+};
+{ const say = Chat.say; Chat.say = function (m, tapped) { if (!tapped && Quiet.on) return; return say.apply(this, arguments); }; }
+{ const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }
 
 </script>
 </body>
