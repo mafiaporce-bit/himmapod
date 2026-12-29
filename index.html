@@ -2232,6 +2232,10 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
 }
 #s-family [data-act=test-voice] + .switch { margin-top: 12px; }
 
+#oldChat{align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:12px auto;padding:6px 18px;border-radius:24px;border:1px solid var(--line);color:var(--ink-2);font-size:.9rem;font-weight:550}
+#oldChat svg{width:16px;height:16px;transform:rotate(90deg)}#oldChat[aria-expanded=true] svg{transform:rotate(-90deg)}
+#chat .msg[hidden]{display:none!important}
+
 /* The pictures are part of the page. The selected word is always a real text label. */
 .paper-art {
   display:inline-grid; place-items:center; vertical-align:middle; flex:none;
@@ -10397,8 +10401,8 @@ Mission.newSheet = function () {
   const support = typeof FS !== 'undefined' && FS.enabled();
   const main = (famNote) => [hello,
     `<button class="ezperson" data-act="edit-person"><span class="ezt"><b dir="auto">${h(P.name || t('personCard'))}</b><span>${h([P.age, emName(P.emirate)].filter(Boolean).join(' · '))}</span></span><span class="go">${h(t('ezEdit'))} ${Paper.icon('down')}</span></button>`,
-    `<div class="eztiles three urgent">${Easy.tile('open-ecard','red',Paper.icon('card'),t('ezEm'),'')}${Easy.tile('lost','sunny gl',Easy.I.compass,t('ezLost'),'')}${Easy.tile('qr-open','plain gl',Easy.I.qr,t('ezQr'),'')}</div>`,
-    `<div class="paper-links">${support ? childLink('fs-open','cups','ezSupport') : childLink('open-board','hand','tBoard')}</div>`,
+    `<div class="eztiles two urgent">${Easy.tile('lost','sunny gl',Easy.I.compass,t('ezLost'),'')}${Easy.tile('qr-open','plain gl',Easy.I.qr,t('ezQr'),'')}</div>`,
+    
     `<div class="ezlist">${Easy.row({ sub:'people',icon:ICON.phone,title:t('ezPeople'),note:t('ezPeopleS') })}${Easy.row({ act:'edit-medical',icon:ICON.heart,title:t('ezMed') })}${Easy.row({ sub:'letters',icon:ICON.doc,title:t('ezLetters') })}</div>`,
     `<div class="ezlist">${Easy.row({ act: 'fam-open', icon: Easy.I.share, c: '', title: t('ezShare'), note: famNote })}${Easy.row({ sub: 'settings', icon: Easy.I.gear, c: 'off', title: t('ezSet'), note: t('ezSetS') })}</div>`];
   const known = ['edit-person', 'edit-medical', 'fs-open', 'fam-open', 'pro-settings', 'wake-settings', 'agent-settings', 'data', 'tour-start', 'demo', 'about', 'edit-contact', 'open-doc']; const extra = [...s.querySelectorAll('.list .item')].filter(e => !known.includes(e.dataset.act));
@@ -11345,6 +11349,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     document.body.classList.toggle('hm-front',front);
     document.body.classList.toggle('hm-chat', !front && !Tour.isOpen());
     document.body.classList.toggle('hm-writing',editing);
+    foldChat();
     root.classList.toggle('hm-prompt',!!pending);
     root.classList.toggle('hm-replying',greetingOpen);
     root.classList.toggle('hm-suggestions',greetingOpen && optionsShown);
@@ -11686,6 +11691,24 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
 
 /* one sky with stars behind every page (night.css shows it) */
 { const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); document.body.prepend(sky); paintStarField(sky); }
+
+/* Earlier messages stay out of sight. A new talk starts clean, and one button shows or hides the old ones. Nothing is deleted.
+   A question that still waits for a yes or a no is never hidden. */
+[['en', 'Show earlier chat', 'Hide earlier chat'], ['ar', 'عرض المحادثة السابقة', 'إخفاء المحادثة السابقة'], ['ur', 'پچھلی گفتگو دکھائیں', 'پچھلی گفتگو چھپائیں'], ['hi', 'पिछली बातचीत दिखाएँ', 'पिछली बातचीत छिपाएँ'], ['tl', 'Ipakita ang lumang usapan', 'Itago ang lumang usapan'], ['ml', 'പഴയ സംഭാഷണം കാണിക്കുക', 'പഴയ സംഭാഷണം മറയ്ക്കുക']].forEach(([l, a, b]) => Object.assign(STR[l], { ocShow: a, ocHide: b }));
+let chatMark = null;
+function foldChat() {
+  const box = $('#chat'), chat = State.get()?.chat; if (!box || !chat) return;
+  if (document.body.classList.contains('hm-front')) chatMark = chat[chat.length - 1] || null;
+  let cut = chatMark ? chat.lastIndexOf(chatMark) : -1; if (cut === chat.length - 1 && cut >= 0 && (Chat.waiting() || Msg.live())) cut--;
+  const rows = [...box.children].filter(e => e.classList.contains('msg') && e.getAttribute('role') !== 'status'), base = chat.length - rows.length, show = State.get().settings.showChat === true; let old = 0;
+  rows.forEach((e, i) => { const past = base + i <= cut; if (past) old++; e.hidden = past && !show; });
+  let b = $('#oldChat'); if (!old) { b?.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'oldChat'; b.dataset.act = 'old-chat'; }
+  if (b.parentElement !== box) rows[0].before(b);
+  b.setAttribute('aria-expanded', show); b.innerHTML = `<span>${h(t(show ? 'ocHide' : 'ocShow'))}</span>${ICON.chev}`;
+}
+Act['old-chat'] = () => { const S = State.get().settings; S.showChat = S.showChat !== true; State.save(); foldChat(); };
+{ const r = UI.renderAsk; UI.renderAsk = function () { r.apply(this, arguments); foldChat(); }; }
 
 </script>
 </body>

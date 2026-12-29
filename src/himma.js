@@ -306,6 +306,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     document.body.classList.toggle('hm-front',front);
     document.body.classList.toggle('hm-chat', !front && !Tour.isOpen());
     document.body.classList.toggle('hm-writing',editing);
+    foldChat();
     root.classList.toggle('hm-prompt',!!pending);
     root.classList.toggle('hm-replying',greetingOpen);
     root.classList.toggle('hm-suggestions',greetingOpen && optionsShown);
@@ -647,3 +648,21 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
 
 /* one sky with stars behind every page (night.css shows it) */
 { const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); document.body.prepend(sky); paintStarField(sky); }
+
+/* Earlier messages stay out of sight. A new talk starts clean, and one button shows or hides the old ones. Nothing is deleted.
+   A question that still waits for a yes or a no is never hidden. */
+[['en', 'Show earlier chat', 'Hide earlier chat'], ['ar', 'عرض المحادثة السابقة', 'إخفاء المحادثة السابقة'], ['ur', 'پچھلی گفتگو دکھائیں', 'پچھلی گفتگو چھپائیں'], ['hi', 'पिछली बातचीत दिखाएँ', 'पिछली बातचीत छिपाएँ'], ['tl', 'Ipakita ang lumang usapan', 'Itago ang lumang usapan'], ['ml', 'പഴയ സംഭാഷണം കാണിക്കുക', 'പഴയ സംഭാഷണം മറയ്ക്കുക']].forEach(([l, a, b]) => Object.assign(STR[l], { ocShow: a, ocHide: b }));
+let chatMark = null;
+function foldChat() {
+  const box = $('#chat'), chat = State.get()?.chat; if (!box || !chat) return;
+  if (document.body.classList.contains('hm-front')) chatMark = chat[chat.length - 1] || null;
+  let cut = chatMark ? chat.lastIndexOf(chatMark) : -1; if (cut === chat.length - 1 && cut >= 0 && (Chat.waiting() || Msg.live())) cut--;
+  const rows = [...box.children].filter(e => e.classList.contains('msg') && e.getAttribute('role') !== 'status'), base = chat.length - rows.length, show = State.get().settings.showChat === true; let old = 0;
+  rows.forEach((e, i) => { const past = base + i <= cut; if (past) old++; e.hidden = past && !show; });
+  let b = $('#oldChat'); if (!old) { b?.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'oldChat'; b.dataset.act = 'old-chat'; }
+  if (b.parentElement !== box) rows[0].before(b);
+  b.setAttribute('aria-expanded', show); b.innerHTML = `<span>${h(t(show ? 'ocHide' : 'ocShow'))}</span>${ICON.chev}`;
+}
+Act['old-chat'] = () => { const S = State.get().settings; S.showChat = S.showChat !== true; State.save(); foldChat(); };
+{ const r = UI.renderAsk; UI.renderAsk = function () { r.apply(this, arguments); foldChat(); }; }

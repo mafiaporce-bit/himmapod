@@ -663,3 +663,7 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
   }
 }
 #s-family [data-act=test-voice] + .switch { margin-top: 12px; }
+
+#oldChat{align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:12px auto;padding:6px 18px;border-radius:24px;border:1px solid var(--line);color:var(--ink-2);font-size:.9rem;font-weight:550}
+#oldChat svg{width:16px;height:16px;transform:rotate(90deg)}#oldChat[aria-expanded=true] svg{transform:rotate(-90deg)}
+#chat .msg[hidden]{display:none!important}
