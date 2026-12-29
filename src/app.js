@@ -243,7 +243,8 @@ const Mic = {
     let r;
     try { r = new SR(); } catch (_) { voiceNotice('unsupported'); return; }
     r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
-    r.interimResults = false;
+    r.interimResults = true;   // the words show while the person talks (Live in himma.js)
+    let words = '';
     this.rec = r; this.active = true;
     // Reuse browser speech events. No second microphone stream is opened.
     r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1, true); };
@@ -258,16 +259,21 @@ const Mic = {
       return wanted;
     };
     r.onresult = e => {
-      const text = Array.from(e.results).filter(x => x.isFinal !== false).map(x => x[0]?.transcript).join(' ').trim();
-      if (text && finish()) onText(text);
+      if (this.rec !== r) return;
+      const all = Array.from(e.results), text = all.map(x => x[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
+      words = text; Live.words(text);
+      // Some phones call an unfinished sentence "final", with a confidence of 0. Then the end of the recording decides.
+      if (all.every(x => x.isFinal !== false && x[0]?.confidence !== 0) && finish()) onText(text);
     };
+    /** the person taps "send": use the words heard so far */
+    this.take = () => { if (!words || !finish()) return; try { r.abort(); } catch (_) {} onText(words); };
     r.onerror = e => {
       if (!finish() || e.error === 'aborted') return;
       const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
       if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
       voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
     };
-    r.onend = () => { if (finish() && !Talk.missed()) voiceNotice('missed'); };
+    r.onend = () => { if (!finish()) return; if (words) onText(words); else if (!Talk.missed()) voiceNotice('missed'); };
     Himma.paintVoice?.();
     try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },

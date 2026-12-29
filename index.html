@@ -2236,6 +2236,17 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
 #oldChat svg{width:16px;height:16px;transform:rotate(90deg)}#oldChat[aria-expanded=true] svg{transform:rotate(-90deg)}
 #chat .msg[hidden]{display:none!important}
 
+/* the words while the person talks */
+#liveBox{position:fixed;inset-inline:12px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);z-index:35;max-width:528px;margin:0 auto;padding:14px 16px 10px;border:1px solid #3f6fae;border-radius:24px;background:#13214a;color:#f2f7ff;box-shadow:0 14px 34px -14px #000a}
+#liveBox p{margin:0;min-height:1.45em;max-height:min(7.3em,34vh);overflow:auto;font-size:1.08rem;line-height:1.45;overflow-wrap:anywhere}
+#liveBox b{font-weight:inherit;color:#8fe3ff}#liveBox.lw-wait p{color:#b5c6ec}
+#liveBox div{display:flex;align-items:center;gap:10px;margin-top:8px}#liveBox i{flex:1}
+#liveBox button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid #4a7db8;background:#14294f;color:#e7f0ff;padding:0;cursor:pointer}
+#liveBox .ok{background:#1f5c93;border-color:#8fd0ff}#liveBox .ok:disabled{opacity:.45}
+#liveBox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+:root[data-contrast=high] #liveBox{background:#000;border:2px solid #fff;color:#fff}
+@media (min-width:900px){#liveBox{inset-inline-start:calc(var(--side) + 12px);bottom:20px}}
+
 /* The pictures are part of the page. The selected word is always a real text label. */
 .paper-art {
   display:inline-grid; place-items:center; vertical-align:middle; flex:none;
@@ -3461,7 +3472,8 @@ const Mic = {
     let r;
     try { r = new SR(); } catch (_) { voiceNotice('unsupported'); return; }
     r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
-    r.interimResults = false;
+    r.interimResults = true;   // the words show while the person talks (Live in himma.js)
+    let words = '';
     this.rec = r; this.active = true;
     // Reuse browser speech events. No second microphone stream is opened.
     r.onspeechstart = () => { if (this.active && this.rec === r) HimmaFace.level?.(1, true); };
@@ -3476,16 +3488,21 @@ const Mic = {
       return wanted;
     };
     r.onresult = e => {
-      const text = Array.from(e.results).filter(x => x.isFinal !== false).map(x => x[0]?.transcript).join(' ').trim();
-      if (text && finish()) onText(text);
+      if (this.rec !== r) return;
+      const all = Array.from(e.results), text = all.map(x => x[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
+      words = text; Live.words(text);
+      // Some phones call an unfinished sentence "final", with a confidence of 0. Then the end of the recording decides.
+      if (all.every(x => x.isFinal !== false && x[0]?.confidence !== 0) && finish()) onText(text);
     };
+    /** the person taps "send": use the words heard so far */
+    this.take = () => { if (!words || !finish()) return; try { r.abort(); } catch (_) {} onText(words); };
     r.onerror = e => {
       if (!finish() || e.error === 'aborted') return;
       const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
       if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
       voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');
     };
-    r.onend = () => { if (finish() && !Talk.missed()) voiceNotice('missed'); };
+    r.onend = () => { if (!finish()) return; if (words) onText(words); else if (!Talk.missed()) voiceNotice('missed'); };
     Himma.paintVoice?.();
     try { r.start(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },
@@ -3982,7 +3999,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    Loaded after app.js inside the same <script>, so it can use and replace Part 1 pieces.
    The agent lives on the server (netlify/functions/agent.mjs). This file is the client:
    it sends a small context, gets back a message + actions, applies them and offers Undo. */
-APP.version = '4.12.1'; APP.build = 'himma-shapes-1';
+APP.version = '4.13.0'; APP.build = 'himma-shapes-1';
 
 /* ------------------------------------------------------------ strings */
 // The four carer dictionaries load later, so choose the language when the notice appears.
@@ -9638,7 +9655,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
+window.HimmaNative = { onPartial() { }, onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -9719,7 +9736,7 @@ if (InApp) (() => {
   Mic.ok = () => true;
   Mic.listen = function (onText, onEnd) {
     if (this.active) { try { Native.stopListening(); } catch (e) { } micDone(); return; }
-    this.active = true; this._t = onText; this._e = onEnd; Hands.paint();
+    this.active = true; this._w = ''; this._t = onText; this._e = onEnd; Hands.paint();
     try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
   };
   const micDone = () => { Mic.active = false; const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
@@ -9728,6 +9745,8 @@ if (InApp) (() => {
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
+  HimmaNative.onPartial = (text) => { if (Mic.active) { Mic._w = String(text || '').trim(); Live.words(Mic._w); } };
+  Mic.take = () => { const text = Mic._w; if (!Mic.active || !text) return; try { Native.stopListening(); } catch (e) { } HimmaNative.onHeard(text); };
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
     if (!Mic.active) return;  // late callback after Stop
@@ -11855,6 +11874,29 @@ const Cue = {
 Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
 function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
+
+/* ---------- The words, shown while the person talks. They are only on the screen: not saved, and not read aloud by a screen reader. ---------- */
+[['en', 'Send now', 'Cancel', 'Listening…'], ['ar', 'إرسال الآن', 'إلغاء', 'أستمع…'], ['ur', 'ابھی بھیجیں', 'منسوخ', 'سن رہی ہوں…'], ['hi', 'अभी भेजें', 'रद्द करें', 'सुन रही हूँ…'], ['tl', 'Ipadala na', 'Kanselahin', 'Nakikinig…'], ['ml', 'ഇപ്പോൾ അയയ്ക്കുക', 'റദ്ദാക്കുക', 'കേൾക്കുന്നു…']].forEach(([l, a, b, c]) => Object.assign(STR[l], { lwSend: a, lwCancel: b, lwHear: c }));
+const Live = {
+  el: null, timer: 0,
+  may() { return Mic.active && UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
+  /** the microphone opened. An older Android app sends no words: then the box waits for the first word, so it never stays empty. */
+  start() { this.end(); if (this.may() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(''); },
+  words(text) { if (this.may()) this.draw(text); },
+  draw(text) {
+    if (!this.el) {
+      const e = this.el = document.createElement('section'); e.id = 'liveBox'; e.setAttribute('aria-hidden', 'false');
+      e.innerHTML = `<p dir="auto"><span></span><b></b></p><div><button type="button" data-act="live-cancel" aria-label="${h(t('lwCancel'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><i></i><button type="button" class="ok" data-act="live-send" aria-label="${h(t('lwSend'))}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+      document.body.append(e); clearInterval(this.timer); this.timer = setInterval(() => { if (!this.may()) this.end(); }, 120);
+    }
+    const p = $('p', this.el), cut = text.lastIndexOf(' ') + 1; this.el.classList.toggle('lw-wait', !text);
+    $('span', p).textContent = text ? text.slice(0, cut) : t('lwHear'); $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text; p.scrollTop = p.scrollHeight;
+  },
+  end() { clearInterval(this.timer); this.el?.remove(); this.el = null; }
+};
+Act['live-send'] = () => { Live.end(); Mic.take?.(); };
+Act['live-cancel'] = () => { Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Himma.paintVoice(); };
+{ const listen = Mic.listen; Mic.listen = function () { const r = listen.apply(this, arguments); if (this.active) Live.start(); else Live.end(); return r; }; }
 
 </script>
 </body>

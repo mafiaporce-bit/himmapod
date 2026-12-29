@@ -89,6 +89,10 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.13: your words on the screen
+
+- While you talk, your words show in a small box. Tap the check to send them now, or the cross to cancel. The words are not saved until you send them.
+
 ## What is new in version 4.11: a star, an ear and a heart
 
 - Himma waits as a happy star that juggles three small balls. After a while without a touch the star closes its eyes.

@@ -31,7 +31,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
+window.HimmaNative = { onPartial() { }, onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -112,7 +112,7 @@ if (InApp) (() => {
   Mic.ok = () => true;
   Mic.listen = function (onText, onEnd) {
     if (this.active) { try { Native.stopListening(); } catch (e) { } micDone(); return; }
-    this.active = true; this._t = onText; this._e = onEnd; Hands.paint();
+    this.active = true; this._w = ''; this._t = onText; this._e = onEnd; Hands.paint();
     try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
   };
   const micDone = () => { Mic.active = false; const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
@@ -121,6 +121,8 @@ if (InApp) (() => {
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
+  HimmaNative.onPartial = (text) => { if (Mic.active) { Mic._w = String(text || '').trim(); Live.words(Mic._w); } };
+  Mic.take = () => { const text = Mic._w; if (!Mic.active || !text) return; try { Native.stopListening(); } catch (e) { } HimmaNative.onHeard(text); };
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
     if (!Mic.active) return;  // late callback after Stop

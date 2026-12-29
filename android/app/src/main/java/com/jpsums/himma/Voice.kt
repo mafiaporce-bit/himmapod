@@ -172,7 +172,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; else -> "en-US" })
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
         listening = true
@@ -195,7 +195,12 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
-        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            // The words heard so far, shown on the page while the person talks. Not saved.
+            if (!listening) return
+            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
+            if (text.isNotEmpty()) act.js("HimmaNative.onPartial && HimmaNative.onPartial(${JSONObject.quote(text)})")
+        }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onResults(results: Bundle?) {
             if (!listening) return

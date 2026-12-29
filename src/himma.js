@@ -695,3 +695,26 @@ const Cue = {
 Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
 function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
+
+/* ---------- The words, shown while the person talks. They are only on the screen: not saved, and not read aloud by a screen reader. ---------- */
+[['en', 'Send now', 'Cancel', 'Listening…'], ['ar', 'إرسال الآن', 'إلغاء', 'أستمع…'], ['ur', 'ابھی بھیجیں', 'منسوخ', 'سن رہی ہوں…'], ['hi', 'अभी भेजें', 'रद्द करें', 'सुन रही हूँ…'], ['tl', 'Ipadala na', 'Kanselahin', 'Nakikinig…'], ['ml', 'ഇപ്പോൾ അയയ്ക്കുക', 'റദ്ദാക്കുക', 'കേൾക്കുന്നു…']].forEach(([l, a, b, c]) => Object.assign(STR[l], { lwSend: a, lwCancel: b, lwHear: c }));
+const Live = {
+  el: null, timer: 0,
+  may() { return Mic.active && UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
+  /** the microphone opened. An older Android app sends no words: then the box waits for the first word, so it never stays empty. */
+  start() { this.end(); if (this.may() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(''); },
+  words(text) { if (this.may()) this.draw(text); },
+  draw(text) {
+    if (!this.el) {
+      const e = this.el = document.createElement('section'); e.id = 'liveBox'; e.setAttribute('aria-hidden', 'false');
+      e.innerHTML = `<p dir="auto"><span></span><b></b></p><div><button type="button" data-act="live-cancel" aria-label="${h(t('lwCancel'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><i></i><button type="button" class="ok" data-act="live-send" aria-label="${h(t('lwSend'))}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+      document.body.append(e); clearInterval(this.timer); this.timer = setInterval(() => { if (!this.may()) this.end(); }, 120);
+    }
+    const p = $('p', this.el), cut = text.lastIndexOf(' ') + 1; this.el.classList.toggle('lw-wait', !text);
+    $('span', p).textContent = text ? text.slice(0, cut) : t('lwHear'); $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text; p.scrollTop = p.scrollHeight;
+  },
+  end() { clearInterval(this.timer); this.el?.remove(); this.el = null; }
+};
+Act['live-send'] = () => { Live.end(); Mic.take?.(); };
+Act['live-cancel'] = () => { Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Himma.paintVoice(); };
+{ const listen = Mic.listen; Mic.listen = function () { const r = listen.apply(this, arguments); if (this.active) Live.start(); else Live.end(); return r; }; }

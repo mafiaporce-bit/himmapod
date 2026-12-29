@@ -33,6 +33,8 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun bargeStop() { a.runOnUiThread { WakeWordService.current?.bargeStop() } }
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
+    /** this app sends the words while the person talks (HimmaNative.onPartial) */
+    @JavascriptInterface fun liveWords(): Boolean = true
     @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
     @JavascriptInterface fun beep() { a.runOnUiThread { a.voice.beep() } }
     /** The talk is over: listen for "Hey Himma" again and stop showing over the lock screen. */
