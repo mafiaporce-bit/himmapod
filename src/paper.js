@@ -53,3 +53,6 @@ const Paper = (() => {
   }
   return {art, icon, openTalk};
 })();
+
+/** a long note: one clear line, the rest opens with a tap */
+const noteBox = (title, text, icon = 'lock') => `<details class="notebox"><summary>${Paper.icon(icon)}<span>${h(title)}</span></summary><p>${text}</p></details>`;

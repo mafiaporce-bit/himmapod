@@ -1,0 +1,99 @@
+/* One look for the whole app: every page has the dark blue sky, stars, glass cards and light lines of the Ask page.
+   Only for the dark blue look. The light look and high contrast keep their own colours. */
+#sky{display:none}
+:root[data-theme=dark]:not([data-contrast=high]){
+  --bg:#0a1534;--surface:#14244a;--surface-2:#1c315e;--line:#2a4470;--ink:#f2f6ff;--ink-2:#c3d3ee;--ink-3:#a3b7db;
+  --accent:#8ec9ff;--accent-2:#a9d6ff;--accent-ink:#071634;--accent-soft:#1b3e6e;--title:#f3f8ff;--info-bg:#16305a;--warn-bg:#2a3358;--warn-ink:#ffdf9e;--ok-bg:#123f45;--ok-ink:#a5f0de;--danger-bg:#46203a;--danger-ink:#ffc0cc;--info-ink:#cfe6ff;
+  --sky1:#0a1838;--sky2:#0d2048;--sky3:#102a56;--on-sky:#f3f8ff;--on-sky2:#b0dbff;--slogan-green:#7be7d0;
+  --cloud:#25407a;--sun:#ffe9b0;--glow:#5f86d6;--city:#122a5b;--city2:#1a3870;--sea:#14376b;--sea2:#5f9fd0;--dune1:#132a58;--dune2:#0f234c;
+  --road:#263f70;--kerb:#4b73ab;--wall:#a9c0e6;--wall2:#6d8cbf;--leaf:#1c7a78;--leaf2:#2b9a93;--trunk:#465a86;--trunk2:#38496f;
+  --night-fill:#1a4676;--night-edge:#66c9ff70;--night-text:#d9f0ff;--night-glow:inset 0 0 17px #0b99ff14,0 3px 24px #1688ff1c;
+}
+:root[data-theme=dark]:not([data-contrast=high]){
+  & body{background:radial-gradient(ellipse 92% 51% at 50% 33%,#102e60 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0a1534 75%,#0b1534) fixed;background-attachment:fixed}
+  & #sky{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;max-width:none;
+    background:radial-gradient(ellipse 57% 21% at 12% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 55% 23% at 84% 25%,#006f9137,transparent 95%)}
+  & #sky .hm-sky-dots{display:block;height:100%;object-fit:cover;opacity:.8;mask-image:none}
+  & #app{background:none}
+  /* the bar with the name, and the titles, stand on the sky itself */
+  & body:not([data-tab=ask]) .topbar{background:linear-gradient(#081532f5 72%,#08153200)}
+  & body[data-tab=today]:not(.ezinsub) .topbar{background:none}
+  & .topbar .iconbtn,& .ezhead .iconbtn{background:#192f54d9;color:#b0dbff;box-shadow:inset 0 0 0 1px #88bdff36}
+  & .ezhead,& .hello.band{background:none;border-radius:0}
+  & .ezhead{padding-bottom:8px}
+  & body .hello.band{height:auto;min-height:0!important;padding-block:4px 8px!important;margin-bottom:6px}
+  & body .hello.band .scsvg{display:none}
+  & .hello.band h1{max-width:none}
+  & :is(.ezhead h1,.hello.band h1,.scene .hello h1){font-weight:550;letter-spacing:-.03em;color:#f3f8ff}
+  & .scene .scsvg{mask-image:linear-gradient(#0000 4%,#000 34%,#000 84%,#0000)}
+  & #s-family .ezperson{background:none!important;box-shadow:none!important}
+  /* glass cards with a thin light line */
+  & :is(.card:not(.flat),.ezmain>.list,.hero,.ezlist,.ezrow.solo,.eztile,.ofcard,.ofcats button,.ofoff,.eznext,.ezsearch .input,.brief){
+    background:rgba(24,40,80,.82)!important;box-shadow:inset 0 0 0 1px #88bdff34!important;color:var(--ink)}
+  & .eztile>span:last-child:not(.art):not(.ezt),& .eztile .ezt>span{color:var(--ink-2)}
+  & :is(.eznext .k,.brief .btn){color:var(--ink-2)}
+  /* main buttons: the deep blue glass of "Tap to talk" */
+  & :is(.btn.primary,.oftool,.chip.on,.seg button.on,.ofseg .on,.ofcats button.on,.ezadd .link,.donebtn:not(.undo)){
+    background:var(--night-fill)!important;color:var(--night-text)!important;box-shadow:inset 0 0 0 1px var(--night-edge),var(--night-glow)!important}
+  & body[data-tab] .tabbar .tab.active{color:#bce9ff;background:var(--night-fill)}
+  & .tab.active svg{background:none!important}
+  /* one kind of icon: a light line on blue glass. The colour of the line still tells the kind. */
+  & :is(.hic,.ic,.ofi,.stop .sg,.ezpair .ezi){background:#1a3560!important;color:#8ec9ff!important;border-color:#88bdff55}
+  & :is(.hic,.ic,.stop .sg):is(.med,.med *),& .stop.med .sg{color:#d3b8ff!important}
+  & :is(.hic,.ic).therapy,& .stop.therapy .sg,& .ofi.phone{color:#7be7d0!important}
+  & :is(.hic,.ic).renewal,& .ofi.shop{color:#ffd08a!important}
+  & .ofi.fun{color:#d3b8ff!important}
+  & .stop::after{background:#4b73ab}
+  & .stop.next .sg{border-color:#ffd35c}
+  & .stop.late .sg{border-color:#ff7d94}
+  /* things to check and offers: a warm line, not a yellow block */
+  & .ezrow.need .ezi,& .ezi.wait{color:#ffd98a!important;background:#3c3a4c!important}
+  & .ezrow.need{box-shadow:inset 0 0 0 1px #ffd98a66!important}
+  & .ezrow.need .chev{color:#ffd98a}
+  & .eztile.sunny{box-shadow:inset 0 0 0 1px #ffd98a66!important}& .eztile.sunny .art{color:#ffd98a}
+  & .ofb{background:#123f45;color:#a5f0de}& .ofb.pct{background:#443a2a;color:#ffdf9e}
+  /* emergency stays red on every page */
+  & .eztile.red{background:#b3223c!important;color:#fff;box-shadow:inset 0 0 0 1px #ff9fb088!important}
+  /* the drawn children: a soft blue paper, not a white square */
+  & .paper-art:not(.pa-alt){background-color:#cfe4ff;background-blend-mode:multiply;border-radius:26%}
+  & #fsv{background:radial-gradient(ellipse 92% 51% at 50% 30%,#102e60 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0b1534) #0b1534;--accent:#8ec9ff;--line:#2a4470;--surface:#14244a}
+  /* leftovers: notes, the round microphone, the chosen group on the talk board */
+  & .alert.warn{background:rgba(24,40,80,.82);box-shadow:inset 0 0 0 1px #ffd98a66;color:var(--ink)}
+  & .alert.warn svg{color:#ffd98a}
+  & #composer .iconbtn:is(.primary,#micBtn,[data-act=send]),& #board :is(.on,[aria-selected=true],[aria-pressed=true]){background:var(--night-fill)!important;color:var(--night-text)!important;box-shadow:inset 0 0 0 1px var(--night-edge)!important}
+  & .tab.mid svg{background:none!important;color:inherit!important}
+  /* every chosen button and every main button has the same blue glass */
+  & :is(.bseg button.on,.bnseg .on,.mcseg .on,.daypick button.on,.langmore .chip.on,.choice.first,.gnum,.bspeak,.ezq .main,.hm-prompt .hm-choices button[data-act=hm-yes],body.hm-chat .hm-pair .choice:first-child,.iconbtn.on,.lnlevel [role=group] [aria-pressed=true],.fstoday button,.hcfoot .btn:first-child){
+    background:var(--night-fill)!important;color:var(--night-text)!important;box-shadow:inset 0 0 0 1px var(--night-edge)!important;border-color:transparent}
+  & #helpcard.sign .hcfoot .btn{background:#1f1600!important;color:#fff!important;box-shadow:none!important}
+  & .ofhero,& .mcghost{background:linear-gradient(120deg,#1a4676,#1c315e)!important;box-shadow:inset 0 0 0 1px var(--night-edge)}
+  & #fsv{--fs-warm:#1b2f5c;--fs-cool:#173a5e;--fs-soft:#182c56;--fs-line:#88bdff34}
+  & .plancard .alert{background:#1b2f5c;color:var(--ink)}
+  & .sidebtn{color:#ff9fb0}
+  & .sheet .panel{outline:none!important}
+}
+
+/* ===== one scale for letters and pictures, in every look (found by test/design_ui.py) ===== */
+:is(.hello.band,.scene .hello,.ezhead,#fsv .fshead) h1{font-size:min(1.62rem,7.6vw)!important}
+:is(.ezt,.eztile)>b,.eznext b,.eztile.wide b{font-size:1rem}
+.eznext b,.eztile.wide b{font-size:1.18rem}
+.ezt>span,.eztile>span:last-child:not(.art):not(.ezt),.eztile.wide .ezt>span,#s-today .hero .sub,.ezfoot,.eznext .k{font-size:.86rem}
+body[data-tab] .tabbar .tab span:not(.badge){font-size:max(11.5px,min(.76rem,3.6vw))}
+.topbar .brand small{font-size:max(11px,min(.72rem,3.2vw))}
+.tab .badge{font-size:12px}
+.eztile.wide .art,.eztile.wide .art svg{height:64px}
+/* long notes open with a tap */
+.notebox{margin-top:14px;border-radius:16px;background:var(--surface-2);padding:2px 14px;font-size:.88rem;line-height:1.45;color:var(--ink-2)}
+.notebox summary{display:flex;align-items:center;gap:9px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;color:var(--ink)}
+.notebox summary::-webkit-details-marker{display:none}
+.notebox summary::after{content:"";margin-inline-start:auto;flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.notebox[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.notebox svg{width:19px;height:19px;flex:none}.notebox p{margin:0 0 12px}
+.sheet .ezlist.in .ezrow+.ezrow::before{inset-inline:16px}
+@media (min-width:900px){
+  .hello.band h1{padding-inline:0}.hello.band{padding-inline:4px!important}
+  .tab.mid{padding-inline:14px!important}.tab.mid svg{width:48px!important;height:32px!important;padding:4px 12px!important}
+  #fsv .btn.block{max-width:560px;margin-inline:auto!important}
+}
+.ofoff svg{fill:none;stroke:currentColor;stroke-width:2}
+:root[data-theme=light] [data-act=add-place] .art svg{filter:drop-shadow(0 0 1.2px #14254a)}

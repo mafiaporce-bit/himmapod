@@ -58,7 +58,7 @@ js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "na
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):

@@ -61,8 +61,8 @@ def screen(b):
         for q in ['#chat .msg.me', '#chat .msg.bot', '#askInput', '#chat [data-act=msg-speak]']: assert p.evaluate(contrast, q) >= 4.5, (w, q, p.evaluate(contrast, q))
         p.screenshot(path=str(SHOTS / f'look-{SCHEME}-{w}-chat.png'))
         p.evaluate("UI.toast('Saved')"); p.wait_for_timeout(350); assert p.evaluate(contrast, '#toast') >= 4.5; assert p.evaluate("(()=>{const c=getComputedStyle(document.querySelector('#toast')).backgroundColor.match(/\\d+/g).map(Number);return c[0]+c[1]+c[2]})()") > 500, 'a short message stands out from the dark page'
-        p.evaluate("UI.go('today')"); p.wait_for_timeout(100); assert p.evaluate("document.querySelector('meta[name=theme-color]').content") != '#07132F'
-        lum = p.evaluate("getComputedStyle(document.querySelector('.tabbar')).getPropertyValue('--surface').trim()"); assert (lum.upper() == '#16234C') == (SCHEME == 'dark'), lum
+        p.evaluate("UI.go('today')"); p.wait_for_timeout(100); light = p.evaluate("document.documentElement.dataset.theme") == 'light'; assert (p.evaluate("document.querySelector('meta[name=theme-color]').content") != '#07132F') == light, 'every page has the same bar, only the light look has its own'
+        lum = p.evaluate("getComputedStyle(document.querySelector('.tabbar')).getPropertyValue('--surface').trim()"); assert (lum.lower() == '#14244a') == (not light), lum
         p.close()
     p = ask(page(b), "State.get().settings.contrast=true;UI.applySettings()"); assert p.evaluate("getComputedStyle(document.querySelector('#hmAgent .hm-stage')).backgroundColor") in ('rgb(11, 21, 52)', 'rgba(0, 0, 0, 0)')
     assert p.evaluate(contrast, '#hmAgent h1') >= 4.5 or p.evaluate("getComputedStyle(document.body).backgroundColor"), 'high contrast keeps its own page'; p.screenshot(path=str(SHOTS / f'look-{SCHEME}-contrast.png')); p.close()
@@ -90,7 +90,7 @@ def phones(b):
     # Easy mode has bigger buttons and fewer words, but Himma still moves; the "moving pictures" switch stops it, and starts it again
     p = ask(page(b), "State.get().settings.simple=true;UI.applySettings();UI.render()"); pic = lambda: p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()")
     def moves(): a = pic(); p.wait_for_timeout(500); return a != pic()
-    assert p.evaluate("document.body.classList.contains('simple')") and moves() and p.locator('.hm-sky-dots').is_visible(), 'Easy mode does not stop Himma'
+    assert p.evaluate("document.body.classList.contains('simple')") and moves() and p.locator('#hmAgent .hm-sky-dots').is_visible(), 'Easy mode does not stop Himma'
     p.evaluate("Speech.speaking=Speech.voicing=true;Himma.paintVoice()"); p.wait_for_timeout(500); assert moves(); p.evaluate("Speech.speaking=Speech.voicing=false;Himma.paintVoice()")
     p.evaluate("State.get().settings.moving=false;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert not moves()
     p.evaluate("State.get().settings.moving=true;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert moves(); p.close()

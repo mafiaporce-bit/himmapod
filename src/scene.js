@@ -19,7 +19,7 @@ const Scene = {
   tint() {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
     const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('nomove', S.moving === false); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
-    const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && (UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);   // the page of the agent is dark blue
+    const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && (S.theme !== 'light' || UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);   // the page of the agent is dark blue
     const c = navy ? '#07132F' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
     try { window.HimmaAndroid?.setSystemBars?.(c, look.getPropertyValue('--surface').trim()); } catch (e) { }
   },

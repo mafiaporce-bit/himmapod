@@ -155,7 +155,7 @@ const Learn = (() => {
       ${list.length ? `<button class="btn primary block fscv-big" data-act="ln-start" data-id="mine">${h(tx('start'))}${Paper.icon('next')}</button>` : ''}
       <button class="btn ${list.length ? '' : 'primary'} block fscv-big" data-act="ln-add">${Paper.icon('add')}${h(tx('addPic'))}</button>
       ${list.length ? `<ul class="lnlist">${list.map(x => `<li class="fspanel"><img class="lnphoto" src="${h(x.img)}" alt=""><b dir="auto">${h(x.name)}</b><button class="btn sm" data-act="ln-del" data-id="${h(x.id)}" aria-label="${h(tx('del'))}: ${h(x.name)}">${h(tx('del'))}</button></li>`).join('')}</ul>` : ''}
-      <p class="lnpriv">${Paper.icon('lock')}<span>${h(tx('ownPriv'))}</span></p></div>`;
+      ${noteBox(fsWord('private'), h(tx('ownPriv')))}</div>`;
   }
 
   /* ---------- playing ---------- */

@@ -48,7 +48,7 @@ def setup(browser, android=False):
         Scene.force='night'; Pro.hide(); UI.applySettings(); Scene.tint(); UI.go('ask');
     }""")
     expect(p.locator('#hmAgent h1')).to_have_text('How can I help you?')
-    assert p.locator('.hm-sky-dots').is_visible()  # the page of the agent is dark blue in both themes
+    assert p.locator('#hmAgent .hm-sky-dots').is_visible()  # the page of the agent is dark blue in both themes
     return p
 
 

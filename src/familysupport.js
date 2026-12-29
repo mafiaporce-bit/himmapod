@@ -528,7 +528,7 @@ const FS = {
       ${list.length ? `<div class="list">${list.map((p, i) => `<div class="fsprof ${p.id === this.pid ? 'on' : ''}"><button class="fspick" data-act="fs-switch" data-id="${h(p.id)}" aria-pressed="${p.id === this.pid}" aria-label="${h(ft('switchTo', { name: this.label(p, i) }))}"><span class="fsav" aria-hidden="true">${h((this.label(p, i)[0] || '?').toUpperCase())}</span><span class="tx"><b dir="auto">${h(this.label(p, i))}</b><span class="sub">${h(ft('age_' + p.age))}${p.id === this.pid ? ' · ' + h(ft('active')) : ''}</span></span></button><button class="btn sm" data-act="fs-prof-edit" data-id="${h(p.id)}">${h(ft('edit'))}</button></div>`).join('')}</div>` : `<section class="fswelcome">${Paper.art('school', 'min(215px,60vw)')}<h2>${h(ft('noChild'))}</h2><p>${h(ft('entrySub'))}</p></section>`}
       <button class="btn primary block" data-act="fs-prof-edit" data-focus style="margin-top:12px">＋ ${h(ft('addChild'))}</button>
       ${list.length ? `<button class="btn block danger-o" data-act="fs-wipe" style="margin-top:22px">${h(ft('delAll'))}</button>` : ''}
-      <p class="privacy fspriv">${Paper.icon('lock')} ${h(ft('privacy'))}</p>`;
+      ${noteBox(fsWord('private'), h(ft('privacy')))}`;
   },
   profileSheet(id) {
     const p = id ? this.profiles.find(x => x.id === id) : null; let age = p ? p.age : 'na'; let stars = p ? p.stars !== false : true;

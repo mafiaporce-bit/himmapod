@@ -522,7 +522,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       tools.push(['read-screen','readScreen'], ['lang-toggle',null]);
       if (State.get().chat.length && !Agent.busy && !Chat.waiting() && !Msg.live()) tools.push(['chat-clear','clearChat']);
     }
-    const actions = [['plan','ezPlan'],['offers','ofT'],['places','ezPlaces'],['benefits','ezBen'],['board','tBoard'],['help','hcT'],['family','ezFam']];
+    const actions = [['offers','ofT'],['board','tBoard'],['help','hcT']];   // not the pages of the bar below: they are always in sight
     const rows = (list,act) => list.map(([key,label]) =>
       `<button class="ezrow" data-act="${act}" data-key="${key}"><span class="ezt"><b>${h(label ? t(label) : L() === 'ar' ? 'English' : 'العربية')}</b></span>${ICON.chev}</button>`).join('');
     UI.sheet(t('hmOptions'), '<div class="ezlist in">' + rows(tools,'hm-tool') + rows(actions,'hm-pick') + '</div>', [{label:t('close')}]);
@@ -643,3 +643,6 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   }, true);
   return {welcome, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();
+
+/* one sky with stars behind every page (night.css shows it) */
+{ const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); document.body.prepend(sky); paintStarField(sky); }

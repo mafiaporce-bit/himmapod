@@ -236,7 +236,7 @@ Act['fam-open'] = () => {
       ${nameField}
       <button class="btn block primary" id="famStart" style="min-height:56px" ${why ? 'disabled' : ''}>${ICON.family}<span>${t('famStart')}</span></button>
       <div class="famjoin"><div class="field"><label for="famCodeIn">${t('famHave')}</label><input class="input code" id="famCodeIn" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${h(t('famCodePh'))}"></div><button class="btn block" id="famJoin" ${why ? 'disabled' : ''}>${t('famJoin')}</button></div>
-      <p class="privacy" style="margin-top:14px">${h(t('famPriv'))}<br><br>${h(t('famWhat'))}</p>`, [{ label: t('close') }]);
+      ${noteBox(t('famPriv').match(/[^.۔।]+[.۔।]*\s*$/)[0].trim(), h(t('famPriv')) + '<br><br>' + h(t('famWhat')))}`, [{ label: t('close') }]);
     const busy = (b, key) => { b.disabled = true; b.dataset.old = b.innerHTML; b.textContent = t(key); }; const free = (b) => { b.disabled = false; b.innerHTML = b.dataset.old; };
     $('#famStart').addEventListener('click', async e => { const b = e.currentTarget; saveName(); busy(b, 'famStarting'); try { await Fam.start(); UI.toast(t('famStarted')); Act['fam-open'](); UI.render(); } catch (err) { free(b); UI.toast(Fam.msg(err), 5000); } });
     $('#famJoin').addEventListener('click', async e => {

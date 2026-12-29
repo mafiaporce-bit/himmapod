@@ -338,7 +338,7 @@ const UI = {
     const S = State.get().settings; const root = document.documentElement;
     root.lang = S.lang; root.dir = RTL_LANGS[S.lang] ? 'rtl' : 'ltr';
     root.style.setProperty('--fs', [15, 17, 19, 22][clamp(S.textSize, 0, 3)] + 'px');
-    if (S.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
+    root.setAttribute('data-theme', S.theme === 'light' ? 'light' : 'dark');   // the dark blue look, unless the person chose light
     if (S.contrast) root.setAttribute('data-contrast', 'high'); else root.removeAttribute('data-contrast');
     document.body.classList.toggle('simple', !!S.simple);
     $$('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
@@ -347,7 +347,7 @@ const UI = {
     $('#langBtn').innerHTML = `<b style="font-size:.9rem">${S.lang === 'ar' ? 'EN' : 'ع'}</b>`;
     $('#credit').innerHTML = t('footer');
     document.title = `${t('appName')} — ${t('tagline')}`;
-    const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = S.theme !== 'light';
     const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#081230' : '#EEF3FC';
   },
   go(tab) { this.tab = tab; Speech.stop(); $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + tab)); $$('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); $('#composer').hidden = tab !== 'ask'; window.scrollTo({ top: 0 }); this.render(); },
@@ -388,7 +388,7 @@ const UI = {
     const rows = occs.map(o => { const missed = Sched.isMissed(o); const done = o.status === 'done'; const tag = done ? `<span class="tag active">${t('done')}</span>` : o.status === 'skipped' ? `<span class="tag">${t('skipped')}</span>` : missed ? `<span class="tag missed">${t('missed')}</span>` : o.moved ? `<span class="tag applied">${t('moved')}</span>` : '';
       return `<div class="item ${done ? 'done' : ''}"><div class="ic ${KIND_CLASS[o.r.kind]}">${ICON[KIND_ICON[o.r.kind]]}</div><button class="txt" style="text-align:start" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(this.day)}"><b>${h(o.r.title)}</b><span class="time">${fmtTime(o.time)}${o.r.who ? ' · ' + h(o.r.who) : ''}</span>${tag ? `<span class="tagrow">${tag}</span>` : ''}</button><div class="end"><button class="donebtn ${done ? 'undo' : ''}" data-act="${done ? 'occ-undo' : 'occ-done'}" data-occ="${h(o.occ)}" aria-label="${h(done ? t('undo') : t('markDone'))}: ${h(o.r.title)}">${done ? `↺ <span>${t('undo')}</span>` : `${ICON.check}<span>${t('markDone')}</span>`}</button></div></div>`; }).join('');
     const allDone = isToday && occs.length && occs.every(o => o.status === 'done' || o.status === 'skipped');
-    const plan = `<section class="card plancard" id="plan" aria-label="${h(isToday ? t('planTitleToday') : fmtDate(this.day))}"><div class="card-head"><h2>${ICON.appointment}<span>${h(isToday ? t('planTitleToday') : fmtDate(this.day))}</span></h2><div class="nav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div></div>
+    const plan = `<section class="card plancard" id="plan" aria-label="${h(isToday ? t('planTitleToday') : fmtDate(this.day))}"><div class="card-head"><h2>${ICON.appointment}<span>${h(fmtDate(this.day))}</span></h2><div class="nav"><button class="iconbtn" data-act="day-prev" aria-label="Previous day">${L() === 'ar' ? '›' : '‹'}</button><button class="iconbtn" data-act="day-next" aria-label="Next day">${L() === 'ar' ? '‹' : '›'}</button></div></div>
       ${allDone ? `<div class="alert ok">${ICON.check}<div>${h(t('allDoneToday'))}</div></div>` : ''}
       ${isToday && occs.some(o => o.r.kind === 'medicine' && Sched.isMissed(o)) ? `<p class="mednote">${ICON.info}<span>${h(t('missedMedHelp'))}</span></p>` : ''}
       ${occs.length ? `<div class="list flatlist">${rows}</div>` : `<div class="empty">${ICON.appointment.replace('<svg', '<svg aria-hidden="true"')}<b>${t('emptyDay')}</b>${t('emptyDaySub')}</div>`}
@@ -463,7 +463,7 @@ const UI = {
       <div class="card">
         <div class="field"><span class="lbl">${t('language')}</span><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" data-act="set-lang" data-v="en">English</button><button class="${S.lang === 'ar' ? 'on' : ''}" data-act="set-lang" data-v="ar">العربية</button></div></div>
         <div class="field"><span class="lbl">${t('textSize')}</span><div class="stepper"><button data-act="text-size" data-d="-1" aria-label="Smaller">A−</button><output>${['S', 'M', 'L', 'XL'][S.textSize]}</output><button data-act="text-size" data-d="1" aria-label="Bigger">A+</button></div></div>
-        <div class="field"><span class="lbl">${t('theme')}</span><div class="seg">${['auto', 'light', 'dark'].map(v => `<button class="${S.theme === v ? 'on' : ''}" data-act="set-theme" data-v="${v}">${t('theme' + v[0].toUpperCase() + v.slice(1))}</button>`).join('')}</div></div>
+        <div class="field"><span class="lbl">${t('theme')}</span><div class="seg">${['dark', 'light'].map(v => `<button class="${(S.theme === 'light' ? 'light' : 'dark') === v ? 'on' : ''}" data-act="set-theme" data-v="${v}">${t('theme' + v[0].toUpperCase() + v.slice(1))}</button>`).join('')}</div></div>
         ${sw('tog-contrast', S.contrast, t('contrast'), t('contrastSub'))}
         ${sw('tog-simple', S.simple, t('simpleMode'), t('simpleModeSub'))}
         ${sw('tog-notify', S.notify, t('reminders'), t('remindersSub'))}

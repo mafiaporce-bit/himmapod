@@ -88,6 +88,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 4.8: one look
+
+- Every page has the dark blue sky, stars, see-through cards and blue buttons of the Ask page. The light look is still in Settings, Look and text size. High contrast keeps its own look.
+- Page titles, card titles and notes have the same size on every page. Small letters in the bottom bar are bigger.
+- Less to read: long privacy notes open with a tap. Fewer repeated options: Talk board is on Today and in Family Support, and "More" on the Ask page no longer lists the pages of the bottom bar.
+- A design checker (`test/design_ui.py`) measures letters, contrast, overlaps and repeated options on about 45 screens.
+
 ## What is new in version 4.7: a longer talk with Himma
 
 - **Keep talking:** after a spoken answer Himma listens again, so there is no need to tap each time. It starts only after a person taps the ball and speaks. It ends when the person says "stop", says nothing, types, opens another page or hides the app. There is a switch in Settings, Voice.
