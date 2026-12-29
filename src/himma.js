@@ -123,7 +123,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   }
   function greet(voice) {
     const message=greetingLine().slice(0,2).join(' ');
-    if(!greetingOpen) Overlays.push('hm');
+    if(!greetingOpen && !Task.step) Overlays.push('hm');
+    Task.clear();
     greetingOpen=true; optionsShown=!(voice || window.Hands?.on);
     returned=front=true;editing=declined=false;
     $('#askInput').blur();
@@ -212,7 +213,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (!button || locked()) return;
     const hands = window.Hands;
     const mode = live ? 'speaking' : Mic.active ? 'listening' :
-      (Agent.busy || hands?.thinking || hands?.on || playing) ? 'thinking' : 'ready';
+      (Agent.busy || ask && Task.busy() || hands?.thinking || hands?.on || playing) ? 'thinking' : 'ready';
     const [tap, listen, think, speak, stop] = speechLabels[L()] || speechLabels.en;
     const label = {ready:ask ? tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
@@ -307,11 +308,13 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     document.body.classList.toggle('hm-chat', !front && !Tour.isOpen());
     document.body.classList.toggle('hm-writing',editing);
     foldChat();
+    const task = front && !pending && !greetingOpen ? Task.step : '';
+    root.classList.toggle('hm-task',!!task); root.dataset.step = task;
     root.classList.toggle('hm-prompt',!!pending);
     root.classList.toggle('hm-replying',greetingOpen);
     root.classList.toggle('hm-suggestions',greetingOpen && optionsShown);
     const sample=$('.hm-sample',root);
-    sample.hidden=!front || !!pending || greetingOpen || declined;
+    sample.hidden=true;   // the greeting still works when it is said; the page itself stays simple
     const lines=greetingLine();
     text($('span',sample),'“'+lines[2]+'”');
     sample.setAttribute('aria-label',lines[3]+' · '+lines[2]);
@@ -319,7 +322,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     html(home, ico('home') + '<span>' + h(t('hmHome')) + '</span>');
     $('#langBtn').textContent = L() === 'ar' ? 'EN' : 'عربي';
     const back = $('[data-act=hm-back]',root), sos = $('[data-act=hm-sos]',root);
-    back.hidden = front && !pending && !declined;
+    back.hidden = front && !pending && !declined && !task;
     sos.hidden = true;
     for (const [b,k] of [[back,'hmReturn'],[sos,'ezEm']]) {
       b.setAttribute('aria-label',t(k)); b.title = t(k);
@@ -327,16 +330,18 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const q = pending?.prompt;
     const active = Mission.active();
     let job = $('#hmJob');
-    if (active && !q && front) {
+    if (active && !q && front && !task) {
       if (!job) { job = document.createElement('button'); job.id = 'hmJob'; job.dataset.act = 'ms-open'; $('.hm-row',root).before(job); }
       job.dataset.id = active.id; text(job, t(active.status === 'waiting' ? 'msWaiting' : 'msWorking', { n: active.trail.length + 1 }));
     } else job?.remove();
     $('.hm-back-circle').setAttribute('aria-label',t('hmReturn'));
     const copy = $('.hm-copy',root);
     html(copy, q ? `<h1>${h(q.title)}</h1><p>${h(q.question)}</p>` :
-      `<h1>${h(greetingOpen ? lines[0] : t(declined ? 'hmElse' : 'hmNeed'))}</h1>`);
+      task ? Task.head() : greetingOpen || declined ? `<h1>${h(greetingOpen ? lines[0] : t('hmElse'))}</h1>` : `<h1>${h(t('gtT'))}</h1><p>${h(t('gtS'))}</p>`);
+    let view = $('#gtView',root);
+    if (!view) { view = document.createElement('div'); view.id = 'gtView'; $('.hm-row',root).before(view); }
+    view.hidden = !task; if (task) Task.paint(view); else { view.innerHTML = ''; view._gt = null; }
     const opts = $('.hm-choices',root);
-    const chip = (key,short,full) => `<button data-act="hm-select" data-key="${key}" aria-label="${h(t(full))}">${ico(key)}<span>${h(t(short))}</span></button>`;   // small, side by side, with the keyboard next to them
     const row = (key,caption) => `<button data-act="hm-select" data-key="${key}">${ico(key)}<span>${h(t(caption))}</span>${ico('next','hm-end')}</button>`;
     const answer = key => `<button data-act="hm-${key}">${ico(key)}<span>${h(t(key))}</span></button>`;
     if(greetingOpen && optionsShown) {
@@ -347,7 +352,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
         +row('plan','ezPlan')+row('park','haFindParking')+row('card','haHelpCard'));
     } else {
       opts.removeAttribute('role'); opts.removeAttribute('aria-labelledby');
-      html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : chip('park','hsPark','haFindParking') + chip('card','hsCard','haHelpCard'));
+      html(opts,q ? answer('yes') + answer('no') + '<small>' + h(t('hmReply')) + '</small>' : task ? '' : `<button class="gtsee" data-act="gt-list"><span>${h(t('gtSee'))}</span></button>`);
     }
     text($('[data-act=hm-type]',root).lastElementChild,t('hmType'));
     placeMore(!front && !Tour.isOpen());
@@ -366,12 +371,13 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (locked()) return;
     if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); revealOptions(); return; }
     const first = !State.get().onboarded;
-    const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
+    const plain = !first && front && !pending && !declined && !greetingOpen;
+    const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
     if (!message) return;
     // Both English clips are fixed local phrases, without names or family data.
-    if (!first && !pending && !declined && L() === 'en' && Recorded.on) {
+    if (!first && greetingOpen && L() === 'en' && Recorded.on) {
       playIntro();
-      const clip = demo = new Audio(greetingOpen ? '@@himma-reply.mp3@@' : '@@himma-demo.mp3@@');
+      const clip = demo = new Audio('@@himma-reply.mp3@@');
       clip.hmAnswer=greetingOpen;
       // Let the greeting finish before showing choices. The same clip can be replayed.
       clip.ontimeupdate = () => {
@@ -389,7 +395,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       clip.play().catch(fallback); paint();
     } else {
       Speech.speak(message);
-      if (!pending) playIntro();
+      if (!pending && !Task.step) playIntro();
     }
   }
   function playIntro() {
@@ -398,7 +404,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     opening.play().catch(() => {});
   }
   function clear(fromPop) {
-    if ((pending || greetingOpen) && !fromPop) Overlays.drop('hm');
+    if ((pending || greetingOpen || Task.step) && !fromPop) Overlays.drop('hm');
+    Task.clear();
     greetingOpen=optionsShown=greetingSpeaking=false;
     pending = null; declined = false;
   }
@@ -448,7 +455,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (document.activeElement === $('#askInput')) requestAnimationFrame(revealReply);
   });
   function back(fromPop = false) {
-    if (!inAsk() || locked() || (!pending && !greetingOpen && !editing && !declined && front)) return false;
+    if (!inAsk() || locked() || (!pending && !greetingOpen && !editing && !declined && !Task.step && front)) return false;
+    if (front && !pending && Task.step && Task.up()) { interrupt(); if (fromPop) Overlays.push('hm'); render(); scrollTo(0,0); return true; }
     interrupt(); clear(fromPop); returned = front = true; editing = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     $('#bigMic').focus({preventScroll:true}); return true;
@@ -461,8 +469,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
     const prompt = HimmaActions.describe(key);
     if (!prompt) return;
-    if (!pending && !greetingOpen) Overlays.push('hm');
-    greetingOpen=optionsShown=greetingSpeaking=false;
+    if (!pending && !greetingOpen && !Task.step) Overlays.push('hm');
+    Task.clear(); greetingOpen=optionsShown=greetingSpeaking=false;
     pending = {key, prompt}; front = true; editing = declined = false;
     $('#askInput').blur(); render(); scrollTo(0,0);
     const copy = $('#hmAgent .hm-copy');
@@ -484,7 +492,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (yes) {
       if (!HimmaActions.accept(key)) UI.toast(t('sfOld'));
     } else {
-      $('#hmAgent [data-key=park]').focus({preventScroll:true});
+      $('#bigMic').focus({preventScroll:true});
       if (voice && !window.Hands?.on) Speech.speak(t('hmElse'));
     }
     return { himma: t('hmElse') };
@@ -496,6 +504,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (reply) return decide(reply === 'yes',voice);
     const last = State.get().chat.slice(-1)[0];
     if (last?.ai && P2.arr(last.choices).includes(value)) { clear(); return; }
+    const task = !pending && !document.hidden && Task.hear(value,voice);   // a task to do, or the answer to its question
+    if (task) return task;
     if (!pending && !document.hidden && !Board.isOpen() && !FS.isOpen() &&
         !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice);
     // A spoken hello on the main circle uses the greeting already on screen.
@@ -548,7 +558,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   Act['hm-close-menu'] = () => { if(greetingOpen)back(); };
   Act['hm-sos'] = () => { interrupt(); clear(); ECard.open(); };
   Act['hm-type'] = () => {
-    interrupt(); if(greetingOpen)clear(); returned = false; editing = true; front = false;
+    interrupt(); if(greetingOpen || Task.step)clear(); returned = false; editing = true; front = false;
     render(); $('#askInput').focus({preventScroll:true});
     revealReply();
   };
@@ -609,7 +619,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       const more = Talk.on && (demo || Speech.speaking);
       interrupt(more); revealOptions(); if (more) Talk.again(120); return;
     }
-    if (el?.id === 'bigMic' && Agent.busy && !Mic.active) return;
+    if (el?.id === 'bigMic' && (Agent.busy || Task.busy()) && !Mic.active) return;
     if (demo || opening || ((Speech.speaking || Speech.reply) && !window.Hands?.on)) Speech.stop();
     mic(el); paint();
     clearInterval(watch);
@@ -645,7 +655,20 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (e.key === 'Escape' && inAsk() && !UI.sheetOpen && !Overlays.stack.some(x=>x !== 'hm') &&
         !Tour.isOpen() && !$('#ecard.show') && !locked() && back()) e.preventDefault();
   }, true);
-  return {welcome, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
+  /** shows a view of "Give me a task" on this page ('' = back to the first page) */
+  function task(step, id = '') {
+    if (locked()) return;
+    if (UI.tab !== 'ask') UI.go('ask');
+    if (!step) { if (Task.step) { interrupt(); clear(); returned = front = true; editing = false; render(); scrollTo(0,0); $('#bigMic').focus({preventScroll:true}); } return; }
+    interrupt();
+    if (!pending && !greetingOpen && !Task.step) Overlays.push('hm');
+    greetingOpen=optionsShown=greetingSpeaking=declined=editing=false; pending = null;
+    if (['list','letter','work'].includes(step)) { Task.run++; Task.drop(); }
+    returned = front = true; Task.step = step; Task.id = id;
+    $('#askInput').blur(); render(); scrollTo(0,0);
+    const copy = $('#hmAgent .hm-copy'); copy.tabIndex = -1; copy.focus({preventScroll:true});
+  }
+  return {welcome, task, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();
 
 /* one sky with stars behind every page (night.css shows it) */

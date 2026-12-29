@@ -87,7 +87,7 @@ const HimmaActions = (() => {
     benefits: /^(?:(?:my |pod )?benefits|المزايا|مزايا اصحاب الهمم)$/,
     offers: /^(?:(?:pod )?(?:offers|discounts)|العروض|الخصومات)$/,
     board: /^(?:(?:the |my )?(?:talk|communication) board|لوحة (?:التواصل|التحدث|الكلام))$/,
-    job: /^(?:give (?:himma|you|me) a job|start a job|new job|مهمة جديدة|اعطني مهمة)$/,
+    job: /^(?:give (?:himma|you|me) a (?:job|task)|start a (?:job|task)|new (?:job|task)|مهمة جديدة|اعطني مهمة)$/,
     family: /^(?:family(?: page)?|العائلة|الاسرة)$/,
     help: /^(?:(?:the )?(?:help sign|staff sign|please help me sign)|لوحة المساعدة|لوحة الموظفين)$/
   };

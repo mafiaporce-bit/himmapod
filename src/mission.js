@@ -7,22 +7,22 @@
    Daily check-in: once a day, when Himmapod is opened, the agent checks the coming week by itself and
    suggests fixes; every change is asked first. */
 Object.assign(STR.en, {
-  msJob: 'Give Himmapod a job', msJobSub: 'I plan it, do the small things and ask you before big changes.',
+  msJob: 'Give me a task', msJobSub: 'I plan it, do the small things and ask you before big changes.',
   msLead: 'Tell me what you need done. I will look at your plan, do the small things, ask you before bigger changes, and show you what I did and why.',
   msGoalL: 'What should I take care of?', msGoalPh: 'e.g. The new therapy times start next week. Set everything up.',
   msLetterL: 'Add a letter (optional)', msExamples: 'Ideas', msEx1: 'Plan a calm visit to the mall this weekend with PoD parking.', msEx2: 'Check our week and fix any clashes.', msEx3: 'Help me renew the People of Determination card before it expires.',
   msDemo: 'Demo mission (sample letter)', msDemoGoal: 'This letter came from the therapy centre. Please set everything up for us.',
   msDemoLetter: 'Dear parent,\nFrom {start}, {name}\'s speech therapy sessions will move to every Monday and Wednesday at 4:30 pm at the Sample Therapy Centre, Al Reem Island, Abu Dhabi. The old session days end this week.\nPlease bring {name}\'s People of Determination card to the first new session.\nKind regards,\nSample Therapy Centre (demo)',
   msHow: 'How I work', msHow1: 'I look at your plan first.', msHow2: 'I do small things straight away (you can undo).', msHow3: 'I ask you before moving or stopping anything.', msHow4: 'I never touch medicine, pay, book or send messages.',
-  msStart: 'Start', msNeedGoal: 'Tell me the job first.', msBusy: 'I am still on another job. Finish or stop it first.',
-  msTitle: 'Job', msCheckinT: 'Daily check-in', msGoal: 'The job', msWithLetter: 'with the letter "{title}"',
+  msStart: 'Start', msNeedGoal: 'Tell me the job first.', msBusy: 'I am still on another task. Finish or stop it first.',
+  msTitle: 'Task', msCheckinT: 'Daily check-in', msGoal: 'The task', msWithLetter: 'with the letter "{title}"',
   msWorking: 'Working on it… step {n}', msWaiting: 'Waiting for your OK', msDoneS: 'Done', msStopped: 'Stopped', msError: 'Something went wrong',
   msLogT: 'What I did and why', msNoSteps: 'Starting…',
   msAskT: 'Can I do this?', msYes: 'Yes, do it', msNo: 'No',
   msTodoT: 'Only you can do these', msDraftsT: 'Messages for you to send (not sent)',
-  msStop: 'Stop', msUndo: 'Undo everything from this job', msUndone: 'Everything from this job was undone.', msListen: 'Listen', msAgain: 'Ask more about this',
-  msFail: 'I could not finish this job. Please try again.', msNeedAgent: 'Jobs need the AI agent. Check Family → AI agent.',
-  msRecent: 'Recent jobs', msOpen: 'Open',
+  msStop: 'Stop', msUndo: 'Undo everything from this task', msUndone: 'Everything from this job was undone.', msListen: 'Listen', msAgain: 'Ask more about this',
+  msFail: 'I could not finish this task. Please try again.', msNeedAgent: 'Tasks need the AI agent. Check Family → AI agent.',
+  msRecent: 'Recent tasks', msOpen: 'Open',
   msLook_get_schedule: 'Looked at the plan for the next {n} days', msLook_find_free_time: 'Looked for free times on {date}', msLook_get_benefits: 'Checked the cards and benefits',
   msLook_search_places: 'Searched the map for “{q}”', msLook_check_parking_map: 'Checked the shared parking map for “{q}”', msLook_open_guide: 'Opened the guide: {q}',
   msDo_add: 'Added reminder: {title} · {when}', msDo_move: 'Moved {title}: {from} → {to}', msDo_stop: 'Stopped the regular reminder: {title} ({when})', msDo_benefit: 'Updated {title}: {what}', msDo_place: 'Saved place: {name}', msDo_draft: 'Wrote a message for {to}',
@@ -90,8 +90,10 @@ const Mission = {
     if (cl.name === 'save_place') return t('msAsk_place', { name: P2.str(i.name, 80) });
     return cl.name;
   },
-  needsOk(m, name) { return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
-  log(m, k, text, why) { m.log.push({ k, text: P2.str(text, 300), why: P2.str(why, 200) }); if (m.log.length > 60) m.log.splice(0, m.log.length - 60); },
+  /** a stop that the person already agreed to, by name, when the letter was read (Task.accept) is not asked twice */
+  needsOk(m, name, cl) { if (name === 'stop_reminder' && m.mode === 'goal' && P2.arr(m.okStop).includes(String(cl?.input?.occ || '').split('|')[0])) return false; return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
+  /** x = the same step in short, for the live steps on the Ask page: { n: tool, title, when, to } */
+  log(m, k, text, why, x) { m.log.push({ k, text: P2.str(text, 300), why: P2.str(why, 200), ...(x ? { x } : {}) }); if (m.log.length > 60) m.log.splice(0, m.log.length - 60); },
 
   /** what the AI gets with every step: the small context, no phone numbers, no medical card, no medicine names */
   context(m) {
@@ -112,7 +114,7 @@ const Mission = {
       if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
     }
     if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, inp.notes)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
-    if (isWrite && this.needsOk(m, cl.name)) {
+    if (isWrite && this.needsOk(m, cl.name, cl)) {
       if (cl.answer == null) return { wait: true };
       if (cl.answer === 'no') { this.log(m, 'no', t('msNoSaid', { what: this.ask(cl) }), why); return R({ done: false, reason: 'The person said no. Do not do this again; leave it or suggest another way in family_todo.' }); }
     }
@@ -120,27 +122,32 @@ const Mission = {
       case 'get_schedule': {
         const n = Math.max(1, Math.min(14, parseInt(inp.days, 10) || 7)); const tk = todayKey(); const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; const items = [];
         for (let d = -2; d < n && items.length < 60; d++) { const k = addDays(tk, d); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (d < 0 && !missed) return; items.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: this.safe(o.r), kind: o.r.kind, who: o.r.who || undefined, repeat: o.r.once ? 'once' : 'weekly ' + (o.r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), status: o.status || (missed ? 'missed' : 'due'), moved: o.moved || undefined }); }); }
-        this.log(m, 'look', t('msLook_get_schedule', { n }), why); return R({ today: tk, items });
+        this.log(m, 'look', t('msLook_get_schedule', { n }), why, { n: 'get_schedule' });
+        // the answer has a size limit: a long plan must arrive whole or say that it is cut, never in half
+        const out = { today: tk, items }; const big = () => JSON.stringify(out).length > 3750;
+        if (big()) { out.items = items.filter(x => x.kind !== 'medicine' || x.date === tk); out.note = 'Medicine repeats and is shown for today only.'; }
+        while (big()) { out.items.pop(); out.cut_after = out.items[out.items.length - 1].date; }
+        return R(out);
       }
       case 'find_free_time': {
         const date = isKey(inp.date) ? inp.date : ''; if (!date || date < todayKey()) return R({ error: 'Give a date from today on, as YYYY-MM-DD.' });
         const e0 = toMin(P2.time(inp.earliest) || '08:00'), e1 = toMin(P2.time(inp.latest) || '20:00'); const busy = Sched.on(date); const bm = busy.map(o => toMin(o.time) ?? 0); const free = [];
         for (let x = e0; x <= e1; x += 30) { if (date === todayKey() && x < nowMin() + 30) continue; if (bm.every(b => Math.abs(b - x) >= 60)) free.push(`${pad(Math.floor(x / 60))}:${pad(x % 60)}`); }
         const pick = free.length > 8 ? free.filter((_, i) => i % Math.ceil(free.length / 8) === 0) : free;
-        this.log(m, 'look', t('msLook_find_free_time', { date: fmtDate(date, { abs: true }) }), why);
+        this.log(m, 'look', t('msLook_find_free_time', { date: fmtDate(date, { abs: true }) }), why, { n: 'find_free_time' });
         return R({ date, busy: busy.map(o => ({ time: o.time, title: this.safe(o.r), kind: o.r.kind, who: o.r.who || undefined })), free: pick });
       }
       case 'get_benefits': {
-        const tk = todayKey(); this.log(m, 'look', t('msLook_get_benefits'), why);
+        const tk = todayKey(); this.log(m, 'look', t('msLook_get_benefits'), why, { n: 'get_benefits' });
         return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
       }
       case 'search_places': {
-        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why);
+        const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
         try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
       case 'check_parking_map': {
-        const q = P2.str(inp.name, 80); const em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi'; this.log(m, 'look', t('msLook_check_parking_map', { q }), why);
+        const q = P2.str(inp.name, 80); const em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi'; this.log(m, 'look', t('msLook_check_parking_map', { q }), why, { n: 'check_parking_map' });
         try {
           const c = this.mapCache; let places; if (c && c.em === em && Date.now() - c.at < 300000) places = c.places; else { const j = await CMap.call('GET', null, em); places = P2.arr(j.places); this.mapCache = { em, at: Date.now(), places }; }
           const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); const nq = norm(q); const words = nq.split(' ').filter(w => w.length > 2);
@@ -149,40 +156,42 @@ const Mission = {
         } catch (e) { return R({ error: 'The shared map is not reachable right now.' }); }
       }
       case 'open_guide': {
-        const g = typeof Guide !== 'undefined' && BENEFIT_KEYS.includes(inp.topic) ? Guide.build(inp.topic) : null; this.log(m, 'look', t('msLook_open_guide', { q: g ? g.title : P2.str(inp.topic, 40) }), why);
+        const g = typeof Guide !== 'undefined' && BENEFIT_KEYS.includes(inp.topic) ? Guide.build(inp.topic) : null; this.log(m, 'look', t('msLook_open_guide', { q: g ? g.title : P2.str(inp.topic, 40) }), why, { n: 'open_guide' });
         if (!g) return R({ note: 'No checked guide for this in the family\'s emirate. Tell them to confirm with the authority.' });
         return R({ title: g.title, who: g.who, documents: g.docs, steps: g.steps.map(s => ({ text: s.text, official_link: s.link ? s.link.url : undefined })), note: g.note || undefined });
       }
       case 'add_reminder': {
-        const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
-        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why); return R({ done: true }); }
+        const had = new Set(st.reminders.map(r => r.id)); const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
+        if (c && c.ok) { const start = isKey(inp.start) ? inp.start : m.from; const nr = State.get().reminders.find(r => !had.has(r.id)); if (nr && !nr.once && start && start > todayKey()) { nr.start = start; State.save(); Notify.schedule(); }   // new days begin when the letter says so
+          m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why, { n: 'add', title: P2.str(inp.title, 60), when: this.addWhen(inp) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : P2.str(inp.title, 90) }), why); return R({ done: false, reason: c ? c.text : 'Missing title, date or days.' });
       }
       case 'move_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
         const from = this.when(o.date, o.time); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
-        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why); return R({ done: true }); }
+        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why, { n: 'move', title: P2.str(o.r.title, 60), when: this.when(inp.date, P2.time(inp.time) || o.time) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : o.r.title }), why); return R({ done: false, reason: c ? c.text : 'Could not move it.' });
       }
       case 'stop_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
         if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
-        o.r.active = false; State.save(); Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why); return R({ done: true });
+        const from = isKey(inp.from) ? inp.from : m.from; if (from && from > todayKey()) o.r.until = from; else o.r.active = false; State.save();   // the old days go on until the new ones begin
+        Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why, { n: 'stop', title: P2.str(o.r.title, 60), when: this.rwhen(o.r) }); return R({ done: true });
       }
       case 'set_benefit': {
         const b = this.benefitOf(inp); const what = this.benefitWhat(inp); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
-        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why); return R({ done: true }); }
+        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why, { n: 'benefit', title: b ? Benefits.title(b) : P2.str(inp.title, 60), when: what }); return R({ done: true }); }
         return R({ done: false, reason: 'Give a known key or a title.' });
       }
       case 'save_place': {
         const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
-        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why); return R({ done: true }); }
+        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why, { n: 'place', title: P2.str(inp.name, 60) }); return R({ done: true }); }
         return R({ done: false, reason: 'A name is needed.' });
       }
       case 'draft_message': {
         const text = P2.str(inp.text, 1500); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
-        m.drafts = m.drafts || []; if (m.drafts.length < 4) m.drafts.push({ to, text }); this.log(m, 'act', t('msDo_draft', { to: to || '—' }), why); return R({ done: true, note: 'Saved as a draft for the family to send. It was not sent.' });
+        m.drafts = m.drafts || []; if (m.drafts.length < 4) m.drafts.push({ to, text }); this.log(m, 'act', t('msDo_draft', { to: to || '—' }), why, { n: 'draft', to }); return R({ done: true, note: 'Saved as a draft for the family to send. It was not sent.' });
       }
     }
     return R({ error: 'Unknown tool' });
@@ -246,11 +255,11 @@ const Mission = {
   notifyWait(m, cl) { if (m.mode === 'goal' && !(UI.sheetOpen && $('#msView'))) UI.toast(t('msWaitBanner'), 5000, { label: t('msOpen'), fn: () => this.open(m.id) }); },
 
   /** start a job the person asked for */
-  async start(goal, ask) {
+  async start(goal, ask, more) {
     const s = await Agent.health(); if (s !== 'online') { UI.toast(s === 'code' ? t('connCode') : t('msNeedAgent'), 4500); return; }
     if (!(await Agent.ensureConsent())) return;
     const busy = this.active(); if (busy) { UI.toast(t('msBusy'), 4000); this.open(busy.id); return; }
-    const m = this.new('goal', goal, ask); this.open(m.id); this.run(m.id);
+    const m = this.new('goal', goal, ask); if (more) Object.assign(m, more); this.open(m.id); this.run(m.id);
   },
   /** once a day, by itself: only after the person agreed to AI use, and only with the agent online */
   async checkin(force) {

@@ -58,15 +58,15 @@ js += "\n/* ================= RECORDED VOICE ================= */\n" + (SRC / "v
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "community.js").read_text() + "\n" + (SRC / "knows.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     img = (SRC / "art" / (name + ".webp")).read_bytes()
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
-for source in ("himma-actions.js", "himma-face.js", "himma.js"):
+for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
-for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
+for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
 # The page of the agent is always dark blue: it gets the dark colours from the same two lists as dark mode

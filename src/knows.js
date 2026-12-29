@@ -66,6 +66,6 @@ Act['kn-open'] = el => { Comm.cat = ''; Comm.area = String(el.dataset.area || ''
   const _m = Mission.context; Mission.context = function () { const c = _m.apply(this, arguments); c.community = true; return c; };   // tells the server that this phone has the tool
   const _x = Mission.exec; Mission.exec = async function (m, cl) {
     if (cl.name !== 'find_community') return _x.apply(this, arguments);
-    const i = cl.input || {}, q = P2.str(i.place, 80); await Know.load(q, 8000); this.log(m, 'look', t('knLook', { q: q || t('ofAll') }), P2.str(i.why, 200)); const all = Know.posts(q), hit = q ? all.filter(x => x.s > 1) : all; const o = { posts: [], total: hit.length, note: 'Shared by families; can change. Say who it comes from, and tell the family to check before they go.' + (Comm.state === 'off' ? ' Community could not be read right now.' : '') };
+    const i = cl.input || {}, q = P2.str(i.place, 80); await Know.load(q, 8000); this.log(m, 'look', t('knLook', { q: q || t('ofAll') }), P2.str(i.why, 200), { n: 'find_community' }); const all = Know.posts(q), hit = q ? all.filter(x => x.s > 1) : all; const o = { posts: [], total: hit.length, note: 'Shared by families; can change. Say who it comes from, and tell the family to check before they go.' + (Comm.state === 'off' ? ' Community could not be read right now.' : '') };
     for (const x of hit.slice(0, 10)) { o.posts.push(Know.brief(x.p)); if (JSON.stringify(o).length > 3700) { o.posts.pop(); break; } } return JSON.stringify(o);
   }; }

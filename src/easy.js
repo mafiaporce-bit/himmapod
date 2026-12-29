@@ -3,7 +3,7 @@
    rest onto small pages of their own ("Today's plan", "People", "Settings"…), so every button keeps working. */
 Object.assign(STR.en, {
   ezBack: 'Back', ezPlan: 'Today\'s plan', ezPlanN: '{a} of {b} done', ezPlanNone: 'Nothing planned. Tap to add.', ezNeedT: 'To check', ezNeedS: '{n} waiting', ezLShort: 'Letter', ezPlanS: 'My plan', nowLater: 'In 10 min', ezMissed: 'Missed at {time}',
-  ezJob: 'Give me a job', ezJobS: 'I do the steps for you', ezLetter: 'Read a letter', ezLetterS: 'Photo or PDF', ezMsg: 'Send a message', ezMsgS: 'Just say it', ezTap: 'Tap and tell me what you need', ezNew: 'New chat', ezJ: 'Job', ezL: 'Letter', ezM: 'Message',
+  ezJob: 'Give me a task', ezJobS: 'I do the steps for you', ezLetter: 'Read a letter', ezLetterS: 'Photo or PDF', ezMsg: 'Send a message', ezMsgS: 'Just say it', ezTap: 'Tap and tell me what you need', ezNew: 'New chat', ezJ: 'Task', ezL: 'Letter', ezM: 'Message',
   ezJobQ: 'What should I do for you?', ezJobPh: 'Say it in your own words…', ezJobPick: 'Or pick one', ezJobSafe: 'I ask you before I move, stop or send anything.', ezJobOld: 'Earlier jobs', ezI1: 'Plan a mall visit', ezI2: 'Check our week', ezI3: 'Renew the PoD card', ezI4: 'Sample letter (demo)', ezStart: 'Start',
   ezBen: 'Benefits', ezNext: 'Do this next', ezShow: 'Show me how', ezMyPlan: 'Make my plan', ezMyPlanS: 'What to apply for, step by step', ezAct: 'Ready to use', ezApp: 'Waiting for an answer', ezTodo: 'Not started', ezNa: 'Not needed', ezUntil: 'Until {date}', ezAllGood: 'You have started everything on your list.',
   ezPlaces: 'Places', ezFind: 'Search a mall, clinic, park…', ezMap: 'Parking map', ezMapS: 'Shared by families', ezAddP: 'Add a place', ezAddPS: 'Save it for next time', ezMine: 'My places', ezCheck: 'Please check when you arrive. Details can change.',
@@ -71,7 +71,7 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
 /* ---------- Today: one simple view, the same look as Ask ---------- */
 { const _r = UI.renderToday; UI.renderToday = function () {
   _r.apply(this, arguments); const s = $('#s-today'); const q = (x) => s.querySelector(x); const occ = Sched.on(todayKey()); const done = occ.filter(o => o.status === 'done').length; const missed = occ.filter(o => Sched.isMissed(o));
-  const alerts = [...s.children].filter(e => e.classList.contains('alert')); const ms = q('#msToday'); const msN = ms ? ms.children.length : 0; const asks = Ben.askHTML() + Offers.askHTML(); const n = alerts.length + missed.length + msN + Offers.pending().length + Ben.pending().length;
+  const alerts = [...s.children].filter(e => e.classList.contains('alert')); const ms = q('#msToday'); const top = Mission.topHTML(); if (top && ms) { const c = ms.querySelector(Mission.topOf().mode === 'goal' ? '.mswait' : '.mscheck'); if (c) c.remove(); } const msN = ms ? ms.children.length : 0; const asks = Ben.askHTML() + Offers.askHTML(); const n = alerts.length + missed.length + msN + Offers.pending().length + Ben.pending().length;
   const brief = q('#brief'); if (Easy.sub === 'needs' && !n && !brief) { Easy.sub = ''; Overlays.drop('ez'); }
   const miss = missed.length ? `<div class="ezlist">${missed.map(o => `<button class="ezrow" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(todayKey())}"><span class="ezi ${KIND_CLASS[o.r.kind] || ''}">${ICON[KIND_ICON[o.r.kind]]}</span><span class="ezt"><b dir="auto">${h(o.r.title)}</b><span>${h(t('ezMissed', { time: fmtTime(o.time) }))}</span></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>${(() => { const f = Agent.status === 'online' && missed.find(o => o.r.kind !== 'medicine'); return f ? `<button class="btn block primary fixbtn" data-act="fix-missed" data-occ="${h(f.occ)}">${Easy.I.job}<span>${h(t('fixIt'))}</span></button>` : ''; })()}` : '';
   // One simple view for every age: hello, the next thing big, the times of today, and the emergency card.
@@ -86,7 +86,7 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
   const list = `<section class="tdcard tdlist">${lines.map(line).join('')}${go('plan', ICON.appointment, t('ezPlan'), occ.length ? t('ezPlanN', { a: done, b: occ.length }) : '')}${n ? go('needs', ICON.bell, t('ezNeedT'), t('ezNeedS', { n }), 'need') : brief ? go('needs', ICON.bell, t('brOpen'), '') : ''}</section>`;
   const small = (act, icon, title, cls = '') => `<button class="${cls}" data-act="${act}">${icon}<span>${h(title)}</span></button>`;
   const quick = `<div class="tdquick one">${small('open-ecard', ICON.sos, t('ezEm'), 'sos')}</div>`;
-  Easy.frame('today', [hello, next, list, quick], { plan: { title: UI.day && UI.day !== todayKey() ? t('sfPlanOf', { date: fmtDate(UI.day) }) : t('ezPlan'), nodes: [q('.dash')] }, needs: { title: t('ezNeedT'), nodes: [brief, asks, miss, ...alerts, ms] } });
+  Easy.frame('today', [hello, top, next, list, quick], { plan: { title: UI.day && UI.day !== todayKey() ? t('sfPlanOf', { date: fmtDate(UI.day) }) : t('ezPlan'), nodes: [q('.dash')] }, needs: { title: t('ezNeedT'), nodes: [brief, asks, miss, ...alerts, ms] } });
 }; }
 
 /* ---------- Himmapod: talk, give a job, read a letter, send a message ---------- */

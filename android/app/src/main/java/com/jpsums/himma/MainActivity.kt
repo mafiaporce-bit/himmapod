@@ -5,6 +5,7 @@ import android.app.Activity
 import org.json.JSONObject
 import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
 import android.webkit.ValueCallback
@@ -20,8 +22,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
+import java.io.File
 import java.lang.ref.WeakReference
 
 /**
@@ -49,6 +53,7 @@ class MainActivity : Activity() {
     lateinit var sms: Sms
     @Volatile private var gone = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var photo: File? = null     // a photo being taken now: one private file, replaced each time
     private var geoCb: GeolocationPermissions.Callback? = null
     private var geoOrigin: String? = null
     private var permsAsking = false     // a permission dialog is open: a second request now would be cancelled by Android
@@ -108,7 +113,11 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
-                return try { startActivityForResult(params.createIntent(), REQ_FILE); true }
+                if (params.isCaptureEnabled && openCamera()) return true
+                photo = null
+                val types = params.acceptTypes.filter { it.contains('/') }.toTypedArray()
+                val pick = params.createIntent().apply { if (types.size > 1) { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, types) } }
+                return try { startActivityForResult(pick, REQ_FILE); true }
                 catch (_: Exception) { fileCb = null; false }
             }
 
@@ -126,6 +135,7 @@ class MainActivity : Activity() {
 
             override fun onGeolocationPermissionsHidePrompt() { geoCb = null; geoOrigin = null; geoWaiting = false }
         }
+        File(cacheDir, "photos").deleteRecursively()   // the last photo does not stay on the phone
         web.loadUrl(START)
         handleIntent(intent)
         askFirstPermissions()
@@ -287,11 +297,29 @@ class MainActivity : Activity() {
         if (geoWaiting && geoCb != null) askGeo()
     }
 
+    private fun photoUri(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.photos", f)
+
+    /** "Take a photo": the phone's own camera app writes into one private file of Himmapod, not into the gallery. */
+    private fun openCamera(): Boolean = try {
+        val f = File(File(cacheDir, "photos").apply { mkdirs() }, "photo.jpg")
+        f.delete()
+        val go = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, photoUri(f))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        go.clipData = ClipData.newRawUri("", photoUri(f))
+        photo = f
+        startActivityForResult(go, REQ_FILE)
+        true
+    } catch (_: Exception) { photo = null; false }   // no camera app: the file list opens instead
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_FILE) {
-            fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            val taken = photo
+            photo = null
+            val result = if (taken == null) WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+                else if (resultCode == RESULT_OK && taken.length() > 0) arrayOf(photoUri(taken)) else null
+            fileCb?.onReceiveValue(result)
             fileCb = null
         }
     }

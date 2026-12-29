@@ -1,0 +1,45 @@
+/* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
+body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
+body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]) .hm-controls,body.hm-front #hmAgent#hmAgent.hm-task .hm-choices{display:none!important}
+body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]).hm-task .hm-row{display:none}
+/* the title starts under the round buttons, and the star makes room for the work */
+body.hm-front #hmAgent#hmAgent.hm-task .hm-copy{margin-top:calc(clamp(58px,9.5dvh,92px) + env(safe-area-inset-top))}
+body.hm-front #hmAgent#hmAgent.hm-task .hm-hero{flex:none;margin-block:2px 4px}
+body.hm-front #hmAgent#hmAgent.hm-task .hm-hero .hm-voice{width:clamp(120px,27dvh,230px);min-width:0}
+body.hm-front #hmAgent#hmAgent:is([data-step=read],[data-step=work]).hm-task .hm-hero .hm-voice{width:clamp(108px,22dvh,190px)}
+body.hm-front #hmAgent#hmAgent:is([data-step=found]).hm-task .hm-hero .hm-voice{width:clamp(96px,17dvh,150px)}
+body.hm-front #hmAgent#hmAgent.hm-task .hm-hero .hm-voice:is([data-mode=ready],[data-mode=thinking]) :is(.hm-state,.hm-stop){display:none}
+#gtView{width:100%;max-width:440px;margin:6px auto 0;color:var(--ink);text-align:start}#gtView[hidden]{display:none}
+#gtView svg{width:27px;height:27px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#gtView .gtopt{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;margin:0 0 10px;padding:8px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font-size:1.06rem;font-weight:600;justify-content:flex-start;text-align:start;line-height:1.3}
+#gtView .gtopt span{min-width:0;overflow-wrap:anywhere}#gtView .gtopt.sm{min-height:50px;font-size:.95rem;font-weight:500}
+#gtView :is(.gtopt.main,.gtyn .yes){background:var(--night-fill,var(--accent));border-color:var(--night-edge,var(--accent));color:var(--night-text,var(--accent-ink))}#gtView .gtopt.main svg{stroke:currentColor}
+.gtnote{margin:6px 10px 0;color:var(--ink-2);font-size:.92rem;line-height:1.45;text-align:center}
+.gtform{display:grid;gap:10px}.gtform .input{min-height:58px;border-radius:20px;padding-inline:18px;font-size:1.05rem}#gtView .gtform .gtopt{justify-content:center}
+.gtpan{padding:6px 16px 12px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);text-align:start}
+.gtfx{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:start}.gtfx:first-child{border-top:0}
+.gtfx.tap{display:grid;grid-template-columns:27px minmax(0,1fr) 20px;white-space:normal}#gtView .gtfx.tap svg:last-child{width:18px;height:18px}.gtfx>span,.gtst li>span{flex:1 1 0;min-width:0;display:block;text-align:start}.gtfx b,.gtst b{display:block;font-size:1.04rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.gtfx span span,.gtst span span{display:block;color:var(--ink-2);font-size:.9rem;line-height:1.35}
+.gtmore{margin:6px 0 0;color:var(--ink-2);font-size:.9rem}.gtsum{margin:10px 0 4px;font-size:1.04rem;line-height:1.5}.gtq{margin:12px 0;font-size:1.1rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.gtyn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:2px}.gtyn.one{grid-template-columns:1fr;margin-top:10px}
+.gtyn button{min-height:54px;padding:8px 12px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2,var(--surface));color:var(--ink);font-size:1.05rem;font-weight:600}.gtyn .yes{background:var(--night-fill,var(--accent));border-color:var(--night-edge,var(--accent));color:var(--night-text,var(--accent-ink))}
+.gtclash{margin:8px 0 0;color:var(--warn-ink,#ffd98a);font-weight:600}.gtwhy{margin:8px 0 -4px;color:var(--ink-2);font-size:.95rem;line-height:1.4}
+.gttwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}.gttwo div{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2,var(--surface))}.gttwo b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.gttwo span{color:var(--ink-2);font-size:.9rem}
+.gtst{list-style:none;margin:0;padding:0}.gtst li{display:flex;align-items:center;gap:13px;min-height:54px;padding:6px 0;border-top:1px solid var(--line);animation:gtin .4s both}.gtst li:first-child{border-top:0}
+@keyframes gtin{from{opacity:0;transform:translateY(6px)}}.gtst .now b{font-weight:500;color:var(--ink-2)}
+.gtst i{flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center}.gtst .gtok{background:#1c8f72}.gtst .gtok.off{background:#5d6b86}#gtView .gtst i svg{width:16px;height:16px;stroke:#fff;stroke-width:3}
+.gtst .now i{border:3px solid var(--line);border-top-color:var(--accent);animation:gtspin 1.1s linear infinite}@keyframes gtspin{to{transform:rotate(1turn)}}
+body:is(.nomove,.still) :is(.gtst li,.gtst .now i,.gtpaper i){animation:none}@media (prefers-reduced-motion:reduce){.gtst li,.gtst .now i,.gtpaper i{animation:none}}
+.gtlk{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px;margin-top:6px}.gtlk button{min-height:46px;padding:6px 10px;border:0;background:none;color:var(--accent);font-size:.96rem;font-weight:550}
+.gtpaper{position:relative;width:min(270px,78%);max-height:42dvh;margin:10px auto 0;overflow:hidden;border-radius:8px;background:#fbfaf5;color:#26303f;transform:rotate(-1.2deg)}.gtpaper p{margin:0;padding:18px;white-space:pre-line;font-size:.82rem;line-height:1.5}.gtpaper img{display:block;width:100%;max-height:42dvh;object-fit:cover}
+.gtpdf{display:grid;place-items:center;gap:8px;padding:44px 16px}#gtView .gtpdf svg{width:54px;height:54px;stroke:#2f5fa8}.gtpdf b{font-size:.95rem;font-weight:600;overflow-wrap:anywhere;text-align:center}
+.gtpaper i{position:absolute;inset-inline:0;top:0;height:46px;background:linear-gradient(#4db6ff00,#4db6ff55);border-bottom:2px solid #2f9be8;animation:gtscan 2.8s ease-in-out infinite alternate}@keyframes gtscan{from{transform:translateY(-44px)}to{transform:translateY(300px)}}
+/* Today: her question first */
+.gttop{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-bottom:12px}.gttop>div{flex:1;min-width:0}.gttop img{width:36px;height:36px;flex:none}.gttop :is(.gtq,.gtwhy,.gtclash):first-child{margin-top:4px}.gttop.run{align-items:center}.gttop.run>span:first-of-type{flex:1;font-weight:550}
+@media (min-width:900px){#s-today .gttop{max-width:640px;margin-inline:auto}}
+:root[data-contrast=high] :is(.gtpan,#gtView .gtopt,.gtyn button,.gttwo div){border:2px solid currentColor}
+@media (max-width:350px){.gtpan{padding-inline:13px}#gtView .gtopt{gap:11px;padding-inline:14px}}
+/* a finished task is a list to look over: a little closer together, so the buttons stay in sight */
+#hmAgent[data-step=work] .gtst li{min-height:49px;padding-block:4px}#hmAgent[data-step=work] #gtView{padding-bottom:10px}
+body.hm-front #hmAgent#hmAgent:has(.gtfx.tap).hm-task .hm-hero .hm-voice{width:clamp(96px,16dvh,140px)}
+/* the Ask page is dark blue in the light look too, so its main buttons stay blue glass */
+:root:not([data-contrast=high]) body.hm-front #hmAgent #gtView :is(.gtopt.main,.gtyn .yes){background:#1a4676;border-color:#66c9ff70;color:#d9f0ff}

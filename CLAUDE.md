@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.13.0 (Himma is a juggling star, an ear when she listens, a beating heart when she speaks; soft sound and vibration at the microphone; earlier chat hidden; before that: recorded English voice for fixed sentences; one look: every page is dark blue like Ask; longer talk with Himma; Learn and play and lessons for parents in Family Support; Himma is a ball of light grains and the Ask page is always dark blue; before that: no Kokoro voice, 29 bugs of the agent team check fixed, Himma opens first, clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.14.0 (not uploaded yet): "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.13.0 (Himma is a juggling star, an ear when she listens, a beating hea
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, offers, community, benefits, himma-actions, himma-face, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, offers, community, benefits, himma-actions, himma-face, task, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night, task.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` lays out the main pages. `himma.js` adds the Ask and welcome views.
 
 ## Where each screen is
@@ -26,7 +26,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Earlier chat hidden | `foldChat` in himma.js, `#oldChat`, `settings.showChat`. A message that waits for a yes is never hidden. |
 | A longer talk | `Talk` in talk.js (website): listens again after an answer, `Talk.stops` = the words that end it (the whole sentence must fit), `Talk.mic` = "stop listening", which always ends it, talking over her on a computer. The Android app has `Hands` in android.js: `cutIn` (tap or "stop"), `ears` → `bargeStart` / `bargeStop` in WakeWordService.kt (needs "Hey Himma" on). `HimmaFace.done()` = pulse, `NAP` = seconds before sleep. Never start to listen without a tap or "Hey Himma", and never two microphones on a phone. |
 | Himma's recorded English voice | `Recorded` in voice.js wraps `Speech.speak`. Fixed sentences only: `src/voice/sentences.json`, recordings `src/voice/en/*.mp3`. If one of these texts changes in i18n.js, change the JSON too and push it to the branch `himma-voice`: GitHub records it again (record-voice.yml, secret `DEEPGRAM_API_KEY`). Never add a sentence with a name, plan, medicine or place. |
-| Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
+| Give me a task | `Task` in task.js, task.css: the views `list letter visit read found work bad` on the Ask page, drawn by `Himma.task(step, id)`; texts `gt…`. The work itself is `Mission` in mission.js; `Mission.sheet(id)` = "What I did and why". A letter: `Task.letter` → server field `session` (new regular days) → `Task.before` finds the one old reminder → its yes names it (`m.okStop`), every other stop or move is still asked. Reminders can have `start` and `until`. `Task.hear` = tasks and answers by voice. |
 | Services (eight buttons) | `UI.renderServices` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
 | Ways to share | `Comm.start(kind, topic, from)`: kinds `place`, `offer`, `cards` (how I got a card), topics in `Comm.TOPICS`, same kinds in community.mjs `KINDS`. Add a place = `from: 'places'` with "Share" or "Only for me" (`Comm.only`). Share an offer = `from: 'offers'`. A new place on the parking map also becomes a post (`Comm.park`). |
@@ -124,6 +124,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - `test/design_ui.py dark` opens about 45 screens and measures letters, contrast, cut-off and overlapping text, button sizes and repeated options; fails on serious problems. `design_ui.py all <folder> phone,pc` takes pictures of every screen and writes findings.json. Run it after every change of the design and look at the pictures.
 - `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech.
 - `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
+- `test/task_ui.py dark <folder>` plays "Give me a task" from the letter to Undo with a pretend AI, six languages, small phones, and saves pictures.
 - `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls.
 - `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes.
 - `heart_ui.py`, `look_ui.py` and `talk_ui.py` still expect version 4.10 (always a heart, same size): update them when Jim asks for tests.

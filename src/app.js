@@ -123,7 +123,7 @@ const Sched = {
     const st = State.get(); const out = []; const wd = parseKey(key).getDay();
     st.reminders.forEach(r => {
       if (r.active === false) return;
-      const recurs = r.once ? r.date === key : (Array.isArray(r.days) && r.days.includes(wd) && (!r.start || key >= r.start));
+      const recurs = r.once ? r.date === key : (Array.isArray(r.days) && r.days.includes(wd) && (!r.start || key >= r.start) && (!r.until || key < r.until));   // until = the first day without it
       if (recurs) {
         const occ = `${r.id}|${key}`; const mv = st.moves[occ];
         if (mv && mv.date !== key) return; // moved away
@@ -720,7 +720,7 @@ const Demo = {
       { id: uid(), title: ar ? 'الدواء اليومي' : 'Daily medicine', kind: 'medicine', time: nm > 120 ? past : '07:30', once: false, days: [0, 1, 2, 3, 4, 5, 6], date: '', who: ar ? 'الأم' : 'Mum', notes: ar ? 'مع الإفطار' : 'With breakfast', active: true, start: addDays(tk, -7) },
       { id: uid(), title: ar ? 'جلسة النطق' : 'Speech therapy', kind: 'therapy', time: nm < 23 * 60 ? soon : '16:00', once: false, days: [0, 1, 2, 3, 4, 5, 6].filter(d => d === new Date().getDay() || d === (new Date().getDay() + 2) % 7), date: '', who: ar ? 'الأب' : 'Dad', notes: ar ? 'مركز العلاج (عينة)' : 'Sample Therapy Centre', active: true, start: addDays(tk, -7) },
       { id: uid(), title: ar ? 'العلاج الوظيفي' : 'Occupational therapy', kind: 'therapy', time: '10:00', once: false, days: [6], date: '', who: '', notes: '', active: true, start: addDays(tk, -7) },
-      { id: uid(), title: ar ? 'موعد طبيب الأسنان' : 'Dentist appointment', kind: 'appointment', time: '17:00', once: true, days: [], date: addDays(tk, 3), who: ar ? 'الأم' : 'Mum', notes: ar ? 'أحضر بطاقة أصحاب الهمم' : 'Bring the PoD card', active: true, start: tk },
+      { id: uid(), title: ar ? 'موعد طبيب الأسنان' : 'Dentist appointment', kind: 'appointment', time: '17:00', once: true, days: [], date: addDays(tk, ((8 - new Date().getDay()) % 7) || 7),   /* next Monday: too close to the new therapy time in the sample letter */ who: ar ? 'الأم' : 'Mum', notes: ar ? 'أحضر بطاقة أصحاب الهمم' : 'Bring the PoD card', active: true, start: tk },
     ];
     s.benefits.forEach(b => { if (b.key === 'card') { b.status = 'active'; b.expiry = addDays(tk, 40); } if (b.key === 'parking') b.status = 'active'; if (b.key === 'therapy') b.status = 'active'; if (b.key === 'school') b.status = 'applied'; if (b.key === 'salik' || b.key === 'nol') b.status = 'na'; });
     s.places = [
