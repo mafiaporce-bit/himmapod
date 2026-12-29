@@ -79,6 +79,7 @@ const Overlays = (() => {
       if (UI.sheetOpen) { UI.closeSheet(); push(name); return; }
       if (name === 'hm') { Himma.back(true); return; }
       if (name === 'ez') { Easy.back(true); return; }
+      if (name === 'sv') { Easy.up(); return; }
       if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
       const v = views[name];
       if (!v || !v.get() || !v.open()) return;

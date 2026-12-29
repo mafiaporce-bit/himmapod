@@ -20,8 +20,8 @@ const CMI = Object.fromEntries(Object.entries({ free: '<path d="M4 12h16v8H4zM3 
 const Comm = {
   posts: [], state: 'idle', at: 0, busy: null, cat: '', area: '', text: '', draft: null, edit: '', wait: false, bad: '', shown: 12,
   CATS: ['free', 'disc', 'play', 'food', 'quiet', 'park', 'help'], F: ['title', 'shop', 'area', 'who', 'note'], NEED: ['title', 'shop', 'area'], LEN: { title: 70, shop: 60, area: 60, who: 80, note: 160 },
-  is(k) { return UI.tab === 'benefits' && Easy.sub === k; },
-  paint() { if (UI.tab !== 'benefits' || !/^(community|cm-)/.test(Easy.sub)) return; const y = scrollY; UI.renderBenefits(); scrollTo(0, y); },
+  is(k) { return UI.tab === 'community' && Easy.sub === (k === 'community' ? '' : k); },
+  paint() { if (UI.tab !== 'community') return; const y = scrollY; UI.renderCommunity(); scrollTo(0, y); },
   api(method, body) { return CMap.call.call({ url: () => CMap.url().replace(/map$/, 'community') }, method, body && { ...body, device: CMap.device() }, 'all'); },
   mine() { const s = State.get(); return s.commMine || (s.commMine = {}); }, votes() { const s = State.get(); return s.commVotes || (s.commVotes = {}); }, gone() { const s = State.get(); return s.commGone || (s.commGone = {}); },
   /** everything that arrives is checked field by field: it was written by other people */
@@ -71,7 +71,10 @@ const Comm = {
       <div class="cmrow wrap" role="group" aria-label="${h(t('cmyF_title'))}">${this.CATS.map(c => this.chip('cm-dcat', c, t('cmyC_' + c), d.cats.includes(c))).join('')}</div>
       <button class="btn block primary cmgo" data-act="cm-post" ${miss.length || this.edit || this.wait ? 'disabled' : ''}><span>${h(t(this.wait ? 'cmyBusy' : 'cmySend'))}</span></button><p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyPriv'))}</span></p>`;
   },
-  pages() { const s = Easy.sub; if (s === 'community') this.load(); return { community: { title: t('cmyT'), tool: `<i class="cmmid"></i>`, nodes: [s === 'community' ? this.list() : ''] }, 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] } }; },
+  render() {
+    const s = Easy.sub; if (!s) this.load();
+    Easy.frame('community', [`<h1 class="cmtop">${h(t('tabCommunity'))}</h1>`, s ? '' : this.list()], { 'cm-share': { title: t('cmyShare'), nodes: [s === 'cm-share' ? this.share() : ''] }, 'cm-check': { title: t('cmyCheck'), nodes: [s === 'cm-check' ? this.check() : ''] } });
+  },
   cats(x) { x = x.toLowerCase(); const r = [['free', /free|مجان|مفت|मुफ़्त|मुफ्त|libre|സൗജന്യ/], ['disc', /%|percent|discount|\boff\b|خصم|رعایت|छूट|diskuwento|bawas|കിഴിവ്/], ['park', /parking|موقف|مواقف|پارکنگ|पार्किंग|paradahan|പാർക്കിംഗ്/], ['quiet', /quiet|calm|هادئ|پرسکون|शांत|tahimik|ശാന്ത/], ['play', /play|لعب|ألعاب|کھیل|खेल|palaruan|കളി/], ['food', /food|lunch|dinner|restaurant|cafe|café|مطعم|طعام|کھانا|खाना|pagkain|ഭക്ഷണ/]].filter(([, re]) => re.test(x)).map(([k]) => k).slice(0, 2); return r.length ? r : ['help']; },
   /** without the AI: only what is easy to see. Everything else stays empty and is shown as missing. */
   read(x) {
@@ -82,7 +85,7 @@ const Comm = {
   /** the microphone on the feed: the same floating box as on Ask. Arrow = Himma sorts the words, square = the words go into the text box. */
   mic() {
     if (Mic.active) { Live.end(); Mic.listen(); this.paint(); return; }
-    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-benefits .cmbox1', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
+    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-community .cmbox1', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
     Mic.listen(x => this.said(x), () => setTimeout(() => this.paint(), 0)); if (!Mic.active && !Live.kept) Live.host = null; this.paint();
   },
   said(x) { if (Talk.stops(x)) return; this.text = x; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
@@ -106,12 +109,12 @@ const Comm = {
     this.talking = id; Speech.stop(); Mic.listen(x => { put(x); Live.sink = null; this.talking = ''; this.paint(); }, () => { Live.sink = null; this.talking = ''; setTimeout(() => this.paint(), 0); }); Live.sink = Mic.active ? put : null; this.paint();
   },
 };
-Object.assign(Easy.PARENT, { 'cm-share': 'community', 'cm-check': 'cm-share' });
+Object.assign(Easy.PARENT, { 'cm-check': 'cm-share' });
 document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'cmEm' && Comm.draft) Comm.draft.em = e.target.value; });
 Object.assign(Act, {
   'cm-new': () => { Comm.bad = ''; Easy.open('cm-share'); },
-  'cm-mic': () => Comm.mic(), 'offer-add': () => { UI.go('benefits'); Easy.open('community'); Easy.open('cm-share'); }, 'cm-retry': () => Comm.load(true),
+  'cm-mic': () => Comm.mic(), 'offer-add': () => { UI.go('community'); Easy.open('cm-share'); }, 'cm-retry': () => Comm.load(true),
   'cm-filter': el => { const f = el.dataset.f; UI.sheet(t(f === 'cat' ? 'cmyF_title' : 'cmyF_area'), `<div class="ezlist in">${(Comm.opts?.[f] || []).map(([v, name, n]) => `<button class="ezrow cmopt" data-act="cm-set" data-f="${f}" data-v="${h(v)}" aria-pressed="${Comm[f] === v}"><span class="ezt"><b dir="auto">${h(name)}</b></span><em>${n}</em>${Comm[f] === v ? ICON.check : ''}</button>`).join('')}</div>`, [{ label: t('close') }]); },
   'cm-set': el => { const f = el.dataset.f; if (f !== 'cat' && f !== 'area') return; Comm.shown = 12; Comm[f] = el.dataset.v; UI.closeSheet(); Comm.paint(); scrollTo(0, 0); },
   'cm-menu': el => { const id = el.dataset.id; Act[Comm.mine()[id] ? 'cm-del' : 'cm-report'](id); }, 'cm-talk': el => Comm.talk(el.dataset.for), 'cm-sort': () => Comm.sort(), 'cm-post': () => Comm.post(),
@@ -129,3 +132,4 @@ addEventListener('scroll', () => { const m = $('#cmMore'); if (m && Comm.is('com
 { const o = Offers.repaint; Offers.repaint = function () { o.apply(this, arguments); if (Comm.is('community')) Comm.paint(); }; }
 /* words that were kept without internet are not lost when the person opens another page: they wait in the box to share */
 { const go = UI.go; UI.go = function () { if (Live.host) { const x = Live.text(); if (Mic.active) Mic.listen(); Live.end(); if (x) Comm.text = x; } return go.apply(this, arguments); }; }
+UI.renderCommunity = () => Comm.render();

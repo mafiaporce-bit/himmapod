@@ -357,8 +357,10 @@ const UI = {
     const dark = S.theme !== 'light';
     const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#081230' : '#EEF3FC';
   },
-  go(tab) { this.tab = tab; Speech.stop(); $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + tab)); $$('.tab').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); $('#composer').hidden = tab !== 'ask'; window.scrollTo({ top: 0 }); this.render(); },
-  render() { if (!State.get().onboarded) return; ({ today: () => this.renderToday(), ask: () => this.renderAsk(), benefits: () => this.renderBenefits(), places: () => this.renderPlaces(), family: () => this.renderFamily() })[this.tab](); const n = Sched.alerts().length; const tb = $('.tab[data-tab=today]'); let b = tb.querySelector('.badge'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'badge'; tb.appendChild(b); } b.textContent = n; } else if (b) b.remove(); },
+  /** Benefits and Places are pages inside Services: their button in the bottom bar is Services */
+  HOME: { benefits: 'services', places: 'services' },
+  go(tab) { this.tab = tab; Speech.stop(); $$('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + tab)); $$('.tab').forEach(b => { const on = b.dataset.tab === (this.HOME[tab] || tab); b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); $('#composer').hidden = tab !== 'ask'; window.scrollTo({ top: 0 }); this.render(); },
+  render() { if (!State.get().onboarded) return; ({ today: () => this.renderToday(), ask: () => this.renderAsk(), community: () => this.renderCommunity(), services: () => this.renderServices(), benefits: () => this.renderBenefits(), places: () => this.renderPlaces(), family: () => this.renderFamily() })[this.tab](); const n = Sched.alerts().length; const tb = $('.tab[data-tab=today]'); let b = tb.querySelector('.badge'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'badge'; tb.appendChild(b); } b.textContent = n; } else if (b) b.remove(); },
   toast(msg, ms = 2800, action) {
     const el = $('#toast'); el.innerHTML = `<span>${h(msg)}</span>`;
     if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.addEventListener('click', () => { el.classList.remove('show'); action.fn(); }); el.appendChild(b); }

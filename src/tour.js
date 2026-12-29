@@ -35,7 +35,7 @@ const Tour = {
     { tab: 'ask', sel: '#ezActs [data-act=ms-new], .ezq [data-act=ms-new]', k: 4 },
     { tab: 'today', sel: '#s-today [data-act=fs-open]', k: 5 },
     { tab: 'today', sel: '#s-today [data-act=open-ecard]', k: 6 },
-    { tab: 'places', sel: '#s-places [data-act=cmap-open]', k: 7 },
+    { tab: 'services', sel: '#s-services [data-act=cmap-open]', k: 7 },
     { tab: 'today', sel: null, k: 8, last: true },
   ],
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },

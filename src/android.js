@@ -286,7 +286,7 @@ if (InApp) (() => {
     }
     // A sent message is still a conversation even after the typing flag has been cleared.
     if (UI.tab === 'ask' && Himma.back()) return true;
-    if (Easy.back()) return true;
+    if (Easy.back() || Easy.up()) return true;
     if (UI.tab !== 'today') { UI.go('today'); return true; }
     return false;
   };

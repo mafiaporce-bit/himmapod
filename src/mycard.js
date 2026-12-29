@@ -40,7 +40,7 @@ const MyCard = {
     if (McLocked()) return; if (!this.el) this.el = mcLayer('mycard'); this.el.setAttribute('aria-label', t('mcT')); if (UI.sheetOpen) UI.closeSheet(); Speech.stop();
     this.side = 'front'; this.turned = false; document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); await this.check(); await this.load(); this.paint();
   },
-  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.drop(); if (!HelpCard.isOpen()) document.body.classList.remove('board-open'); if (UI.tab === 'benefits') UI.render(); },
+  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.drop(); if (!HelpCard.isOpen()) document.body.classList.remove('board-open'); if (UI.tab === 'services') UI.render(); },
   drop() { Object.values(this.urls).forEach(u => URL.revokeObjectURL(u)); this.urls = {}; },
   async load() { this.drop(); for (const s of ['front', 'back']) if (this.has[s]) { try { const v = await CardDB.get(s); if (v && v.buf) this.urls[s] = URL.createObjectURL(new Blob([v.buf], { type: 'image/jpeg' })); } catch (e) { } } },
   head() { return `<div class="mchead"><button class="iconbtn" data-act="mc-close" aria-label="${h(t('ezBack'))}">${McIC.back}</button><h1>${h(t('mcT'))}</h1></div>`; },
@@ -108,4 +108,4 @@ Act['hc-pick'] = (el) => { const c = HelpCard.cfg(), k = el.dataset.k; if (c.pic
 Act['hc-show'] = () => { HelpCard.view = 'show'; HelpCard.paint(); HelpCard.awake(true); }; Act['hc-edit'] = () => { HelpCard.view = 'pick'; HelpCard.awake(false); HelpCard.paint(); };
 Act['hc-say'] = () => { const say = (l) => [HelpCard.title(l), ...HelpCard.lines(l)].map(s => /[.?؟]$/.test(s) ? s : s + '.').join(' '); Board.say(say(1) + ' ' + say(0)); };
 /* after the first draw: the tile says if a card is ready */
-setTimeout(() => MyCard.check().then(x => { if (x.front && State.get() && UI.tab === 'benefits') UI.render(); }), 0);
+setTimeout(() => MyCard.check().then(x => { if (x.front && State.get() && UI.tab === 'services') UI.render(); }), 0);

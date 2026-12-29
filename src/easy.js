@@ -45,6 +45,8 @@ const Easy = {
     sign: '<svg viewBox="0 0 84 56" aria-hidden="true"><path d="M42 30v24" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/><rect x="9" y="3" width="66" height="36" rx="9" fill="#FFC93C"/><path d="M20 15h44M27 26h30" stroke="#402B00" stroke-width="5" stroke-linecap="round"/></svg>',
     ticket: '<svg viewBox="0 0 104 84" aria-hidden="true"><g transform="rotate(-9 52 42)"><path d="M10 22h84v13a8 8 0 0 0 0 16v13H10V51a8 8 0 0 0 0-16z" fill="#fff"/><path d="M68 26v5M68 37v5M68 48v5M68 59v3" stroke="#D9C08A" stroke-width="3.400" stroke-linecap="round"/><path d="M39 55c-10-6-15-11-15-17a7.500 7.500 0 0 1 15-3 7.500 7.500 0 0 1 15 3c0 6-5 11-15 17z" fill="#D61F3D"/><path d="M77 37h8M77 45h8" stroke="#04B597" stroke-width="4" stroke-linecap="round"/></g></svg>',
     map: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M6 14l18-7 22 7 20-7v35l-20 7-22-7-18 7z" fill="#fff" opacity=".95"/><path d="M24 7v35M46 14v35" stroke="#C4D6F0" stroke-width="2.600"/><path d="M36 38c-9-10-13-15-13-21a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="#FFC72E"/><path d="M33 24v-13h4.500a4 4 0 0 1 0 8H33" fill="none" stroke="#0B3F8F" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ben: '<svg viewBox="0 0 72 56" aria-hidden="true"><rect x="9" y="3" width="42" height="50" rx="8" fill="#fff"/><path d="M18 15h24M18 24h24M18 33h12" stroke="#C4D6F0" stroke-width="4" stroke-linecap="round"/><path d="M45 41l-4 14 9-5 9 5-4-14z" fill="#0C8F7B"/><circle cx="50" cy="35" r="12" fill="#FFC72E"/><path d="M44.500 35l4 4 7-8" fill="none" stroke="#0B3F8F" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    place: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M6 52V22h22V10h22v42z" fill="#fff"/><path d="M13 30h8M13 39h8M35 19h8M35 28h8" stroke="#8DBBFF" stroke-width="4.500" stroke-linecap="round"/><path d="M54 53C45 43 41 38 41 32a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="#04B597"/><circle cx="54" cy="32" r="5" fill="#fff"/></svg>',
     add: '<svg viewBox="0 0 72 56" aria-hidden="true"><path d="M8 48V26L28 11l20 15v22z" fill="#fff"/><rect x="22" y="31" width="12" height="17" rx="3" fill="#0C8F7B"/><circle cx="54" cy="20" r="14" fill="#0C8F7B"/><path d="M54 13v14M47 20h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
   },
   row({ act, sub, id, icon, c = '', title, note = '', end = '' }) { return `<button class="ezrow" ${sub ? `data-act="ez-open" data-sub="${sub}"` : `data-act="${act}"`}${id ? ` data-id="${h(id)}"` : ''}><span class="ezi ${c}">${icon}</span><span class="ezt"><b dir="auto">${h(title)}</b>${note ? `<span dir="auto">${h(note)}</span>` : ''}</span>${end || `<span class="chev">${ICON.chev}</span>`}</button>`; },
@@ -61,9 +63,9 @@ const Easy = {
 };
 Act['ez-open'] = (el) => Easy.open(el.dataset.sub); Act['ez-back'] = () => Easy.back();
 Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
-{ const _go = UI.go; UI.go = function (tab) { if (Easy.sub) { Easy.sub = ''; Overlays.drop('ez'); } document.body.dataset.tab = tab; return _go.apply(this, arguments); }; }
+{ const _go = UI.go; UI.go = function (tab) { if (Easy.sub) { Easy.sub = ''; Overlays.drop('ez'); } const inside = !!UI.HOME[UI.tab]; document.body.dataset.tab = tab; const r = _go.apply(this, arguments); if (inside && !UI.HOME[tab]) Overlays.drop('sv'); else if (!inside && UI.HOME[tab]) Overlays.push('sv'); return r; }; }
 /* the bottom bar: Himmapod himself in the middle, one tap away on every page */
-{ const bar = $('.tabbar .inner'), ask = bar.querySelector('[data-tab=ask]'); bar.insertBefore(ask, bar.querySelector('[data-tab=places]')); ask.classList.add('mid'); ask.querySelector('svg').outerHTML = '<i class="askstar" aria-hidden="true"></i>'; }
+{ const bar = $('.tabbar .inner'), ask = bar.querySelector('[data-tab=ask]'); bar.insertBefore(ask, bar.querySelector('[data-tab=services]')); ask.classList.add('mid'); ask.querySelector('svg').outerHTML = '<i class="askstar" aria-hidden="true"></i>'; }
 
 /* ---------- Today: one simple view, the same look as Ask ---------- */
 { const _r = UI.renderToday; UI.renderToday = function () {
@@ -128,17 +130,32 @@ Mission.newSheet = function () {
 
 { const _p = Mission.paint; Mission.paint = function () { _p.apply(this, arguments); if (!State.get() || !State.get().onboarded || Easy.sub === 'plan') return; if (UI.tab === 'ask') Easy.dock(); else if (UI.tab === 'today') UI.renderToday(); }; }
 
+/* ---------- Services: everything that is not a talk, a post or the family, as big buttons ---------- */
+Object.assign(STR.en, { tabCommunity: 'Community', tabServices: 'Services', svBenS: 'Cards and permits', svPlS: 'Find and save places' });
+Object.assign(STR.ar, { tabCommunity: 'المجتمع', tabServices: 'الخدمات', svBenS: 'البطاقات والتصاريح', svPlS: 'ابحث واحفظ الأماكن' });
+Object.assign(STR.ur, { tabCommunity: 'کمیونٹی', tabServices: 'خدمات', svBenS: 'کارڈ اور اجازت نامے', svPlS: 'جگہیں تلاش اور محفوظ کریں', ezBen: 'سہولتیں', ezPlaces: 'جگہیں' });
+Object.assign(STR.hi, { tabCommunity: 'समुदाय', tabServices: 'सेवाएँ', svBenS: 'कार्ड और परमिट', svPlS: 'जगहें खोजें और सहेजें', ezBen: 'सुविधाएँ', ezPlaces: 'जगहें' });
+Object.assign(STR.tl, { tabCommunity: 'Komunidad', tabServices: 'Serbisyo', svBenS: 'Mga card at permit', svPlS: 'Maghanap at mag-save ng lugar', ezBen: 'Benepisyo', ezPlaces: 'Mga lugar' });
+Object.assign(STR.ml, { tabCommunity: 'കൂട്ടായ്മ', tabServices: 'സേവനം', svBenS: 'കാർഡുകളും പെർമിറ്റുകളും', svPlS: 'സ്ഥലങ്ങൾ കണ്ടെത്തി സൂക്ഷിക്കൂ', ezBen: 'ആനുകൂല്യങ്ങൾ', ezPlaces: 'സ്ഥലങ്ങൾ' });
+UI.renderServices = () => {
+  if (Easy.sub === 'offers') Offers.load();
+  const T = (act, c, art, title, note) => Easy.tile(act, c, art, t(title), t(note));
+  Easy.frame('services', [`<div class="hello"><h1>${h(t('tabServices'))}</h1></div>`, `<div class="eztiles two svt">${T('go-benefits', 'blue', Easy.ART.ben, 'ezBen', 'svBenS')}${T('go-places', 'blue', Easy.ART.place, 'ezPlaces', 'svPlS')}${T('cmap-open', 'blue', Easy.ART.map, 'ezMap', 'ezMapS')}${T('go-offers', 'blue', Easy.ART.ticket, 'ofT', 'ofS')}${T('mc-open', 'blue', Easy.ART.mycard, 'mcT', MyCard.has.front ? 'mcReady' : 'mcS')}${T('hc-open', 'blue', Easy.ART.sign, 'hcT', 'hcS')}</div>`],
+    { offers: { title: t('ofT'), nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] } });
+};
+/** the top line of a page inside Services: Back and the name */
+Easy.head = (title) => `<div class="ezhead"><button class="iconbtn" data-act="sv-back" aria-label="${h(t('ezBack'))}">${Easy.I.back}</button><h1>${h(title)}</h1></div>`;
+/** Back from Benefits or Places: to Services, on the button that opened the page */
+Easy.up = () => { const was = UI.tab; if (!UI.HOME[was]) return false; UI.go(UI.HOME[was]); const b = $(`#s-services [data-act=go-${was}]`); if (b) b.focus({ preventScroll: true }); return true; };
+Act['sv-back'] = () => Easy.up();
+
 /* ---------- Benefits: one next step, then short lists ---------- */
 { const _r = UI.renderBenefits; UI.renderBenefits = function () {
   _r.apply(this, arguments); const s = $('#s-benefits'); const st = State.get(); const by = (x) => st.benefits.filter(b => b.status === x); const hello = s.querySelector('.hello'); hello.querySelector('h1').textContent = t('ezBen'); const p = hello.querySelector('p'); if (p) p.remove();
   const todo = by('todo'), nx = todo.find(b => b.key && Guide.find(b.key)) || todo[0]; const pc = hello.nextElementSibling; const planCard = pc && pc.classList.contains('card') ? pc : null; const planned = planCard && (UI.planBusy || planCard.querySelector('.plan-item'));   // your own plan, or the button to make one
   const next = nx ? `<div class="eznext"><span class="k">${h(t('ezNext'))}</span><b dir="auto">${h(Benefits.title(nx))}</b><button class="btn primary" ${nx.key && Guide.find(nx.key) ? `data-act="guide-open" data-key="${h(nx.key)}"` : `data-act="edit-benefit" data-id="${h(nx.id)}"`}>${h(t('ezShow'))}</button></div>` : `<div class="eznext"><b>${h(t('ezAllGood'))}</b></div>`;
   const group = (k, title, c, ic) => { const l = by(k); return l.length ? `<h2 class="ezh"><i class="${c}"></i>${h(title)}<em>${l.length}</em></h2><div class="ezlist">${l.map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: ic, c, title: Benefits.title(b), note: endOf(b) ? t('ezUntil', { date: fmtDate(b.expiry, { abs: true, year: true }) }) : '' })).join('')}</div>` : ''; };
-  if (Easy.sub === 'offers') Offers.load();
-  const comm = `<button class="eztile wide offers" data-act="ez-open" data-sub="community"><span class="art">${Easy.ART.msg}</span><span class="ezt"><b>${h(t('cmyT'))}</b><span>${h(t('cmyS'))}</span></span></button>`;
-  const offers = `<button class="eztile wide offers" data-act="ez-open" data-sub="offers"><span class="art">${Easy.ART.ticket}</span><span class="ezt"><b>${h(t('ofT'))}</b><span>${h(t('ofS'))}</span></span></button>`;
-  const cards = `<div class="eztiles two">${Easy.tile('mc-open', 'blue', Easy.ART.mycard, t('mcT'), t(MyCard.has.front ? 'mcReady' : 'mcS'))}${Easy.tile('hc-open', 'mint', Easy.ART.sign, t('hcT'), t('hcS'))}</div>`;
-  Easy.frame('benefits', [hello, next, comm, cards, offers, planned ? planCard : `<div class="ezlist">${Easy.row({ act: 'plan-build', icon: Easy.I.job, c: 'blue', title: t('ezMyPlan'), note: t('ezMyPlanS') })}</div>`, group('active', t('ezAct'), 'therapy', ICON.check), group('applied', t('ezApp'), 'wait', Easy.I.week), todo.length > 1 ? group('todo', t('ezTodo'), '', Easy.I.card) : '', by('na').length ? `<div class="ezlist">${Easy.row({ sub: 'na', icon: Easy.I.card, c: 'off', title: `${t('ezNa')} (${by('na').length})` })}</div>` : '', s.querySelector('[data-act=add-benefit]'), s.querySelector('.alert.info')], { ...Comm.pages(), offers: { title: t('ofT'), nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] }, na: { title: t('ezNa'), nodes: [`<div class="ezlist">${by('na').map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: Easy.I.card, c: 'off', title: Benefits.title(b) })).join('')}</div>`] } });
+  Easy.frame('benefits', [Easy.head(t('ezBen')), next, planned ? planCard : `<div class="ezlist">${Easy.row({ act: 'plan-build', icon: Easy.I.job, c: 'blue', title: t('ezMyPlan'), note: t('ezMyPlanS') })}</div>`, group('active', t('ezAct'), 'therapy', ICON.check), group('applied', t('ezApp'), 'wait', Easy.I.week), todo.length > 1 ? group('todo', t('ezTodo'), '', Easy.I.card) : '', by('na').length ? `<div class="ezlist">${Easy.row({ sub: 'na', icon: Easy.I.card, c: 'off', title: `${t('ezNa')} (${by('na').length})` })}</div>` : '', s.querySelector('[data-act=add-benefit]'), s.querySelector('.alert.info')], { na: { title: t('ezNa'), nodes: [`<div class="ezlist">${by('na').map(b => Easy.row({ act: 'edit-benefit', id: b.id, icon: Easy.I.card, c: 'off', title: Benefits.title(b) })).join('')}</div>`] } });
 }; }
 
 /* ---------- Places: search, the map, my places ---------- */
@@ -147,7 +164,7 @@ Mission.newSheet = function () {
   const btn = s.querySelector('[data-act=place-search]'); const card = btn && btn.closest('.card'); if (card) { card.className = 'ezsearch'; card.querySelectorAll('label,.lbl').forEach(x => x.classList.add('sr')); const i = card.querySelector('input'); if (i) i.placeholder = t('ezFind'); btn.innerHTML = Easy.I.search; btn.setAttribute('aria-label', t('ezFind')); }
   const list = st.places.slice().sort((a, b) => a.name.localeCompare(b.name));
   const mine = list.length ? `<h2 class="ezh">${h(t('ezMine'))}<em>${list.length}</em></h2><div class="ezlist">${list.map(x => Easy.row({ act: 'open-place', id: x.id, icon: ICON.pin, c: x.pod === 'yes' ? 'therapy' : '', title: x.name, note: x.area || '', end: `<span class="ezp ${h(x.pod)}">P ${x.pod === 'yes' ? '✓' : x.pod === 'no' ? '✕' : '?'}<span class="sr"> ${h(t(x.pod))}</span></span>` })).join('')}</div>` : '';
-  Easy.frame('places', [hello, card, `<div class="eztiles two">${Easy.tile('cmap-open', 'blue', Easy.ART.map, t('ezMap'), t('ezMapS'))}${Easy.tile('add-place', 'mint', Easy.ART.add, t('ezAddP'), t('ezAddPS'))}</div>`, mine, `<p class="ezfoot">${h(t('ezCheck'))}</p>`], {});
+  Easy.frame('places', [Easy.head(t('ezPlaces')), card, `<div class="ezlist">${Easy.row({ act: 'add-place', icon: Easy.I.plus, c: 'therapy', title: t('ezAddP'), note: t('ezAddPS') })}</div>`, mine, `<p class="ezfoot">${h(t('ezCheck'))}</p>`], {});
 }; }
 
 /* ---------- Family: the person, help in one tap, and a short menu ---------- */

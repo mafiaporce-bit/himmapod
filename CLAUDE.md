@@ -17,7 +17,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 ## Where each screen is
 | Screen | Code |
 | --- | --- |
-| Page skeleton (top bar, 5 tabs, sheet, toast) | `src/body.html`; sections `#s-today #s-ask #s-benefits #s-places #s-family` |
+| Page skeleton (top bar, 5 tabs, sheet, toast) | `src/body.html`; sections `#s-today #s-community #s-ask #s-services #s-family`; `#s-benefits` and `#s-places` are pages inside Services (`UI.HOME`, `Easy.head`, `Easy.up`, Back step `sv` in nav.js) |
 | Today | `UI.renderToday` in app.js, part2.js, proactive.js (briefing, reminder card), easy.js (final layout: `td…` classes, one simple view for every age; the child and the road are gone) |
 | Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. All five tabs stay visible. Today replaces Home. The chat header has Back and More. Under Himma is one row: Parking, PoD card, keyboard (`.hm-row`). More is only in the chat header; it holds emergency, language and the tools. Greetings stay local and lead to three choices. Listen and Stop follow each reply through Speech.reply. The circle in HimmaFace uses speech events and existing mic levels. The same light grains make three shapes: waiting and thinking = a star that juggles (`agentMood.I`), listening = one ear (`J`), speaking = a heart (the rest, `hc` in the shader) that beats and grows 15% with `E`. The star is made in `shapes`, the ear in `earShape` (a relief with light from the top left); face, balls and sound waves in `extras`; `Hearts` = the small hearts at every word (own canvas, removed when empty); `B` stays 0: `grainSky` (WebGL, one hidden canvas copied into each `.hm-orb`; a simple 2D heart without WebGL), `agentMood` + `drawVoiceOrb` (moods), `HimmaFace.share` (fewer grains on slow phones). At most one colour change in 0.8 s: nothing may flash. It draws only while Ask or the welcome page is open. It stands still only with `body.nomove` (the "moving pictures" switch) or the phone's reduced motion, not in Easy mode. The welcome action only reads the intro. Never store speech text or audio for animation. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
 | Ask (chat) | `UI.renderAsk`, `Chat` in part2.js; `Easy.dock()` = Job / Letter / Message buttons; `Ask.route` in app.js = answers without the AI |
@@ -27,9 +27,10 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | A longer talk | `Talk` in talk.js (website): listens again after an answer, `Talk.stops` = the words that end it (the whole sentence must fit), `Talk.mic` = "stop listening", which always ends it, talking over her on a computer. The Android app has `Hands` in android.js: `cutIn` (tap or "stop"), `ears` → `bargeStart` / `bargeStop` in WakeWordService.kt (needs "Hey Himma" on). `HimmaFace.done()` = pulse, `NAP` = seconds before sleep. Never start to listen without a tap or "Hey Himma", and never two microphones on a phone. |
 | Himma's recorded English voice | `Recorded` in voice.js wraps `Speech.speak`. Fixed sentences only: `src/voice/sentences.json`, recordings `src/voice/en/*.mp3`. If one of these texts changes in i18n.js, change the JSON too and push it to the branch `himma-voice`: GitHub records it again (record-voice.yml, secret `DEEPGRAM_API_KEY`). Never add a sentence with a name, plan, medicine or place. |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
+| Services (six buttons) | `UI.renderServices` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
 | Offers | `Offers` in offers.js: `listHTML`, `open`, `form`, `askHTML` ("did it work?") |
-| Community (in Benefits) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
+| Community (own page in the bottom bar, `UI.renderCommunity`) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
 | My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
 | Places and parking map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
 | Family and Settings | `UI.renderFamily` (wrapped by several files), family sharing `Fam` in share.js |
@@ -46,7 +47,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Judges' tour, demo family | `Tour` in tour.js, `Demo` in app.js |
 | Tester form (`/feedback`) | `src/feedback.html` → `feedback.html` |
 
-Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Benefits: `offers`, `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-help`.
+Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Community: `cm-share`, `cm-check`. Services: `offers`. Benefits: `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-help`.
 
 ## Key helpers (app.js unless named)
 - `State.get()`, `State.save()`; `UI.go(tab)`, `UI.render()`, `UI.toast()`, `UI.confirm()`.

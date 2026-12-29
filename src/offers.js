@@ -64,7 +64,7 @@ const Offers = {
       this.at = Date.now(); this.busy = null; this.repaint();
     })());
   },
-  repaint() { if (UI.tab === 'benefits' && Easy.sub === 'offers') { const y = scrollY; UI.renderBenefits(); scrollTo(0, y); } },
+  repaint() { if (UI.tab === 'services' && Easy.sub === 'offers') { const y = scrollY; UI.renderServices(); scrollTo(0, y); } },
   fetch() { return this.api('GET'); },
   send(o) { return this.api('POST', { ...o, device: CMap.device() }); },
   mine() { const st = State.get(); return st.offerMine || (st.offerMine = {}); },
@@ -102,7 +102,7 @@ const Offers = {
         const place = $('#ofPlace').value.trim().slice(0, 60); if (!v.kind || place.length < 2 || (v.kind === 'pct' && !v.pct)) { UI.toast(t('ofNeed')); return false; }
         if (phoneSpots(place, true).length) { UI.toast(t('sfNoPhone'), 5000); $('#ofPlace').focus(); return false; }
         if (this.sending) return false; this.sending = true;
-        try { const r = await this.send({ em: $('#ofEm').value, kind: v.kind, pct: v.kind === 'pct' ? v.pct : 0, plus: v.plus, name: place }); const o = this.clean(r.offer); if (!o) throw new Error('off'); this.fam = [o, ...this.fam.filter(x => x.id !== o.id)]; this.votes()[o.id] = 'ok'; this.mine()[o.id] = 1; State.save(); this.cat = 'all'; UI.toast(t('ofSent')); if (UI.tab === 'benefits') UI.renderBenefits(); } catch (e) { UI.toast(e.server ? e.message : t('ofOffline'), 5000); return false; } finally { this.sending = false; }
+        try { const r = await this.send({ em: $('#ofEm').value, kind: v.kind, pct: v.kind === 'pct' ? v.pct : 0, plus: v.plus, name: place }); const o = this.clean(r.offer); if (!o) throw new Error('off'); this.fam = [o, ...this.fam.filter(x => x.id !== o.id)]; this.votes()[o.id] = 'ok'; this.mine()[o.id] = 1; State.save(); this.cat = 'all'; UI.toast(t('ofSent')); if (UI.tab === 'services') UI.renderServices(); } catch (e) { UI.toast(e.server ? e.message : t('ofOffline'), 5000); return false; } finally { this.sending = false; }
       } }]);
     $$('#ofK .ezidea').forEach(b => b.addEventListener('click', () => { v.kind = b.dataset.k; $$('#ofK .ezidea').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('#ofPctBox').hidden = v.kind !== 'pct'; }));
     $$('#sheetBody .ofseg').forEach(s => s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; v[s.dataset.f] = +b.dataset.v; s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
@@ -117,7 +117,7 @@ const Offers = {
   brief(o) { return { id: o.id, place: [].concat(o.name)[0], offer: o.what ? o.what[0] : o.kind === 'pct' ? `${o.pct}% off` : o.kind === 'park' ? 'Free parking' : 'Free entry', for: o.who ? o.who[0] : o.plus ? `card holder + ${o.plus}` : 'card holder', how: o.how ? o.how[0] : undefined, source: this.doubt(o) ? 'official website, but some families say it changed' : o.official ? `official website, checked ${OFFERS_CHECKED}` : o.ok >= 3 ? `${o.ok} families said it worked` : 'shared by a family, not checked yet' }; },
   find(q) { const w = String(q || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 2); const em = this.em(); const l = this.all().filter(o => o.em === em || o.em === '*'); const hit = l.filter(o => { const n = [].concat(o.name).join(' ').toLowerCase(); return w.some(x => n.includes(x)); }); return (hit.length ? hit : l.filter(o => o.cat === 'fun' || o.cat === 'shop')).slice(0, 6); },
 };
-Act['offer-open'] = (el) => Offers.open(el.dataset.id); Act['offer-cat'] = (el) => { Offers.cat = el.dataset.c; const y = scrollY; UI.renderBenefits(); scrollTo(0, y); }; Act['offer-add'] = () => Offers.form();
+Act['offer-open'] = (el) => Offers.open(el.dataset.id); Act['offer-cat'] = (el) => { Offers.cat = el.dataset.c; const y = scrollY; UI.renderServices(); scrollTo(0, y); }; Act['offer-add'] = () => Offers.form();
 Act['offer-retry'] = () => { Offers.at = 0; Offers.load(); };
 Act['offer-vote'] = async (el) => {
   const id = el.dataset.id, v = el.dataset.v, votes = Offers.votes(), was = votes[id]; if (was === v || Offers.voting) return; Offers.voting = true;
@@ -127,7 +127,7 @@ Act['offer-vote'] = async (el) => {
   State.save(); Offers.repaint();
 };
 Act['offer-del'] = async (el) => { const id = el.dataset.id; try { await Offers.send({ id, remove: true }); } catch (e) { if (!e.server) { UI.toast(t('ofOffline'), 5000); return; } } delete Offers.mine()[id]; delete Offers.votes()[id]; State.save(); UI.closeSheet(); UI.toast(t('ofRemoved')); Offers.at = 0; Offers.state = 'idle'; Offers.load(); };
-Act['go-offers'] = () => { if (UI.tab === 'benefits' && Easy.sub === 'offers') { scrollTo(0, 0); return; } UI.go('benefits'); Easy.open('offers'); };
+Act['go-offers'] = () => { if (UI.tab === 'services' && Easy.sub === 'offers') { scrollTo(0, 0); return; } UI.go('services'); Easy.open('offers'); };
 /* the agent: a new tool to look for offers; a visit it adds remembers the offer, to ask afterwards */
 Mission.LOOK.push('find_offers'); STR.en.msLook_find_offers = STR.en.ofLook; STR.ar.msLook_find_offers = STR.ar.ofLook;
 { const _x = Mission.exec; Mission.exec = async function (m, cl) {

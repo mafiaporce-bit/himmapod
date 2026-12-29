@@ -491,7 +491,7 @@ body.simple .hero .big{font-size:1.8rem}
   .sheet .panel{pointer-events:auto}
   .sheet .panel{border-radius:28px;max-height:86vh;max-width:620px}
   .sheet .grab{display:none}
-  #s-benefits,#s-places,#s-family{max-width:860px;margin-inline:auto}
+  #s-community,#s-services,#s-benefits,#s-places,#s-family{max-width:860px;margin-inline:auto}
 }
 @media (min-width:900px) and (max-width:1100px){.dash{grid-template-columns:1fr}}
 .tile .tl{display:block;position:relative;z-index:1}
