@@ -770,8 +770,8 @@ const FS = {
   actsHTML() {
     const cat = this.cat; const list = FS_ACTS.filter(a => !cat || a.cat === cat); const p = this.cur();
     return `${this.head(ft('acts'))}<p class="muted">${h(ft('actIntro'))}</p>
-      <div class="chips fscats" role="group" aria-label="${h(ft('acts'))}"><button class="chip ${!cat ? 'on' : ''}" data-act="fs-cat" data-v="" aria-pressed="${!cat}" data-focus>${h(ft('allCats'))}</button>${FS_CATS.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-act="fs-cat" data-v="${c}" aria-pressed="${cat === c}">${h(ft('cat_' + c))}</button>`).join('')}</div>
-      <div class="fsacts">${list.map(a => `<button class="fsact" data-act="fs-go" data-v="act" data-id="${a.id}">${Paper.art(a.id, 'min(114px,28vw)')}<span class="tx"><b dir="auto">${h(fl(a.name))}</b><span class="sub">${h(ft('cat_' + a.cat))} · ${h(ft('minShort', { n: a.mins }))}</span></span></button>`).join('')}</div>
+      <div class="chips fscats" role="group" aria-label="${h(ft('acts'))}"><button class="chip ${!cat ? 'on' : ''}" data-act="fs-cat" data-v="" aria-pressed="${!cat}" data-focus>${h(ft('allCats'))}</button>${FS_CATS.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-act="fs-cat" data-v="${c}" data-c="${c}" aria-pressed="${cat === c}">${Paper.art(FS_ACTS.find(x => x.cat === c)?.id, 44)}<span>${h(ft('cat_' + c))}</span></button>`).join('')}</div>
+      <div class="fsacts">${list.map(a => `<button class="fsact" data-c="${a.cat}" data-act="fs-go" data-v="act" data-id="${a.id}">${Paper.art(a.id, 'min(114px,28vw)')}<span class="tx"><b dir="auto">${h(fl(a.name))}</b><span class="sub">${h(ft('cat_' + a.cat))} · ${h(ft('minShort', { n: a.mins }))}</span></span></button>`).join('')}</div>
       <h2 class="lbl" style="margin-top:18px">${h(ft('actLog'))}</h2>
       ${p.acts.length ? `<ul class="fslog">${p.acts.slice(-8).reverse().map(x => { const a = FS_ACTS.find(y => y.id === x.aid); return `<li><b>${h(fmtDate(x.date, { abs: true }))}</b> · ${a ? h(fl(a.name)) : ''}${x.note ? ` · <span dir="auto">${h(x.note)}</span>` : ''}</li>`; }).join('')}</ul>` : `<p class="small">${h(ft('noActLog'))}</p>`}`;
   },
