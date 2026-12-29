@@ -35,6 +35,10 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
     /** this app sends the words while the person talks (HimmaNative.onPartial) */
     @JavascriptInterface fun liveWords(): Boolean = true
+    @JavascriptInterface fun online(): Boolean = a.voice.online()
+    /** the phone's own ears for one language: is it there, and download it */
+    @JavascriptInterface fun offlineCheck(lang: String) { a.runOnUiThread { a.voice.offlineCheck(lang) } }
+    @JavascriptInterface fun offlineWords(lang: String) { a.runOnUiThread { a.voice.offlineGet(lang) } }
     @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
     @JavascriptInterface fun beep() { a.runOnUiThread { a.voice.beep() } }
     /** The talk is over: listen for "Hey Himma" again and stop showing over the lock screen. */

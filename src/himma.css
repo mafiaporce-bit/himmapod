@@ -668,13 +668,15 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
 #oldChat svg{width:16px;height:16px;transform:rotate(90deg)}#oldChat[aria-expanded=true] svg{transform:rotate(-90deg)}
 #chat .msg[hidden]{display:none!important}
 
-/* the words while the person talks */
-#liveBox{position:fixed;inset-inline:12px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);z-index:35;max-width:528px;margin:0 auto;padding:14px 16px 10px;border:1px solid #3f6fae;border-radius:24px;background:#13214a;color:#f2f7ff;box-shadow:0 14px 34px -14px #000a}
-#liveBox p{margin:0;min-height:1.45em;max-height:min(7.3em,34vh);overflow:auto;font-size:1.08rem;line-height:1.45;overflow-wrap:anywhere}
-#liveBox b{font-weight:inherit;color:#8fe3ff}#liveBox.lw-wait p{color:#b5c6ec}
-#liveBox div{display:flex;align-items:center;gap:10px;margin-top:8px}#liveBox i{flex:1}
-#liveBox button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid #4a7db8;background:#14294f;color:#e7f0ff;padding:0;cursor:pointer}
-#liveBox .ok{background:#1f5c93;border-color:#8fd0ff}#liveBox .ok:disabled{opacity:.45}
-#liveBox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* the words while the person talks: a small floating box under the ear */
+#liveBox{position:fixed;inset-inline:20px;z-index:33;max-width:400px;margin:0 auto;padding:10px 12px 10px 16px;border:1px solid #4a7db8;border-radius:20px;background:#13214af2;color:#f2f7ff;box-shadow:0 16px 36px -14px #000b;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+#liveBox small{grid-column:1/-1;font-size:.82rem;line-height:1.35;color:#ffe1a6}#liveBox small[hidden]{display:none}
+#liveBox p{margin:0;align-self:center;max-height:min(5.6em,30vh);overflow:auto;font-size:.94rem;line-height:1.4;text-align:start;overflow-wrap:anywhere}
+#liveBox b{font-weight:inherit;color:#8fe3ff}
+#liveBox div{display:flex;gap:8px}
+#liveBox button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;border:1px solid #4a7db8;background:#14294f;color:#e7f0ff;padding:0;cursor:pointer}
+#liveBox .ok{background:#2f79b8;border-color:#8fd0ff;color:#fff}#liveBox .ok:disabled{opacity:.4}
+#liveBox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#liveBox rect{fill:currentColor}
+body.lw-on #hmAgent .hm-state,body.lw-on #hmAgent .hm-stop,body.lw-on #hmAgent .hm-sample,body.lw-on:not(.phone-locked) #handsBar{visibility:hidden}
 :root[data-contrast=high] #liveBox{background:#000;border:2px solid #fff;color:#fff}
-@media (min-width:900px){#liveBox{inset-inline-start:calc(var(--side) + 12px);bottom:20px}}
+@media (min-width:900px){#liveBox{inset-inline-start:calc(var(--side) + 20px)}}

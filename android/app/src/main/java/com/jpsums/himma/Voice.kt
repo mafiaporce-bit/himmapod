@@ -5,9 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
@@ -27,6 +32,11 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = try { TextToSpeech(act, this) } catch (_: Exception) { null }
     private var rec: SpeechRecognizer? = null
     private var lastLevelAt = 0L
+    private var recLocal = false      // rec is the phone's own recognizer, which needs no internet
+    private var offline = false       // this sentence is written without internet
+    private var talkLang = "en"
+    private var kept = ""             // heard before the internet went away
+    private var partial = ""
     var listening = false
         private set
     private val tone: ToneGenerator? = try { ToneGenerator(AudioManager.STREAM_MUSIC, 70) } catch (_: Exception) { null }
@@ -154,13 +164,50 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }
 
     fun listen(lang: String) {
-        try { startListening(lang) } catch (_: Exception) {
+        kept = ""; partial = ""; talkLang = lang
+        try { startListening(lang, !online()) } catch (_: Exception) {
             listening = false
             act.js("HimmaNative.onListenEnd('error')")
         }
     }
 
-    private fun startListening(lang: String) {
+    fun online(): Boolean = try {
+        val cm = act.getSystemService(ConnectivityManager::class.java)
+        val c = cm.getNetworkCapabilities(cm.activeNetwork)
+        c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } catch (_: Exception) { true }
+
+    private fun tag(lang: String) = when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; else -> "en-US" }
+    private fun localEars() = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)
+    private fun join(a: String, b: String) = listOf(a, b).filter { it.isNotEmpty() }.joinToString(" ")
+    private fun words(lang: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag(lang))
+
+    /** Tells the page: ready, getting, get (can be downloaded) or none. */
+    fun offlineCheck(lang: String) {
+        fun say(s: String) = act.js("HimmaNative.onOfflineWords && HimmaNative.onOfflineWords('$s')")
+        if (Build.VERSION.SDK_INT < 33 || !localEars()) { say("none"); return }
+        try {
+            val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(act)
+            val base = tag(lang).substringBefore('-')
+            fun List<String>.has() = any { it.replace('_', '-').substringBefore('-') == base }
+            r.checkRecognitionSupport(words(lang), act.mainExecutor, object : RecognitionSupportCallback {
+                override fun onSupportResult(s: RecognitionSupport) {
+                    say(if (s.installedOnDeviceLanguages.has()) "ready" else if (s.pendingOnDeviceLanguages.has()) "getting" else if (s.supportedOnDeviceLanguages.has()) "get" else "none")
+                    try { r.destroy() } catch (_: Exception) { }
+                }
+                override fun onError(error: Int) { say("none"); try { r.destroy() } catch (_: Exception) { } }
+            })
+        } catch (_: Exception) { say("none") }
+    }
+
+    fun offlineGet(lang: String) {
+        if (Build.VERSION.SDK_INT < 33 || !localEars()) return
+        try { SpeechRecognizer.createOnDeviceSpeechRecognizer(act).triggerModelDownload(words(lang)) } catch (_: Exception) { }
+    }
+
+    private fun startListening(lang: String, noNet: Boolean) {
         if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             act.askMic()
             act.js("HimmaNative.onListenEnd('denied')"); return
@@ -168,15 +215,19 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         if (!SpeechRecognizer.isRecognitionAvailable(act)) { act.js("HimmaNative.onListenEnd('unavailable')"); return }
         WakeWordService.current?.let { it.bargeStop(); it.pause() }   // free the microphone
         stopSpeaking()
-        val r = rec ?: SpeechRecognizer.createSpeechRecognizer(act).also { it.setRecognitionListener(listener); rec = it }
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; else -> "en-US" })
+        offline = noNet
+        val local = noNet && localEars()
+        if (rec != null && recLocal != local) { try { rec?.destroy() } catch (_: Exception) { }; rec = null }
+        val r = rec ?: (if (local && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(act) else SpeechRecognizer.createSpeechRecognizer(act))
+            .also { it.setRecognitionListener(listener); rec = it; recLocal = local }
+        val i = words(lang)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, noNet)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
         listening = true
         r.startListening(i)
+        if (noNet) act.js("HimmaNative.onOffline && HimmaNative.onOffline()")
     }
 
     fun stopListening() { listening = false; try { rec?.cancel() } catch (_: Exception) { } }
@@ -199,20 +250,33 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             // The words heard so far, shown on the page while the person talks. Not saved.
             if (!listening) return
             val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
-            if (text.isNotEmpty()) act.js("HimmaNative.onPartial && HimmaNative.onPartial(${JSONObject.quote(text)})")
+            if (text.isEmpty()) return
+            partial = text
+            act.js("HimmaNative.onPartial && HimmaNative.onPartial(${JSONObject.quote(join(kept, text))})")
         }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onResults(results: Bundle?) {
             if (!listening) return
             listening = false
-            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
+            val text = join(kept, results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim())
             if (text.isEmpty()) act.js("HimmaNative.onListenEnd('nomatch')")
             else act.js("HimmaNative.onHeard(${JSONObject.quote(text)})")
         }
         override fun onError(error: Int) {
             if (!listening) return
+            // The internet went away in the middle: keep what was heard, and let the phone itself write the rest.
+            val net = error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER || error == 11
+            if (!offline && (net || !online()) && localEars()) {
+                kept = join(kept, partial); partial = ""
+                try { rec?.destroy() } catch (_: Exception) { }
+                rec = null
+                try { startListening(talkLang, true); return } catch (_: Exception) { }
+            }
             listening = false
-            val why = when (error) {
+            if (offline && kept.isNotEmpty() && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+                act.js("HimmaNative.onHeard(${JSONObject.quote(kept)})"); return
+            }
+            val why = if (offline && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "network" else when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "nomatch"
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"

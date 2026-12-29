@@ -266,9 +266,10 @@ const Mic = {
       if (all.every(x => x.isFinal !== false && x[0]?.confidence !== 0) && finish()) onText(text);
     };
     /** the person taps "send": use the words heard so far */
-    this.take = () => { if (!words || !finish()) return; try { r.abort(); } catch (_) {} onText(words); };
+    this.take = () => { if (!(words || Live.kept) || !finish()) return; try { r.abort(); } catch (_) {} if (words) onText(words); else Live.give(); };
     r.onerror = e => {
       if (!finish() || e.error === 'aborted') return;
+      if (e.error === 'network' || !isOnline()) { Talk.end(); Live.hold(Live.text() || words, false); return; }   // the internet went away: keep what was heard
       const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
       if (Talk.missed(denied) && e.error === 'no-speech') return;   // nobody answered in a longer talk: end it quietly
       voiceNotice(denied ? 'denied' : e.error === 'no-speech' ? 'missed' : 'unsupported');

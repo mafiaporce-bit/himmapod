@@ -696,25 +696,77 @@ Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue ===
 function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
 
-/* ---------- The words, shown while the person talks. They are only on the screen: not saved, and not read aloud by a screen reader. ---------- */
-[['en', 'Send now', 'Cancel', 'Listening…'], ['ar', 'إرسال الآن', 'إلغاء', 'أستمع…'], ['ur', 'ابھی بھیجیں', 'منسوخ', 'سن رہی ہوں…'], ['hi', 'अभी भेजें', 'रद्द करें', 'सुन रही हूँ…'], ['tl', 'Ipadala na', 'Kanselahin', 'Nakikinig…'], ['ml', 'ഇപ്പോൾ അയയ്ക്കുക', 'റദ്ദാക്കുക', 'കേൾക്കുന്നു…']].forEach(([l, a, b, c]) => Object.assign(STR[l], { lwSend: a, lwCancel: b, lwHear: c }));
+/* ---------- The words, shown while the person talks: a small floating box under the ear. Square = stop and keep the words in the text box, arrow = send.
+   Without internet the words stay in the box until they can be sent. They are only in memory: not saved, and not sent anywhere else. ---------- */
+[['en', 'Stop', 'Send', 'No internet. Your words are kept here.', 'No internet. I still write your words on this phone.', 'Internet is back. Sending…', 'Internet is back. Say the rest, or send.', 'No internet. I can’t hear you now. You can type.', 'Talk without internet', 'Your phone writes your words by itself. Himma still needs internet to answer.', 'Download', 'Ready', 'Downloading…', 'This phone cannot do this for your language.'],
+ ['ar', 'إيقاف', 'إرسال', 'لا يوجد إنترنت. كلماتك محفوظة هنا.', 'لا يوجد إنترنت. ما زلت أكتب كلماتك على هذا الهاتف.', 'عاد الإنترنت. جارٍ الإرسال…', 'عاد الإنترنت. أكمل كلامك أو أرسل.', 'لا يوجد إنترنت. لا أستطيع سماعك الآن. يمكنك الكتابة.', 'التحدث بدون إنترنت', 'هاتفك يكتب كلماتك بنفسه. ما زلت أحتاج إلى الإنترنت للإجابة.', 'تنزيل', 'جاهز', 'جارٍ التنزيل…', 'هذا الهاتف لا يدعم ذلك بلغتك.'],
+ ['ur', 'روکیں', 'بھیجیں', 'انٹرنیٹ نہیں ہے۔ آپ کے الفاظ یہاں محفوظ ہیں۔', 'انٹرنیٹ نہیں ہے۔ میں اب بھی اس فون پر آپ کے الفاظ لکھ رہی ہوں۔', 'انٹرنیٹ واپس آ گیا۔ بھیج رہی ہوں…', 'انٹرنیٹ واپس آ گیا۔ باقی بات کہیں یا بھیجیں۔', 'انٹرنیٹ نہیں ہے۔ ابھی میں سن نہیں سکتی۔ آپ لکھ سکتے ہیں۔', 'انٹرنیٹ کے بغیر بات کریں', 'آپ کا فون خود الفاظ لکھتا ہے۔ جواب کے لیے انٹرنیٹ چاہیے۔', 'ڈاؤن لوڈ', 'تیار', 'ڈاؤن لوڈ ہو رہا ہے…', 'یہ فون آپ کی زبان میں یہ نہیں کر سکتا۔'],
+ ['hi', 'रोकें', 'भेजें', 'इंटरनेट नहीं है। आपके शब्द यहाँ रखे हैं।', 'इंटरनेट नहीं है। मैं अब भी इस फ़ोन पर आपके शब्द लिख रही हूँ।', 'इंटरनेट वापस आ गया। भेज रही हूँ…', 'इंटरनेट वापस आ गया। बाकी बोलें या भेजें।', 'इंटरनेट नहीं है। अभी मैं सुन नहीं सकती। आप लिख सकते हैं।', 'बिना इंटरनेट बात करें', 'आपका फ़ोन खुद शब्द लिखता है। जवाब के लिए इंटरनेट चाहिए।', 'डाउनलोड', 'तैयार', 'डाउनलोड हो रहा है…', 'यह फ़ोन आपकी भाषा में यह नहीं कर सकता।'],
+ ['tl', 'Itigil', 'Ipadala', 'Walang internet. Nandito pa ang mga sinabi mo.', 'Walang internet. Isinusulat ko pa rin ang sinasabi mo sa phone na ito.', 'May internet na ulit. Ipinapadala…', 'May internet na ulit. Ituloy ang sinasabi mo, o ipadala na.', 'Walang internet. Hindi kita marinig ngayon. Puwede kang mag-type.', 'Magsalita kahit walang internet', 'Ang phone mo ang nagsusulat ng sinasabi mo. Kailangan pa rin ni Himma ng internet para sumagot.', 'I-download', 'Handa na', 'Dina-download…', 'Hindi ito kaya ng phone na ito sa wika mo.'],
+ ['ml', 'നിർത്തുക', 'അയയ്ക്കുക', 'ഇന്റർനെറ്റ് ഇല്ല. നിങ്ങളുടെ വാക്കുകൾ ഇവിടെയുണ്ട്.', 'ഇന്റർനെറ്റ് ഇല്ല. ഈ ഫോണിൽ ഞാൻ ഇപ്പോഴും നിങ്ങളുടെ വാക്കുകൾ എഴുതുന്നു.', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. അയയ്ക്കുന്നു…', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. ബാക്കി പറയുക, അല്ലെങ്കിൽ അയയ്ക്കുക.', 'ഇന്റർനെറ്റ് ഇല്ല. ഇപ്പോൾ എനിക്ക് കേൾക്കാൻ കഴിയില്ല. ടൈപ്പ് ചെയ്യാം.', 'ഇന്റർനെറ്റ് ഇല്ലാതെ സംസാരിക്കുക', 'നിങ്ങളുടെ ഫോൺ തന്നെ വാക്കുകൾ എഴുതും. മറുപടിക്ക് ഇന്റർനെറ്റ് വേണം.', 'ഡൗൺലോഡ്', 'തയ്യാർ', 'ഡൗൺലോഡ് ചെയ്യുന്നു…', 'ഈ ഫോണിന് നിങ്ങളുടെ ഭാഷയിൽ ഇത് കഴിയില്ല.']
+].forEach(([l, ...x]) => ['lwStop', 'lwSend', 'lwKept', 'lwPhone', 'lwGoing', 'lwRest', 'lwDeaf', 'lwOffT', 'lwOffS', 'lwGet', 'lwReady', 'lwGetting', 'lwNone'].forEach((k, i) => { STR[l][k] = x[i]; }));
+const isOnline = () => { try { if (window.HimmaAndroid && typeof HimmaAndroid.online === 'function') return !!HimmaAndroid.online(); } catch (e) { } return navigator.onLine !== false; };
 const Live = {
-  el: null, timer: 0,
-  may() { return Mic.active && UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
-  /** the microphone opened. An older Android app sends no words: then the box waits for the first word, so it never stays empty. */
-  start() { this.end(); if (this.may() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(''); },
-  words(text) { if (this.may()) this.draw(text); },
-  draw(text) {
+  el: null, timer: 0, now: '', kept: null, note: '',
+  place() { return UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
+  may() { return this.place() && (Mic.active || !!this.kept); },
+  /** the microphone opened. Words kept from before stay in front. An older Android app sends no words: then the box waits for the first one. */
+  start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { this.end(); if (this.place() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(); } },
+  text() { return [this.kept?.text, this.now].filter(Boolean).join(' '); },
+  words(text) { this.now = text; if (this.may()) this.draw(); },
+  /** no internet: keep the words. whole = the person had finished */
+  hold(text, whole) { this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
+  draw() {
+    if (!this.place()) return;
     if (!this.el) {
-      const e = this.el = document.createElement('section'); e.id = 'liveBox'; e.setAttribute('aria-hidden', 'false');
-      e.innerHTML = `<p dir="auto"><span></span><b></b></p><div><button type="button" data-act="live-cancel" aria-label="${h(t('lwCancel'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><i></i><button type="button" class="ok" data-act="live-send" aria-label="${h(t('lwSend'))}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
-      document.body.append(e); clearInterval(this.timer); this.timer = setInterval(() => { if (!this.may()) this.end(); }, 120);
+      const e = this.el = document.createElement('section'); e.id = 'liveBox';
+      e.innerHTML = `<small role="status" hidden></small><p dir="auto"><span></span><b></b></p><div><button type="button" data-act="live-stop" aria-label="${h(t('lwStop'))}"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button><button type="button" class="ok" data-act="live-send" aria-label="${h(t('lwSend'))}"><svg viewBox="0 0 24 24"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg></button></div>`;
+      document.body.append(e); clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 150);
     }
-    const p = $('p', this.el), cut = text.lastIndexOf(' ') + 1; this.el.classList.toggle('lw-wait', !text);
-    $('span', p).textContent = text ? text.slice(0, cut) : t('lwHear'); $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text; p.scrollTop = p.scrollHeight;
+    const p = $('p', this.el), n = $('small', this.el), text = this.text(), cut = this.now ? text.lastIndexOf(' ') + 1 : text.length;
+    if (n.textContent !== this.note) n.textContent = this.note; n.hidden = !this.note;
+    $('span', p).textContent = text ? text.slice(0, cut) : '…'; $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text || !Mic.active && !isOnline(); p.scrollTop = p.scrollHeight;
+    document.body.classList.add('lw-on'); this.move();
   },
-  end() { clearInterval(this.timer); this.el?.remove(); this.el = null; }
+  /** just under the ear, never under the bottom bar */
+  move() { const o = $('#hmAgent .hm-orb')?.getBoundingClientRect(), b = $('.tabbar')?.getBoundingClientRect(); if (!o || !this.el) return; const low = (b && b.top > innerHeight / 2 ? b.top : innerHeight) - this.el.offsetHeight - 8; this.el.style.top = Math.round(Math.max(70, Math.min(low, o.bottom + 6))) + 'px'; },
+  tick() {
+    if (!this.may()) { if (this.kept) { this.el?.remove(); this.el = null; document.body.classList.remove('lw-on'); } else this.end(); return; }
+    this.move(); if (!this.kept || Mic.active) return;
+    if (this.kept.going) return;
+    if (!isOnline()) { if (this.note !== t('lwKept')) { this.note = t('lwKept'); this.draw(); } return; }
+    // Back again. A finished sentence of less than two minutes ago goes by itself; anything else waits for a tap.
+    if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept === k && !Mic.active) this.give(); }, 1100); }
+    else if (this.note !== t('lwRest')) { this.note = t('lwRest'); this.draw(); }
+  },
+  give() { const text = this.text(); this.end(); if (!text) return; Agent.reset(); $('#askInput').value = text; Chat.voice = true; Act.send(); },
+  end() { clearInterval(this.timer); this.timer = 0; this.el?.remove(); this.el = null; this.kept = null; this.now = this.note = ''; document.body.classList.remove('lw-on'); }
 };
-Act['live-send'] = () => { Live.end(); Mic.take?.(); };
-Act['live-cancel'] = () => { Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Himma.paintVoice(); };
-{ const listen = Mic.listen; Mic.listen = function () { const r = listen.apply(this, arguments); if (this.active) Live.start(); else Live.end(); return r; }; }
+setInterval(() => { if (Live.kept && !Live.el && Live.place()) Live.draw(); }, 700);   // back on Ask: the kept words are there again
+Act['live-send'] = () => { if (Mic.active) Mic.take?.(); else if (isOnline()) Live.give(); };
+Act['live-stop'] = () => {
+  const text = Live.text(); Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Live.end();
+  if (text) { Act['hm-type'](); const i = $('#askInput'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
+};
+{
+  const listen = Mic.listen; Mic.listen = function (onText, onEnd) {
+    const give = onText && (text => {
+      const inAsk = Live.place(), all = [inAsk && Live.kept?.text, text].filter(Boolean).join(' '), stop = Talk.stops(text);
+      if (!inAsk) { onText(text); return; }
+      // What works without internet goes on as always: stop words, help, answers to a question, messages and Himma's own pages.
+      const here = stop || isOnline() || Chat.isEmergency(all) || Lost.heard(all) || Msg.live() || Chat.waiting() || Himma.pending || HimmaActions.match(all) || State.get().settings.aiConsent === false;
+      if (here) { Live.end(); onText(stop ? text : all); return; }
+      Talk.end(); if (window.Hands?.on) window.Hands.stop(); Live.hold(all, true);
+    });
+    const r = listen.call(this, give, onEnd); if (this.active) Live.start(); else if (!Live.kept) Live.end(); return r;
+  };
+}
+/** Android 13 and newer: the phone can download its own ears for one language */
+let offWords = '';
+function offRow() {
+  if (!window.HimmaAndroid || typeof HimmaAndroid.offlineWords !== 'function') return null; try { HimmaAndroid.offlineCheck(L()); } catch (e) { return null; }
+  const d = document.createElement('div'); d.className = 'switch'; d.id = 'offRow'; const b = offWords === 'ready' ? t('lwReady') : offWords === 'getting' ? t('lwGetting') : t('lwGet');
+  d.innerHTML = `<div class="t"><b>${h(t('lwOffT'))}</b><span>${h(offWords === 'none' ? t('lwNone') : t('lwOffS'))}</span></div>${offWords === 'none' ? '' : `<button class="btn sm" data-act="off-get" ${offWords === 'ready' || offWords === 'getting' ? 'disabled' : ''}>${h(b)}</button>`}`; return d;
+}
+HimmaNative.onOfflineWords = s => { if (s === offWords) return; offWords = s; const old = $('#offRow'), n = old && offRow(); if (n) old.replaceWith(n); };
+Act['off-get'] = () => { try { HimmaAndroid.offlineWords(L()); HimmaNative.onOfflineWords('getting'); } catch (e) { } };

@@ -31,7 +31,7 @@ Object.assign(STR.ar, {
 
 const InApp = !!window.HimmaAndroid;
 const Native = window.HimmaAndroid || null;
-window.HimmaNative = { onPartial() { }, onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
+window.HimmaNative = { onPartial() { }, onOffline() { }, onOfflineWords() { }, onWake() { }, onUnlocked() { }, onSpeakDone() { }, onHeard() { }, onListenEnd() { }, onListening() { }, back() { return false; }, onResume() { }, onPermissions() { }, onNoArabicVoice() { }, onNoVoice() { }, onShared() { }, onSms() { }, onSmsPermission() { } };
 
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
@@ -122,11 +122,13 @@ if (InApp) (() => {
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
   HimmaNative.onPartial = (text) => { if (Mic.active) { Mic._w = String(text || '').trim(); Live.words(Mic._w); } };
-  Mic.take = () => { const text = Mic._w; if (!Mic.active || !text) return; try { Native.stopListening(); } catch (e) { } HimmaNative.onHeard(text); };
+  Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) HimmaNative.onHeard(text); else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
+  HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
   HimmaNative.onHeard = (text) => { const [f] = micDone(); if (f) f(text); };
   HimmaNative.onListenEnd = (why) => {
     if (!Mic.active) return;  // late callback after Stop
-    const [, e] = micDone();
+    const [, e] = micDone(), heard = Live.text();
+    if (why === 'network' || heard && !isOnline()) { if (e) e(why); Live.hold(heard, false); if (!Hands.on) Native.endConversation(); return; }
     if (why === 'denied') voiceNotice('denied');
     else if (why === 'language') UI.toast(t('noListenLang'), 7000);
     else if (why === 'nomatch' || why === 'busy') {
