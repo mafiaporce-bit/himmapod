@@ -92,7 +92,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 ## What is new in version 4.11: a star, an ear and a heart
 
 - Himma waits as a happy star that juggles three small balls. After a while without a touch the star closes its eyes.
-- When she listens she becomes an ear. When she speaks she becomes a pink heart that beats clearly.
+- When she listens she becomes a real 3D ear made of dots. When she speaks she becomes a pink heart that beats clearly.
 - While she thinks, the star juggles faster.
 
 ## What is new in version 4.10: Himma is a heart
