@@ -133,7 +133,7 @@ const Pro = {
   },
   tick() {
     const st = State.get(); if (!st || !st.onboarded) return; const S = this.cfg(); const m = this.mem(); const tk = todayKey();
-    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk)) delete m.snooze[k]; }); m.again = {}; }
+    if (m.day !== tk) { m.day = tk; Object.keys(m.said).forEach(k => { if (!k.endsWith('|' + tk)) delete m.said[k]; }); Object.keys(m.snooze).forEach(k => { if (!k.endsWith('|' + tk) && !(m.snooze[k] > Date.now())) delete m.snooze[k]; }); m.again = {}; }
     this.recheck();
     if (this.cur) {
       const o = Sched.on(tk).find(x => x.occ === this.cur.occ);

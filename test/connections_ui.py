@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Settings > Connections: display only (every switch stays off, nothing saved, no permission, no network), the promise,
+"""Settings > Connections on the website: display only (every switch stays off; phone reminders in the app: phone_ui.py, nothing saved, no permission, no network), the promise,
 the honest answer about WhatsApp and email in six languages with and without the AI, and that pasting and photos open.
 Usage: connections_ui.py light|dark [picture folder]"""
 import subprocess, sys, time, pathlib, json
@@ -26,10 +26,10 @@ NOT = ["Send a WhatsApp to my mum", "Write an email to the school", "Remind me t
 try:
   with sync_playwright() as pw:
     b = pw.chromium.launch(); p = fresh(b); p.evaluate("UI.go('family');Easy.open('settings')"); ok(p.locator("[data-sub=set-conn]").count() == 1, "a line in Settings"); shot(p, "settings"); p.click("[data-sub=set-conn]"); p.wait_for_timeout(250)
-    ok(p.locator(".cncard").count() == 3 and "Always your choice." in p.inner_text(".cnok"), "three cards and the promise"); shot(p, "page"); n = len(posts); p.evaluate("State.saveNow()"); before = p.evaluate("localStorage.getItem('himma.v1')"); reqs = []; p.on("request", lambda r: reqs.append(r.url))
+    ok(p.locator(".cncard").count() == 3 and "Always your choice." in p.inner_text(".cnok"), "three cards and the promise"); ok(p.locator(".cncard h2 em").all_inner_texts() == ["Works in the Android app", "Coming soon", "Coming soon"], "the labels on the website"); shot(p, "page"); n = len(posts); p.evaluate("State.saveNow()"); before = p.evaluate("localStorage.getItem('himma.v1')"); reqs = []; p.on("request", lambda r: reqs.append(r.url))
     p.evaluate("()=>{window.__ask=0;for(const [o,k] of [[Notification,'requestPermission'],[navigator.mediaDevices||{},'getUserMedia']])if(o)o[k]=()=>{window.__ask++;return Promise.resolve('denied')}}")
     for i in range(3):
-        s = p.locator(".cncard .toggle").nth(i); s.scroll_into_view_if_needed(); s.click(force=True); p.wait_for_timeout(120); ok(s.get_attribute("aria-checked") == "false" and "on" not in s.get_attribute("class").split() and "coming soon" in p.inner_text("#toast").lower(), f"switch {i+1} stays off and says so"); s.focus(); p.keyboard.press("Space"); ok(s.get_attribute("aria-checked") == "false", f"switch {i+1} stays off with the keyboard")
+        s = p.locator(".cncard .toggle").nth(i); s.scroll_into_view_if_needed(); s.click(force=True); p.wait_for_timeout(120); ok(s.get_attribute("aria-checked") == "false" and "on" not in s.get_attribute("class").split() and ("coming soon" if i else "works in the android app") in p.inner_text("#toast").lower(), f"switch {i+1} stays off and says so"); s.focus(); p.keyboard.press("Space"); ok(s.get_attribute("aria-checked") == "false", f"switch {i+1} stays off with the keyboard")
     p.evaluate("State.saveNow()"); ok(p.evaluate("localStorage.getItem('himma.v1')") == before and len(posts) == n and not reqs and p.evaluate("__ask") == 0, f"nothing saved, asked or sent {reqs[:2]}")
     p.locator(".cncard summary").nth(1).click(); ok(p.locator(".cncard li:visible").count() == 3 and "Old chats" in p.inner_text(".cncard:nth-of-type(2)"), "how it will work"); shot(p, "open"); html = p.inner_html("#s-family"); ok("<img" not in html.split("cnok")[1], "own icons only")
     p.evaluate("history.back()"); p.wait_for_timeout(250); ok(p.evaluate("Easy.sub") == "settings", "Back goes to Settings")
