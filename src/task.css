@@ -41,5 +41,5 @@ body:is(.nomove,.still) :is(.gtst li,.gtst .now i,.gtpaper i){animation:none}@me
 /* a finished task is a list to look over: a little closer together, so the buttons stay in sight */
 #hmAgent[data-step=work] .gtst li{min-height:49px;padding-block:4px}#hmAgent[data-step=work] #gtView{padding-bottom:10px}
 body.hm-front #hmAgent#hmAgent:has(.gtfx.tap).hm-task .hm-hero .hm-voice{width:clamp(96px,16dvh,140px)}
-/* the Ask page is dark blue in the light look too, so its main buttons stay blue glass */
-:root:not([data-contrast=high]) body.hm-front #hmAgent #gtView :is(.gtopt.main,.gtyn .yes){background:#1a4676;border-color:#66c9ff70;color:#d9f0ff}
+/* the main buttons are blue glass on the dark blue page. In the light look they are the blue of the other pages. */
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent #gtView :is(.gtopt.main,.gtyn .yes){background:#1a4676;border-color:#66c9ff70;color:#d9f0ff}

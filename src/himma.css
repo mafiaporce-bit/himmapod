@@ -509,48 +509,48 @@ body.hm-front #hmAgent .hm-controls button{min-height:clamp(48px,6.6dvh,56px)}
 body.hm-front #hmAgent .hm-choices button:active, body.hm-front #hmAgent .hm-controls button:active {filter:brightness(1.2)}
 body.hm-front #hmAgent .hm-hero .hm-voice:focus-visible{outline-offset:-6px}
 body.hm-front .hm-controls .hm-round{background:none}
-/* The agent is made of light grains, so its page is dark blue in light mode too. Only high contrast keeps its own page.
+/* The dark blue look of the agent's page. The light look has its own daytime sky (day.css), and high contrast keeps its own page.
    build.py puts the dark colours of style.css and look.css here, so there is one list. */
-:root:not([data-contrast=high]) body[data-tab=ask] :is(#app,#nowcard,.credit),:root:not([data-contrast=high]) #onboard.hm-start{@@night@@
+:root:not([data-contrast=high],[data-theme=light]) body[data-tab=ask] :is(#app,#nowcard,.credit),:root:not([data-contrast=high],[data-theme=light]) #onboard.hm-start{@@night@@
   --hm-ink:#f2f6ff;--hm-ice:#8ec9ff;--hm-soft:var(--ink-2);--hm-edge:#88bdff34;--hm-glass:rgba(24,40,80,.85);--hm-bubble:color-mix(in srgb,var(--accent-soft) 90%,var(--accent));color:var(--ink);color-scheme:dark}
-:root:not([data-contrast=high]) #onboard.hm-start{
+:root:not([data-contrast=high],[data-theme=light]) #onboard.hm-start{
   background:radial-gradient(ellipse 92% 51% at 50% 33%,#102e60 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0a1534 75%,#0b1534) fixed}
 :root[data-contrast=high]:not([data-theme=dark]) .hm-stage{background:#0b1534;border-radius:50%}
 /* Short messages must stand out from the dark blue page */
-:root:not([data-contrast=high]) body[data-tab=ask] .toast{background:#e6f0ff;color:#0b1534;box-shadow:0 6px 26px #0008}
-:root:not([data-contrast=high]) body[data-tab=ask] .toast button{color:#0b4db3}
+:root:not([data-contrast=high],[data-theme=light]) body[data-tab=ask] .toast{background:#e6f0ff;color:#0b1534;box-shadow:0 6px 26px #0008}
+:root:not([data-contrast=high],[data-theme=light]) body[data-tab=ask] .toast button{color:#0b4db3}
 body.hm-front #hmAgent .hm-voice[data-mode=listening] .hm-state{color:var(--accent)}
-:root:not([data-contrast=high]) body.hm-front[data-tab=ask]{
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front[data-tab=ask]{
   background:radial-gradient(ellipse 92% 51% at 50% 33%,#102e60 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0a1534 75%,#0b1534) fixed;
   background-attachment:fixed;
   --hm-ice:#8ec9ff;--hm-ink:#f2f6ff;--hm-glass:rgba(24,40,80,.85);--hm-edge:#88bdff34;
 }
-:root:not([data-contrast=high]) body.hm-front #hmAgent{
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent{
   background:radial-gradient(ellipse 57% 21% at 12% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 55% 23% at 84% 25%,#006f9137,transparent 95%);
 }
-:root:not([data-contrast=high]) body.hm-front .hm-sky-dots{display:block}
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-copy h1{color:#f3f8ff}
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-hero #readBtn:not(.hm-playing){
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front .hm-sky-dots{display:block}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-copy h1{color:#f3f8ff}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-hero #readBtn:not(.hm-playing){
   color:#b0dbff;background:#192f54a1;border-color:#88bdff36
 }
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-hero .hm-voice .hm-state{
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-hero .hm-voice .hm-state{
   background:#173962a1;border-color:#66c9ff61;color:#bce9ff;box-shadow:inset 0 0 17px #0b99ff0c, 0 3px 29px #1688ff13
 }
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-hero .hm-voice .hm-state svg{color:#79e7fc}
-:root:not([data-contrast=high]) body.hm-front #hmAgent:not(.hm-prompt) .hm-choices,
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-controls button{
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-hero .hm-voice .hm-state svg{color:#79e7fc}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent:not(.hm-prompt) .hm-choices,
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-controls button{
   background:var(--hm-glass);border-color:var(--hm-edge)
 }
-:root:not([data-contrast=high]) body.hm-front #hmAgent:not(.hm-prompt) .hm-choices button + button{border-color:#abc8ff26}
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-controls .hm-round{color:var(--hm-ice)}
-:root:not([data-contrast=high]) body.hm-front #hmAgent .hm-end{color:#b0c6e4}
-:root:not([data-contrast=high]) body.hm-chat[data-tab=ask]{--hm-sky:#0a1837;--hm-cloud:#102249;background:linear-gradient(#0a1837 7%,#102249 37%,#0b1534 84%) fixed}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent:not(.hm-prompt) .hm-choices button + button{border-color:#abc8ff26}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-controls .hm-round{color:var(--hm-ice)}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent .hm-end{color:#b0c6e4}
+:root:not([data-contrast=high],[data-theme=light]) body.hm-chat[data-tab=ask]{--hm-sky:#0a1837;--hm-cloud:#102249;background:linear-gradient(#0a1837 7%,#102249 37%,#0b1534 84%) fixed}
 body.hm-chat #hmAgent .hm-orb{transform:scale(1.16)}
 /* Wide screens: the glow and the chat header end softly, not in a line. */
 @media(min-width:520px){
-  :root:not([data-contrast=high]) body.hm-front #hmAgent{background:radial-gradient(ellipse 35% 21% at 36% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 35% 23% at 64% 25%,#006f9137,transparent 95%)}
+  :root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent{background:radial-gradient(ellipse 35% 21% at 36% 49%,#3649ad42,transparent 92%),radial-gradient(ellipse 35% 23% at 64% 25%,#006f9137,transparent 95%)}
   .hm-sky-dots{mask-image:linear-gradient(black 74%,transparent 100%),linear-gradient(90deg,transparent,black 16%,black 84%,transparent);mask-composite:intersect}
-  :root:not([data-contrast=high]) body.hm-chat[data-tab=ask] :is(.topbar,#s-ask #hmAgent){background:linear-gradient(#0a1837 7%,#102249 37%,#0b1534 84%) fixed}
+  :root:not([data-contrast=high],[data-theme=light]) body.hm-chat[data-tab=ask] :is(.topbar,#s-ask #hmAgent){background:linear-gradient(#0a1837 7%,#102249 37%,#0b1534 84%) fixed}
 }
 @media(max-height:730px){
   body.hm-front #hmAgent .hm-hero .hm-voice{width:clamp(150px,min(93vw,calc(100dvh - 394px)),330px)}
@@ -610,7 +610,7 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices{
   border-radius:24px;gap:0;padding:0 16px 3px;position:relative;
   box-shadow:0 -10px 44px #1f72fb14,0 8px 25px #010f230e;
 }
-:root:not([data-contrast=high]) body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices{
+:root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices{
   border-color:#97cafd46;background:linear-gradient(155deg,#1b3863fa,#152952fa 50%,#152549fa);
 }
 body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices .hm-ask-head{

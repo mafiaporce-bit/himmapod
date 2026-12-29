@@ -14,13 +14,13 @@ Object.assign(STR.ar, {
 
 const Scene = {
   at: null, W: 0, raf: 0,
-  phase() { const m = this.force || nowMin(); if (typeof m === 'string') return m; return m < 300 ? 'night' : m < 480 ? 'dawn' : m < 960 ? 'day' : m < 1140 ? 'dusk' : 'night'; },
+  phase() { const m = this.force || nowMin(); if (typeof m === 'string') return m; if (!this.force) { const S = State.get()?.settings; if (S?.theme === 'light' && S.contrast !== true) return 'day'; }   /* the light look stays light at night too */ return m < 300 ? 'night' : m < 480 ? 'dawn' : m < 960 ? 'day' : m < 1140 ? 'dusk' : 'night'; },
   /** the whole app takes its sky and sand from the time of day */
   tint() {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
     const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('nomove', S.moving === false); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
-    const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && (S.theme !== 'light' || UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);   // the page of the agent is dark blue
-    const c = navy ? '#07132F' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
+    const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && S.theme !== 'light', day = S.contrast !== true && !navy && (UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);
+    const c = navy ? '#07132F' : day ? '#B9DFFA' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;   // day = the top of the daytime sky in day.css
     try { window.HimmaAndroid?.setSystemBars?.(c, look.getPropertyValue('--surface').trim()); } catch (e) { }
   },
   still() { return document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches; },

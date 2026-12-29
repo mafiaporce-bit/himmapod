@@ -93,7 +93,7 @@ def navigation(p, native):
     p.evaluate("Scene.force='day';Scene.tint()")
     if native:
         assert p.evaluate("""__calls.filter(c=>c[0]==='bars').at(-1).slice(1).join() ===
-            ['#07132F', getComputedStyle($('#app')).getPropertyValue('--surface').trim()].join()"""), 'the bars of the phone are dark blue with the page of the agent'
+            [document.documentElement.dataset.theme === 'light' ? '#B9DFFA' : '#07132F', getComputedStyle($('#app')).getPropertyValue('--surface').trim()].join()"""), 'the bars of the phone have the colour of the sky of the agent'
     assert p.evaluate("""getComputedStyle($('.tabbar')).backgroundColor ===
         (()=>{const b=document.createElement('div');b.style.background='var(--surface)';
         $('#app').append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Himma's agent of grains: its moods, no flashing, slow phones, phones without 3D graphics, and the dark blue Ask page."""
+"""Himma's agent of grains: its moods, no flashing, slow phones, phones without 3D graphics, and the Ask page in both themes."""
 import sys
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -44,11 +44,11 @@ def moods(b):
 
 
 def screen(b):
-    # The Ask page is dark blue in both themes; the text can be read; the ring fits; the other pages keep their theme
-    contrast = """q=>{const e=document.querySelector(q),P=s=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=s;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data]},L=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};let n=e,b=[11,21,52,255];while(n){const c=P(getComputedStyle(n).backgroundColor);if(c[3]>200){b=c;break}n=n.parentElement}const a=L(P(getComputedStyle(e).color)),d=L(b);return (Math.max(a,d)+.05)/(Math.min(a,d)+.05)}"""
+    # The Ask page is dark blue, or a daytime sky in the light look; the text can be read; the ring fits; the other pages keep their theme
+    contrast = """q=>{const e=document.querySelector(q),P=s=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=s;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data]},L=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};let n=e,b=document.documentElement.dataset.theme==='light'?[185,223,250,255]:[11,21,52,255];while(n){const c=P(getComputedStyle(n).backgroundColor);if(c[3]>200){b=c;break}n=n.parentElement}const a=L(P(getComputedStyle(e).color)),d=L(b);return (Math.max(a,d)+.05)/(Math.min(a,d)+.05)}"""
     for w, h, size in [(390, 844, 1), (320, 640, 3), (768, 1024, 1), (1440, 900, 1)]:
         p = ask(page(b, w=w, h=h), f"State.get().settings.textSize={size};UI.applySettings();UI.render()")
-        assert p.evaluate("document.querySelector('meta[name=theme-color]').content") == '#07132F', 'the bar of the phone is dark blue too'
+        assert p.evaluate("document.querySelector('meta[name=theme-color]').content") == p.evaluate("document.documentElement.dataset.theme==='light'?'#B9DFFA':'#07132F'"), 'the bar of the phone has the colour of the sky'
         for q in ['#hmAgent h1', '.hm-state', '.hm-choices button span', '.tabbar .tab:not(.active) span', '.hm-controls button span:last-child']:
             assert p.evaluate(contrast, q) >= 4.5, (w, q, p.evaluate(contrast, q))
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), w
@@ -60,7 +60,7 @@ def screen(b):
         p.evaluate("()=>{const s=State.get();s.chat.push({role:'me',text:'What is my plan today?'},{role:'bot',ai:true,text:'You have speech therapy at 4 PM.'});State.saveNow();UI.render()}"); p.wait_for_timeout(200)
         for q in ['#chat .msg.me', '#chat .msg.bot', '#askInput', '#chat [data-act=msg-speak]']: assert p.evaluate(contrast, q) >= 4.5, (w, q, p.evaluate(contrast, q))
         p.screenshot(path=str(SHOTS / f'look-{SCHEME}-{w}-chat.png'))
-        p.evaluate("UI.toast('Saved')"); p.wait_for_timeout(350); assert p.evaluate(contrast, '#toast') >= 4.5; assert p.evaluate("(()=>{const c=getComputedStyle(document.querySelector('#toast')).backgroundColor.match(/\\d+/g).map(Number);return c[0]+c[1]+c[2]})()") > 500, 'a short message stands out from the dark page'
+        p.evaluate("UI.toast('Saved')"); p.wait_for_timeout(350); assert p.evaluate(contrast, '#toast') >= 4.5; assert p.evaluate("(()=>{const c=getComputedStyle(document.querySelector('#toast')).backgroundColor.match(/\\d+/g).map(Number);return (c[0]+c[1]+c[2]>500)===(document.documentElement.dataset.theme==='dark')})()"), 'a short message stands out from the page'
         p.evaluate("UI.go('today')"); p.wait_for_timeout(100); light = p.evaluate("document.documentElement.dataset.theme") == 'light'; assert (p.evaluate("document.querySelector('meta[name=theme-color]').content") != '#07132F') == light, 'every page has the same bar, only the light look has its own'
         lum = p.evaluate("getComputedStyle(document.querySelector('.tabbar')).getPropertyValue('--surface').trim()"); assert (lum.lower() == '#14244a') == (not light), lum
         p.close()
