@@ -90,7 +90,7 @@ const CMap = {
       ${p.where && this.verdict(p, 'pod') === 'yes' ? `<p class="small" style="margin-top:8px">${h(t('cmWhere'))} <b>${h(t('where_' + p.where))}</b></p>` : ''}
       ${P2.arr(p.disputed).length ? `<p class="cmdisp">${ICON.info}<span>${h(t('cmDisputed', { what: P2.arr(p.disputed).filter(f => CMap.FL[f]).map(f => t(CMap.FL[f])).join(', ') }))}</span></p>` : ''}
       <p class="small cmmeta">${h(p.n === 1 ? t('cmFam1') : t('cmFamN', { n: p.n }))}${p.updated ? ' · ' + h(t('cmUpdated', { date: fmtDate(p.updated, { abs: true, year: true }) })) : ''}${mine ? ` · <b>${h(t('cmMine'))}</b>` : ''}</p>
-      <div class="row wrap cmacts"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">${ICON.map}<span>${h(t('cmDir'))}</span></a><button class="btn sm" data-act="cmap-edit" data-key="${h(p.key)}">${h(t('cmEdit'))}</button><button class="btn sm" data-act="cmap-save" data-key="${h(p.key)}">${h(t('cmSaveMine'))}</button></div></article>`;
+      <div class="cmacts placts"><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">${ICON.map}<span>${h(t('cmDir'))}</span></a><button class="btn sm" data-act="cmap-edit" data-key="${h(p.key)}">${h(t('cmEdit'))}</button>${Places.saveBtn(p, 'cmap-save', `data-key="${h(p.key)}"`, t('cmSaveMine'))}</div></article>`;
   },
   paint() {
     const el = $('#cmList'); if (!el) return;
@@ -202,7 +202,7 @@ Act['cmap-reload'] = () => CMap.load();
 Act['cmap-add'] = () => CMap.form(null);
 Act['cmap-pick'] = (el) => CMap.pick(el.dataset.key);
 Act['cmap-edit'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (p) CMap.form(p); };
-Act['cmap-save'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (!p) return; const o = { name: p.name, area: p.area }; CMap.F.forEach(f => { o[f] = CMap.verdict(p, f); }); if (p.where && o.pod === 'yes') o.spots = t('where_' + p.where); Places.upsert(o); State.save(); UI.toast(t('placeSaved')); };
+Act['cmap-save'] = (el) => { const p = CMap.places.find(x => x.key === el.dataset.key); if (!p) return; Places.tapSave(el, p, () => { const o = { name: p.name, area: p.area, lat: p.lat, lng: p.lon }; CMap.F.forEach(f => { o[f] = CMap.verdict(p, f); }); if (p.where && o.pod === 'yes') o.spots = t('where_' + p.where); return o; }); };
 Act['cmap-near'] = async () => { try { const p = await CMap.locate(); if (!CMap.inUae(p)) { UI.toast(t('cmNearOut'), 5000); return; } CMap.me = p; CMap.paint(); CMap.draw(); } catch (e) { UI.toast(t('cmLocFail')); } };
 
 /* Places tab: a card that opens the shared map */
