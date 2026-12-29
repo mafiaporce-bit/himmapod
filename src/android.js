@@ -131,7 +131,7 @@ if (InApp) (() => {
   HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
   HimmaNative.onHeard = (text) => {
     if (!Mic.active) return; const all = [Mic._s, String(text || '').trim()].filter(Boolean).join(' '); Mic._w = all; Wait.words(all); Live.words(all);
-    // closed too early? Listen on until 2.5 seconds are quiet. Only the newest app can do that without a beep.
+    // closed too early? Listen on until 1.5 seconds are quiet. Only the newest app can do that without a beep.
     if (all && typeof Native.listenMore === 'function' && Wait.more() && Date.now() - Wait.changed < Wait.PAUSE - 700 && !(Himma.pending && HimmaActions.reply(all)) && !Task.waits() && !Talk.stops(all) && !Chat.isEmergency(all)) { reopen(); return; }
     const [f] = micDone(); if (f) f(all);
   };

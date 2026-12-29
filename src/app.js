@@ -229,16 +229,16 @@ const Speech = {
 /* How long Himma waits. One clock for the website and the Android app: it starts with the microphone, stands still while the
    person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly). */
 const Wait = {
-  PAUSE: 2500, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, asked: false,
-  get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 15) * 1000; },
-  /** send = the person stopped talking for 2.5 seconds. expire = nobody spoke. */
+  PAUSE: 1500, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0,
+  get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
+  /** send = the person stopped talking for 1.5 seconds. expire = nobody spoke. */
   start(send, expire) {
-    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = 0; this.text = ''; this.asked = false;
+    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = 0; this.text = '';
     this.tick = setInterval(() => {
       if (!Mic.active) { this.stop(); return; } const n = Date.now();
       if (this.text) { if (n - this.changed >= this.PAUSE && !(this.talk && n - this.changed < 6000)) { this.stop(); send(); } return; }
       if (this.talk && n - this.talk < 10000 || n - this.hushed < this.PAUSE) return;   // a voice, but no words yet (a noise that goes on does not count)
-      const gone = n - this.t0; if (gone >= this.ms) { this.stop(); expire(); } else if (gone >= 8000 && !this.asked) { this.asked = true; Live.nudge(); }
+      if (n - this.t0 >= this.ms) { this.stop(); expire(); }
     }, 150);
   },
   stop() { clearInterval(this.tick); this.tick = 0; },

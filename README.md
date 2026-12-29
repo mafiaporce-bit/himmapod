@@ -90,8 +90,8 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
 ## What is new in version 4.15: Himma listens longer
-- A soft sound when Ask opens. Himma waits 15 seconds for you to start (10, 15 or 30 in Settings) and sends after 2.5 seconds of silence.
-- After 8 seconds the screen says "Still listening. Take your time." If nobody speaks: "Tap to talk again".
+- A soft sound when Ask opens. Himma waits 10 seconds for you to start (10, 15 or 30 in Settings) and sends after 1.5 seconds of silence. The words box comes with the first word.
+- If nobody speaks: "Tap to talk again".
 - "Give me a task" in Himma's recorded AI voice.
 
 ## What is new in version 4.14: give Himma a task

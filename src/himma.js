@@ -709,7 +709,7 @@ const Cue = {
     if (!this.on()) return; this.n++; this.last = kind;
     buzz(kind === 'listen' ? [35, 50, 35] : kind === 'stop' ? 45 : 25);
     // [note, start, length, loudness]: up = "I listen", down = "I stopped", one tick = "I felt your tap"
-    const notes = { listen: [[659.3, 0, .16, .16], [987.8, .09, .30, .18]], stop: [[784, 0, .13, .13], [523.3, .08, .22, .13]], tap: [[1175, 0, .05, .12]] }[kind];
+    const notes = { listen: [[659.3, 0, .09, .07], [987.8, .06, .15, .08]], stop: [[784, 0, .08, .06], [523.3, .055, .12, .06]], tap: [[1175, 0, .04, .06]] }[kind];
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); if (ac.state === 'suspended') ac.resume().catch(() => {});
       notes.forEach(([f, at, len, loud]) => [[1, 1], [2, .22]].forEach(([k, part]) => {
@@ -740,36 +740,36 @@ function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.cl
  ['tl', 'Itigil', 'Ipadala', 'Walang internet. Nandito pa ang mga sinabi mo.', 'Walang internet. Isinusulat ko pa rin ang sinasabi mo sa phone na ito.', 'May internet na ulit. Ipinapadala…', 'May internet na ulit. Ituloy ang sinasabi mo, o ipadala na.', 'Walang internet. Hindi kita marinig ngayon. Puwede kang mag-type.', 'Magsalita kahit walang internet', 'Ang phone mo ang nagsusulat ng sinasabi mo. Kailangan pa rin ni Himma ng internet para sumagot.', 'I-download', 'Handa na', 'Dina-download…', 'Hindi ito kaya ng phone na ito sa wika mo.'],
  ['ml', 'നിർത്തുക', 'അയയ്ക്കുക', 'ഇന്റർനെറ്റ് ഇല്ല. നിങ്ങളുടെ വാക്കുകൾ ഇവിടെയുണ്ട്.', 'ഇന്റർനെറ്റ് ഇല്ല. ഈ ഫോണിൽ ഞാൻ ഇപ്പോഴും നിങ്ങളുടെ വാക്കുകൾ എഴുതുന്നു.', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. അയയ്ക്കുന്നു…', 'ഇന്റർനെറ്റ് തിരികെ വന്നു. ബാക്കി പറയുക, അല്ലെങ്കിൽ അയയ്ക്കുക.', 'ഇന്റർനെറ്റ് ഇല്ല. ഇപ്പോൾ എനിക്ക് കേൾക്കാൻ കഴിയില്ല. ടൈപ്പ് ചെയ്യാം.', 'ഇന്റർനെറ്റ് ഇല്ലാതെ സംസാരിക്കുക', 'നിങ്ങളുടെ ഫോൺ തന്നെ വാക്കുകൾ എഴുതും. മറുപടിക്ക് ഇന്റർനെറ്റ് വേണം.', 'ഡൗൺലോഡ്', 'തയ്യാർ', 'ഡൗൺലോഡ് ചെയ്യുന്നു…', 'ഈ ഫോണിന് നിങ്ങളുടെ ഭാഷയിൽ ഇത് കഴിയില്ല.']
 ].forEach(([l, ...x]) => ['lwStop', 'lwSend', 'lwKept', 'lwPhone', 'lwGoing', 'lwRest', 'lwDeaf', 'lwOffT', 'lwOffS', 'lwGet', 'lwReady', 'lwGetting', 'lwNone'].forEach((k, i) => { STR[l][k] = x[i]; }));
-[["en", "Listening…", "Still listening. Take your time.", "Tap to talk again", "How long Himma waits", "For you to start talking.", "{n} seconds"],
- ["ar", "أستمع…", "ما زلت أستمع. خذ وقتك.", "اضغط للتحدث مرة أخرى", "كم تنتظر همّة", "حتى تبدأ الكلام.", "{n} ثانية"],
- ["ur", "سن رہی ہوں…", "میں اب بھی سن رہی ہوں۔ آرام سے بولیں۔", "دوبارہ بولنے کے لیے دبائیں", "ہمّہ کتنی دیر انتظار کرے", "آپ کے بولنے کا۔", "{n} سیکنڈ"],
- ["hi", "सुन रही हूँ…", "मैं अब भी सुन रही हूँ। आराम से बोलें।", "फिर बोलने के लिए टैप करें", "हिम्मा कितनी देर रुके", "आपके बोलने का इंतज़ार।", "{n} सेकंड"],
- ["tl", "Nakikinig…", "Nakikinig pa rin ako. Huwag magmadali.", "Pindutin para magsalita ulit", "Gaano katagal maghihintay si Himma", "Para magsimula kang magsalita.", "{n} segundo"],
- ["ml", "കേൾക്കുന്നു…", "ഞാൻ ഇപ്പോഴും കേൾക്കുന്നു. സാവധാനം പറയൂ.", "വീണ്ടും സംസാരിക്കാൻ തൊടൂ", "ഹിമ്മ എത്ര നേരം കാത്തിരിക്കണം", "നിങ്ങൾ സംസാരിച്ചു തുടങ്ങാൻ.", "{n} സെക്കൻഡ്"]
-].forEach(([l, ...x]) => ['lwListen', 'lwStill', 'lwAgain', 'wtT', 'wtS', 'wtN'].forEach((k, i) => { STR[l][k] = x[i]; }));
+[["en", "Tap to talk again", "How long Himma waits", "For you to start talking.", "{n} seconds"],
+ ["ar", "اضغط للتحدث مرة أخرى", "كم تنتظر همّة", "حتى تبدأ الكلام.", "{n} ثانية"],
+ ["ur", "دوبارہ بولنے کے لیے دبائیں", "ہمّہ کتنی دیر انتظار کرے", "آپ کے بولنے کا۔", "{n} سیکنڈ"],
+ ["hi", "फिर बोलने के लिए टैप करें", "हिम्मा कितनी देर रुके", "आपके बोलने का इंतज़ार।", "{n} सेकंड"],
+ ["tl", "Pindutin para magsalita ulit", "Gaano katagal maghihintay si Himma", "Para magsimula kang magsalita.", "{n} segundo"],
+ ["ml", "വീണ്ടും സംസാരിക്കാൻ തൊടൂ", "ഹിമ്മ എത്ര നേരം കാത്തിരിക്കണം", "നിങ്ങൾ സംസാരിച്ചു തുടങ്ങാൻ.", "{n} സെക്കൻഡ്"]
+].forEach(([l, ...x]) => ['lwAgain', 'wtT', 'wtS', 'wtN'].forEach((k, i) => { STR[l][k] = x[i]; }));
 const isOnline = () => { try { if (window.HimmaAndroid && typeof HimmaAndroid.online === 'function') return !!HimmaAndroid.online(); } catch (e) { } return navigator.onLine !== false; };
 const Live = {
   el: null, timer: 0, now: '', kept: null, note: '', sink: null, host: null,   // host: another page uses this box (Community): { ok, anchor, send, edit }. sink: a text box there shows the words itself
   place() { return (this.host ? this.host.ok() : UI.tab === 'ask') && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
   may() { return this.place() && (Mic.active || !!this.kept); },
-  /** the microphone opened. Words kept from before stay in front. An older Android app sends no words: then the box waits for the first one. */
-  start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { const host = this.host; this.end(); this.host = host; if (this.place() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(); } },
+  /** the microphone opened. Words kept from before stay in front. */
+  start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { const host = this.host; this.end(); this.host = host; if (this.place()) this.watch(); } },
+  watch() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 150); },
   text() { return [this.kept?.text, this.now].filter(Boolean).join(' '); },
   words(text) { if (this.sink) { this.sink(text); return; } this.now = text; if (this.may()) this.draw(); },
   /** no internet: keep the words. whole = the person had finished */
   hold(text, whole) { if (this.sink) { UI.toast(t(text ? 'lwKept' : 'lwDeaf'), 6000); return; } this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
-  /** 8 seconds of silence: a kind word on the screen, not aloud */
-  nudge() { if (this.el && !this.text()) this.draw(); },
+  /** no empty box: it comes with the first word. Until then only "Listening" shows under the picture. */
   draw() {
-    if (!this.place()) return;
+    if (!this.place() || !this.text()) return;
     if (!this.el) {
       const e = this.el = document.createElement('section'); e.id = 'liveBox';
       e.innerHTML = `<small role="status" hidden></small><p dir="auto"><span></span><b></b></p><div><button type="button" data-act="live-stop" aria-label="${h(t('lwStop'))}"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button><button type="button" class="ok" data-act="live-send" aria-label="${h(t('lwSend'))}"><svg viewBox="0 0 24 24"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg></button></div>`;
-      document.body.append(e); clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 150);
+      document.body.append(e); this.watch();
     }
     const p = $('p', this.el), n = $('small', this.el), text = this.text(), cut = this.now ? text.lastIndexOf(' ') + 1 : text.length;
     if (n.textContent !== this.note) n.textContent = this.note; n.hidden = !this.note;
-    $('span', p).textContent = text ? text.slice(0, cut) : Mic.active ? t(Wait.asked ? 'lwStill' : 'lwListen') : '…'; $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !text || !Mic.active && !isOnline(); p.scrollTop = p.scrollHeight;
+    $('span', p).textContent = text.slice(0, cut); $('b', p).textContent = text.slice(cut); $('.ok', this.el).disabled = !Mic.active && !isOnline(); p.scrollTop = p.scrollHeight;
     document.body.classList.add('lw-on'); this.move();
   },
   /** just under the ear, never under the bottom bar */
