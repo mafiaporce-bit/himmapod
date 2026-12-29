@@ -1,172 +1,137 @@
-/* A small moving sky drawn from points. The canvas and microphone have separate lifetimes. */
-const nightSky = (() => {
-  const pi=Math.PI, tau=2*pi, cos=Math.cos, sin=Math.sin, abs=Math.abs;
-  let seed=73647;
-  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-  const gauss=()=>rand()+rand()+rand()+rand()-2;
-  const clamp=n=>Math.min(1,Math.max(0,n));
-  const colors=['#4273ff','#5798ff','#62baff','#59dfff','#65ffef','#bffffb','#f0fcff','#a4a4ff'];
-  // A round, sharp grain and a second, softly diffused grain for the brighter stars.
-  const atlas=document.createElement('canvas');
-  atlas.width=colors.length*32; atlas.height=64;
-  const ink=atlas.getContext('2d');
-  if(!ink) return () => { throw new Error('2D drawing unavailable'); };
-  for(let j=0;j<colors.length;j++){
-    for(let k=0;k<2;k++){
-      const x=j*32+16,y=k*32+16,g=ink.createRadialGradient(x,y,0,x,y,16);
-      for(const [pos,a] of (k?[[0,'ff'],[.14,'ff'],[.25,'78'],[.42,'32'],[1,'00']]:[[0,'ff'],[.46,'ff'],[.68,'ce'],[1,'00']]))g.addColorStop(pos,colors[j]+a);
-      ink.fillStyle=g;ink.fillRect(x-16,y-16,32,32);
+/* Himma's agent: about 115,000 grains drawn by the phone's graphics chip.
+   Waiting: a soft ball. Thinking: a green light runs over it. Speaking: it opens into smoke, inside a thin ring.
+   The canvas and the microphone have separate lifetimes. */
+const grainSky = (() => {
+  const VS = `precision highp float;
+attribute vec4 a; attribute vec3 k;
+uniform float T,B,L,Q,W,P,H,Z,D; uniform vec3 M; uniform float Y; varying vec4 c; varying float s;
+vec4 m4(vec4 x){return mod(((x*34.)+1.)*x,289.);}
+float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=mod(i,289.);
+ vec4 p=m4(m4(m4(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n=.142857142857;vec3 ns=n*vec3(0.,.5,1.)*vec3(1.);ns=vec3(n*2.,n*.5-1.,n);
+ vec4 j=p-49.*floor(p*ns.z*ns.z),x_=floor(j*ns.z),y_=floor(j-7.*x_),x=x_*ns.x+ns.y,y=y_*ns.x+ns.y,h=1.-abs(x)-abs(y),b0=vec4(x.xy,y.xy),b1=vec4(x.zw,y.zw),s0=floor(b0)*2.+1.,s1=floor(b1)*2.+1.,sh=-step(h,vec4(0.)),a0=b0.xzyw+s0.xzyw*sh.xxyy,a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x),p1=vec3(a0.zw,h.y),p2=vec3(a1.xy,h.z),p3=vec3(a1.zw,h.w);vec4 r=1.79284291400159-.85373472095314*vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3));p0*=r.x;p1*=r.y;p2*=r.z;p3*=r.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m*=m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+vec3 fl(vec3 p,float t){return vec3(sin(p.y*1.3+t)+cos(p.z*1.1-t*.7),sin(p.z*1.2+t*.8)+cos(p.x*1.4+t*.5),sin(p.x*1.1-t*.6)+cos(p.y*1.5+t*.9));}
+void main(){
+ vec3 d=a.xyz; float u=a.w, v=k.x, w=k.y, soft=k.z;
+ float lob=.30*sn(d*.58+vec3(1.7,T*.10,4.2))+.085*sn(d*.95+vec3(T*.13,3.,9.))+L*.17*sn(d*1.15+vec3(0.,T*1.3,2.));
+ float R=mix(.60,.52,B)*(1.+lob+(u-.5)*.03)*(1.-.10*Q)*(1.-.35*B*fract(w*31.)*step(.6,v));
+ vec3 p=d*R; float e=T*.16; p.xz=mat2(cos(e),-sin(e),sin(e),cos(e))*p.xz;
+ p.x*=.96-.17*Q; p.y*=1.07+.08*Q; p.x+=.12*Q*p.y; float back=smoothstep(.10,-.42,p.z)*(1.-B); p.x+=.17*back; p.y+=.05*back;
+ vec3 o=p; vec3 z0=d*.80+vec3(T*.09,-T*.06,5.+T*.05); float way=sn(z0*1.25), arm=pow(max(0.,sn(z0*1.12+11.)+.08),1.15), v2=mix(v,.5,.45);
+ float g=B*(.50+.42*way+.34*v2), F=2.1, A=.150*g; p*=1.-.34*B*(1.-min(1.,arm*1.6));
+ p+=normalize(o)*arm*B*(.22+.78*v)*1.15;
+ for(int i=0;i<5;i++){p+=fl(p*F+float(i)*1.9,T*.42+float(i)*2.1)*A;F*=1.66;A*=.52;}
+ vec3 mv=p-o-M; float far=length(mv);
+ p+=B*mv*w*w*w*.45;                          /* long plumes */
+ p+=(vec3(fract(u*91.7),fract(v*57.3),fract(w*73.1))-.5)*far*far*.20*step(.55,w);   /* loose grains at the edge */
+ p-=M; p*=1.+.05*P; float l=length(p.xy); p.xy*=l>.50?(.50+.33*(1.-exp(-(l-.50)*2.6))) /l:1.;
+ float q=1./(1.-p.z*.28); vec2 xy=p.xy*q;
+ gl_Position=vec4(xy*.94,0.,1.); if(Y*(p.z+M.z)<0.)gl_Position=vec4(3.,3.,0.,1.);
+ float rim=1.-abs(normalize(o).z), side=smoothstep(-.32,.34,o.x*.9-o.y*.35+.10*sn(d*1.4+T*.1));
+ side=max(side,back*.9); vec3 cream=vec3(.93,.89,.70), sea=vec3(.38,.66,.76), sage=vec3(.60,.74,.66), dust=vec3(.80,.72,.64);
+ cream=mix(cream,vec3(.72,.69,.60),B); sage=mix(sage,vec3(.52,.66,.62),B); vec3 col=mix(cream,sea,side); col=mix(col,mix(dust,sage,smoothstep(-.25,.30,xy.x)),B*.85);
+ float band=exp(-pow((o.x*.8+o.y*.55-W)*4.2,2.)); col=mix(col,vec3(.25,.90,.80),band*Q*.85);
+ float core=exp(-dot(xy-vec2(.07,-.06),xy-vec2(.07,-.06))*7.5); vec3 hot=mix(vec3(.24,.80,.72),vec3(.95,.62,.27),H);
+ col=mix(col,hot,core*P*B*.95); col=mix(col,vec3(.84,.85,.82),B*smoothstep(.22,.60,far)*.60);
+ float hair=step(.2,soft)*step(soft,.4); float front=smoothstep(-.35,.25,p.z/.5); float al=soft>.5?mix(.115*(.50+.50*front),.046*(1.-.50*smoothstep(.12,.60,far)),B)*(1.-.70*side*(1.-B)):mix(mix(.42,.30,side)*(.95-.15*rim)*(1.-hair),mix(.44,.40,hair),B)*(.40+.85*u);
+ c=vec4(col*(soft>.5?.93:.80+.34*u)*(1.-.10*B),al*D); s=soft;
+ gl_PointSize=Z*(soft>.5?mix(34.,20.+14.*v+5.,B):(1.25+.75*u*u+.55*B*smoothstep(.2,.6,far))*q);
+}`;
+  const FS = `precision mediump float; varying vec4 c; varying float s;
+void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=s>.5?(1.-r)*(1.-r):1.-smoothstep(.45,1.,r);gl_FragColor=vec4(c.rgb*c.a*m,c.a*m);}`;
+  const RV = `attribute vec2 x; varying vec2 p; void main(){p=x;gl_Position=vec4(x,0.,1.);}`;
+  const RF = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+ varying vec2 p; uniform float O,G,N;
+void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w=smoothstep(N*1.6,N*.35,abs(r-.955));
+ float on=smoothstep(G*1.03,G*1.03-.03,h); float tail=exp(-abs(G-h)*7.)*step(h,G)*(1.-step(.999,G)*.0); float a=w*on*O*(.42+.58*tail); gl_FragColor=vec4(vec3(.80,.86,.84)*a,a);}`;
+  let g = null, tries = 0;
+  // Every circle on every page is drawn on this one hidden canvas and copied, so the phone keeps one set of grains.
+  function setup() {
+    const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); g = null; });
+    const prog = (v, f) => { const p = gl.createProgram(); for (const [t, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
+    const P = prog(VS, FS), R = prog(RV, RF); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+    const grains = 68000, soft = 11000, hairs = 1500, per = 24, n = grains + soft + hairs * per, D = new Float32Array(n * 7); let o = 0;
+    const add = (y, h, v, w, k) => { const q = Math.sqrt(Math.max(0, 1 - y * y)); D[o++] = Math.cos(h) * q; D[o++] = y; D[o++] = Math.sin(h) * q; D[o++] = rnd(); D[o++] = v; D[o++] = w; D[o++] = k; };
+    // Each next grain falls into the largest gap. So any first part of the list covers the whole ball evenly, and a slow phone draws only that part.
+    const spot = (i) => [1 - 2 * ((.5 + i * .7548776662) % 1), ((i * .5698402910) % 1) * 6.2832];
+    for (let i = 0; i < soft; i++) { const [y, h] = spot(i); add(y, h, rnd(), rnd(), 1); }
+    for (let i = 0, k = 0; i < grains; i++) {
+      const [y, h] = spot(i); add(y, h, rnd(), rnd(), 0);
+      if (i * hairs / grains >= k && k < hairs) { const [q, r] = spot(k++ + .37), w = rnd(); for (let j = 0; j < per; j++) add(q, r, (j + rnd()) / per, w, .3); }   // one hair: the same place, opened further and further
     }
+    for (; o < D.length;) add(0, 0, 0, 0, .3);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
+    const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const U = {}; for (const x of 'TBLQWPHZDMY') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
+    return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), x: gl.getAttribLocation(R, 'x') };
   }
-  const surface=[];
-  for(let i=0;i<3300;i++){
-    const v=(i+.5)/3300, y=1-2*v, r=Math.sqrt(1-y*y),a=i*2.39996323+.055*gauss();
-    surface.push([cos(a)*r,y,sin(a)*r,gauss()*2.3,.28+rand()**3*.85,rand()]);
+  const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
+  /** where the middle of the smoke goes, so it can stay in the ring */
+  function middle(T, B) {
+    const m = [0, 0, 0], S = Math.sin, C = Math.cos; for (const o of probe) { let [x, y, z] = o, F = 2.1, A = .150 * B * .67; { const q = 1 - .20 * B; x *= q; y *= q; z *= q; } for (let i = 0; i < 5; i++) { const t = T * .42 + i * 2.1, k = i * 1.9, a = x * F + k, b = y * F + k, c = z * F + k; x += (S(b * 1.3 + t) + C(c * 1.1 - t * .7)) * A; y += (S(c * 1.2 + t * .8) + C(a * 1.4 + t * .5)) * A; z += (S(a * 1.1 - t * .6) + C(b * 1.5 + t * .9)) * A; F *= 1.66; A *= .52; } m[0] += x - o[0]; m[1] += y - o[1]; m[2] += z - o[2]; } return m.map(q => q / probe.length);
   }
-  const dust=[];
-  for(let i=0;i<1750;i++){
-    const a=rand()*tau, q=rand()**2, scale=rand();
-    dust.push([a,q,gauss(),scale,.22+rand()**4*.89,rand()]);
+  /** without 3D graphics: the same ball and colours, with few grains */
+  function simple(c, W, v) {
+    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2, W / 2);
+    for (let i = 0; i < 1500; i++) {
+      const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323 + v.T * .16, x = Math.cos(h) * q, z = Math.sin(h) * q;
+      const w = Math.sin(x * 2.1 + v.T * .5) * Math.cos(y * 2.4 - v.T * .4), r = (.56 + .07 * w + .06 * v.L * Math.sin(y * 5 + v.T * 3)) * (1 - .1 * v.Q) + v.B * (.18 * w + .16 * ((i * .618) % 1));
+      const near = Math.exp(-(x * x + y * y) * 3) * v.P * v.B, side = (x + 1) / 2; const mixc = (a, b, d) => Math.round((a + (b - a) * side) * (1 - near) + d * near);
+      c.fillStyle = `rgba(${mixc(236, 97, 60 + 182 * v.H)},${mixc(226, 168, 204 - 46 * v.H)},${mixc(178, 194, 184 - 115 * v.H)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(x * r, y * r, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
+    }
+    if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955, -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
+    c.restore();
   }
-  // Point ribbons curve around the front, roll towards the back, and disappear into the rim.
-  const lanes=[];
-  for(let layer=0;layer<2;layer++)for(let j=0;j<17;j++){
-    const row=[],v=j/16;
-    const count=layer===0?156:138;
-    for(let i=0;i<count;i++){
-      const a=(i+rand()*.43+.23*j)*tau/count;
-      row.push([a,gauss()*.82,.48+rand()**2*.59,.42+.58*rand()]);
-    }
-    lanes.push({v,layer,row});
-  }
-  const jewels=Array.from({length:19},(_,i)=>[i*2.39996, rand()*20+109,rand()*tau,.44+.75*rand()]);
-  const current=[];
-  for(let i=0;i<1740;i++){
-    const f=rand(),a=-.64+2.85*f;
-    current.push([a,i%2,Math.sin(pi*f)**1.35,gauss(),rand(),.31+rand()**2*.99]);
-  }
-  function draw(canvas,seconds,mode,level,fixed,bands) {
-    const c=canvas.getContext('2d'),S=canvas.width/320;
-    const t=fixed?0:seconds,active=mode==='speaking'||mode==='listening',p=fixed?0:active?level:mode==='thinking'?.12:0;
-    const r=112+1.2*sin(.73*t)+3*p;
-    c.setTransform(S,0,0,S,160*S,160*S);c.clearRect(-160,-160,320,320);
-    c.lineCap='round';
-    function halo(x,y,radius,stops) {
-      const g=c.createRadialGradient(x,y,0,x,y,radius);
-      for(let i=0;i<stops.length;i+=2)g.addColorStop(stops[i],stops[i+1]);
-      c.fillStyle=g;c.fillRect(x-radius,y-radius,radius*2,radius*2);
-    }
-    function dot(x,y,radius,color,alpha=1,haze=0){
-      c.globalAlpha=clamp(alpha);
-      c.drawImage(atlas,color*32,haze*32,32,32,x-radius,y-radius,2*radius,2*radius);
-    }
-    function jewel(x,y,d,alpha){
-      dot(x,y,d*7.9,3,alpha*.65,1);
-      dot(x,y,d*1.65,6,alpha);
-      c.fillStyle='#d9fcff';
-      c.beginPath(); c.moveTo(x,y-4*d);c.quadraticCurveTo(x+.15*d,y-.28*d,x+3*d,y);
-      c.quadraticCurveTo(x+.15*d,y+.28*d,x,y+4*d);c.quadraticCurveTo(x-.15*d,y+.28*d,x-3*d,y);
-      c.quadraticCurveTo(x-.15*d,y-.28*d,x,y-4*d);c.fill();
-    }
-    // Blue glass in the negative space. No opaque disc or hard outline.
-    halo(0,0,157,[0,'#031b4ad1',.43,'#041a4990',.62,'#0948829d',.713,'#168fc281',.85,'#176af626',1,'#247cfd00']);
-    c.globalCompositeOperation='lighter';
-    halo(-56,-66,76,[0,'#0098926e',.52,'#007c9e33',1,'#00416800']);
-    halo(71,52,74,[0,'#1158ea80',.62,'#103cbd2d',1,'#0c22a700']);
-    const rot=.105*t, u=cos(rot), w=sin(rot);
-    const axis=.51+.14*sin(.22*t), ct=cos(axis), st=sin(axis);
-    for(const [sx,sy,sz,n,size,f] of surface) {
-      const q=sx*u+sz*w,z=sz*u-sx*w;
-      const R=r+n+sin(sy*8+z*3+t*.47)*(2.0+p*2.3);
-      const x=(q*ct-sy*st)*R,y=(q*st+sy*ct)*R;
-      const edge=1-z*z;
-      const lum=clamp((edge-.16)*1.6)*(.25+.7*f)*(z<0?.64:.88);
-      if(lum<.05) continue;
-      const k=clamp(.54-.00265*(x+y)+.18*(f-.5));
-      dot(x,y,size*(1.03+.16*z),f>.94?6:Math.floor(k*4.94),lum);
-    }
-    for(const {v,layer,row} of lanes){
-      const phase=.32*t+.88*v+2.6*layer, base=layer?.24:.08;
-      const shift=(layer?-.062:.076)*t+v*.07;
-      for(const [a,n,size,f] of row){
-        const b=a+shift, A=cos(b),B=sin(b);
-        const ripple=sin(2*b+phase+.7*sin(3*b-.24*t))*.30+cos(3*b+v*2.6-.22*t+layer)*.12;
-        const lat=base+v*(layer?.62:.75)+ripple;
-        const radius=r*cos(lat)+n+3.7*sin(b*3+phase*.9+v*1.1)+(layer?-3:2)+p*3.8*sin(a*6+v);
-        const x=A*radius,y=B*radius;
-        const shape=.5+.5*cos(b*2+phase*.7-1.1+layer*2.45);
-        const att=clamp((radius-42)/31)*(.61+.39*sin(v*pi))*(.49+.51*shape);
-        const shade=clamp(.54-.26*(A+B)+.13*sin(b*3+phase));
-        const tint=f>.907?6:layer&&B>0&&A<0?7:Math.floor(4.96*shade);
-        if(att<.03)continue;
-        dot(x,y,size*(1+.09*p),tint,f*att);
-      }
-    }
-    // Two soft concentrations of dust bend in and out of the shell.
-    for(const [a,depth,reach,n,k,size] of current){
-      const angle=a + depth*pi + .24*sin(t*.27 + depth);
-      const rad=85 + 23*sin(1.65*a+.4 +.37*sin(t*.38+depth)) + 4*sin(3*a+.5*t) + n*(1.2+reach*3.9)+2*p;
-      const x=rad*cos(angle), y=rad*sin(angle);
-      const amount=reach*(.38+k*.62);
-      dot(x,y,size, k>.86?6:depth?7:4,amount);
-    }
-    // Star dust escapes at two opposite crests. Continuous paths avoid flicker.
-    for(const [a,q,n,k,size,b] of dust){
-      const phase=a+.044*t*(1-.44*q), x=cos(phase),y=sin(phase);
-      const ridge=.5+.5*cos(2*phase-1.64+.37*sin(t*.19));
-      const R=r+q*(10+27*ridge)+n*(2+5*q)+sin(phase*3+.27*t+q)*3;
-      const fade=(1-q*.87)*(.25+.75*k)*(.48+.52*ridge);
-      dot(x*R,y*R,size*(1.11-.28*q),b>.84?6:x+y<0?4:(b>.46?7:2),fade);
-    }
-    for(const [a,R,b,m] of jewels){
-      const k=a+t*.033, d=m*(.76+.15*sin(t*.59+b));
-      jewel(cos(k)*R,sin(k)*R,d,.59+.17*sin(t*.6+b));
-    }
-    c.globalCompositeOperation='source-over';c.globalAlpha=1;
-    halo(0,0,91,[0,'#031534c9',.46,'#031637a0',.76,'#071a472c',1,'#05194500']);
-    // Five columns of separate grains. Draw a fractional end grain as it fades
-    // in instead of switching the entire height on and off at the next beat.
-    const speaking=mode==='speaking', listening=mode==='listening', thinking=mode==='thinking';
-    for(let i=-2;i<=2;i++){
-      const distance=abs(i),x=i*13.2, side=1-distance*.176;
-      const breathe=.5+.5*sin(t*1.63-i*1.5);
-      const voice=bands ? bands[i+2]/100 : clamp(p*(.96+.25*sin(t*8.6+i*1.88)));
-      let amount=[3.75,2.15,1.04][distance]+.36*breathe;
-      if(speaking || listening)amount=.48+side*(1.1+4.55*voice);
-      if(thinking)amount=.38+1.42*(.5+.5*sin(t*4-i*1.21));
-      if(fixed)amount=thinking?.05:speaking?[4,3,2][distance]:[3,2,1][distance];
-      c.globalCompositeOperation='lighter';
-      for(let j=-6;j<=6;j++){
-        const f=clamp(amount-abs(j)+1);
-        if(!f)continue;
-        const y=j*6.9, brightness=f*(.88+.1*breathe);
-        const color=distance===2?4:distance===1?3:6;
-        dot(x,y,9.1,color,.32*brightness,1);
-        // Main particle and two much smaller grains give the crest a dusty edge.
-        dot(x,y,3.09,color,brightness);
-        dot(x,y,2.34,6,brightness*.82);
-        const a=i*4.17+j*1.71+t*.53, spread=4.4+1.2*sin(a*2)+p*.44;
-        dot(x+cos(a)*spread,y+sin(a)*2.1,.65,4,.8*brightness);
-        dot(x-sin(a)*spread,y+cos(a)*2.8,.61,6,.54*brightness);
-      }
-    }
-    c.globalCompositeOperation='source-over';
-    c.globalAlpha=1;
-  }
-  return draw;
+  /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange, ring 0-1, turn 0-1. share: which part of the grains */
+  return function draw(target, v, share = 1) {
+    const c = target.getContext('2d'), W = target.width; if (!c) throw new Error('2D drawing unavailable');
+    if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { g = null; } }
+    c.clearRect(0, 0, W, W); if (!g) { simple(c, W, v); return; }
+    const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
+    gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 28, 16);
+    for (const x of 'TBLQWPH') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, 1); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
+    for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
+    gl.disableVertexAttribArray(g.k); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
+    c.drawImage(canvas, 0, 0, W, W);
+  };
 })();
-function drawVoiceOrb(canvas,seconds,mode,level,still=false,bands) {
-  nightSky(canvas,seconds,mode,level,still,bands);
+
+/* The mood of the agent follows what Himma does, and every change is soft.
+   The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0 };
+function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
+  const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
+  const go = (k, to, speed) => { m[k] += (to - m[k]) * (still ? 1 : 1 - Math.exp(-dt * speed)); };
+  const talk = mode === 'speaking', hear = mode === 'listening', think = mode === 'thinking';
+  m.T += dt * (talk ? 1.7 : hear ? 1.1 : .6);
+  go('B', talk ? 1 : 0, talk ? 5.2 : 2.4); go('Q', think ? 1 : 0, 5); go('L', hear ? level : 0, 12);
+  if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
+  if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
+  go('H', m.hue, 7); go('P', talk ? still ? .6 : Math.min(1, .15 + level) : 0, level > m.P ? 12 : 5);
+  go('ring', talk ? 1 : 0, talk ? 4 : 3); if (talk) m.turn = still ? 1 : Math.min(1, m.turn + dt * 1.15); else if (m.ring < .02) m.turn = 0;
+  grainSky(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share);
 }
 
 const HimmaFace = (() => {
   'use strict';
-  // The offline sample clips have five energy bands at 30 frames per second.
+  // The loudness of the two recorded greetings, 30 numbers per second.
   // No device audio is captured by this renderer.
-  const samples = [[[4,2,2,2,3,5],[7,3,3,3,5,7],[9,4,5,4,6,13],[10,6,7,6,11,27],[10,6,6,7,13,23],[13,7,7,11,23,26],[28,22,26,30,45,36],[61,56,73,74,80,58],[85,76,96,96,96,82],[93,83,97,98,98,92],[89,86,85,90,88,77],[62,61,51,55,53,45],[27,24,24,24,36,36],[31,30,35,33,55,62],[77,77,57,54,70,72],[99,99,70,56,61,61],[100,100,79,58,61,62],[99,100,83,80,81,86],[94,98,75,82,80,92],[88,95,58,67,72,87],[70,76,39,52,67,81],[38,41,29,37,56,80],[31,32,35,36,55,77],[51,55,53,45,61,65],[68,70,81,68,73,55],[67,70,86,75,71,48],[46,50,55,48,40,30],[18,20,20,16,19,25],[14,15,13,10,32,58],[19,18,15,12,33,73],[29,30,29,15,24,60],[47,50,59,24,27,52],[54,59,68,31,36,56],[51,58,64,32,40,55],[41,49,53,24,37,53],[28,35,40,16,30,41],[16,19,23,9,17,21],[6,6,6,3,5,8],[1,1,1,1,1,2],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]],[[1,1,1,1,1,0],[4,2,2,3,4,4],[11,7,9,9,16,21],[26,22,21,20,39,48],[52,49,43,42,57,69],[87,77,84,83,78,82],[100,85,100,100,95,95],[100,94,100,100,99,100],[100,98,98,100,100,100],[100,94,92,100,97,100],[97,87,88,96,86,97],[85,76,92,77,70,88],[75,69,90,59,56,75],[72,73,85,56,52,68],[66,69,76,49,48,61],[51,53,52,31,34,42],[37,36,28,20,21,23],[16,17,9,8,8,9],[14,12,7,9,12,12],[48,36,27,38,49,45],[83,67,51,74,87,81],[92,83,65,90,94,90],[85,86,62,71,73,68],[78,91,57,50,53,44],[84,93,65,70,67,49],[92,86,79,92,86,59],[78,55,73,84,81,51],[46,31,47,52,41,30],[20,15,17,18,14,14],[24,13,15,14,20,25],[42,35,34,29,33,52],[67,77,43,47,48,77],[78,89,54,71,64,82],[76,70,64,84,73,88],[76,65,67,86,80,89],[77,69,70,85,80,89],[73,69,70,80,72,90],[70,68,74,70,62,84],[64,66,75,49,51,71],[54,61,62,31,34,51],[43,56,44,20,23,33],[30,41,22,12,16,20],[12,15,7,5,7,8],[3,3,2,1,2,2],[1,1,1,1,1,1],[1,0,0,0,1,1],[1,0,0,0,0,1],[1,0,0,0,0,0],[1,0,0,0,0,0],[7,8,5,4,3,3],[30,38,25,21,12,11],[54,65,52,45,22,24],[80,85,81,76,43,47],[96,96,96,93,75,76],[94,97,98,80,78,90],[85,94,88,51,66,87],[85,95,68,38,54,88],[89,97,58,35,47,92],[89,97,57,35,58,96],[85,96,60,38,78,90],[80,95,67,41,68,68],[79,94,73,49,54,47],[72,86,70,51,37,35],[62,72,64,51,25,26],[65,68,67,61,31,31],[73,72,57,80,57,49],[78,80,50,84,85,63],[85,87,56,84,96,77],[87,88,60,89,97,91],[80,81,57,82,88,85],[59,65,45,55,58,56],[43,54,34,28,28,27],[29,40,21,13,12,12],[13,17,8,6,6,7],[15,9,8,7,10,15],[28,17,19,15,22,37],[36,34,31,18,25,43],[36,43,35,19,21,35],[24,32,20,11,11,17],[19,21,14,8,13,20],[34,36,33,15,31,45],[59,61,69,28,49,65],[78,78,91,37,61,67],[85,82,96,42,65,61],[85,80,96,44,64,62],[76,76,88,40,59,62],[54,61,63,28,41,46],[23,28,26,12,16,17],[15,14,14,10,9,14],[31,19,28,24,22,38],[35,28,29,23,26,42],[42,50,34,25,25,35],[36,48,26,20,17,21],[39,39,31,23,23,29],[74,64,73,56,51,60],[82,75,80,85,65,71],[75,73,68,86,65,72],[74,74,64,83,67,78],[74,76,64,83,69,83],[71,71,62,79,68,82],[62,63,57,68,62,76],[54,60,54,51,51,67],[44,56,44,29,36,51],[30,41,27,14,20,28],[14,21,13,6,10,12],[6,7,4,3,4,5],[2,2,1,1,1,2],[1,1,1,0,1,1],[1,1,0,0,0,1],[1,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]];
-  const frameLevels=()=>clip ? samples[clip.hmAnswer ? 1:0][Math.floor(clip.currentTime*30)] : null;
+  const samples = [[4,7,9,10,10,13,28,61,85,93,89,62,27,31,77,99,100,99,94,88,70,38,31,51,68,67,46,18,14,19,29,47,54,51,41,28,16,6,1,0,0,0,0,0,0],[1,4,11,26,52,87,100,100,100,100,97,85,75,72,66,51,37,16,14,48,83,92,85,78,84,92,78,46,20,24,42,67,78,76,76,77,73,70,64,54,43,30,12,3,1,1,1,1,1,7,30,54,80,96,94,85,85,89,89,85,80,79,72,62,65,73,78,85,87,80,59,43,29,13,15,28,36,36,24,19,34,59,78,85,85,76,54,23,15,31,35,42,36,39,74,82,75,74,74,71,62,54,44,30,14,6,2,1,1,1,0,0]];
+  const loudness = () => samples[clip.hmAnswer ? 1 : 0][Math.floor(clip.currentTime * 30)] || 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reduced.matches || document.body.matches('.still, .simple');
+  // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
+  let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
+  function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
   let canvas, clip, frame, visible = true, drawn = 0, beat = 0, micLevel = 0, lastLevel = 0, levelAt = 0;
   function strength(time, mode) {
     if (mode === 'listening') {
@@ -175,7 +140,7 @@ const HimmaFace = (() => {
       return lastLevel;
     }
     if (mode !== 'speaking') return 0;
-    if (clip) return (frameLevels()?.[0]||0)/100;
+    if (clip) return loudness() / 100;
     const dt = (time - beat) * .001;
     // Device speech has no raw audio stream. A pulse at each word, with a gentle
     // cadence between events, keeps voices without boundaries responsive too.
@@ -188,13 +153,13 @@ const HimmaFace = (() => {
     if (force || time - drawn >= (mode === 'ready' ? 65 : 32)) {
       drawn = time;
       try {
-        drawVoiceOrb(canvas,time/1000,mode,strength(time,mode),fixed,mode==="speaking" ? frameLevels()?.slice(1) : null);
+        drawVoiceOrb(canvas, time / 1000, mode, strength(time, mode), fixed, share);
       } catch (_) {
         // Keep a tappable control even on a device without a drawing context.
         canvas.parentElement.classList.add('hm-no-canvas'); pause(); return;
       }
     }
-    if (!frame && !fixed) frame = requestAnimationFrame(t => { frame = 0; paint(t); });
+    if (!frame && !fixed) frame = requestAnimationFrame(t => { frame = 0; pace(t); paint(t); });
   }
   function refresh() { pause(); paint(performance.now(), true); }
   const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
@@ -246,5 +211,5 @@ const HimmaFace = (() => {
     else if (still() || !frame) refresh();
   }).observe(document.body, {attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',refresh);
-  return { mount, stop, update, cue, level };
+  return { mount, stop, update, cue, level, get share() { return share; } };
 })();

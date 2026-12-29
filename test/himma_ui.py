@@ -93,10 +93,10 @@ def navigation(p, native):
     p.evaluate("Scene.force='day';Scene.tint()")
     if native:
         assert p.evaluate("""__calls.filter(c=>c[0]==='bars').at(-1).slice(1).join() ===
-            ['--sky1','--surface'].map(k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()).join()""")
+            ['#07132F', getComputedStyle($('#app')).getPropertyValue('--surface').trim()].join()"""), 'the bars of the phone are dark blue with the page of the agent'
     assert p.evaluate("""getComputedStyle($('.tabbar')).backgroundColor ===
         (()=>{const b=document.createElement('div');b.style.background='var(--surface)';
-        document.body.append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")
+        $('#app').append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")
     p.click("[data-act=hm-type]")
     p.fill("#askInput", "An unfinished question")
     expect(p.locator(".topbar [data-act=hm-back]")).to_have_accessible_name(p.evaluate("t('hmReturn')"))

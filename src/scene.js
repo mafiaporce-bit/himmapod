@@ -19,8 +19,9 @@ const Scene = {
   tint() {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
     const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
-    const m = $('meta[name=theme-color]'); const c = getComputedStyle(r).getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
-    try { window.HimmaAndroid?.setSystemBars?.(c, getComputedStyle(r).getPropertyValue('--surface').trim()); } catch (e) { }
+    const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && (UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);   // the page of the agent is dark blue
+    const c = navy ? '#07132F' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;
+    try { window.HimmaAndroid?.setSystemBars?.(c, look.getPropertyValue('--surface').trim()); } catch (e) { }
   },
   still() { return document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches; },
   rtl() { return document.documentElement.dir === 'rtl'; },
@@ -139,7 +140,8 @@ const Scene = {
 { const _t = UI.renderToday; UI.renderToday = function () { Scene.tint(); _t.apply(this, arguments); Scene.today(); }; }
 ['Benefits', 'Places', 'Family'].forEach(n => { const k = 'render' + n; const _r = UI[k]; UI[k] = function () { _r.apply(this, arguments); Scene.band(n.toLowerCase()); }; });
 { const _s = UI.applySettings; UI.applySettings = function () { _s.apply(this, arguments); Scene.tint(); }; }
-{ const _o = Onboard.render; Onboard.render = function () { Scene.tint(); _o.apply(this, arguments); Himma.welcome(); }; }
+{ const _o = Onboard.render; Onboard.render = function () { _o.apply(this, arguments); Himma.welcome(); Scene.tint(); }; }
+{ const _g = UI.go; UI.go = function () { const r = _g.apply(this, arguments); Scene.tint(); return r; }; }   // the bars of the phone follow the page
 { let w = innerWidth, tm; addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 4) return; w = innerWidth; clearTimeout(tm); tm = setTimeout(() => { Scene.at = null; if (State.get().onboarded) { if (!UI.sheetOpen) UI.render(); } else if ($('#onboard').classList.contains('show') && Onboard.step === 0) Onboard.render(); }, 160); }); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Scene.tint());
 /* the switch, next to Easy mode in Family → Settings */

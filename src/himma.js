@@ -97,10 +97,6 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   let returned = false, pending = null, front = true, declined = false, editing = false, oldCount = 0;
   let opening = null, demo = null, watch = null, heard = false;
   const name = () => Pro.first(State.get().user.name || '');
-  const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  const setSky = () => document.documentElement.classList.toggle('hm-night', systemDark.matches);
-  setSky();
-  systemDark.addEventListener?.('change', setSky);
   const greetingText={
     en:["Hey, I’m okay.", "What do you want to do today?", "Hi, how are you?", "Play greeting"],
     ar:["أهلاً، أنا بخير.", "ماذا تريد أن تفعل اليوم؟", "مرحباً، كيف حالك؟", "تشغيل التحية"],

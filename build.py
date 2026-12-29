@@ -49,7 +49,7 @@ p3 = SRC / "part3.js"
 if p3.exists(): js += "\n/* ================= PART 3 ================= */\n" + p3.read_text()
 vq = ROOT / "vendor" / "qrcode.min.js"
 if vq.exists(): js += "\n/* ================= vendor: QR code ================= */\n" + vq.read_text()
-for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
+for extra in ("pictures.js", "paper.js", "board.js", "safety.js", "proactive.js", "share.js", "map.js", "mission.js", "familysupport.js", "learn.js", "lessons.js", "tour.js", "more.js", "langs.js", "safe.js", "mycard.js", "nav.js", "kid.js", "scene.js", "messages.js"):
     ef = SRC / extra
     if ef.exists(): js += f"\n/* ================= {extra} ================= */\n" + ef.read_text()
 ap = SRC / "android.js"
@@ -57,7 +57,7 @@ if ap.exists(): js += "\n/* ================= ANDROID APP ================= */\n
 js += "\n/* ================= NATURAL VOICE ================= */\n" + (SRC / "natural.js").read_text()
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "talk.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
@@ -69,6 +69,8 @@ for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-demo.mp3", "audio
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
 css = css.replace("@@symbol@@", data_uri(fit(SYMBOL, 96, 96)))
+# The page of the agent is always dark blue: it gets the dark colours from the same two lists as dark mode
+css = css.replace("@@night@@", "".join((SRC / f).read_text().split(':root[data-theme="dark"]{', 1)[1].split("}", 1)[0].rstrip().rstrip(";") + ";" for f in ("style.css", "look.css")))
 manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
             "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#B4DDFB", "theme_color": "#B4DDFB",
             "icons": [{"src": "data:image/png;base64," + b64[192], "sizes": "192x192", "type": "image/png"}, {"src": "data:image/png;base64," + b64[512], "sizes": "512x512", "type": "image/png"}]}

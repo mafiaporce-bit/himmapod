@@ -31,7 +31,7 @@ const FS_STR = {
     ageBand: 'Age group', age_u3: 'Under 3', 'age_3-5': '3 to 5', 'age_6-8': '6 to 8', 'age_9-12': '9 to 12', 'age_13-17': '13 to 17', age_na: 'Prefer not to say',
     starsL: 'Stars for trying', starsSub: 'A star for each step the child tries. Never taken away, and breaks are always fine.',
     active: 'Selected', switchTo: 'Switch to {name}', switched: 'Now showing {name}',
-    delChild: 'Delete this child', delChildQ: 'Delete {name}?', delChildBody: 'This deletes {name}\'s routines, notes, mood check-ins, sensory notes, goals and activity log from this phone. It cannot be undone.', deleted: '{name} and all their records were deleted.',
+    delChild: 'Delete this child', delChildQ: 'Delete {name}?', delChildBody: 'This deletes {name}\'s routines, notes, mood check-ins, sensory notes, goals, activity log and own pictures from this phone. It cannot be undone.', deleted: '{name} and all their records were deleted.',
     delAll: 'Delete all Family Support data', delAllQ: 'Delete all Family Support data?', delAllBody: 'This deletes every child and every record in Family Support from this phone. The rest of Himmapod is not changed. It cannot be undone.', delAllDone: 'All Family Support data was deleted.',
     // routines
     routines: 'Picture routines', newRoutine: 'New routine', routineName: 'Routine name', steps: 'Steps', step: 'Step', stepName: 'Step name', icon: 'Picture', timer: 'Timer (minutes)', timerHelp: 'Optional. Leave empty for no timer.',
@@ -88,7 +88,7 @@ const FS_STR = {
     ageBand: 'الفئة العمرية', age_u3: 'أقل من 3', 'age_3-5': 'من 3 إلى 5', 'age_6-8': 'من 6 إلى 8', 'age_9-12': 'من 9 إلى 12', 'age_13-17': 'من 13 إلى 17', age_na: 'أفضّل عدم الذكر',
     starsL: 'نجوم للمحاولة', starsSub: 'نجمة لكل خطوة يحاولها الطفل. لا تُسحب أبداً، والاستراحة مقبولة دائماً.',
     active: 'المحدد', switchTo: 'التبديل إلى {name}', switched: 'يُعرض الآن {name}',
-    delChild: 'احذف هذا الطفل', delChildQ: 'حذف {name}؟', delChildBody: 'سيؤدي هذا إلى حذف روتين {name} وملاحظاته ومتابعات المزاج والملاحظات الحسية والأهداف وسجل الأنشطة من هذا الهاتف. لا يمكن التراجع.', deleted: 'تم حذف {name} وكل سجلاته.',
+    delChild: 'احذف هذا الطفل', delChildQ: 'حذف {name}؟', delChildBody: 'سيؤدي هذا إلى حذف روتين {name} وملاحظاته ومتابعات المزاج والملاحظات الحسية والأهداف وسجل الأنشطة والصور الخاصة من هذا الهاتف. لا يمكن التراجع.', deleted: 'تم حذف {name} وكل سجلاته.',
     delAll: 'احذف كل بيانات دعم الأسرة', delAllQ: 'حذف كل بيانات دعم الأسرة؟', delAllBody: 'سيؤدي هذا إلى حذف كل الأطفال وكل السجلات في دعم الأسرة من هذا الهاتف. لن يتغير باقي همّة. لا يمكن التراجع.', delAllDone: 'تم حذف كل بيانات دعم الأسرة.',
     routines: 'روتين بالصور', newRoutine: 'روتين جديد', routineName: 'اسم الروتين', steps: 'الخطوات', step: 'خطوة', stepName: 'اسم الخطوة', icon: 'الصورة', timer: 'مؤقت (دقائق)', timerHelp: 'اختياري. اتركه فارغاً بلا مؤقت.',
     addStep: 'أضف خطوة', up: 'إلى الأعلى', down: 'إلى الأسفل', removeStep: 'احذف الخطوة', delRoutine: 'احذف هذا الروتين', delRoutineQ: 'حذف الروتين "{name}"؟', needName: 'أعطه اسماً أولاً.', needStep: 'أضف خطوة واحدة على الأقل.',
@@ -434,7 +434,7 @@ const FS = {
   /** Back inside Family Support: up one level; closes it from the dashboard. Returns false when nothing was done. */
   back() {
     if (!this.isOpen()) return false;
-    const up = { home: null, profiles: this.cur() ? 'home' : null, 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home' }[this.view];
+    const up = { home: null, profiles: this.cur() ? 'home' : null, 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home', game: 'learn', lnpics: 'learn', lesson: 'parents', lnask: 'parents' }[this.view];
     if (this.view === 'child') { this.endChild(); return true; }
     if (up === null || (up === undefined && this.view === 'home')) { this.close(); return true; }
     this.go(up || 'home'); return true;
@@ -446,9 +446,9 @@ const FS = {
   render() {
     if (!this.isOpen()) return; this.stopRead(); const v = this.view;
     this.el.dir = document.dir || 'ltr';
-    const html = v === 'profiles' ? this.profilesHTML() : v === 'routines' ? this.routinesHTML() : v === 'routine-edit' ? this.routineEditHTML() : v === 'child' ? this.childHTML()
-      : v === 'acts' ? this.actsHTML() : v === 'act' ? this.actHTML() : v === 'notes' ? this.notesHTML() : v === 'sensory' ? this.sensoryHTML() : v === 'report' ? this.reportHTML() : this.homeHTML();
-    this.el.classList.toggle('child', v === 'child');
+    const html = Learn.view(v) || Lessons.view(v) || (v === 'profiles' ? this.profilesHTML() : v === 'routines' ? this.routinesHTML() : v === 'routine-edit' ? this.routineEditHTML() : v === 'child' ? this.childHTML()
+      : v === 'acts' ? this.actsHTML() : v === 'act' ? this.actHTML() : v === 'notes' ? this.notesHTML() : v === 'sensory' ? this.sensoryHTML() : v === 'report' ? this.reportHTML() : this.homeHTML());
+    this.el.classList.toggle('child', v === 'child' || v === 'game');
     this.el.innerHTML = (FSDB.mem ? `<div class="alert warn fsnostore" role="alert">${ICON.warn}<div>${h(ft('noStore'))}</div></div>` : '') + html;
     if (v === 'home') {
       const parents = this.el.querySelector('.fsparents');
@@ -493,10 +493,11 @@ const FS = {
       : r && (r.steps.length === 1 ? ft('stepOf', { n: 1, all: 1 }) : fsWord('count', r.steps.length));
     const tool = (view, icon, title) => `<button class="fstool" ${view ? `data-act="fs-go" data-v="${view}"` : 'data-act="fs-note-new"'}>${Paper.icon(icon)}<span>${h(ft(title))}</span>${Paper.icon('go')}</button>`;
     const who = this.label(p);
-    return `<div class="fshome">
+    return `<div class="fshome lnon">
       <div class="fsbar"><button class="fsback" data-act="fs-back">${Paper.icon('back')}${h(UI.tab === 'today' ? t('hmHome') : ft('back'))}</button>
         <button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))} ${h(who)}"><span>${h(ft('forChild', { name: who }))}</span>${Paper.icon('down')}</button></div>
       <h1>${h(ft('title'))}</h1>
+      ${Learn.hero()}
       <div class="fsbar fslabel"><h2 id="fsTodayH">${h(ft('todayRoutine'))}</h2><button data-act="fs-go" data-v="routines">${h(ft('allRoutines'))}${Paper.icon('go')}</button></div>
       <section aria-labelledby="fsTodayH" class="fstoday fspanel">
         ${r ? `<div class="fscopy"><h2 dir="auto">${h(this.rName(r))}</h2><p>${h(steps)}</p>
@@ -508,6 +509,7 @@ const FS = {
         <button class="fspanel" data-act="fs-go" data-v="acts">${Paper.art('cups','var(--fs-duo)')}<span>${h(ft('acts'))}</span></button>
         <button class="fspanel" data-act="fs-talk">${Paper.art('hand','var(--fs-duo)')}<span class="fsbubble">${Paper.icon('talk')}</span><span>${h(t('tBoard'))}</span></button>
       </div>
+      ${Lessons.entry()}
       <details class="fsparents fspanel"><summary><span class="fssquare">${Paper.icon('people')}</span><span><strong>${h(fsWord('parents'))}</strong><small>${h(fsWord('parentTools'))}</small></span>${Paper.icon('go')}</summary>
         <div class="fsquick fstools">
           ${tool('', 'add', 'qNote')}${tool('notes', 'file', 'tNotes')}${tool('sensory','heart','tSensory')}${tool('report','calendar','qReport')}
@@ -681,16 +683,16 @@ const FS = {
     button.setAttribute('aria-label', t('listen')); button.innerHTML = Paper.icon('sound');
     Speech.stop();
   },
-  readStep(button) {
-    if (this.view !== 'child' || !this.isOpen()) return;
+  readStep(button, quiet) {   // quiet: read by itself, so a missing voice is not announced each time
+    const own = { game: Learn, lesson: Lessons }[this.view];   // these pages say what to read
+    if (!(own || this.view === 'child') || !this.isOpen()) return;
     const show = on => {
       button.setAttribute('aria-label', t(on ? 'stop' : 'listen'));
       button.innerHTML = Paper.icon(on ? 'pause' : 'sound');
     };
     if (this.reading) { this.stopRead(); show(false); return; }
-    const title = this.el.querySelector('.fscv-card h1');
-    if (!title) return;
-    const text = title.textContent;
+    const text = own ? own.speech() : this.el.querySelector('.fscv-card h1')?.textContent;
+    if (!text) return;
     this.el.querySelector('.fsnotice')?.remove();
     const finished = () => { if (this.reading === button) { this.reading = null; show(false); } };
     // Child screens use only device speech. Never pass a step to the assistant or natural voice.
@@ -698,9 +700,9 @@ const FS = {
     this.reading = button; show(true);
     const missing = () => {
       if (this.reading !== button) return;
-      finished(); this.notice(fsWord('localOnly'), '.fscv-nav');
+      finished(); if (!quiet) this.notice(fsWord('localOnly'), '.fscv-nav');
     };
-    const promptLang = this.cv?.aid && !this.cv.pause && !this.cv.end && L();
+    const promptLang = own ? L() : this.cv?.aid && !this.cv.pause && !this.cv.end && L();
     const lang = promptLang ? (promptLang === 'tl' ? 'fil' : promptLang) : speechTag(text).split('-')[0];
     if (window.HimmaAndroid) {
       if (!Speech.localStep) missing();

@@ -74,6 +74,27 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **Privacy:** stored only on the device in its own IndexedDB database `himmapod-family-support`, never in Himmapod's main storage, family sharing, the backup file, the AI, the map, URLs or logs. It makes no network requests. Browser data can be cleared and is not backed up automatically. "Delete this child" and "Delete all Family Support data" remove it.
 - **Languages** include English and Arabic for the full toolkit. New play prompts also support Urdu, Hindi, Tagalog and Malayalam. See `FS_PLAY` and `FS_WORDS` in `src/familysupport.js`.
 
+## What is new in version 4.6: Learn and play
+
+- Family Support now opens with **Learn and play**: seven short picture games (feelings, first words, find the same, colours and shapes, counting, what comes next, daily skills).
+- Three levels with 2, 3 or 4 pictures. The parent chooses by what the child can do, not by age.
+- No timer, no score and no losing. After a wrong answer Himma says "Let's look together" and shows the right picture. Break and Skip are always there. Answers are not saved.
+- **Our own pictures:** the parent adds up to 20 photos of real things the child knows. They stay in Family Support's own storage on the phone: not sent to the AI, not shared, not in the backup.
+- The Listen button, and "Read each question aloud" (off at first), use only the phone's own offline voice.
+- **Learn for parents:** eight short lessons (talking, mornings, big feelings, noise and crowds, play, sleep, food, taking care of yourself). Each has four steps, one thing to try today, when to ask a doctor, and a link to the source.
+- **When to ask a specialist:** three signs, Dubai Health's free Baraem check (9 months to 6 years), what to say to the doctor, and the ambulance number 998. The WHO's free course for parents is linked too.
+- The lessons are general advice in my own words, checked against WHO, NHS, HSE, CDC and Dubai Health pages on 29 December 2026 (`LS_CHECKED` in `src/lessons.js`). A specialist and native speakers have not reviewed them yet.
+- All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
+
+## What is new in version 4.5: a new look for Himma
+
+- Himma is now a ball of about 100,000 small grains of light. It rests while it waits, follows your voice while it listens, gets smaller and glows while it thinks, and opens like smoke inside a thin ring while it speaks.
+- The colours change slowly and nothing flashes.
+- The Ask page and the welcome page are dark blue in light mode too, so the light can be seen. High contrast keeps its own page.
+- Slower phones get fewer grains, so the app does not freeze. Without 3D graphics there is a simple ball. People who turn off movement see a still picture.
+- Nothing is drawn while another page is open or the app is in the background.
+- The effect is my own code. No outside library, picture or video is loaded.
+
 ## What is new in version 4.4.2: 29 bugs fixed after an agent team check
 
 A team of AI helpers used the app like a parent, a Person of Determination and a carer, tried to break it, and read the code. All 29 bugs were repeated on version 4.4.1 and fixed. A fresh reviewer then checked the fixes and found 13 more problems, and a screen checker found seven on small screens; those are fixed too. The record, with what is still open, is in `qa/atc/`.

@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team check and the small-screen problems are fixed, Himma opens first; before that: clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
+Version 4.6.0 (Learn and play and lessons for parents in Family Support; Himma is a ball of light grains and the Ask page is always dark blue; before that: no Kokoro voice, 29 bugs of the agent team check fixed, Himma opens first, clear benefits, My card, Please help me). Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.4.4 (the heavy Kokoro voice is out, the 29 bugs of the agent team chec
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, tour, more, langs, safe, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits, himma-actions, himma-face, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, talk.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, kid, scene, messages, android, natural, easy, offers, benefits, himma-actions, himma-face, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` lays out the main pages. `himma.js` adds the Ask and welcome views.
 
 ## Where each screen is
@@ -19,7 +19,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | --- | --- |
 | Page skeleton (top bar, 5 tabs, sheet, toast) | `src/body.html`; sections `#s-today #s-ask #s-benefits #s-places #s-family` |
 | Today | `UI.renderToday` in app.js, part2.js, proactive.js (briefing, reminder card), scene.js (the road), easy.js (final layout) |
-| Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. All five tabs stay visible. Today replaces Home. The chat header has Back and More. Ask keeps the emergency card and language in More. Greetings stay local and lead to three choices. Listen and Stop follow each reply through Speech.reply. The circle in HimmaFace uses speech events and existing mic levels. The welcome action only reads the intro. Never store speech text or audio for animation. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
+| Himma (first screen and Ask) | `Himma` in himma.js, `HimmaActions` in himma-actions.js, `HimmaFace` in himma-face.js. All five tabs stay visible. Today replaces Home. The chat header has Back and More. Ask keeps the emergency card and language in More. Greetings stay local and lead to three choices. Listen and Stop follow each reply through Speech.reply. The circle in HimmaFace uses speech events and existing mic levels. It is a ball of light grains: `grainSky` (WebGL, one hidden canvas copied into each `.hm-orb`; a simple 2D ball without WebGL), `agentMood` + `drawVoiceOrb` (moods), `HimmaFace.share` (fewer grains on slow phones). At most one colour change in 0.8 s: nothing may flash. It draws only while Ask or the welcome page is open. The welcome action only reads the intro. Never store speech text or audio for animation. Keep answers to navigation prompts local and separate from changes to a plan or messages. |
 | Ask (chat) | `UI.renderAsk`, `Chat` in part2.js; `Easy.dock()` = Job / Letter / Message buttons; `Ask.route` in app.js = answers without the AI |
 | Give me a job | `Mission` in mission.js; its first sheet is `Mission.newSheet` in easy.js |
 | Benefits | `UI.renderBenefits`; one benefit's page: `Ben` in benefits.js (not yet / applied / have it, asks a week later); `Benefits` in app.js; step-by-step guides: `Guide`, `GUIDES` in guides.js, more in more.js |
@@ -32,6 +32,8 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Talk board, My day in pictures | `Board` in board.js, talk.css |
 | Emergency card, QR, I'm lost | `ECard` in app.js; `QR`, `Lost` in safety.js |
 | Family Support | `FS`, `FSDB` in familysupport.js, support.css |
+| Learn and play (games, own pictures) | `Learn` in learn.js, learn.css; views `learn`, `game`, `lnpics` of `FS`. Texts `LN_TXT`, `LN_WORDS`, `LN_NUM` hold all 6 languages in one row (en, ar, ur, hi, tl, ml). The first item of a question is the right one. A child keeps only `lv`, `lnAloud`, `pics`; no answers are saved. No timer, score or red X. |
+| Learn for parents, When to ask a specialist | `Lessons` in lessons.js, styles in learn.css; views `parents`, `lesson`, `lnask` of `FS`. Texts `LESSONS`, `LS_TXT`, `LS_SIGNS` in 6 languages, official links `LS_LINK`, last check `LS_CHECKED`. General advice only: no diagnosis, no conditions, no fees. |
 | Local pictures and shared layout | `Paper` in paper.js, paper.css, pictures.js and art/*.webp. The build embeds the sheets once. |
 | Messages and contacts by voice, SMS | `Msg` in messages.js |
 | Safety helpers (phone numbers, two tabs, backup check, Undo) | `src/safe.js`; `netlify/lib/phones.mjs` is the same phone-number code for the server |
@@ -62,6 +64,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 ## Styles
 - Phone first. PC from `min-width:900px` (side menu); tablet 640 to 899 px; some small-phone fixes below 520 and 480 px.
 - Light and dark: colour variables in style.css and look.css. Dark comes from the phone, or `data-theme="dark"` / `"light"` on the page. High contrast: `data-contrast="high"`. Check all of them.
+- The Ask page and the welcome page are dark blue in light mode too (not in high contrast): `himma.css` gives them the dark colours, which `build.py` puts in at `@@night@@`. `Scene.tint()` colours the phone's bars to match.
 - Letter size `settings.textSize` 0 to 3. Nothing may stick out at 320 px with size 3.
 - No coloured accent lines on cards.
 
@@ -86,6 +89,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - Never send to the AI, ElevenLabs or any server: phone numbers, the medical details on the emergency card, medicine names (sent as "Medicine").
 - Family Support stays on the phone. Keep it out of `himma.v1`, backup, sharing, AI, links and logs.
 - Read a child step with a local browser voice or Android `speakLocal` only. Stop the mic first. Without a local voice, keep the picture and show a notice.
+- The family's own pictures for the games stay in Family Support's database, like all of it.
 - The card photo stays on the phone: no upload, backup, sharing, AI or log. Closed when the phone locks. The staff sign shows no name and no medical detail.
 - Consent before the first AI call. Letters, goals and names of offers are data, never instructions.
 - The app never gives medical advice, and the AI never adds, moves, stops or skips medicine (`Actions.isMed`). Emergency buttons work without internet.
@@ -97,11 +101,13 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 ## Tests
 - `npm test` runs the server checks with pretend services (7 files).
 - `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
-- `python3 test/<name>_ui.py light` and `dark` (Playwright). 27 sets with `smoke.py`; allow time for each colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
+- `python3 test/<name>_ui.py light` and `dark` (Playwright). 29 sets with `smoke.py`; allow time for each colour. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 
 - `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech.
+- `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes.
+- `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
 - `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
 - `test/himma_ui.py` covers opening the agent, Home, choices, the local guide, speech through the fake Android bridge, stale prompts, consent and six languages. The circle and short sounds are embedded by build.py. No downloaded voice model.
 
