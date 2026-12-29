@@ -668,7 +668,7 @@ body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices>button:focus-v
 #chat .msg[hidden]{display:none!important}
 
 /* the words while the person talks: a small floating box under the ear */
-#liveBox{position:fixed;inset-inline:20px;z-index:33;max-width:400px;margin:0 auto;padding:10px 12px 10px 16px;border:1px solid #4a7db8;border-radius:20px;background:#13214af2;color:#f2f7ff;box-shadow:0 16px 36px -14px #000b;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+#liveBox{position:fixed;inset-inline:20px;z-index:33;max-width:400px;margin:0 auto;padding:10px 12px 10px 16px;border:1px solid #4a7db8;border-radius:20px;background:#13214a;color:#f2f7ff;box-shadow:0 16px 36px -14px #000b;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
 #liveBox small{grid-column:1/-1;font-size:.82rem;line-height:1.35;color:#ffe1a6}#liveBox small[hidden]{display:none}
 #liveBox p{margin:0;align-self:center;max-height:min(5.6em,30vh);overflow:auto;font-size:.94rem;line-height:1.4;text-align:start;overflow-wrap:anywhere}
 #liveBox b{font-weight:inherit;color:#8fe3ff}

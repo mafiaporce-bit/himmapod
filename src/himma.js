@@ -708,15 +708,15 @@ function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.cl
 ].forEach(([l, ...x]) => ['lwStop', 'lwSend', 'lwKept', 'lwPhone', 'lwGoing', 'lwRest', 'lwDeaf', 'lwOffT', 'lwOffS', 'lwGet', 'lwReady', 'lwGetting', 'lwNone'].forEach((k, i) => { STR[l][k] = x[i]; }));
 const isOnline = () => { try { if (window.HimmaAndroid && typeof HimmaAndroid.online === 'function') return !!HimmaAndroid.online(); } catch (e) { } return navigator.onLine !== false; };
 const Live = {
-  el: null, timer: 0, now: '', kept: null, note: '', sink: null,   // sink: another page shows the words (Community)
-  place() { return UI.tab === 'ask' && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
+  el: null, timer: 0, now: '', kept: null, note: '', sink: null, host: null,   // host: another page uses this box (Community): { ok, anchor, send, edit }. sink: a text box there shows the words itself
+  place() { return (this.host ? this.host.ok() : UI.tab === 'ask') && !UI.sheetOpen && !(window.Lock && Lock.on) && !document.body.matches('.fs-open, .board-open') && !$('#ecard').classList.contains('show'); },
   may() { return this.place() && (Mic.active || !!this.kept); },
   /** the microphone opened. Words kept from before stay in front. An older Android app sends no words: then the box waits for the first one. */
-  start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { this.end(); if (this.place() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(); } },
+  start() { this.now = ''; this.note = ''; if (this.kept) this.draw(); else { const host = this.host; this.end(); this.host = host; if (this.place() && (!window.HimmaAndroid || typeof HimmaAndroid.liveWords === 'function')) this.draw(); } },
   text() { return [this.kept?.text, this.now].filter(Boolean).join(' '); },
   words(text) { if (this.sink) { this.sink(text); return; } this.now = text; if (this.may()) this.draw(); },
   /** no internet: keep the words. whole = the person had finished */
-  hold(text, whole) { this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
+  hold(text, whole) { if (this.sink) { UI.toast(t(text ? 'lwKept' : 'lwDeaf'), 6000); return; } this.now = ''; if (!text) { UI.toast(t('lwDeaf'), 6000); return; } this.kept = { text, whole, at: Date.now() }; this.note = t('lwKept'); this.draw(); },
   draw() {
     if (!this.place()) return;
     if (!this.el) {
@@ -730,7 +730,7 @@ const Live = {
     document.body.classList.add('lw-on'); this.move();
   },
   /** just under the ear, never under the bottom bar */
-  move() { const o = $('#hmAgent .hm-orb')?.getBoundingClientRect(), b = $('.tabbar')?.getBoundingClientRect(); if (!o || !this.el) return; const low = (b && b.top > innerHeight / 2 ? b.top : innerHeight) - this.el.offsetHeight - 8; this.el.style.top = Math.round(Math.max(70, Math.min(low, o.bottom + 6))) + 'px'; },
+  move() { const o = $(this.host ? this.host.anchor : '#hmAgent .hm-orb')?.getBoundingClientRect(), b = $('.tabbar')?.getBoundingClientRect(); if (!o || !this.el) return; const low = (b && b.top > innerHeight / 2 ? b.top : innerHeight) - this.el.offsetHeight - 8; this.el.style.top = Math.round(Math.max(70, Math.min(low, o.bottom + 6))) + 'px'; },
   tick() {
     if (!this.may()) { if (this.kept) { this.el?.remove(); this.el = null; document.body.classList.remove('lw-on'); } else this.end(); return; }
     this.move(); if (!this.kept || Mic.active) return;
@@ -740,13 +740,14 @@ const Live = {
     if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept === k && !Mic.active) this.give(); }, 1100); }
     else if (this.note !== t('lwRest')) { this.note = t('lwRest'); this.draw(); }
   },
-  give() { const text = this.text(); this.end(); if (!text) return; Agent.reset(); $('#askInput').value = text; Chat.voice = true; Act.send(); },
-  end() { clearInterval(this.timer); this.timer = 0; this.el?.remove(); this.el = null; this.kept = null; this.now = this.note = ''; document.body.classList.remove('lw-on'); }
+  give() { const text = this.text(), host = this.host; this.end(); if (!text) return; Agent.reset(); if (host) { host.send(text); return; } $('#askInput').value = text; Chat.voice = true; Act.send(); },
+  end() { clearInterval(this.timer); this.timer = 0; this.el?.remove(); this.el = null; this.kept = this.host = null; this.now = this.note = ''; document.body.classList.remove('lw-on'); }
 };
 setInterval(() => { if (Live.kept && !Live.el && Live.place()) Live.draw(); }, 700);   // back on Ask: the kept words are there again
 Act['live-send'] = () => { if (Mic.active) Mic.take?.(); else if (isOnline()) Live.give(); };
 Act['live-stop'] = () => {
-  const text = Live.text(); Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Live.end();
+  const text = Live.text(), host = Live.host; Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Live.end();
+  if (host) { if (text) host.edit(text); return; }
   if (text) { Act['hm-type'](); const i = $('#askInput'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
 };
 {
@@ -755,7 +756,7 @@ Act['live-stop'] = () => {
       const inAsk = Live.place(), all = [inAsk && Live.kept?.text, text].filter(Boolean).join(' '), stop = Talk.stops(text);
       if (!inAsk) { onText(text); return; }
       // What works without internet goes on as always: stop words, help, answers to a question, messages and Himma's own pages.
-      const here = stop || isOnline() || Chat.isEmergency(all) || Lost.heard(all) || Msg.live() || Chat.waiting() || Himma.pending || HimmaActions.match(all) || State.get().settings.aiConsent === false;
+      const here = stop || isOnline() || !Live.host && ( Chat.isEmergency(all) || Lost.heard(all) || Msg.live() || Chat.waiting() || Himma.pending || HimmaActions.match(all) || State.get().settings.aiConsent === false);
       if (here) { Live.end(); onText(stop ? text : all); return; }
       Talk.end(); if (window.Hands?.on) window.Hands.stop(); Live.hold(all, true);
     });
