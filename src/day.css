@@ -1,0 +1,81 @@
+/* The light look of Himma's pages: the first Ask page, the talk, the tasks and the welcome page.
+   A calm daytime sky: light blue on top, soft clouds, and the warm paper of the other light pages at the bottom.
+   Only for settings.theme "light" without high contrast. The dark blue look is in himma.css and night.css. Loaded last. */
+:root[data-theme=light]:not([data-contrast=high]){
+  /* the sky of these pages is the same all day: never the night sky of data-phase */
+  & :is(body[data-tab=ask],#onboard.hm-start){
+    --day1:#b9dffa;--day2:#dbeefd;--day3:#f5fafd;--day-low:#fdf3e2;
+    --sky1:var(--day1);--sky2:var(--day2);--sky3:var(--day3);--on-sky:#14254a;--on-sky2:#0b4a7f;--slogan-green:#03604f;
+    --hm-ink:#14254a;--hm-ice:#0059c1;--hm-soft:#33456a;--hm-edge:#0059c12e;--hm-glass:#ffffffd1;
+    --day-cloud:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 110%22%3E%3Cdefs%3E%3Cfilter id=%22b%22 x=%22-20%25%22 y=%22-30%25%22 width=%22140%25%22 height=%22160%25%22%3E%3CfeGaussianBlur stdDeviation=%225%22/%3E%3C/filter%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%22.2%22 stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23fff%22 stop-opacity=%22.25%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg filter=%22url%28%23b%29%22 fill=%22url%28%23g%29%22%3E%3Cpath d=%22M46 88c-18 0-30-9-30-22s12-23 28-22c4-18 20-29 40-27 9-12 40-13 50 10 6-4 13-5 20-4 15 2 24 12 25 25 22-3 40 5 41 20 1 13-12 20-29 20z%22/%3E%3C/g%3E%3C/svg%3E")}
+  & :is(body.hm-front[data-tab=ask],#onboard.hm-start){
+    background:var(--day-cloud) calc(50% - 178px) 15%/210px auto no-repeat,var(--day-cloud) calc(50% + 190px) 31%/250px auto no-repeat,var(--day-cloud) calc(50% - 205px) 66%/260px auto no-repeat,var(--day-cloud) calc(50% + 180px) 77%/200px auto no-repeat,
+      radial-gradient(ellipse 120% 26% at 50% 101%,#ffe3b8 0%,#ffeccf80 45%,#fff0 100%),
+      linear-gradient(var(--day1),var(--day2) 34%,var(--day3) 66%,var(--day-low) 92%) fixed;
+    background-attachment:fixed}
+  & body.hm-front :is(#hmAgent,#s-ask #ezActs,#s-ask #chat,#s-ask #composer){background:none}
+  /* the conversation: the same sky without clouds behind the words, so they stay easy to read. The head is solid, so the words go away softly under it. */
+  & :is(body[data-tab=ask],#onboard.hm-start) .credit{color:var(--hm-soft)}
+  & body.hm-chat[data-tab=ask]{--hm-sky:var(--day1);--hm-cloud:#d3eafc;--hm-bubble:#cfe4fb;
+    --day-page:radial-gradient(ellipse 120% 26% at 50% 101%,#ffe3b8 0%,#ffeccf80 45%,#fff0 100%),linear-gradient(var(--day1) 7%,#d3eafc 24%,var(--day3) 62%,var(--day-low) 92%);
+    background:var(--day-page);background-attachment:fixed}
+  & body.hm-chat[data-tab=ask] .topbar{background:var(--hm-sky);backdrop-filter:none}
+  & body.hm-chat[data-tab=ask] #s-ask #hmAgent{background:linear-gradient(var(--hm-sky),var(--hm-cloud))}
+  & body.hm-chat[data-tab=ask] #s-ask #hmAgent:not(.hm-prompt)::after{content:"";position:absolute;inset-inline:0;top:100%;height:20px;background:linear-gradient(var(--hm-cloud),#d3eafc00);pointer-events:none}
+  & body.hm-chat #s-ask #chat{--accent-soft:#e6f1fd;padding-top:16px}
+  & body.hm-chat #s-ask #chat .msg.bot{border-color:#0059c124;box-shadow:0 8px 22px -14px #14406e52}
+  & body.hm-chat #chat .choices:not(.hm-pair) .choice{border:1.5px solid #2f78c8}
+  & body.hm-chat #s-ask #composer{background:linear-gradient(#fdf5e900,#fdf5e9f2 14px,#fdf3e2)}
+  & body.hm-chat #s-ask #composer #askInput{border:1.5px solid #6f88ab}
+
+  /* buttons: white paper with a thin blue line, like the cards of the other light pages */
+  & body.hm-front #hmAgent .hm-hero .hm-voice .hm-state{background:#ffffffeb;border:1.5px solid #2f78c8;color:#0b4a99;box-shadow:0 8px 22px -12px #14406e66}
+  & body.hm-front #hmAgent .hm-hero .hm-voice[data-mode=listening] .hm-state{border-color:#0c8f7b;color:#075e4c}
+  & body[data-tab=ask] :is(.hm-hero .hm-round,.hm-hero #readBtn:not(.hm-playing),.topbar .hm-back-circle,.topbar [data-act=hm-more]){background:#ffffffe6;border:1.5px solid #2f78c8;color:#0b4a99}
+  & body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{border:1.5px solid #2f78c8!important;box-shadow:0 8px 22px -14px #14406e66!important}
+  & body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-row button{opacity:1;background:#ffffffb8!important;border-color:#2f78c8!important;color:#33456a}
+  & body.hm-front #hmAgent .gtpan{border-color:#3d86d64d;box-shadow:0 8px 22px -16px #14406e59}
+  & body.hm-front #hmAgent#hmAgent .gtopt:not(.main){border:1.5px solid #2f78c8;box-shadow:0 8px 22px -16px #14406e59}
+  & body.hm-front #hmAgent :is(.gtyn button:not(.yes),.gtform .input){border:1.5px solid #6f88ab;background:#fff}
+  & body.hm-front #hmAgent .gtpaper{border:1px solid #14254a26;box-shadow:0 12px 26px -14px #14406e73}
+  & body.hm-front #hmAgent.hm-suggestions:not(.hm-prompt) .hm-choices{border-color:#3d86d64d;background:#fffffff2;box-shadow:0 14px 34px -20px #14406e73}
+  & #onboard .hm-brand .wm img{filter:drop-shadow(0 0 .6px #14254a) drop-shadow(0 0 .8px #14254a) drop-shadow(0 1px 1px #14254a99)}   /* the gold and blue name needs an edge on a light sky */
+  & #onboard .hm-slogan{color:#14254a}
+  & #onboard .hm-shell .hm-state{border:1.5px solid #2f78c8;color:#0b4a99}
+  & #onboard .hm-shell .btn:not(.primary){border-color:#2f78c8}
+  & .sheet .panel{outline:none!important}
+  & .lkgrid button{background:linear-gradient(#cfe6fb,#eaf4fe);border:1.5px solid #2f78c8;color:#14254a}
+  & .lkgrid button>img{filter:drop-shadow(0 0 1px #2c4a7c) drop-shadow(0 4px 6px #14406e4d)}
+  & .lkgrid [aria-pressed=true]{border:3px solid #0059c1}& .lkgrid em{background:#0059c1;color:#fff}
+  & #readBtn.muted{border-color:#9a6200!important;color:#7a4e00!important}
+
+  /* Himma on a bright page. Her light grains are half see-through: a copy of the same shape in a stronger colour lies under them,
+     so the star is gold, the heart is rose and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
+     (the ear uses it as a second copy, because its grains are the thinnest). */
+  & .hm-stage canvas.hm-orb{filter:brightness(1) saturate(1.15) drop-shadow(0 0 0 #f5ad33) drop-shadow(0 7px 9px #8a5a1f38);transition:filter .35s}
+  & .hm-stage canvas.hm-orb[data-mode=speaking]{filter:brightness(1) saturate(1.2) drop-shadow(0 0 0 #e8557c) drop-shadow(0 7px 9px #8a2f4a33)}
+  & .hm-stage canvas.hm-orb[data-mode=listening]{filter:brightness(.84) saturate(2) drop-shadow(0 0 0 #1272b0) drop-shadow(0 0 0 #1272b0)}
+  & body.look-own .hm-stage canvas.hm-orb:not([data-mode=speaking],[data-mode=listening]){filter:brightness(1) saturate(1.08) drop-shadow(0 0 1px #2c4a7c99) drop-shadow(0 8px 12px #14406e4d)}
+  & body:is(.nomove,.still) .hm-stage canvas.hm-orb{transition:none}
+
+  /* the star in the bar and the small picture of her look */
+  & .tab.mid.active .askstar{border-color:#e2a52e;box-shadow:0 0 0 4px #ffc95a4d,0 8px 18px -8px #14406e99}
+  & body[data-tab=ask] .tabbar .tab.mid.active{color:#0b4a99}
+
+  /* what she hears, in a small box */
+  & #liveBox{background:#fff;border-color:#3d86d6;color:#14254a;box-shadow:0 16px 36px -16px #14406e8c}
+  & #liveBox small{color:#7a4e00}& #liveBox b{color:#0059c1}
+  & #liveBox button:not(.ok){background:#e6f1fd;border-color:#3d86d6;color:#0b4a99}
+  & #liveBox .ok{background:#0059c1;border-color:#0059c1}
+}
+/* wide screens: the clouds move to the sides, and the head and the text box of the conversation show the page's own sky, so no column is seen */
+@media(min-width:520px){
+  :root[data-theme=light]:not([data-contrast=high]){
+    & body.hm-chat[data-tab=ask] :is(.topbar,#s-ask #hmAgent,#s-ask #composer){background:var(--day-page);background-attachment:fixed}
+    & body.hm-chat[data-tab=ask] #s-ask #hmAgent:not(.hm-prompt)::after{mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000)}
+  }
+}
+@media(min-width:760px){
+  :root[data-theme=light]:not([data-contrast=high]) :is(body.hm-front[data-tab=ask],#onboard.hm-start){background-position:26% 14%,90% 27%,22% 70%,94% 76%,0 0,0 0;background-size:210px auto,280px auto,250px auto,200px auto,auto,auto}
+}
+@media(prefers-reduced-motion:reduce){.hm-stage canvas.hm-orb{transition:none!important}}

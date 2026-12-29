@@ -58,7 +58,7 @@ js += "\n/* ================= RECORDED VOICE ================= */\n" + (SRC / "v
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "connections.js").read_text() + "\n" + (SRC / "phone.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "community.js").read_text() + "\n" + (SRC / "knows.js").read_text() + "\n" + (SRC / "dayplan.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css", "day.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
@@ -69,7 +69,7 @@ for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js", "park
 for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
-# The page of the agent is always dark blue: it gets the dark colours from the same two lists as dark mode
+# The dark blue page of the agent gets the dark colours from the same two lists as dark mode (the light look: day.css)
 css = css.replace("@@night@@", "".join((SRC / f).read_text().split(':root[data-theme="dark"]{', 1)[1].split("}", 1)[0].rstrip().rstrip(";") + ";" for f in ("style.css", "look.css")))
 manifest = {"name": "Himmapod — Support for People of Determination", "short_name": "Himmapod", "id": "./", "start_url": "./", "scope": "./",
             "share_target": {"action": "./", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}, "display": "standalone", "background_color": "#00153D", "theme_color": "#00153D",
