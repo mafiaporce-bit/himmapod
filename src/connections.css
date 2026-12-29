@@ -1,0 +1,14 @@
+/* Settings → Connections (connections.js) */
+.cnok{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding:13px 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);line-height:1.45}.cnok b{display:block;font-weight:600}
+.cnok svg,.cncard svg{flex:none;width:27px;height:27px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cncard{margin:0 0 12px;padding:14px 16px 4px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink)}
+.cnh{display:flex;align-items:center;gap:12px}.cnh h2{flex:1;min-width:0;margin:0;font-size:1.05rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.cnh .ezi{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--accent-soft)!important;border:1px solid var(--line)}:root[data-theme=dark]:not([data-contrast=high]) .cnh .ezi{background:var(--night-fill)!important;border-color:var(--night-edge)}
+.cnh .ezi svg{stroke:var(--accent)}:root[data-theme=dark]:not([data-contrast=high]) .cnh .ezi svg{stroke:var(--night-text)}
+.cnh em{display:block;width:fit-content;margin-top:4px;padding:2px 9px;border:1px solid var(--line);border-radius:10px;color:var(--warn-ink);font-size:.8rem;font-style:normal;font-weight:600}
+.cnh .toggle{opacity:.6;cursor:not-allowed}
+.cncard>p{margin:10px 0 2px;color:var(--ink-2);font-size:.96rem;line-height:1.45}
+.cncard summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;color:var(--accent);font-size:.96rem;font-weight:600;list-style:none;cursor:pointer}.cncard summary::-webkit-details-marker{display:none}.cncard summary svg{width:20px;height:20px;stroke-width:2.2}.cncard details[open] summary svg{transform:rotate(180deg)}
+.cncard ul{list-style:none;margin:2px 0 12px;padding:0;display:grid;gap:10px}.cncard li{display:flex;gap:11px;color:var(--ink-2);font-size:.94rem;line-height:1.42}.cncard li span{min-width:0;overflow-wrap:anywhere}.cncard li b{display:block;color:var(--ink);font-weight:600}
+.cncard li svg{width:22px;height:22px;stroke-width:2.3}.cncard .will svg{stroke:var(--ok-ink)}.cncard .not svg{stroke:var(--ink-2)}
+:root[data-contrast=high] :is(.cnok,.cncard,.cnh em,.cnh .toggle){border:2px solid currentColor}

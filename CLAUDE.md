@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.14.0 (not uploaded yet): "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
+Version 4.14.0 (not uploaded yet): Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -11,7 +11,7 @@ Version 4.14.0 (not uploaded yet): "Give me a task" on the Ask page, a letter be
 
 ## The most important rule
 **Never edit `index.html` or `feedback.html` by hand.** They are built from `src/`. Edit `src/`, then run `python3 build.py` (needs Pillow) and commit both.
-There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, offers, community, benefits, himma-actions, himma-face, task, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night, task.
+There is one `<script>`: all files share the same names. Load order (in `build.py`): i18n, app, part2, guides, pictures, paper, board, safety, proactive, share, map, mission, familysupport, learn, lessons, tour, more, langs, safe, mycard, nav, scene, messages, android, natural, voice, talk, easy, connections, offers, community, benefits, himma-actions, himma-face, task, himma. CSS: style, look, kid, easy, offers, mycard, himma, paper, support, learn, talk, night, task, connections.
 Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.renderToday = function () { _r.apply(this, arguments); … }`. Before changing a screen, search all of `src/` for its function name. `easy.js` lays out the main pages. `himma.js` adds the Ask and welcome views.
 
 ## Where each screen is
@@ -35,6 +35,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Community (own page in the bottom bar, `UI.renderCommunity`) | `Comm` in community.js: `list` (a scrolling feed, 12 posts at a time), `post1` (one post), `share`, `check` (missing fields are yellow); server community.mjs, AI task `share_post`. Offers families shared before are shown here too; the Offers page has only official ones. Jim deletes or restores posts at `/feedback#results` (FEEDBACK_CODE). |
 | My card (photo), Please help me (sign for staff) | `MyCard`, `CardDB`, `HelpCard`, sentences `HC` in mycard.js |
 | Places and parking map | `UI.renderPlaces`, `Places` in part2.js, `CMap` in map.js (Leaflet from the CDN, only when opened) |
+| Connections (coming soon) | `Conn` in connections.js, page `set-conn`. Display only: no permission, login, API or saved field. `Conn.asks` finds "read my WhatsApp / email" in 6 languages and `Conn.answer` says honestly that nothing is connected; the AI has the same rule in `SCOPE`. Himma must never say that she read a message or email. |
 | Family and Settings | `UI.renderFamily` (wrapped by several files), family sharing `Fam` in share.js |
 | Letters | `Docs`, `Reader` in app.js; AI explain in part2.js |
 | Reminders | `Rem.form`, `Sched` in app.js |
@@ -49,7 +50,7 @@ Later files **wrap** earlier functions, e.g. `const _r = UI.renderToday; UI.rend
 | Judges' tour, demo family | `Tour` in tour.js, `Demo` in app.js |
 | Tester form (`/feedback`) | `src/feedback.html` → `feedback.html` |
 
-Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Community: `cm-topics` (the question mark), `cm-share`, `cm-check`. Services: `offers`. Benefits: `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-help`.
+Small pages: `Easy.open(name)` and `Easy.back()`. Today: `plan`, `needs`. Community: `cm-topics` (the question mark), `cm-share`, `cm-check`. Services: `offers`. Benefits: `na`. Family: `people`, `letters`, `settings`, and under settings `set-lang`, `set-look`, `set-voice`, `set-ai`, `set-conn`, `set-help`.
 
 ## Key helpers (app.js unless named)
 - `State.get()`, `State.save()`; `UI.go(tab)`, `UI.render()`, `UI.toast()`, `UI.confirm()`.
@@ -116,21 +117,18 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 
 ## Tests
 - `npm test` runs the server checks with pretend services (7 files).
-- `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
 - `python3 test/<name>_ui.py light` and `dark` (Playwright). 32 sets with `smoke.py`; allow time for each colour. The app starts dark blue on every phone, so for a real `light` run use a copy where `theme: 'auto', notify` in index.html says `'light'`. `atc_ui.py` has one check for each bug of the team check (C, H, M, L), of its review (F), of the small screens (S) and later ones (V); `ATC_ROOT=<old version> ATC_TAG=before` shows them on an old version. Run them one after the other, because some share ports.
 - `map_ui.py` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
-
 - `test/design_ui.py dark` opens about 45 screens and measures letters, contrast, cut-off and overlapping text, button sizes and repeated options; fails on serious problems. `design_ui.py all <folder> phone,pc` takes pictures of every screen and writes findings.json. Run it after every change of the design and look at the pictures.
-- `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech.
-- `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
+- `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech. `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
+- `test/connections_ui.py` checks that every switch stays off, nothing is saved or sent, and the honest answer in six languages.
 - `test/task_ui.py dark <folder>` plays "Give me a task" from the letter to Undo with a pretend AI, six languages, small phones, and saves pictures.
-- `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls.
-- `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes.
+- `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls. `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
+- `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes. `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
 - `heart_ui.py`, `look_ui.py` and `talk_ui.py` still expect version 4.10 (always a heart, same size): update them when Jim asks for tests.
 - `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark.
 - `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
-- `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
 - `test/himma_ui.py` covers opening the agent, Home, choices, the local guide, speech through the fake Android bridge, stale prompts, consent and six languages. The circle and short sounds are embedded by build.py. No downloaded voice model.
 
 ## Release steps

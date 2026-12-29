@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Settings > Connections: display only (every switch stays off, nothing saved, no permission, no network), the promise,
+the honest answer about WhatsApp and email in six languages with and without the AI, and that pasting and photos open.
+Usage: connections_ui.py light|dark [picture folder]"""
+import subprocess, sys, time, pathlib, json
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parents[1]; SCHEME = sys.argv[1] if len(sys.argv) > 1 else "dark"; PORT = 8833
+OUT = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "test" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
+srv = subprocess.Popen(["node", "test/dev_server.mjs", str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.5)
+bad = []; errors = []; posts = []; online = {"v": True}
+def ok(c, name): print(("  ok   " if c else "  FAIL ") + name); c or bad.append(name)
+def handle(route):
+    if route.request.method == "GET": return route.fulfill(status=200 if online["v"] else 503, content_type="application/json", body=json.dumps({"ok": online["v"], "service": "himma-agent", "hasKey": True, "model": "x"}))
+    posts.append(route.request.post_data_json); route.fulfill(content_type="application/json", body=json.dumps({"ok": True, "message": "AI answer", "actions": [], "choices": []}))
+def fresh(b, lang="en", w=390, hh=844, size=1):
+    p = b.new_context(viewport={"width": w, "height": hh}).new_page(); p.on("pageerror", lambda e: errors.append(str(e)[:160])); p.route("**/api/agent", handle); p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300)
+    p.evaluate("([l,s,z])=>{State.get().settings.lang=l;Demo.load();Object.assign(State.get().settings,{lang:l,theme:s,textSize:z,aiConsent:true,nowCard:false,brief:false,liveVoice:false,speakOut:false});State.get().chat=[];State.saveNow()}", [lang, SCHEME, size]); p.reload(); p.wait_for_timeout(500); p.evaluate("()=>{Pro.hide();return Agent.health()}"); return p
+def page(p): p.evaluate("UI.go('family');Easy.open('settings');Easy.open('set-conn')"); p.wait_for_timeout(250)
+def say(p, s): p.evaluate("s=>{UI.go('ask');document.querySelector('#askInput').value=s;return Act.send()}", s); p.wait_for_timeout(250); return p.evaluate("State.get().chat.slice(-1)[0]||{}")
+def shot(p, n): p.wait_for_timeout(350); p.screenshot(path=str(OUT / f"{SCHEME}-conn-{n}.png"), full_page=n.startswith("full"))
+READ = {"en": ["Read my WhatsApp messages", "Do I have any new emails?", "Can you check my Gmail", "any new messages?", "What does my WhatsApp say", "connect my email"], "ar": ["اقرأ رسائل واتساب", "هل لدي بريد جديد؟", "اقرأ رسائلي"], "ur": ["میرے واٹس ایپ پیغامات پڑھیں", "کیا کوئی نئی ای میل ہے؟"], "hi": ["मेरे व्हाट्सएप संदेश पढ़ो", "क्या कोई नया ईमेल है?"], "tl": ["Basahin ang WhatsApp ko", "May bagong email ba ako?"], "ml": ["എന്റെ വാട്സ്ആപ്പ് സന്ദേശങ്ങൾ വായിക്കൂ", "പുതിയ ഇമെയിൽ ഉണ്ടോ?"]}
+NOT = ["Send a WhatsApp to my mum", "Write an email to the school", "Remind me to read my email tomorrow", "Where is the parking at Marina Mall?", "Read this letter for me", "Send a message to Ahmed", "What is on today?"]
+try:
+  with sync_playwright() as pw:
+    b = pw.chromium.launch(); p = fresh(b); p.evaluate("UI.go('family');Easy.open('settings')"); ok(p.locator("[data-sub=set-conn]").count() == 1, "a line in Settings"); shot(p, "settings"); p.click("[data-sub=set-conn]"); p.wait_for_timeout(250)
+    ok(p.locator(".cncard").count() == 3 and "Always your choice." in p.inner_text(".cnok"), "three cards and the promise"); shot(p, "page"); n = len(posts); p.evaluate("State.saveNow()"); before = p.evaluate("localStorage.getItem('himma.v1')"); reqs = []; p.on("request", lambda r: reqs.append(r.url))
+    p.evaluate("()=>{window.__ask=0;for(const [o,k] of [[Notification,'requestPermission'],[navigator.mediaDevices||{},'getUserMedia']])if(o)o[k]=()=>{window.__ask++;return Promise.resolve('denied')}}")
+    for i in range(3):
+        s = p.locator(".cncard .toggle").nth(i); s.scroll_into_view_if_needed(); s.click(force=True); p.wait_for_timeout(120); ok(s.get_attribute("aria-checked") == "false" and "on" not in s.get_attribute("class").split() and "coming soon" in p.inner_text("#toast").lower(), f"switch {i+1} stays off and says so"); s.focus(); p.keyboard.press("Space"); ok(s.get_attribute("aria-checked") == "false", f"switch {i+1} stays off with the keyboard")
+    p.evaluate("State.saveNow()"); ok(p.evaluate("localStorage.getItem('himma.v1')") == before and len(posts) == n and not reqs and p.evaluate("__ask") == 0, f"nothing saved, asked or sent {reqs[:2]}")
+    p.locator(".cncard summary").nth(1).click(); ok(p.locator(".cncard li:visible").count() == 3 and "Old chats" in p.inner_text(".cncard:nth-of-type(2)"), "how it will work"); shot(p, "open"); html = p.inner_html("#s-family"); ok("<img" not in html.split("cnok")[1], "own icons only")
+    p.evaluate("history.back()"); p.wait_for_timeout(250); ok(p.evaluate("Easy.sub") == "settings", "Back goes to Settings")
+    for l, L in READ.items():
+        q = fresh(b, l, 360, 740)
+        for s in L:
+            n = len(posts); m = say(q, s); nothing, now = q.evaluate("[t('cnAm')+t('cnAe'),t('cnNow')]"); ok(m.get("role") == "bot" and now in m["text"] and m.get("go") == "read-letter" and len(posts) == n and q.evaluate("document.body.classList.contains('hm-chat')"), f"{l}: {s}")
+        page(q); miss = q.evaluate("l=>Object.keys(STR.en).filter(k=>/^cn[A-Z]/.test(k)&&!STR[l][k])", l); f = q.evaluate("()=>{document.querySelectorAll('.cncard details').forEach(d=>d.open=true);const W=innerWidth;return [...document.querySelectorAll('.cncard *,.cnok *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>W+1||r.left<-1)}).map(e=>e.className||e.tagName).concat(document.documentElement.scrollWidth>W+1?['wide']:[])}"); ok(not miss and not f, f"{l}: texts and width {miss}{f[:3]}"); shot(q, "full-" + l); q.context.close()
+    for s in NOT: ok(not p.evaluate("s=>Conn.asks(s)", s), "not for this answer: " + s)
+    p.evaluate("State.get().chat=[];State.save()"); say(p, "Read my WhatsApp messages"); shot(p, "answer"); p.click("#chat [data-act=read-letter]"); p.wait_for_timeout(350); acts = p.locator("#sheetBody [data-act]:visible").evaluate_all("l=>l.map(x=>x.dataset.act)"); ok("doc-paste" in acts and "doc-cam" in acts, "the button opens paste and photo"); p.click("#sheetBody [data-act=doc-paste]"); p.wait_for_timeout(600); p.fill("#dText", "Please come on 10/01/2030 at 9:00 am."); p.wait_for_timeout(900); ok("2030" in p.inner_text("#dDates"), "a pasted message works"); p.evaluate("UI.closeSheet()")
+    p.wait_for_timeout(400); n = len(posts); say(p, "What can we do on Friday?"); ok(len(posts) == n + 1 and "WhatsApp" not in json.dumps(posts[-1].get("history")), "other questions still go to the AI")
+    online["v"] = False; q = fresh(b); m = say(q, "check my email"); ok("coming soon" in m["text"], "the same answer without the AI"); q.context.close(); online["v"] = True
+    q = fresh(b, "en", 320, 568, 3); page(q); ok(q.evaluate("document.documentElement.scrollWidth<=321"), "small phone, big letters"); shot(q, "small"); q.context.close(); ok(not errors, f"no page errors {errors[:3]}")
+finally: srv.kill()
+print("FAILED" if bad else "ALL OK", bad); sys.exit(bool(bad))

@@ -257,7 +257,7 @@ Act['send'] = function () {
   if (text && (Chat.isEmergency(text) || Lost.heard(text))) { Msg.cur = null; return _sendMsg.apply(this, arguments); }   // help always comes first, also while an answer is still coming
   if (!text || Agent.busy) return _sendMsg.apply(this, arguments);
   const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
-  const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton ? null : Msg.start(text);
+  const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton || Conn.asks(text) ? null : Msg.start(text);
   if (!r) return _sendMsg.apply(this, arguments);
   const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto';
   // a phone number is shown only once, in the question "is it right?"

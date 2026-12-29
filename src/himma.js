@@ -668,7 +668,9 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     $('#askInput').blur(); render(); scrollTo(0,0);
     const copy = $('#hmAgent .hm-copy'); copy.tabIndex = -1; copy.focus({preventScroll:true});
   }
-  return {welcome, task, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
+  /** from the first page or a task to the talk, for an answer that himma.js does not give itself */
+  function leave() { clear(); returned = front = editing = false; }
+  return {welcome, task, leave, paintVoice:paint, offerPage, render, back, request, revealReply, get pending(){return pending;}, get front(){return front;}};
 })();
 
 /* one sky with stars behind every page (night.css shows it) */
