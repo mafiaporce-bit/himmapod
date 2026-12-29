@@ -6,7 +6,7 @@ import json, os, pathlib, sys, time, urllib.error, urllib.request
 HERE = pathlib.Path(__file__).parent; OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else HERE / 'en'); OUT.mkdir(parents=True, exist_ok=True)
 BASE = os.environ.get('DEEPGRAM_URL', 'https://api.deepgram.com'); KEY = os.environ.get('DEEPGRAM_API_KEY', '').strip()
 if not KEY: sys.exit('The secret DEEPGRAM_API_KEY is not there yet. Add it in GitHub: Settings, Secrets and variables, Actions.')
-URL = f'{BASE}/v1/speak?model=aura-2-thalia-en&encoding=mp3&bit_rate=48000&mip_opt_out=true'
+URL = f'{BASE}/v1/speak?model=aura-2-thalia-en&encoding=mp3&bit_rate=32000&mip_opt_out=true'
 total = 0
 for name, text in json.loads((HERE / 'sentences.json').read_text(encoding='utf8')).items():
     for attempt in range(3):
