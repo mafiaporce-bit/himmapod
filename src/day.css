@@ -12,7 +12,7 @@
     background:var(--day-cloud) calc(50% - 178px) 15%/210px auto no-repeat,var(--day-cloud) calc(50% + 190px) 31%/250px auto no-repeat,var(--day-cloud) calc(50% - 205px) 66%/260px auto no-repeat,var(--day-cloud) calc(50% + 180px) 77%/200px auto no-repeat,
       radial-gradient(ellipse 120% 26% at 50% 101%,#ffe3b8 0%,#ffeccf80 45%,#fff0 100%),
       linear-gradient(var(--day1),var(--day2) 34%,var(--day3) 66%,var(--day-low) 92%) fixed;
-    background-attachment:fixed}
+    background-color:#dbeefd;background-attachment:fixed}
   & body.hm-front :is(#hmAgent,#s-ask #ezActs,#s-ask #chat,#s-ask #composer){background:none}
   /* the conversation: the same sky without clouds behind the words, so they stay easy to read. The head is solid, so the words go away softly under it. */
   & :is(body[data-tab=ask],#onboard.hm-start) .credit{color:var(--hm-soft)}

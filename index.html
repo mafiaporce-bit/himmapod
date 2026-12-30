@@ -3240,7 +3240,7 @@ body.nomove .plsave{transition:none}
     background:var(--day-cloud) calc(50% - 178px) 15%/210px auto no-repeat,var(--day-cloud) calc(50% + 190px) 31%/250px auto no-repeat,var(--day-cloud) calc(50% - 205px) 66%/260px auto no-repeat,var(--day-cloud) calc(50% + 180px) 77%/200px auto no-repeat,
       radial-gradient(ellipse 120% 26% at 50% 101%,#ffe3b8 0%,#ffeccf80 45%,#fff0 100%),
       linear-gradient(var(--day1),var(--day2) 34%,var(--day3) 66%,var(--day-low) 92%) fixed;
-    background-attachment:fixed}
+    background-color:#dbeefd;background-attachment:fixed}
   & body.hm-front :is(#hmAgent,#s-ask #ezActs,#s-ask #chat,#s-ask #composer){background:none}
   /* the conversation: the same sky without clouds behind the words, so they stay easy to read. The head is solid, so the words go away softly under it. */
   & :is(body[data-tab=ask],#onboard.hm-start) .credit{color:var(--hm-soft)}
@@ -12250,7 +12250,7 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
   // The heart beats all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
   go('pace', m.nap > .5 ? .55 : talk ? 1.25 : hear || think ? 1.05 : .85, 1.5); m.beat = (m.beat + dt * m.pace) % 1;
-  const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .1) + .62 * knock(.47, .11)) * (talk ? .58 : 1) * (1 - .45 * m.nap) + up * (talk ? .3 : .5));
+  const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .1) + .62 * knock(.47, .11)) * (talk ? .52 : 1) * (1 - .45 * m.nap) + up * (talk ? .27 : .5));
   // Waiting and thinking = a happy star that juggles. Listening = an ear. Speaking = a heart that beats, clearly.
   go('I', talk || hear ? 0 : 1, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
   const heart = Math.max(0, 1 - m.I - m.J); m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));

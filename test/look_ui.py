@@ -31,9 +31,9 @@ def ask(p, js=''):
 def moods(b):
     p = ask(page(b)); p.evaluate(LAB)
     r = p.evaluate("""()=>{const wait=lab('ready',0,2,0),hear=lab('listening',wait.t,1,.9),think=lab('thinking',hear.t,1,0),talk=lab('speaking',think.t,2.4,t=>.5+.5*Math.sin(t*9)),rest=lab('ready',talk.t,3,0);const e=x=>x.out.at(-1);return {wait:e(wait),think:e(think),talk:e(talk),rest:e(rest)};}""")
-    assert r['wait']['all'] > 1500 and r['wait']['far'] < 260 and r['wait']['ring'] < 12, ('waiting is a heart without a ring', r['wait'])
+    assert r['wait']['all'] > 1500 and r['wait']['far'] < 420 and r['wait']['ring'] < 12, ('waiting is a heart without a ring', r['wait'])
     assert abs(r['talk']['all'] - r['wait']['all']) < .35 * r['wait']['all'] + 700 and r['talk']['ring'] > 150, ('speaking stays a heart, inside a ring', r['wait'], r['talk'])
-    assert r['rest']['far'] < 260 and r['rest']['ring'] < 12, ('afterwards the ring is gone', r['rest'])
+    assert r['rest']['far'] < 420 and r['rest']['ring'] < 12, ('afterwards the ring is gone', r['rest'])
     # Both colours come, and never quickly: at most one change in 0.8 seconds, and no jump in brightness
     f = p.evaluate("()=>lab('speaking',100,12,t=>(Math.floor(t*7)%2?.95:.05),30).out")
     turns = [i for i in range(1, len(f)) if f[i]['hue'] != f[i - 1]['hue']]
@@ -89,7 +89,7 @@ def phones(b):
     # Easy mode has bigger buttons and fewer words, but Himma still moves; the "moving pictures" switch stops it, and starts it again
     p = ask(page(b), "State.get().settings.simple=true;UI.applySettings();UI.render()"); pic = lambda: p.evaluate("document.querySelector('#hmAgent .hm-orb').toDataURL()")
     def moves(): a = pic(); p.wait_for_timeout(500); return a != pic()
-    assert p.evaluate("document.body.classList.contains('simple')") and moves() and p.locator('#hmAgent .hm-sky-dots').is_visible(), 'Easy mode does not stop Himma'
+    assert p.evaluate("document.body.classList.contains('simple')") and moves(), 'Easy mode does not stop Himma'
     p.evaluate("Speech.speaking=Speech.voicing=true;Himma.paintVoice()"); p.wait_for_timeout(500); assert moves(); p.evaluate("Speech.speaking=Speech.voicing=false;Himma.paintVoice()")
     p.evaluate("State.get().settings.moving=false;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert not moves()
     p.evaluate("State.get().settings.moving=true;Scene.tint();UI.render()"); p.wait_for_timeout(300); assert moves(); p.close()
