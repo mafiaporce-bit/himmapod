@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 5.0.0: short answers with one question right above the buttons, family check with four pictures, "What kind of help?", "Shall I show you the way?", real apps open from the steps, guest or HimmaPOD code, first start pages, intro video, color picture pages, Aurora style, morning sky, magic cube. Details for people are in `README.md`; this file is the quick map.
+Version 5.0.1 (she answers 1 second after a finished sentence; room noise no longer counts as a voice). 5.0: short answers with one question right above the buttons, family check with four pictures, "What kind of help?", "Shall I show you the way?", real apps open from the steps, guest or HimmaPOD code, first start pages, intro video, color picture pages, Aurora style, morning sky, magic cube. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.

@@ -95,6 +95,9 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.0.1
+- Himma answers about 1 second after you finish a sentence. A sentence that stops in the middle gets 3 seconds. Noise in the room does not keep her waiting. Slow speakers can choose 3, 5 or 8 seconds in Settings.
+
 ## What is new in version 5.0.0
 - Himma answers in short steps, with one question right above the buttons. A message to send looks like a chat, with WhatsApp, Change and Copy.
 - When a visit is planned, four pictures show what is known: time, quiet room or wheelchairs, parking, entrance. A question mark means not known yet.

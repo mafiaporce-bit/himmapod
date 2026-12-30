@@ -231,29 +231,37 @@ const Speech = {
    NEVER cut a person off: "finished" means that the VOICE was quiet for PAUSE (3 seconds, or 5 or 8 in Settings), not only that no new
    words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more. */
 const Wait = {
-  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null,
-  get PAUSE() { const n = State.get()?.settings.micPause; return ([3, 5, 8].includes(n) ? n : 3) * 1000; },
+  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [],
+  /** quiet seconds after a finished sentence: 1 = quick, like a phone call. 5 and 8 (and 3, chosen after 5.0) are for people who speak slowly. */
+  get PAUSE() { const S = State.get()?.settings || {}, n = S.micPause; return (n === 5 || n === 8 || n === 3 && S.micPauseV === 2 ? n : 1) * 1000; },
   OPEN: /(?:^| )(?:and|or|but|so|because|cause|to|the|a|an|my|our|his|her|your|for|with|at|in|on|of|from|about|i|we|he|she|they|is|are|am|was|um+|uh+|er+|hmm+|like|then|if|when|that|want|need|would|can|could|please|و|او|أو|لان|لأن|الى|إلى|في|من|مع|على|عن|ان|أن|يعني|اريد|أريد|اور|یا|لیکن|کیونکہ|کو|میں|سے|کا|کی|और|या|लेकिन|क्योंकि|को|में|से|का|की|at|o|pero|kasi|sa|ng|ang|para|gusto|എന്നിട്ട്|പിന്നെ|കാരണം|എനിക്ക്)$/u,
   /** how long it must be quiet after these words */
-  need(text) { return this.PAUSE + (this.OPEN.test(String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()) ? 3000 : 0); },
-  /** the last moment with a voice or a new word */
-  get heard() { return Math.max(this.changed, Math.min(this.loud, this.changed + 12000)); },   // a noise that never stops cannot keep it open for ever
-  /** how loud it is right now, 0 to 10, from the phone. The room itself is learned slowly, so a fan or a TV does not count as a voice. */
-  sound(level) { if (this.floor === null || level < this.floor) this.floor = level; else this.floor += (level - this.floor) * .012; if (level >= 3 && level >= this.floor + 2.500) this.loud = Date.now(); },
+  need(text) { return this.PAUSE + (this.half(text) ? Math.max(2000, Math.min(3000, this.PAUSE)) : 0); },
+  /** the sentence stops in the middle: "I want to…" */
+  half(text) { return this.OPEN.test(String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()); },
+  /** the last moment with a new word. A voice that is as loud as the person counts a little longer, because words can come late:
+      up to 1.2 seconds after a finished sentence, up to 8 in the middle of one. Noise in the room (TV, fan, other people) never keeps her waiting. */
+  get heard() { const v = this.talk ? Date.now() : this.loud; return Math.max(this.changed, Math.min(v, this.changed + (this.half(this.text) ? 8000 : 1200))); },
+  /** how loud it is right now, 0 to 10, from the phone. The room (floor) and the person's own voice (near) are learned while listening. */
+  sound(level) {
+    const n = Date.now(); if (this.floor === null || level < this.floor) this.floor = level; else this.floor += (level - this.floor) * .012;
+    this.last.push([n, level]); while (this.last.length && n - this.last[0][0] > 900) this.last.shift();
+    if (level >= 3 && level >= this.floor + 2.500 && level >= this.near - 1.500) this.loud = n;
+  },
   get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
   /** send = the person has stopped talking. expire = nobody spoke. */
   start(send, expire) {
-    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = this.loud = 0; this.floor = null; this.text = '';
+    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = this.loud = this.near = 0; this.floor = null; this.last = []; this.text = '';
     this.tick = setInterval(() => {
       if (!Mic.active) { this.stop(); return; } const n = Date.now();
-      if (this.text) { if (n - this.heard >= this.need(this.text) && !(this.talk && n - this.changed < 12000)) { this.stop(); send(); } return; }
-      if (this.talk && n - this.talk < 10000 || n - this.hushed < this.PAUSE || n - this.loud < 1500 && n - this.t0 < this.ms + 10000) return;   // a voice, but no words yet (a noise that goes on does not count)
+      if (this.text) { if (n - this.heard >= this.need(this.text)) { this.stop(); send(); } return; }
+      if (this.talk && n - this.talk < 10000 || n - this.hushed < Math.max(1500, this.PAUSE) || n - this.loud < 1500 && n - this.t0 < this.ms + 10000) return;   // a voice, but no words yet (a noise that goes on does not count)
       if (n - this.t0 >= this.ms) { this.stop(); expire(); }
     }, 150);
   },
   stop() { clearInterval(this.tick); this.tick = 0; },
   /** new words count, the same words once more do not */
-  words(text) { const k = String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); if (k && k !== this.text) { this.text = k; this.changed = Date.now(); } },
+  words(text) { const k = String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); if (k && k !== this.text) { this.text = k; this.changed = Date.now(); const top = Math.max(0, ...this.last.map(x => x[1])); this.near = this.near ? this.near * .6 + top * .4 : top; } },
   voice(on) { if (on) this.talk = this.talk || Date.now(); else if (this.talk) { this.talk = 0; this.hushed = Date.now(); } },
   /** the microphone closed by itself: is there still time? */
   more() { return !!this.tick && !document.hidden; },
