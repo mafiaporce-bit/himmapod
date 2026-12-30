@@ -3850,6 +3850,8 @@ body.st-wait:not(.st-key,.lw-on) #stSay{display:block;animation:stIn .3s both}@k
 :root body.st-small:not(.st-key) #handsBar#handsBar svg{width:16px!important;height:16px!important;flex:none}}
 @media(prefers-reduced-motion:reduce){#stSay{animation:none!important}.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx{transition:none}}
 body.nomove #stSay{animation:none!important}
+/* the credit line belongs to the end of the other pages: here it would show behind her */
+body.st-small footer.credit{visibility:hidden}
 
 /* everything Himma can do: the help buttons, the list, the "Start now" button */
 .dohelp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -14211,7 +14213,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function revealReply() {
     if (!inAsk() || front || UI.sheetOpen || locked()) return;
     const last = $('#chat .msg:last-child');
-    const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
+    let rise = 0; if (last) { const m = getComputedStyle(last).transform; if (m && m !== 'none') rise = new DOMMatrixReadOnly(m).m42; }   // it is still coming up: where it will stand
+    const bottom = last ? scrollY + last.getBoundingClientRect().bottom - rise : 0;
     const bar = $('#composer');
     const hands = $('#handsBar');
     const dock = Stage.small ? Stage.top : hands?.offsetHeight ? hands.getBoundingClientRect().top :
@@ -14220,7 +14223,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const head = $('#hmAgent');
     const top = $('.topbar').getBoundingClientRect().bottom +
       (getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0);
-    const firstLine = last ? scrollY + last.getBoundingClientRect().top - top - 6 : 0;
+    const firstLine = last ? scrollY + last.getBoundingClientRect().top - rise - top - 6 : 0;
     scrollTo(0, Math.max(0, Math.ceil(Math.min(bottom - dock + 16, firstLine))));
   }
   window.addEventListener('resize', () => {

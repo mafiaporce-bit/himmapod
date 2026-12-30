@@ -39,3 +39,5 @@ body.st-wait:not(.st-key,.lw-on) #stSay{display:block;animation:stIn .3s both}@k
 :root body.st-small:not(.st-key) #handsBar#handsBar svg{width:16px!important;height:16px!important;flex:none}}
 @media(prefers-reduced-motion:reduce){#stSay{animation:none!important}.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx{transition:none}}
 body.nomove #stSay{animation:none!important}
+/* the credit line belongs to the end of the other pages: here it would show behind her */
+body.st-small footer.credit{visibility:hidden}

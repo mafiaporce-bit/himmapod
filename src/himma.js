@@ -405,7 +405,8 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   function revealReply() {
     if (!inAsk() || front || UI.sheetOpen || locked()) return;
     const last = $('#chat .msg:last-child');
-    const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
+    let rise = 0; if (last) { const m = getComputedStyle(last).transform; if (m && m !== 'none') rise = new DOMMatrixReadOnly(m).m42; }   // it is still coming up: where it will stand
+    const bottom = last ? scrollY + last.getBoundingClientRect().bottom - rise : 0;
     const bar = $('#composer');
     const hands = $('#handsBar');
     const dock = Stage.small ? Stage.top : hands?.offsetHeight ? hands.getBoundingClientRect().top :
@@ -414,7 +415,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const head = $('#hmAgent');
     const top = $('.topbar').getBoundingClientRect().bottom +
       (getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0);
-    const firstLine = last ? scrollY + last.getBoundingClientRect().top - top - 6 : 0;
+    const firstLine = last ? scrollY + last.getBoundingClientRect().top - rise - top - 6 : 0;
     scrollTo(0, Math.max(0, Math.ceil(Math.min(bottom - dock + 16, firstLine))));
   }
   window.addEventListener('resize', () => {
