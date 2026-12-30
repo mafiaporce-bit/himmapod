@@ -133,7 +133,7 @@ if (InApp) (() => {
   HimmaNative.onHeard = (text) => {
     if (!Mic.active) return; const now = String(text || '').trim(), all = now ? [Mic._s, now].filter(Boolean).join(' ') : Mic._w; Mic._w = all; Wait.words(all); Live.words(all);
     // The phone closed its microphone. That is not the end of what a person says: listen on until the voice was really quiet (Wait).
-    if (all && typeof Native.listenMore === 'function' && Wait.open() && !(Himma.pending && HimmaActions.reply(all)) && !Task.waits() && !Talk.stops(all) && !Chat.isEmergency(all)) { reopen(); return; }
+    if (all && typeof Native.listenMore === 'function' && Wait.open() && !Wait.now(all) && !Talk.stops(all)) { reopen(); return; }
     const [f] = micDone(); if (f) f(all);
   };
   HimmaNative.onListenEnd = (why) => {

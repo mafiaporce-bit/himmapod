@@ -258,6 +258,8 @@ const Wait = {
   /** the microphone closed by itself: is there still time? */
   more() { return !!this.tick && !document.hidden; },
   /** must she wait longer for the end of this sentence? */
+  /** answered at once: an emergency, or a clear short yes or no to her question. Everything else waits for the end of the sentence. */
+  now(text) { return !!text && (Chat.isEmergency(text) || !!((Himma.pending || Task.waits()) && HimmaActions.reply(text))); },
   open() { return this.more() && Date.now() - this.heard < this.need(this.text) - 150; },
 };
 const Mic = {
@@ -301,6 +303,7 @@ const Mic = {
         if (this.rec !== x) return;
         const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
         words = join(said, text); Wait.words(words); Live.words(words);
+        if (all.every(y => y.isFinal) && Wait.now(words)) send();
       };
       x.onerror = e => {
         if (this.rec !== x) return;

@@ -71,7 +71,7 @@ try:
         p.evaluate("HimmaNative.onMicLevel(7); HimmaNative.onHeard('Hello, Himma.')")
         p.wait_for_function("window.__calls.some(c=>c[0]==='speak')")
         greeting = last(p, 'speak')
-        assert greeting[1] == "Hey, I’m okay. What do you want to do today?", greeting
+        assert greeting[1] == "Hello! So happy to see you! What shall we do today?", greeting
         assert not p.evaluate("State.get().chat.length") and not p.locator("#chat .msg").count()
         p.evaluate("id=>HimmaNative.onSpeakStart(id)", greeting[3])
         assert p.evaluate("document.querySelector('#bigMic .hm-orb').dataset.mode === 'speaking'")
@@ -84,7 +84,7 @@ try:
         # --- something heard -> answered out loud -> listens again
         clear(p); p.evaluate("HimmaNative.onHeard('what is the weather')"); p.wait_for_timeout(1500)
         sp = last(p, "speak"); assert sp and sp[2] == "en" and len(sp[1]) > 10, sp
-        assert "basic mode" in sp[1].lower(), sp[1]
+        assert "needs my ai" in sp[1].lower(), sp[1]
         assert "Speaking" in p.inner_text("#handsBar"); p.screenshot(path=str(OUT / f"{SCHEME}-and-02-speaking.png"))
         p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200)
         assert last(p, "listen"), "listens again after answering"; assert not calls(p, "endConversation")
