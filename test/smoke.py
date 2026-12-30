@@ -95,7 +95,7 @@ try:
         p.click("[data-act=ez-back]"); p.click("[data-act=edit-medical]"); p.wait_for_timeout(200); p.fill("#mAll", "Peanuts"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
         p.click("[data-sub=settings]"); p.click("[data-sub=set-look]"); p.wait_for_timeout(150); p.click("[data-act=tog-contrast]"); p.wait_for_timeout(200); shot(p, "19-contrast")
         p.click("[data-act=tog-contrast]"); p.click("[data-act=tog-simple]"); p.wait_for_timeout(200)
-        p.click(".tab[data-tab=today]"); p.wait_for_timeout(200); shot(p, "20-simple"); p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-look')"); p.click("[data-act=tog-simple]"); p.click("[data-act=ez-back]"); assert "Settings" in p.inner_text("#s-family .ezhead"); p.click("[data-act=ez-back]"); assert p.locator("#s-family .ezperson").is_visible()
+        p.click(".tab[data-tab=today]"); p.wait_for_timeout(200); shot(p, "20-simple"); p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-look')"); p.click("[data-act=tog-simple]"); p.click("[data-act=ez-back]"); assert "Settings" in p.inner_text("#s-family .ezhead"); p.click("[data-act=ez-back]"); assert p.locator("#s-family .tlme").is_visible()
         # Arabic
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
         assert p.evaluate("document.documentElement.dir") == "rtl"

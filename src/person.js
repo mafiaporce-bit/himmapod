@@ -1,6 +1,11 @@
-/* Himmapod — the page about the person. They are the star: their name shines in a small night sky, and every need that is chosen
-   becomes a light around them. The same fields as before (name, age, emirate, needs) are saved, only with Save. All of it stays as it was: nothing new is stored or sent.
+/* Himmapod — the person: a simple profile page, and one page to change everything (small pages of Family, drawn by tiles.js).
+   The same fields as before (name, age, emirate, needs) are saved, only with Save. Nothing new is stored or sent, and nothing shows on a locked phone.
    Autism has the infinity sign, not the puzzle piece, which many autistic people do not like. */
+Object.assign(STR.en, {
+  ppAdd: 'Add a person', ppEdit: 'Edit profile', ppEditB: 'Edit', ppName2: 'Name', ppAge2: 'Age', ppLives: 'Lives in', ppFits: 'What fits {name}? Tap one or more', ppFits0: 'What fits? Tap one or more', ppPic: 'Change picture',
+  pp_autism: 'Autism', pp_mobility: 'Wheelchair', pp_vision: 'Vision', pp_hearing: 'Hearing', pp_intellectual: 'Learning', pp_speech: 'Speech', pp_chronic: 'Health', pp_other: 'Other',
+  ppL_autism: 'Has autism', ppL_mobility: 'Uses a wheelchair', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
+});
 Object.entries({
   en: ['{n} years old', '1 year old', 'Their name', 'What should Himma know?', 'Tap all that fit. It helps her choose the right places and benefits.', 'Younger', 'Older', 'Your star'],
   ar: ['العمر {n}', 'العمر سنة واحدة', 'الاسم', 'ماذا يجب أن تعرف همّة؟', 'اختر كل ما يناسب. هذا يساعدها على اختيار الأماكن والمزايا المناسبة.', 'أصغر', 'أكبر', 'نجمتكم'],
@@ -13,38 +18,45 @@ Object.entries({
 Object.assign(STR.ur, { agOwner: 'صرف ایپ کے مالک کے لیے' }); Object.assign(STR.hi, { agOwner: 'केवल ऐप मालिक के लिए' }); Object.assign(STR.tl, { agOwner: 'Para lang sa may-ari ng app' }); Object.assign(STR.ml, { agOwner: 'ആപ്പ് ഉടമയ്ക്ക് മാത്രം' });
 
 const Person = {
-  PIC: {
-    mobility: '<circle cx="10" cy="4.300" r="1.900"/><path d="M10 7.500v6h5.200l2.600 5.200"/><path d="M10 10.200h4.200M8 10.800a5.300 5.300 0 1 0 6.300 7.200"/>',
-    vision: '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    hearing: '<path d="M7 9.200a5.200 5.200 0 0 1 10.400 0c0 3.600-3.600 4.200-3.600 7.400a3 3 0 0 1-5.600 1.500"/><path d="M10 9.500a2.200 2.200 0 0 1 4.400 0c0 1.500-1.700 1.800-1.700 3.300"/>',
-    autism: '<path d="M12 12c-1.900-2.900-3.500-4.300-5.500-4.300a4.300 4.300 0 0 0 0 8.600c2 0 3.600-1.400 5.500-4.300s3.500-4.300 5.500-4.300a4.300 4.300 0 0 1 0 8.600c-2 0-3.600-1.400-5.500-4.300z"/>',
-    intellectual: '<path d="M12 6.500C10 5 7 4.500 3.500 4.800v13c3.500-.3 6.500.2 8.500 1.700 2-1.500 5-2 8.500-1.700v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/>',
-    speech: '<path d="M4 5h16a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 16h-8l-5 4v-4H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 5z"/><path d="M7.500 10.500h.01M12 10.500h.01M16.500 10.500h.01" stroke-width="2.600"/>',
-    chronic: '<path d="M12 20S3 14.800 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 14.800 12 20 12 20z"/><path d="M6.500 11.500H10l1.300-2.500 2 5 1.200-2.500h3"/>',
-    other: '<path d="M12 5v14M5 12h14"/>',
+  ORDER: ['autism', 'mobility', 'vision', 'hearing', 'intellectual', 'speech', 'chronic', 'other'], draft: null,
+  /** the round picture: the chosen character, or in the Aurora style the light ball or the first letter of the name */
+  face() {
+    if (document.documentElement.dataset.style === 'aurora') { const f = typeof Style !== 'undefined' && typeof Style.orb === 'function' ? `<img src="${h(Style.orb(Style.light))}" alt="" aria-hidden="true">` : ''; const n = State.get().person.name.trim(); if (f) return f; if (n) return `<span aria-hidden="true">${h([...n][0].toUpperCase())}</span>`; }
+    return Look.key === 'star' ? `<img src="${LOGO_FULL}" alt="" aria-hidden="true">` : Look.face(Look.key);
   },
-  /* places of the lights around the star, in % of the sky: near the top corners first */
-  SPOT: [[17, 30], [83, 30], [11, 62], [89, 62], [30, 13], [70, 13], [25, 84], [75, 84]],
-  pic(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${this.PIC[n]}</svg>`; },
-  sky() {
-    const name = $('#ppName').value.trim(), age = parseInt(latin($('#ppAge').value), 10), on = $$('#ppNeeds .on').map(b => b.dataset.n);
-    $('#ppSkyName').textContent = name || t('ppNoName'); $('#ppSkyName').classList.toggle('empty', !name);
-    $('#ppSkyLine').textContent = [age > 0 ? age === 1 ? t('ppYear1') : t('ppYears', { n: age }) : '', emName($('#ppEm').value)].filter(Boolean).join(' · ');
-    const box = $('#ppLights'); $$('i', box).forEach(i => { if (!on.includes(i.dataset.n)) i.remove(); });
-    on.forEach(n => { if (box.querySelector(`[data-n=${n}]`)) return; const used = $$('i', box).map(i => +i.dataset.s), s = this.SPOT.findIndex((x, i) => !used.includes(i)); box.insertAdjacentHTML('beforeend', `<i class="ppl ppc-${n}" data-n="${n}" data-s="${s}" style="left:${this.SPOT[s][0]}%;top:${this.SPOT[s][1]}%">${this.pic(n)}</i>`); });
+  ageLine(a) { const x = latin(String(a || '').trim()), n = parseInt(x, 10); return !x || x === '0' ? '' : /^\d+$/.test(x) ? n === 1 ? t('ppYear1') : t('ppYears', { n }) : String(a); },
+  page() {
+    const P = State.get().person, row = (icon, text) => text ? `<li class="pprow">${Tiles.icon(icon)}<b dir="auto">${h(text)}</b></li>` : '';
+    return `<div class="tlbig">${this.face()}</div><h2 class="ppnm" dir="auto">${h(P.name || t('personCard'))}</h2><ul class="pprows">${row('age', this.ageLine(P.age))}${row('home', emName(P.emirate))}${this.ORDER.filter(n => P.needs.includes(n)).map(n => row(n, Tiles.tx('ppL_' + n, 'need_' + n))).join('')}</ul>
+      <button class="btn block primary ppgo" data-act="edit-person">${h(Tiles.tx('ppEditB', 'ezEdit'))}</button>`;
+  },
+  fresh() { const P = State.get().person; return { name: P.name || '', age: String(P.age || ''), emirate: P.emirate, needs: [...P.needs] }; },
+  ask() { const n = this.draft.name.trim(), en = !!STR[L()].ppFits; return en ? n ? t('ppFits', { name: n }) : t('ppFits0') : t('ppKnow'); },
+  form() {
+    const d = this.draft || (this.draft = this.fresh());
+    return `<div id="ppForm" data-l="${L()}"><label class="ppf"><small>${h(Tiles.tx('ppName2', 'personName'))}</small><input id="ppName" value="${h(d.name)}" maxlength="40" dir="auto" autocomplete="off"></label>
+      <div class="ppduo"><label class="ppf"><small>${h(Tiles.tx('ppAge2', 'personAge'))}</small><input id="ppAge" inputmode="numeric" maxlength="3" value="${h(d.age)}" autocomplete="off"></label>
+      <label class="ppf"><small>${h(Tiles.tx('ppLives', 'emirate'))}</small><select id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${d.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></label></div>
+      <h2 class="ppq" id="ppQ" dir="auto">${h(this.ask())}</h2>
+      <div class="ppgrid" id="ppNeeds" role="group" aria-labelledby="ppQ">${this.ORDER.map(n => `<button type="button" class="ppt ${d.needs.includes(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${d.needs.includes(n)}"><span>${Tiles.icon(n)}<em aria-hidden="true">${ICON.check}</em></span><b>${h(Tiles.tx('pp_' + n, 'need_' + n))}</b></button>`).join('')}</div>
+      ${document.documentElement.dataset.style === 'aurora' ? '' : `<button type="button" class="pppic" data-act="look-open"><i class="ppmini">${this.face()}</i><span>${h(Tiles.tx('ppPic', 'lkB'))}</span>${ICON.chev}</button>`}
+      <button class="btn block primary ppgo" data-act="person-save">${h(t('save'))}</button></div>`;
+  },
+  wire() {
+    const d = this.draft; $('#ppName').addEventListener('input', e => { d.name = e.target.value; $('#ppQ').textContent = this.ask(); }); $('#ppAge').addEventListener('input', e => { d.age = e.target.value; }); $('#ppEm').addEventListener('change', e => { d.emirate = e.target.value; });
+    $$('#ppNeeds .ppt').forEach(b => b.addEventListener('click', () => { const on = !b.classList.contains('on'), n = b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); d.needs = on ? [...d.needs, n] : d.needs.filter(x => x !== n); }));
   },
   open() {
-    const P = State.get().person, needs = new Set(P.needs), k = Look.key;
-    UI.sheet(t('ppTitle'), `<div class="ppsky" aria-hidden="true"><div id="ppLights"></div><span class="ppstar">${Look.face(k)}</span><b id="ppSkyName" dir="auto"></b><span id="ppSkyLine" dir="auto"></span></div>
-      <div class="field"><label for="ppName">${h(t('personName'))}</label><input class="input ppname" id="ppName" value="${h(P.name)}" maxlength="40" dir="auto" autocomplete="off"></div>
-      <div class="ppduo"><div class="field"><label for="ppAge">${h(t('personAge'))}</label><div class="ppage"><button type="button" data-d="-1" aria-label="${h(t('ppLess'))}">−</button><input id="ppAge" inputmode="numeric" maxlength="3" value="${h(P.age)}"><button type="button" data-d="1" aria-label="${h(t('ppMore'))}">+</button></div></div>
-      <div class="field"><label for="ppEm">${h(t('emirate'))}</label><select class="input" id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${P.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div>
-      <h3 class="ppq">${h(t('ppKnow'))}</h3><p class="small ppqs">${h(t('ppKnowS'))}</p>
-      <div class="ppgrid" id="ppNeeds" role="group" aria-label="${h(t('ppKnow'))}">${NEEDS.map(n => `<button type="button" class="ppn ppc-${n} ${needs.has(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${needs.has(n)}"><i>${this.pic(n)}</i><span>${h(t('need_' + n))}</span><em>${ICON.check}</em></button>`).join('')}</div>`,
-      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
-    $$('#ppNeeds .ppn').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); this.sky(); }));
-    $$('.ppage button').forEach(b => b.addEventListener('click', () => { const i = $('#ppAge'), v = parseInt(latin(i.value), 10) || 0; i.value = Math.max(0, Math.min(120, v + +b.dataset.d)) || ''; this.sky(); }));
-    ['#ppName', '#ppAge', '#ppEm'].forEach(q => $(q).addEventListener('input', () => this.sky())); this.sky();
+    if (window.Lock?.on) return; if (UI.sheetOpen) UI.closeSheet(); if (UI.tab !== 'family') UI.go('family'); if (Easy.sub === 'person-edit') return;
+    this.draft = this.fresh(); Easy.PARENT['person-edit'] = Easy.sub; Easy.open('person-edit');
+  },
+  save() {
+    const d = this.draft; if (!d || window.Lock?.on) return; const P = State.get().person;
+    P.name = d.name.trim().slice(0, 40); P.age = d.age.trim().slice(0, 3); P.emirate = d.emirate; P.needs = NEEDS.filter(n => d.needs.includes(n)); State.save(); this.draft = null;
+    if (Easy.PARENT['person-edit'] || !P.name) Easy.back(); else { Easy.sub = 'person'; UI.render(); scrollTo(0, 0); }   // a new person: straight to the profile, and Back goes to Family
+    UI.toast(t('saved'));
   },
 };
-Act['edit-person'] = () => Person.open();
+Act['edit-person'] = () => Person.open(); Act['person-save'] = () => Person.save();
+/* a new character: also in the round pictures of the person */
+{ const _s = Look.set; Look.set = function () { const r = _s.apply(this, arguments); $$('.tlme,.tlbig,.ppmini').forEach(e => { e.innerHTML = Person.face(); }); return r; }; }
