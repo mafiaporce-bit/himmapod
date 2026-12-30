@@ -429,7 +429,7 @@ const Chat = {
     if (m.help) x += Help.html(m, i);
     const acts = [];
     if (m.undoId && st.undo && st.undo.ops && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
-    if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
+    if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}" data-i="${i}">${h(t('openIt'))}</button>`);
     const active = Speech.reply === m;
     if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
     if (m.text && Natural.hides(this.words(m))) acts.push(`<button type="button" class="btn sm" data-act="msg-phone" data-i="${i}">${ICON.speak}<span>${h(t('spRead'))}</span></button>`);
@@ -650,9 +650,10 @@ Docs.start = function () {
   const note = $('#sheetBody .privacy'); if (note) note.textContent = ai ? `${t('photoModeAi')} ${t('sfPhoto')}` : t('photoModePhone');
 };
 const _ocrFromFile = Docs.fromFile;
-Docs.fromFile = async function (file) {
+/** noAi = the person just said "Not now": the phone reads it, and nobody asks again */
+Docs.fromFile = async function (file, noAi) {
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''); const S = State.get().settings;
-  let ai = (await Agent.health()) === 'online' && (isPdf || S.aiPhotos !== false); if (ai) ai = await Agent.ensureConsent();
+  let ai = !noAi && (await Agent.health()) === 'online' && (isPdf || S.aiPhotos !== false); if (ai) ai = await Agent.ensureConsent();
   const fail = (key) => UI.sheet(t('readLetter'), `<div class="alert warn">${ICON.warn}<div>${h(t(key))}</div></div>`, [{ label: t('pasteText'), cls: 'primary', onClick: () => { setTimeout(() => this.result({ title: '', text: '' }), 260); } }]);
   if (!ai) return isPdf ? fail('pdfNeedAgent') : _ocrFromFile.call(this, file);
   if (isPdf && file.size > 3e6) return fail('pdfTooBig');

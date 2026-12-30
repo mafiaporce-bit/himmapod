@@ -14,7 +14,9 @@ Object.assign(STR.en, {
 const Start = {
   rem: null,   // reminders wanted? null = not touched yet
   get codes() { return typeof Codes !== 'undefined' && typeof Codes.choose === 'function'; },
-  get ALL() { return [...(this.codes ? ['code'] : []), 'name', 'look', 'on', 'ready']; },
+  /** can the page with the codes really be shown? Not without codes on the server, and not when this phone has a code already. */
+  get canCode() { return this.codes && Codes.on === true && !Codes.has(); },
+  get ALL() { return [...(this.codes && Codes.on !== false && (this.canCode || Onboard.step === 'code' || Codes.on === null && Onboard.step === 0) ? ['code'] : []), 'name', 'look', 'on', 'ready']; },
   has(k) { return ['code', 'name', 'look', 'on', 'ready'].includes(k); },
   I: { back: '<path d="M20 12H4m7-7-7 7 7 7"/>', mic: '<rect x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/>', sun: '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/>', moon: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
     talk: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/>', big: '<path d="M3 19 9 5l6 14M5 14.500h8M16 19l3-7 3 7M17 17h4"/>', cal: '<path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M8.500 3v4M15.500 3v4"/>', heart: '<path d="M12 20S3.500 14.800 3.500 9A4.600 4.600 0 0 1 12 6.700 4.600 4.600 0 0 1 20.500 9C20.500 14.800 12 20 12 20z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' },
@@ -22,11 +24,14 @@ const Start = {
   star() { return `<img class="obstar" src="${typeof Style !== 'undefined' && Style.get() === 'aurora' && Style.orb ? h(Style.orb(document.documentElement.dataset.theme === 'light')) : LOGO_FULL}" alt="">`; },
 
   /* ---------- the pages ---------- */
-  go(k, back) { this.quiet(); Onboard.collect(); if (!back) Overlays.push('ob'); Onboard.step = k; Onboard.render(); $('#onboard').scrollTop = 0; $('#obRoot h1')?.focus({ preventScroll: true }); },
-  next() { const l = this.ALL, i = l.indexOf(Onboard.step); if (i + 1 < l.length) this.go(l[i + 1]); },
-  back(fromPhone) {
-    if (State.get().onboarded || !this.has(Onboard.step)) return false; if (!fromPhone) Overlays.drop('ob', 1);
-    const l = this.ALL, i = l.indexOf(Onboard.step); this.go(i > 0 ? l[i - 1] : 0, true); return true;
+  go(k, back) { this.quiet(); Onboard.collect(); if (!back) Overlays.push('ob'); else Overlays.keep('ob', k === 0 ? 0 : this.ALL.filter(x => x !== 'code' || this.canCode).indexOf(k) + 1); Onboard.step = k; Onboard.render(); $('#onboard').scrollTop = 0; $('#obRoot h1')?.focus({ preventScroll: true }); },
+  /** pass = the page was never seen (no codes here): the next page takes its Back step */
+  next(pass) { const l = this.ALL, i = l.indexOf(Onboard.step); if (i + 1 < l.length) this.go(l[i + 1], pass === true); },
+  /** one page back. true = done, 'stay' = done, and this page still needs its Back step (nav.js), false = not for these pages */
+  back() {
+    if (State.get().onboarded || !this.has(Onboard.step)) return false;
+    if (Onboard.step === 'code' && Codes.view) { if (Codes.goBack()) return 'stay'; Codes.hide(); }   // from typing a code to the choice, and from the choice to the welcome page
+    const l = this.ALL.filter(k => k !== 'code' || this.canCode), i = l.indexOf(Onboard.step); this.go(i > 0 ? l[i - 1] : 0, true); return true;
   },
   quiet() { Live.sink = null; if (Mic.active) Mic.listen(); this.ear(false); },
   page(k, body, foot) {
@@ -50,7 +55,7 @@ const Start = {
     r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]`, r)?.focus({ preventScroll: true });
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
-    if (k === 'code') Codes.choose(() => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(); });
+    if (k === 'code') Codes.choose(seen => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(!seen); }, () => Onboard.step === 'code' && !State.get().onboarded);
   },
 
   /* ---------- the name by voice ---------- */
@@ -110,7 +115,7 @@ if (typeof Cal !== 'undefined' && Cal.answer) { const a = Cal.answer; Cal.answer
 { const r = UI.renderToday; UI.renderToday = function () { const x = r.apply(this, arguments); Start.who(); return x; }; }
 /* the app opened (also with a code, from another file): the Back steps of these pages are over */
 { const g = UI.go; UI.go = function () { if (State.get()?.onboarded && Overlays.stack.includes('ob')) Overlays.drop('ob'); return g.apply(this, arguments); }; }
-{ const b = HimmaNative.back; if (typeof b === 'function') HimmaNative.back = function () { if (!window.Lock?.on && !UI.sheetOpen && $('#onboard').classList.contains('show') && Start.back()) return true; return b.apply(this, arguments); }; }
+{ const b = HimmaNative.back; if (typeof b === 'function') HimmaNative.back = function () { if (!window.Lock?.on && !UI.sheetOpen && !$('#ecard.show, #lost.show') && $('#onboard').classList.contains('show') && Start.back()) return true; return b.apply(this, arguments); }; }
 /* "Himma talks" was switched off on the first start: it stays off (quiet.js turns her voice on at every visit), until the voice button turns it on again */
 { const keep = () => { const S = State.get()?.settings; if (S && S.startQuiet === true && !S.quiet) { S.quiet = true; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', keep); else keep(); document.addEventListener('visibilitychange', () => { if (!document.hidden) keep(); });

@@ -85,10 +85,10 @@
     if (m.park.opts) { const i = m.park.opts.findIndex((o, j) => Know.norm(m.choices[j]) === Know.norm(text) || Know.norm(o.name) === Know.norm(text)); return i < 0 ? null : { at: m.park.opts[i], r: m.park.r, go: m.park.go }; }
     return P2.arr(m.parks).length && YES.test(s) ? { spot: m.parks[0] } : null;
   };
-  const snap = s => ({ id: s.id, kind: s.kind, label: s.label, name: s.name, lat: s.lat, lon: s.lon, km: Math.round(s.km * 100) / 100, where: s.where || '', floor: s.floor || '', changed: s.changed === true });   // 10 m steps: not enough to work out where the person was
-  Park.chatCard = (s, i, j) => `<button class="knp pkc" data-act="pk-chat" data-i="${i}" data-j="${j}">${Park.icon(s)}<span><b dir="auto">${h(Park.title(s))} · ${h(Park.far(s.km))}</b><span>${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span><span class="pkl ${h(s.label)}">${h(t('pkL_' + s.label))}</span>${s.changed ? `<span class="pkl new">${h(t('pkChanged'))}</span>` : ''}</span>${PkI.go}</button>`;
+  const snap = s => ({ id: s.id, kind: s.kind, label: s.label, name: s.name, lat: s.lat, lon: s.lon, km: Math.round(s.km * 100) / 100, where: s.where || '', floor: s.floor || '', access: s.access || '', changed: s.changed === true });   // 10 m steps: not enough to work out where the person was
+  Park.chatCard = (s, i, j) => `<button class="knp pkc" data-act="pk-chat" data-i="${i}" data-j="${j}">${Park.icon(s)}<span><b dir="auto">${h(Park.title(s))} · ${h(Park.far(s.km))}</b><span>${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span>${s.access ? `<span class="pkac">${h(Park.access(s))}</span>` : ''}<span class="pkl ${h(s.label)}">${h(t('pkL_' + s.label))}</span>${s.changed ? `<span class="pkl new">${h(t('pkChanged'))}</span>` : ''}</span>${PkI.go}</button>`;
   Act['pk-chat'] = el => { const s = State.get().chat[+el.dataset.i]?.parks?.[+el.dataset.j]; if (s) Nav.go(s); };
-  Act['pk-show'] = () => { const m = State.get().chat.slice().reverse().find(x => x.park); Park.open(m?.park.near || null); };
+  Act['pk-show'] = el => { const c = State.get().chat, m = c[+el?.dataset?.i]?.park ? c[+el.dataset.i] : c.slice().reverse().find(x => x.park); if (m) Park.setR(m.park.r); Park.open(m?.park.near || null); };   // the place and the distance of this answer, not of the newest one
 
   /** the search behind an answer. Returns the message for the chat, and the spot to go to when the person clearly asked for it. */
   Park.answer = async q => {
@@ -100,7 +100,7 @@
     Park.setR(q.r); const inside = q.r ? l.filter(s => s.km * 1000 <= q.r) : l, first = (inside.length ? inside : l)[0], two = (inside.length ? inside : l).slice(0, 3), none = q.r && !inside.length;
     const say = [none ? t('pkQfar', { d: Park.span(q.r) }) : '', t('pkQ1', { name: Park.title(first), d: Park.far(first.km) }), first.where && first.where !== 'street' ? Park.where(first) + '.' : '', first.kind === 'place' ? t('pkWarn') : first.label === 'new' ? '' : t('pkQbay'), first.label === 'new' ? t('pkL_new') + '.' : '', first.changed ? t('pkChanged') : '', first.access ? Park.access(first) + '.' : '', q.free ? t('pkFree') : ''].filter(Boolean).join(' '), sure = first.label !== 'new' && !first.changed && !first.access && !EMIRATES.some(e => at.name && Know.norm(at.name).includes(Know.norm(e))),   // not sure, or a whole emirate: she asks first
       go = q.go && !none && sure && !window.Lock?.on;
-    return { msg: { text: go ? `${say} ${Nav.pref() ? t('pkOpen', { app: Nav.name(Nav.pref()) }) + '…' : ''}`.trim() : say, tail: go ? '' : t('pkQgo'), parks: two.map(snap), go: 'pk-show', park: { at: Date.now(), near: at.me ? null : { name: at.name, area: at.area, lat: at.lat, lon: at.lon } } }, spot: go ? first : null };
+    return { msg: { text: go ? `${say} ${Nav.pref() ? t('pkOpen', { app: Nav.name(Nav.pref()) }) + '…' : ''}`.trim() : say, tail: go ? '' : t('pkQgo'), parks: two.map(snap), go: 'pk-show', park: { at: Date.now(), r: q.r || 0, near: at.me ? null : { name: at.name, area: at.area, lat: at.lat, lon: at.lon } } }, spot: go ? first : null };
   };
 
   const _s = Act.send; Act.send = async function () {

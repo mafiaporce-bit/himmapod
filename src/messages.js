@@ -5,7 +5,7 @@
    and are always read by the phone's own voice. Nothing is opened or saved without a clear yes. */
 Object.assign(STR.en, {
   contacts: 'People to call and message', addContact: 'Add person', mgSugg: 'Send a message', mgEm: 'Show on the emergency card',
-  mgWho: 'Who is the message for?', mgWhich: 'Which one?', mgWhat: 'What do you want to say to {who}?', mgReview: 'Your message to {who}:', mgAsk: 'Shall I send it to {who}?',
+  mgWho: 'Who is the message for?', mgWhich: 'Which one?', twNames: 'Two names are the same. Tap the right number, or say first or second.', mgWhat: 'What do you want to say to {who}?', mgReview: 'Your message to {who}:', mgAsk: 'Shall I send it to {who}?',
   mgYes: 'Yes, send it', mgNo: 'No', mgRepeat: 'Read it again', mgChange: 'Okay, not sent. What would you like to change?', mgText: 'The words', mgOther: 'The person',
   mgOpen: 'Opening WhatsApp for {who}. Your message is ready there. Press Send in WhatsApp.', mgCancel: 'Okay. Nothing was sent.', mgSay: 'I did not understand. Please say yes, no, or read it again.',
   mgNoNum: 'I don\'t have a number for {who} yet. Shall I save it now?', mgSaveYes: 'Yes, save it', mgNew: 'Who is it? For example, say: my sister Sara.', mgName: 'What is the name?', mgSkip: 'No name',
@@ -52,7 +52,7 @@ const Msg = {
       this.cur = { id: r.sms.id, text: r.sms.text, at: Date.now() }; return this.ask('wa', { text: t('mgSmsFail', { who }), choices: [t('sendWa'), t('cancel')] }); }
     return null;
   },
-  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: who, id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
+  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: this.tag(p), id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
   // family words people really say. `f` = close family or friend: Himmapod offers to save the number when it is missing
   KIN: [
     ['mother', 'Mother', 'الأم', 1, "mother|mom|mum|mommy|mummy|mama", 'أمي|امي|ماما|والدتي|الوالدة|الأم|الام|أم'],
@@ -72,6 +72,8 @@ const Msg = {
   bare(c) { return String(c.name || '').replace(/\s*[([].*?[)\]]\s*/g, ' ').trim() || String(c.name || '').trim(); },
   rel(c) { if (c.relation) return String(c.relation).trim(); const m = /[([](.+?)[)\]]/.exec(c.name || ''); return m ? m[1].trim() : ''; },
   who(c) { const n = this.bare(c), r = this.rel(c); return r && r.toLowerCase() !== n.toLowerCase() ? `${n} (${r})` : n; },
+  /** a name on a button. Two contacts that look the same get the last digits of their number too, so the right one is chosen (only on the screen). */
+  tag(c, l) { const w = this.who(c), n = P2.wa(c.phone), same = (l || State.get().contacts).filter(x => x.id !== c.id && this.callable(x) && this.norm(this.who(x)) === this.norm(w)).map(x => P2.wa(x.phone)).filter(x => x !== n); if (!same.length) return w; let k = 4; while (k < n.length && same.some(x => x.slice(-k) === n.slice(-k))) k++; return `${w} …${n.slice(-k)}`; },
   kinOf(c) { const s = `${this.rel(c)} ${this.rel(c) ? '' : c.name}`; const k = this.KIN.find(x => this.rx(x).any.test(s)); return k ? k[0] : ''; },
   callable(c) { return !!c && P2.wa(c.phone).length >= 8; },
   kinName(key) { const k = this.KIN.find(x => x[0] === key); return k ? k[L() === 'ar' ? 2 : 1] : ''; },
@@ -168,7 +170,7 @@ const Msg = {
     if (send.who && !send.who.list.length && send.who.kin && !this.KIN.find(k => k[0] === send.who.kin)[3]) return null;   // "message the coach" with nobody saved: the AI can still write it
     this.cur = { text: P2.str(send.text, 1000), at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
   },
-  askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; return this.ask('who', { text: t(key), choices: l.length > 1 || !list ? [...l.map(c => this.who(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
+  askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; this.cur.shown = l.map(c => c.id); const twin = new Set(l.map(c => this.who(c))).size < l.length; return this.ask('who', { text: t(key), ...(twin && L() === 'en' ? { say: t('twNames') } : {}), choices: l.length > 1 || !list ? [...l.map(c => this.tag(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
   pick(r) {
     const ok = r.list.filter(c => this.callable(c)); if (ok.length > 1) return this.askWho('mgWhich', ok);
     if (ok.length === 1) { this.cur.id = ok[0].id; return this.cur.text ? this.review() : this.ask('what', { text: t('mgWhat', { who: this.who(ok[0]) }) }); }
@@ -176,7 +178,7 @@ const Msg = {
     if (!this.cur.save.kin && !this.cur.save.name) return this.askWho();
     return this.ask('nonum', { text: t('mgNoNum', { who: this.label(this.cur.save) }), choices: [t('mgSaveYes'), t('mgNo')] });
   },
-  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: who, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
+  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), tag = this.tag(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who: tag })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: tag, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
   label(s) { const k = this.kinName(s.kin); return s.name && k && s.name.toLowerCase() !== k.toLowerCase() ? `${s.name} (${k})` : s.name || k; },
   saveNext() {
     const s = this.cur.save; if (!s.name && !s.kin) return this.ask('sname', { text: t('mgNew') });
@@ -185,7 +187,7 @@ const Msg = {
     const old = this.same(s); const p = { who: this.label(s) }; const tail = old && P2.wa(old.phone) && P2.wa(old.phone) !== P2.wa(s.phone) ? ' ' + t('mgOld') : '';
     return this.ask('sok', { text: t('mgNumOk', { ...p, num: s.phone }) + tail, say: t('mgNumOk', { ...p, num: this.spoken(s.phone) }) + tail, choices: [t('mgSaveYes'), t('mgAgain'), t('cancel')] });
   },
-  same(s) { const n = (s.name || this.kinName(s.kin)).toLowerCase(); return State.get().contacts.find(c => (s.id && c.id === s.id) || (this.bare(c).toLowerCase() === n && (!s.kin || !this.kinOf(c) || this.kinOf(c) === s.kin))); },
+  same(s) { const n = (s.name || this.kinName(s.kin)).toLowerCase(), l = State.get().contacts; return l.find(c => s.id && c.id === s.id) || l.find(c => (this.bare(c).toLowerCase() === n && (!s.kin || !this.kinOf(c) || this.kinOf(c) === s.kin))); },
   store() {
     const st = State.get(), s = this.cur.save; let c = this.same(s);
     if (c) c.phone = s.phone; else { c = { id: uid(), name: (s.name || this.kinName(s.kin)).slice(0, 40), phone: s.phone, relation: this.kinName(s.kin), em: false }; st.contacts.push(c); }   // the family decides who is on the emergency card
@@ -196,7 +198,7 @@ const Msg = {
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));
     if (this.stop(text)) return this.end(t(c.save && !c.text ? 'mgNotSaved' : 'mgCancel'));
     if (c.step === 'who') {
-      const pool = State.get().contacts; const hit = pool.find(x => this.norm(this.who(x)) === this.norm(text)); if (hit) return this.pick({ list: [hit] });
+      const pool = State.get().contacts; const nth = c.shown?.length > 1 ? [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/, /^(?:the )?(?:fourth|4th|number four)(?: one)?$/].findIndex(r => r.test(this.norm(text))) : -1, same = pool.filter(x => this.norm(this.who(x)) === this.norm(text)), hit = pool.find(x => this.norm(this.tag(x)) === this.norm(text)) || (nth >= 0 ? pool.find(x => x.id === c.shown[nth]) : null) || (same.length === 1 ? same[0] : null); if (hit) return this.pick({ list: [hit] });
       let r = this.match(String(text).replace(/^(?:to|for|it's for|it is for|send it to|إلى|الى)\s+/iu, '')); if (r && c.list) { const l = r.list.filter(x => c.list.includes(x.id)); if (l.length) r = { ...r, list: l }; } if (r) return this.pick(r);
       const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
       if (c.miss++) { this.cur = null; return null; } return this.askWho();
@@ -248,7 +250,7 @@ const Msg = {
     const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
   },
   post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
-  speech(m) { const c = P2.arr(m.choices); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
+  speech(m) { const c = [...P2.arr(m.choices)]; if (L() === 'en' && m.say === t('twNames')) return m.say; c.forEach((x, i) => { c[i] = String(x).replace(/ …\d+$/, ''); }); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
   open(url) { if (!/^https:\/\/wa\.me\/\d{8,15}\?text=/.test(url)) return; if (InApp) location.href = url; else window.open(url, '_blank', 'noopener'); },
 };
 const _sendMsg = Act['send'];

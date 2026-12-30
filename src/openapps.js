@@ -11,8 +11,8 @@ Object.assign(STR.en, {
   oaSearch: 'In {app}, search for', oaBack: 'Welcome back! You are on the same step.', oaDid: 'Did you do it?', oaYes: 'Yes, next step', oaNot: 'Not yet', oaHelp: 'I need help',
   oaNoT: 'You don’t have the {app} app', oaWant: 'What do you want?', oaGet: 'Get the app', oaUse: 'Use the website', oaAsk: 'How do I do this step? “{step}” It is for: {title}.',
   hmT: 'Himma can help more', hmS: 'Calendar, WhatsApp', hmFoot: 'The calendar is off until you turn it on.',
-  cdT: 'My calendar', cdS: 'She sees when you are busy', cdWeb: 'Only in the Android app', cdQ: 'Let Himma see your calendar?', cdA: 'She only looks. She changes nothing.', cdB: 'Names of events stay on this phone.', cdAny: 'You can turn it off anytime', cdYes: 'Yes', cdNo: 'No',
-  cdOn: 'Himma can see when you are busy.', cdOff: 'The calendar is off.', cdRef: 'That is okay. Himma will not look at your calendar.', cdSet: 'Changed your mind? Allow it in the phone settings: Permissions, then Calendar.', cdOpen: 'Open phone settings', cdAll: 'All day', cdEv: 'Event', cdNew: 'Please update the app first', cdLab: 'From your calendar',
+  cdT: 'My calendar', cdS: 'She sees when you are busy', cdWeb: 'Only in the Android app', cdQ: 'Let Himma see your calendar?', cdA: 'She only looks. She changes nothing.', cdB: 'Names of events stay on this phone.', cdAny: 'You can turn it off anytime', cdYes: 'Yes', clNo: 'No',
+  cdOn: 'Himma can see when you are busy.', cdOff: 'The calendar is off.', cdRef: 'That is okay. Himma will not look at your calendar.', cdSet: 'Changed your mind? Allow it in the phone settings: Permissions, then Calendar.', cdOpen: 'Open phone settings', clAll: 'All day', cdEv: 'Event', cdNew: 'Please update the app first', cdLab: 'From your calendar',
   waT: 'WhatsApp', waA: 'Open WhatsApp right away', waAs: 'You asked for the message, so it opens at once', waB: 'Show me the message first', waBs: 'You check it, then you say yes', waQ: 'When you ask for a message', waFoot: 'You always press send in WhatsApp yourself.', waGo: 'Opening WhatsApp for {who}. Just press send.', waTap: 'Tap WhatsApp to open it.',
 });
 
@@ -85,7 +85,10 @@ Act['oa-help'] = () => {
   const s = RApp.cur; if (!s) return; RApp.mark(''); const q = t('oaAsk', { step: s.text, title: s.title }); UI.closeSheet();
   setTimeout(() => { RApp.asked = { q, s }; Chat.voice = false; Chat.ask(q); }, 280);
 };
-Act['oa-step'] = () => { if (RApp.last) RApp.last.draw(); };
+Act['oa-step'] = el => {   // the step of this answer, also after a new start of the app
+  const m = State.get().chat[+el?.dataset?.i], [k, n] = String(m?.oa || '').split('|'), i = parseInt(n, 10); if (!k || !(i > 0)) { if (RApp.last) RApp.last.draw(); return; }
+  if (k.startsWith('offer:')) { if (Offers.get(k.slice(6))) Offers.help(k.slice(6), i); return; } const g = Guide.build(k); if (g && i <= g.steps.length) Guide.open(g, i); else if (RApp.last?.key === m.oa) RApp.last.draw();
+};
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a.oalink')) RApp.left(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (RApp.out) RApp.out.hid = true; } else RApp.back(); });
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (RApp.out && locked !== true) { RApp.out.hid = true; RApp.back(); } return x; }; }
@@ -94,7 +97,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 /* without the AI: the step itself and where it comes from, not "I cannot do that" */
 { const _l = Chat.local; Chat.local = function (text, voice) {
   const a = RApp.asked; RApp.asked = null; if (!a || a.q !== text) return _l.apply(this, arguments); RApp.last = a.s;
-  const msg = { role: 'bot', local: true, text: [a.s.text, a.s.who ? `${t('gWho')}: ${a.s.who}.` : '', t('gConfirm')].filter(Boolean).join('\n'), go: 'oa-step' }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg);
+  const msg = { role: 'bot', local: true, text: [a.s.text, a.s.who ? `${t('gWho')}: ${a.s.who}.` : '', t('gConfirm')].filter(Boolean).join('\n'), go: 'oa-step', oa: a.s.key || '' }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg);
 }; }
 
 /* the guides: a search step inside an app opens that app too */
@@ -135,7 +138,7 @@ const Cal = {
   ahead(n) { this.load(); const out = []; for (let i = 0; i < n && out.length < 40; i++) { const k = addDays(todayKey(), i); this.busy(k).forEach(x => out.push({ date: k, day: this.weekday(k), ...x })); } return out.slice(0, 40); },
   set(on) { State.get().settings.calendar = on; this.list = []; this.at = 0; State.save(); if (on) this.load(true); },
   answer(ok) { if (!this.asking) return; this.asking = false; this.refused = !ok; this.set(!!ok); if (Easy.sub === 'set-cal') Easy.back(); else UI.render(); UI.toast(t(ok ? 'cdOn' : 'cdRef'), 5000); },
-  lines() { this.load(); const now = nowMin(); return this.day(todayKey()).filter(x => x.all || toMin(x.end) >= now).slice(0, 4).map(x => `<div class="tdline oacal"><time>${h(x.all ? t('cdAll') : fmtTime(x.time))}</time><span dir="auto"><i class="sr">${h(t('cdLab'))}: </i>${h(x.title)}</span></div>`).join(''); },
+  lines() { this.load(); const now = nowMin(); return this.day(todayKey()).filter(x => x.all || toMin(x.end) >= now).slice(0, 4).map(x => `<div class="tdline oacal"><time>${h(x.all ? t('clAll') : fmtTime(x.time))}</time><span dir="auto"><i class="sr">${h(t('cdLab'))}: </i>${h(x.title)}</span></div>`).join(''); },
 };
 HimmaNative.onCalendar = ok => Cal.answer(ok === true);
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (locked !== true && Cal.on()) { Cal.load(true); if (UI.tab === 'today' && !Easy.sub && !UI.sheetOpen) UI.render(); } return x; }; }
@@ -170,7 +173,7 @@ const HelpMore = {
       ${app && !on && Cal.refused ? `<div class="oahint"><p>${h(t('cdSet'))}</p>${typeof Native.appSettings === 'function' ? `<button class="btn block" data-act="oa-set">${h(t('cdOpen'))}</button>` : ''}</div>` : ''}
       <button class="oarow" data-act="ez-open" data-sub="set-wa"><span class="oai wa">${this.I.msg}</span><span class="ezt"><b>${h(t('waT'))}</b><span>${h(t(this.first() ? 'waB' : 'waA'))}</span></span><span class="chev">${ICON.chev}</span></button><p class="ezfoot oafoot">${h(t('hmFoot'))}</p>`;
   },
-  calHTML() { const li = k => `<li>${this.tick}<span>${h(t(k))}</span></li>`; return `<div class="oacard"><span class="oai cal big">${this.I.cal}</span><h2>${h(t('cdQ'))}</h2><ul>${li('cdA')}${li('cdB')}</ul><p class="oaq">${h(t('cdAny'))}</p><div class="oab"><button class="btn primary" data-act="oa-cal-yes">${h(t('cdYes'))}</button><button class="btn" data-act="ez-back">${h(t('cdNo'))}</button></div></div>`; },
+  calHTML() { const li = k => `<li>${this.tick}<span>${h(t(k))}</span></li>`; return `<div class="oacard"><span class="oai cal big">${this.I.cal}</span><h2>${h(t('cdQ'))}</h2><ul>${li('cdA')}${li('cdB')}</ul><p class="oaq">${h(t('cdAny'))}</p><div class="oab"><button class="btn primary" data-act="oa-cal-yes">${h(t('cdYes'))}</button><button class="btn" data-act="ez-back">${h(t('clNo'))}</button></div></div>`; },
   waHTML() { const f = this.first(), c = (v, a, b) => `<button class="oapick ${v === f ? 'on' : ''}" role="radio" aria-checked="${v === f}" data-act="oa-wa" data-v="${v ? 1 : 0}"><b>${h(t(a))}</b><span>${h(t(b))}</span></button>`; return `<p class="oaq" id="oaWaQ">${h(t('waQ'))}</p><div role="radiogroup" aria-labelledby="oaWaQ">${c(false, 'waA', 'waAs')}${c(true, 'waB', 'waBs')}</div><p class="ezfoot oafoot">${h(t('waFoot'))}</p>`; },
 };
 Object.assign(Easy.PARENT, { 'set-more': 'settings', 'set-cal': 'set-more', 'set-wa': 'set-more' });

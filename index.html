@@ -5367,7 +5367,7 @@ const Chat = {
     if (m.help) x += Help.html(m, i);
     const acts = [];
     if (m.undoId && st.undo && st.undo.ops && st.undo.id === m.undoId) acts.push(`<button class="btn sm" data-act="ai-undo">↺ ${t('undoAll')}</button>`);
-    if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
+    if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}" data-i="${i}">${h(t('openIt'))}</button>`);
     const active = Speech.reply === m;
     if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
     if (m.text && Natural.hides(this.words(m))) acts.push(`<button type="button" class="btn sm" data-act="msg-phone" data-i="${i}">${ICON.speak}<span>${h(t('spRead'))}</span></button>`);
@@ -5588,9 +5588,10 @@ Docs.start = function () {
   const note = $('#sheetBody .privacy'); if (note) note.textContent = ai ? `${t('photoModeAi')} ${t('sfPhoto')}` : t('photoModePhone');
 };
 const _ocrFromFile = Docs.fromFile;
-Docs.fromFile = async function (file) {
+/** noAi = the person just said "Not now": the phone reads it, and nobody asks again */
+Docs.fromFile = async function (file, noAi) {
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''); const S = State.get().settings;
-  let ai = (await Agent.health()) === 'online' && (isPdf || S.aiPhotos !== false); if (ai) ai = await Agent.ensureConsent();
+  let ai = !noAi && (await Agent.health()) === 'online' && (isPdf || S.aiPhotos !== false); if (ai) ai = await Agent.ensureConsent();
   const fail = (key) => UI.sheet(t('readLetter'), `<div class="alert warn">${ICON.warn}<div>${h(t(key))}</div></div>`, [{ label: t('pasteText'), cls: 'primary', onClick: () => { setTimeout(() => this.result({ title: '', text: '' }), 260); } }]);
   if (!ai) return isPdf ? fail('pdfNeedAgent') : _ocrFromFile.call(this, file);
   if (isPdf && file.size > 3e6) return fail('pdfTooBig');
@@ -7850,14 +7851,18 @@ const Park = {
     this.el.innerHTML = `<div class="cmhead"><button class="iconbtn" data-act="pk-close" aria-label="${h(t('close'))}">✕</button><h1>${h(t('pkT'))}</h1><button class="iconbtn pkset" data-act="pk-nav" aria-label="${h(t('pkNav'))}">${PkI.gear}</button></div>
       <form class="pksearch" id="pkForm" role="search"><button type="submit" aria-label="${h(t('search'))}">${Easy.I.search}</button><input id="pkQ" dir="auto" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="${h(t('pkFind'))}" aria-label="${h(t('pkFind'))}"><button type="button" data-act="pk-mic" aria-label="${h(t('pkMic'))}">${ICON.mic}</button></form>
       <div class="pkbar"><button class="pkme" data-act="pk-me">${Easy.I.compass}<span>${h(t('pkMe'))}</span></button><div class="pkseg" role="group" aria-label="${h(t('pkMap'))} / ${h(t('pkList'))}"><button data-act="pk-view" data-v="map">${h(t('pkMap'))}</button><button data-act="pk-view" data-v="list">${h(t('pkList'))}</button></div></div>
-      <div class="pkr" role="group" aria-label="${h(t('pkR'))}">${this.R.map(m => `<button data-act="pk-r" data-v="${m}">${h(this.span(m))}</button>`).join('')}</div>
+      <div class="pkr" role="group" aria-label="${h(t('pkR'))}"></div>
       <div id="pkMapBox"><div id="pkMap" class="cmmap"><p class="cmwait">${h(t('cmLoading'))}</p></div><div id="pkCross" hidden aria-hidden="true">${ICON.pin || PkI.chair}</div></div><p id="pkLive" class="sr" role="status"></p><div id="pkBody"></div>`;
     $('#pkForm').addEventListener('submit', e => { e.preventDefault(); this.search($('#pkQ').value); });
     this.map = this.layer = null; this.marks(); CMap.leaflet().then(() => this.draw()).catch(() => { const m = $('#pkMap'); if (m && !this.map) m.innerHTML = `<p class="cmwait">${h(t('cmNoMap'))}</p>`; });
     if (at?.ask) { $('#pkQ').value = at.ask; this.search(at.ask); } else if (at) this.load(at); else this.me();
   },
   close() { if (!this.isOpen()) return; Nav.cancel(); this.job++; this.tmp = 0; this.max = 60; if (Mic.active) Mic.listen(); try { this.map?.remove(); } catch (e) { } this.map = this.layer = null; this.el.classList.remove('show'); this.el.innerHTML = ''; document.body.classList.remove('board-open'); UI.render(); },
-  marks() { if (!this.isOpen()) return; $$('.pkr button', this.el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === this.r)); $$('.pkseg button', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === this.view)); $('.pkme', this.el).setAttribute('aria-pressed', !!this.at?.me); this.el.classList.toggle('list', this.view === 'list' && !this.adding); this.el.classList.toggle('adding', this.adding); },
+  /** the distances. One from a sentence ("within 15 km") gets its own button until another one is tapped. */
+  spans() { const l = [...new Set([...this.R, this.r])].sort((a, b) => a - b), e = $('.pkr', this.el); if (!e || e.dataset.l === l.join()) return; const on = e.contains(document.activeElement); e.dataset.l = l.join(); e.innerHTML = l.map(m => `<button data-act="pk-r" data-v="${m}">${h(this.span(m))}</button>`).join(''); if (on) $(`[data-v="${this.r}"]`, e)?.focus({ preventScroll: true }); },
+  /** what a person must know before going there: a permit, only customers, or families say it changed */
+  notes(s) { return [s.access ? this.access(s) : '', s.changed ? t('pkChanged') : ''].filter(Boolean); },
+  marks() { if (!this.isOpen()) return; this.spans(); $$('.pkr button', this.el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === this.r)); $$('.pkseg button', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === this.view)); $('.pkme', this.el).setAttribute('aria-pressed', !!this.at?.me); this.el.classList.toggle('list', this.view === 'list' && !this.adding); this.el.classList.toggle('adding', this.adding); },
   /** near me: the phone asks for the position. Without it: the person can search. */
   async me() { const j = ++this.job; this.redo = () => this.me(); this.state = 'loc'; this.opts = null; this.paint(); let p; try { p = await CMap.locate(); } catch (e) { if (j === this.job) { this.state = 'noloc'; this.at = null; this.all = []; this.paint(); this.draw(true); } return; } if (j !== this.job) return; if (!CMap.inUae(p)) { this.state = 'noloc'; this.at = null; this.all = []; this.paint(); UI.toast(t('cmNearOut'), 5000); return; } this.load({ ...p, me: true, name: '' }); },
   async load(at) { const j = ++this.job; this.redo = () => this.load(at); this.max = 60; this.at = at; this.state = 'load'; this.all = []; this.goo = this.opts = null; this.marks(); this.paint(); try { const l = await this.near(at); if (j !== this.job) return; this.all = l; this.state = 'ok'; } catch (e) { if (j !== this.job) return; this.state = 'off'; } this.paint(); this.draw(true); },
@@ -7872,7 +7877,7 @@ const Park = {
   icon(s) { return `<i class="pki ${s.kind}" aria-hidden="true">${s.kind === 'bay' ? PkI.chair : PkI.build}</i>`; },
   /** one result: the whole row is the button that starts the navigation */
   row(s) {
-    return `<article class="pkrow ${this.sel === s.id ? 'sel' : ''}" id="pk-${h(s.id)}"><button class="pkgo" data-act="pk-go" data-id="${h(s.id)}" aria-label="${h([t('pkGo'), this.title(s), this.far(s.km), t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'), t('pkL_' + s.label)].join('. '))}">${this.icon(s)}<span class="pkt"><b><bdi>${h(this.title(s))}</bdi></b><span class="pkd">${h([this.far(s.km), s.where ? this.where(s) : '', s.floor ? `${t('pkFloor')} ${s.floor}` : '', this.access(s)].filter(Boolean).join(' · '))}</span><span class="pkk ${s.kind}">${s.kind === 'bay' ? ICON.check : ICON.info}${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span><em class="pkl ${s.label}">${h(t('pkL_' + s.label))}</em>${s.changed ? `<em class="pkl new">${h(t('pkChanged'))}</em>` : ''}</span><span class="pkgob">${PkI.go}<span>${h(t('pkGo'))}</span></span></button><button class="pkinfo" data-act="pk-info" data-id="${h(s.id)}" aria-label="${h(t('pkInfo'))}: ${h(this.title(s))}">${ICON.info}</button></article>`;
+    return `<article class="pkrow ${this.sel === s.id ? 'sel' : ''}" id="pk-${h(s.id)}"><button class="pkgo" data-act="pk-go" data-id="${h(s.id)}" aria-label="${h([t('pkGo'), this.title(s), this.far(s.km), t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'), t('pkL_' + s.label), ...this.notes(s)].join('. '))}">${this.icon(s)}<span class="pkt"><b><bdi>${h(this.title(s))}</bdi></b><span class="pkd">${h([this.far(s.km), s.where ? this.where(s) : '', s.floor ? `${t('pkFloor')} ${s.floor}` : '', this.access(s)].filter(Boolean).join(' · '))}</span><span class="pkk ${s.kind}">${s.kind === 'bay' ? ICON.check : ICON.info}${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span><em class="pkl ${s.label}">${h(t('pkL_' + s.label))}</em>${s.changed ? `<em class="pkl new">${h(t('pkChanged'))}</em>` : ''}</span><span class="pkgob">${PkI.go}<span>${h(t('pkGo'))}</span></span></button><button class="pkinfo" data-act="pk-info" data-id="${h(s.id)}" aria-label="${h(t('pkInfo'))}: ${h(this.title(s))}">${ICON.info}</button></article>`;
   },
   where(s) { return s.where === 'street' ? '' : t('where_' + s.where); },
   /** draws the page and keeps the focus on the same button. Only the short line is read out, not the whole list. */
@@ -7903,7 +7908,7 @@ const Park = {
     try {
       if (!this.map) { fit = true; $('#pkMap').innerHTML = ''; this.map = LF.map('pkMap', { zoomControl: true, zoomAnimation: false }).setView(this.at ? [this.at.lat, this.at.lon] : [c[0], c[1]], this.at ? 15 : c[2]); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(this.map); try { this.map.attributionControl.setPrefix(''); } catch (e) { } this.layer = LF.layerGroup().addTo(this.map); }
       this.map.invalidateSize({ animate: false }); this.layer.clearLayers(); const { l } = this.shown();
-      l.slice(0, 150).slice().reverse().forEach(s => { const name = `${this.title(s)}, ${this.far(s.km)}, ${t(s.kind === 'bay' ? 'pkBay' : 'pkPlace')}`; LF.marker([s.lat, s.lon], { title: name, alt: name, keyboard: true, zIndexOffset: s.kind === 'bay' ? 500 : 0, icon: LF.divIcon({ className: 'pkpin ' + s.kind + (s.label === 'new' ? ' new' : ''), html: s.kind === 'bay' ? PkI.chair : PkI.build, iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(this.layer).on('click', () => this.go(s.id)).getElement()?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.go(s.id); } }); });
+      l.slice(0, 150).slice().reverse().forEach(s => { const name = `${this.title(s)}, ${[this.far(s.km), t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'), ...this.notes(s)].join(', ')}`; LF.marker([s.lat, s.lon], { title: name, alt: name, keyboard: true, zIndexOffset: s.kind === 'bay' ? 500 : 0, icon: LF.divIcon({ className: 'pkpin ' + s.kind + (s.label === 'new' ? ' new' : ''), html: s.kind === 'bay' ? PkI.chair : PkI.build, iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(this.layer).on('click', () => this.go(s.id)).getElement()?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.go(s.id); } }); });
       if (this.at) LF.circleMarker([this.at.lat, this.at.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1B5BE0', fillOpacity: 1, interactive: false }).addTo(this.layer);
       if (fit && !this.adding) { const pts = [...(this.at ? [[this.at.lat, this.at.lon]] : []), ...l.slice(0, 12).map(s => [s.lat, s.lon])]; if (pts.length > 1) this.map.fitBounds(LF.latLngBounds(pts).pad(.18), { maxZoom: 17, animate: false }); else if (this.at) this.map.setView([this.at.lat, this.at.lon], 15); }
       setTimeout(() => { try { this.map?.invalidateSize(); } catch (e) { } }, 60);
@@ -7949,7 +7954,7 @@ const Park = {
   async del(id) { try { await this.call('', { id, device: CMap.device(), remove: true }); delete this.mine()[id]; delete this.votes()[id]; State.save(); this.all = this.all.filter(s => s.id !== id); UI.closeSheet(); UI.toast(t('ofRemoved')); this.paint(); this.draw(); } catch (e) { UI.toast(t('pkOff'), 5000); } },
   mic() { if (Mic.active) { Mic.listen(); return; } Mic.listen(x => { if (this.help(x) || Talk.stops(x)) return; if (/^(?:close|go back|back|exit|اغلق|أغلق|سكر|رجوع|ارجع)[.!]?$/i.test(x.trim())) { this.close(); return; } const q = this.asks?.(x) || null, w = q ? q.near : x; if (!q && x.trim().split(/\s+/).length > 6) { UI.toast(t('pkQnf', { place: x.slice(0, 40) }), 5000); return; } if (q?.r) this.setR(q.r); if (!w) { this.me(); return; } if ($('#pkQ')) $('#pkQ').value = w; this.search(w); }, () => $('[data-act=pk-mic]')?.classList.remove('on')); $('[data-act=pk-mic]')?.classList.toggle('on', Mic.active); },
   /** a distance from one sentence counts only now. The saved one changes with a tap on the page. */
-  setR(m) { this.tmp = m ? this.R.find(x => x >= m) || 10000 : 0; },
+  setR(m) { this.tmp = m > 0 ? Math.min(this.FAR, m) : 0; },
 };
 Object.assign(Act, {
   'pk-open': () => Park.open(), 'pk-close': () => Park.close(), 'pk-me': () => { if ($('#pkQ')) $('#pkQ').value = ''; Park.me(); }, 'pk-again': () => (Park.redo || (() => Park.me()))(), 'pk-more': () => { Park.max += 60; Park.paint(); }, 'pk-mic': () => Park.mic(),
@@ -8194,9 +8199,9 @@ const Mission = {
         }
         const res = await Agent.call({ task: 'mission', v: 2, job: m.id.replace(/\d/g, d => 'ghijklmnop'[d]), mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
         m = this.get(id); if (!m || m.status !== 'running') return;
-        if (res.done || m.trail.length >= this.MAX_ROUNDS + 1) { this.finish(m, res.final || {}); break; }
+        if (res.done || m.trail.length >= this.MAX_ROUNDS + 1) { await this.end(m, res.final || {}); break; }
         const calls = P2.arr(res.calls).filter(cl => cl && [...this.LOOK, ...this.WRITE].includes(cl.name) && cl.input && typeof cl.input === 'object' && !Array.isArray(cl.input)).slice(0, 6).map(cl => ({ name: cl.name, input: cl.input }));
-        if (!calls.length) { this.finish(m, { message: P2.str(res.say, 1200) }); break; }
+        if (!calls.length) { await this.end(m, { message: P2.str(res.say, 1200) }); break; }
         m.cur = { say: P2.str(res.say, 600), calls }; if (m.cur.say) this.log(m, 'say', m.cur.say, ''); this.save(); this.paint(id);
       }
     } catch (e) {
@@ -8204,9 +8209,11 @@ const Mission = {
       if (m && m.status === 'running') { m.status = 'error'; m.err = e.status === 429 ? t('aiBusy') : e.server ? P2.str(e.message, 200) : t('msFail'); if (!e.server) Agent.reset(); }
     } finally { delete this.loops[id]; this.save(); this.paint(id); m = this.get(id); if (m && m.changes && m.status !== 'running' && !(UI.sheetOpen && !$('#msView'))) UI.render(); }
   },
+  /** a letter job is checked first against what the person said yes to (Task.rest) */
+  async end(m, f) { if (m.want) { const b4 = Actions.snap(); try { f = { ...f, family_todo: await Task.rest(m, f) }; } catch (e) { console.warn('letter check', e); } const ops = Undo.diff(b4); if (ops.length) m.ops = (m.ops || []).concat(ops); } this.finish(m, f); },
   finish(m, f) {
     m.status = 'done'; m.cur = null;
-    m.final = { message: P2.str(f.message, 1200), todo: P2.arr(f.family_todo).slice(0, 6).map(x => ({ text: P2.str(x, 200), done: false })).filter(x => x.text), choices: P2.arr(f.choices).slice(0, 3).map(x => P2.str(x, 40)).filter(Boolean), check_again: isKey(f.check_again) && f.check_again > todayKey() ? f.check_again : '' };
+    m.final = { message: P2.str(f.message, 1200), todo: P2.arr(f.family_todo).slice(0, m.want ? 16 : 6).map(x => ({ text: P2.str(x, 200), done: false })).filter(x => x.text), choices: P2.arr(f.choices).slice(0, 3).map(x => P2.str(x, 40)).filter(Boolean), check_again: isKey(f.check_again) && f.check_again > todayKey() ? f.check_again : '' };
     this.log(m, 'done', m.final.message || t('msDoneS'), '');
   },
   answer(id, yes) {
@@ -10501,7 +10508,7 @@ const Overlays = (() => {
       if (UI.sheetOpen) { UI.closeSheet(); push(name); return; }
       if (name === 'hm') { Himma.back(true); return; }
       if (name === 'ez') { Easy.back(true); return; }
-      if (name === 'ob') { Start.back(true); return; }
+      if (name === 'ob') { if (Start.back() === 'stay') push(name); return; }
       if (name === 'sv') { Easy.up(); return; }
       if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
       const v = views[name];
@@ -10534,7 +10541,9 @@ const Overlays = (() => {
     while (n-- > 0 && stack[stack.length - 1] === name) stack.pop();
     ask();
   }
-  return { stack, push, drop, ask };
+  /** exactly n steps of this kind stay */
+  function keep(name, n) { if (!useHistory()) return; let i = stack.filter(x => x === name).length; while (i > n && stack[stack.length - 1] === name) { stack.pop(); i--; } while (i++ < n) stack.push(name); ask(); }
+  return { stack, push, drop, keep, ask };
 })();
 
 /* ================= scene.js ================= */
@@ -10658,7 +10667,7 @@ Act['tog-moving'] = (el) => { const S = State.get().settings; S.moving = S.movin
    and are always read by the phone's own voice. Nothing is opened or saved without a clear yes. */
 Object.assign(STR.en, {
   contacts: 'People to call and message', addContact: 'Add person', mgSugg: 'Send a message', mgEm: 'Show on the emergency card',
-  mgWho: 'Who is the message for?', mgWhich: 'Which one?', mgWhat: 'What do you want to say to {who}?', mgReview: 'Your message to {who}:', mgAsk: 'Shall I send it to {who}?',
+  mgWho: 'Who is the message for?', mgWhich: 'Which one?', twNames: 'Two names are the same. Tap the right number, or say first or second.', mgWhat: 'What do you want to say to {who}?', mgReview: 'Your message to {who}:', mgAsk: 'Shall I send it to {who}?',
   mgYes: 'Yes, send it', mgNo: 'No', mgRepeat: 'Read it again', mgChange: 'Okay, not sent. What would you like to change?', mgText: 'The words', mgOther: 'The person',
   mgOpen: 'Opening WhatsApp for {who}. Your message is ready there. Press Send in WhatsApp.', mgCancel: 'Okay. Nothing was sent.', mgSay: 'I did not understand. Please say yes, no, or read it again.',
   mgNoNum: 'I don\'t have a number for {who} yet. Shall I save it now?', mgSaveYes: 'Yes, save it', mgNew: 'Who is it? For example, say: my sister Sara.', mgName: 'What is the name?', mgSkip: 'No name',
@@ -10705,7 +10714,7 @@ const Msg = {
       this.cur = { id: r.sms.id, text: r.sms.text, at: Date.now() }; return this.ask('wa', { text: t('mgSmsFail', { who }), choices: [t('sendWa'), t('cancel')] }); }
     return null;
   },
-  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: who, id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
+  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: this.tag(p), id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
   // family words people really say. `f` = close family or friend: Himmapod offers to save the number when it is missing
   KIN: [
     ['mother', 'Mother', 'الأم', 1, "mother|mom|mum|mommy|mummy|mama", 'أمي|امي|ماما|والدتي|الوالدة|الأم|الام|أم'],
@@ -10725,6 +10734,8 @@ const Msg = {
   bare(c) { return String(c.name || '').replace(/\s*[([].*?[)\]]\s*/g, ' ').trim() || String(c.name || '').trim(); },
   rel(c) { if (c.relation) return String(c.relation).trim(); const m = /[([](.+?)[)\]]/.exec(c.name || ''); return m ? m[1].trim() : ''; },
   who(c) { const n = this.bare(c), r = this.rel(c); return r && r.toLowerCase() !== n.toLowerCase() ? `${n} (${r})` : n; },
+  /** a name on a button. Two contacts that look the same get the last digits of their number too, so the right one is chosen (only on the screen). */
+  tag(c, l) { const w = this.who(c), n = P2.wa(c.phone), same = (l || State.get().contacts).filter(x => x.id !== c.id && this.callable(x) && this.norm(this.who(x)) === this.norm(w)).map(x => P2.wa(x.phone)).filter(x => x !== n); if (!same.length) return w; let k = 4; while (k < n.length && same.some(x => x.slice(-k) === n.slice(-k))) k++; return `${w} …${n.slice(-k)}`; },
   kinOf(c) { const s = `${this.rel(c)} ${this.rel(c) ? '' : c.name}`; const k = this.KIN.find(x => this.rx(x).any.test(s)); return k ? k[0] : ''; },
   callable(c) { return !!c && P2.wa(c.phone).length >= 8; },
   kinName(key) { const k = this.KIN.find(x => x[0] === key); return k ? k[L() === 'ar' ? 2 : 1] : ''; },
@@ -10821,7 +10832,7 @@ const Msg = {
     if (send.who && !send.who.list.length && send.who.kin && !this.KIN.find(k => k[0] === send.who.kin)[3]) return null;   // "message the coach" with nobody saved: the AI can still write it
     this.cur = { text: P2.str(send.text, 1000), at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
   },
-  askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; return this.ask('who', { text: t(key), choices: l.length > 1 || !list ? [...l.map(c => this.who(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
+  askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; this.cur.shown = l.map(c => c.id); const twin = new Set(l.map(c => this.who(c))).size < l.length; return this.ask('who', { text: t(key), ...(twin && L() === 'en' ? { say: t('twNames') } : {}), choices: l.length > 1 || !list ? [...l.map(c => this.tag(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
   pick(r) {
     const ok = r.list.filter(c => this.callable(c)); if (ok.length > 1) return this.askWho('mgWhich', ok);
     if (ok.length === 1) { this.cur.id = ok[0].id; return this.cur.text ? this.review() : this.ask('what', { text: t('mgWhat', { who: this.who(ok[0]) }) }); }
@@ -10829,7 +10840,7 @@ const Msg = {
     if (!this.cur.save.kin && !this.cur.save.name) return this.askWho();
     return this.ask('nonum', { text: t('mgNoNum', { who: this.label(this.cur.save) }), choices: [t('mgSaveYes'), t('mgNo')] });
   },
-  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: who, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
+  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), tag = this.tag(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who: tag })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: tag, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
   label(s) { const k = this.kinName(s.kin); return s.name && k && s.name.toLowerCase() !== k.toLowerCase() ? `${s.name} (${k})` : s.name || k; },
   saveNext() {
     const s = this.cur.save; if (!s.name && !s.kin) return this.ask('sname', { text: t('mgNew') });
@@ -10838,7 +10849,7 @@ const Msg = {
     const old = this.same(s); const p = { who: this.label(s) }; const tail = old && P2.wa(old.phone) && P2.wa(old.phone) !== P2.wa(s.phone) ? ' ' + t('mgOld') : '';
     return this.ask('sok', { text: t('mgNumOk', { ...p, num: s.phone }) + tail, say: t('mgNumOk', { ...p, num: this.spoken(s.phone) }) + tail, choices: [t('mgSaveYes'), t('mgAgain'), t('cancel')] });
   },
-  same(s) { const n = (s.name || this.kinName(s.kin)).toLowerCase(); return State.get().contacts.find(c => (s.id && c.id === s.id) || (this.bare(c).toLowerCase() === n && (!s.kin || !this.kinOf(c) || this.kinOf(c) === s.kin))); },
+  same(s) { const n = (s.name || this.kinName(s.kin)).toLowerCase(), l = State.get().contacts; return l.find(c => s.id && c.id === s.id) || l.find(c => (this.bare(c).toLowerCase() === n && (!s.kin || !this.kinOf(c) || this.kinOf(c) === s.kin))); },
   store() {
     const st = State.get(), s = this.cur.save; let c = this.same(s);
     if (c) c.phone = s.phone; else { c = { id: uid(), name: (s.name || this.kinName(s.kin)).slice(0, 40), phone: s.phone, relation: this.kinName(s.kin), em: false }; st.contacts.push(c); }   // the family decides who is on the emergency card
@@ -10849,7 +10860,7 @@ const Msg = {
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));
     if (this.stop(text)) return this.end(t(c.save && !c.text ? 'mgNotSaved' : 'mgCancel'));
     if (c.step === 'who') {
-      const pool = State.get().contacts; const hit = pool.find(x => this.norm(this.who(x)) === this.norm(text)); if (hit) return this.pick({ list: [hit] });
+      const pool = State.get().contacts; const nth = c.shown?.length > 1 ? [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/, /^(?:the )?(?:fourth|4th|number four)(?: one)?$/].findIndex(r => r.test(this.norm(text))) : -1, same = pool.filter(x => this.norm(this.who(x)) === this.norm(text)), hit = pool.find(x => this.norm(this.tag(x)) === this.norm(text)) || (nth >= 0 ? pool.find(x => x.id === c.shown[nth]) : null) || (same.length === 1 ? same[0] : null); if (hit) return this.pick({ list: [hit] });
       let r = this.match(String(text).replace(/^(?:to|for|it's for|it is for|send it to|إلى|الى)\s+/iu, '')); if (r && c.list) { const l = r.list.filter(x => c.list.includes(x.id)); if (l.length) r = { ...r, list: l }; } if (r) return this.pick(r);
       const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
       if (c.miss++) { this.cur = null; return null; } return this.askWho();
@@ -10901,7 +10912,7 @@ const Msg = {
     const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
   },
   post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
-  speech(m) { const c = P2.arr(m.choices); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
+  speech(m) { const c = [...P2.arr(m.choices)]; if (L() === 'en' && m.say === t('twNames')) return m.say; c.forEach((x, i) => { c[i] = String(x).replace(/ …\d+$/, ''); }); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
   open(url) { if (!/^https:\/\/wa\.me\/\d{8,15}\?text=/.test(url)) return; if (InApp) location.href = url; else window.open(url, '_blank', 'noopener'); },
 };
 const _sendMsg = Act['send'];
@@ -12271,7 +12282,7 @@ const Offers = {
       visit ? [{ label: t('ofPlan'), cls: 'primary', onClick: () => { const g = t('ofPlanGoal', { place: this.name(o) }); setTimeout(() => Mission.start(g, g), 280); } }] : []);
   },
   /** how this offer is reached: apply on a page, go to a store, or go there */
-  way(o) { return o.way || ['darb', 'adtaxi'].includes(o.id) ? 'apply' : o.cat === 'phone' && o.official ? 'store' : 'visit'; },
+  way(o) { return o.way || (['darb', 'adtaxi'].includes(o.id) ? 'apply' : o.cat === 'phone' && o.official ? 'store' : 'visit'); },
   steps(o) {
     const w = this.way(o), page = o.url ? `<a class="btn block primary glink" target="_blank" rel="noopener" href="${h(o.url)}">${ICON.map}<span>${h(t('ofPage'))}</span></a>` : '', B = (act, ic, k, id) => `<button class="btn block" data-act="${act}"${id ? ` data-id="${h(id)}"` : ''}>${ic}<span>${h(t(k))}</span></button>`, ask = B('offer-ask', ICON.msg, 'ofHAsk', o.id), sign = B('hc-open', ICON.speak, 'hcOpen');
     const card = o.card === false ? [] : [{ text: t('ofH1'), html: (MyCard.has.front ? B('mc-open', McIC.pic, 'mcShow') : '') + B('offer-card', ICON.info, 'ofHNo') }]; return [...card, { text: (o.how ? this.tx(o.how) : t('ofShow')) + (o.id === 'adtaxi' ? ' ' + t('ofHApply') : ''), html: page },
@@ -13242,7 +13253,7 @@ const HimmaFace = (() => {
 Object.assign(STR.en, {
   gtT: 'Give me a task.', gtS: 'I’ll help you get it done.', gtSee: 'See what I can do', gtWhat: 'What should I do?', gtLetter: 'Do what a letter says', gtVisit: 'Plan a visit', gtWeek: 'Check my week',
   gtShow: 'Show me the letter', gtCam: 'Take a photo', gtPic: 'Choose a photo or PDF', gtSample: 'Try a sample letter', gtPriv: 'The AI reads the photo. Cover anything private first, like ID or phone numbers.',
-  gtRead: 'Reading your letter…', gtSays: 'Here is what it says', gtNew: '{what}: new days', gtFrom: 'It starts on {date}', gtOld: 'The old days end', gtAll: 'Read the whole letter', gtMore: '{n} more in the letter',
+  gtRead: 'Reading your letter…', gtSays: 'Here is what it says', gtNew: '{what}: new days', gtFrom: 'It starts on {date}', gtOld: 'The old days end', gtAll: 'Read the whole letter', ltMiss: 'Not in your plan yet: {what}. Please add it.', ltNoTime: 'The letter has no time. Please check it.', ltAskTime: 'Ask for the time: {what}', ltCheck: 'Check the time. The letter says: {what}',
   gtQSwap: 'Shall I put the new days in your plan and stop the old ones ({when})?', gtQPlan: 'Shall I put this in your plan?', gtNone: 'I found nothing to plan in this letter.', gtKept: 'Okay. Nothing was changed.',
   gtWork: 'Working on it…', gtNext: 'Next step…', gtOne: 'One question', gtClose: 'Two things too close together', gtQMove: 'Can I move {title} to {to}?', gtQStop: 'Can I stop {title} ({when})?', gtQBen: 'Can I update {title}? {what}', gtQAdd: 'Can I add a reminder? {title}, {when}', gtQPlace: 'Can I save {name}?',
   gtDone: 'Done!', gtBad: 'That did not work', gtAgain: 'Try again', gtWhy: 'What I did and why', gtMsg: 'See the message', gtTodo: 'For you to do', gtReady: 'Himma finished your task.',
@@ -13360,18 +13371,28 @@ const Task = {
   },
   days(l) { return l.map(d => t('days')[d]).join(' · '); },
   row(icon, title, sub, cls = '') { return `<div class="gtfx ${cls}">${icon}<span><b dir="auto">${h(title)}</b>${sub ? `<span dir="auto">${h(sub)}</span>` : ''}</span></div>`; },
-  /** the letter in three short lines. Whatever does not fit is counted, and the whole letter is one tap away. */
+  /** is this date of the letter the regular session itself? Only when the day, the time and the name fit. With any doubt it is a line of its own. */
+  isSession(d, s) {
+    if (!s || !s.days.includes(parseKey(d.date).getDay()) || (s.start && d.date < s.start) || (d.time ? d.time !== s.time : d.date !== s.start)) return false;
+    const a = this.sense(d.what), b = this.sense(s.what); return !a.length || a.some(x => b.includes(x));
+  },
+  /** the words that say what it is: without "new", "class", "for" and without the names of the family */
+  sense(x) {
+    const p = State.get(), names = `${p.person.name || ''} ${p.user.name || ''}`.toLowerCase().split(/\s+/);
+    return String(x || '').toLowerCase().normalize('NFKD').split(/[^\p{L}\p{M}]+/u).filter(a => a.length > 2 && !names.includes(a) && !/^(?:the|and|for|from|our|your|has|have|will|with|first|new|next|start|starts|begin|begins|day|days|time|times|date|regular|weekly|every|therapy|session|sessions|class|classes|lesson|lessons|جلسة|الجلسة|جلسات|الجلسات|علاج|العلاج|أول|اول|الأولى|جديدة|الجديدة|بداية|موعد|مواعيد|حصة)$/.test(a));
+  },
+  /** the letter in short lines. Everything that a yes puts in the plan is here, nothing is only counted. */
   facts() {
     const e = this.ex, s = e.session, out = [], day = d => fmtDate(d, { abs: true });
     if (s) { out.push(['week', t('gtNew', { what: s.what }), `${this.days(s.days)} · ${fmtTime(s.time)}`]); if (s.start) out.push(['week', t('gtFrom', { date: day(s.start) }), s.old ? t('gtOld') : '']); }
-    e.dates.filter(d => !s || !(d.date === s.start || (d.time === s.time && s.days.includes(parseKey(d.date).getDay())))).forEach(d => out.push(['week', d.what || t('ezPlan'), `${day(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`]));
+    e.dates.filter(d => !this.isSession(d, s)).forEach(d => out.push(['week', d.what || t('ezPlan'), `${day(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`]));
     e.todo.forEach(x => out.push(['bag', x, '']));
     return out;
   },
   found() {
     const e = this.ex, all = this.facts(), act = !!(e.session || e.dates.length || e.todo.length);
     const q = !act ? t('gtNone') : this.old ? t('gtQSwap', { when: Mission.rwhen(this.old) }) : t('gtQPlan');
-    return `<div class="gtpan">${all.length ? all.slice(0, 3).map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}${all.length > 3 ? `<p class="gtmore">${h(t('gtMore', { n: all.length - 3 }))}</p>` : ''}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
+    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
   },
 
   /* ---------- the job at work ---------- */
@@ -13426,7 +13447,7 @@ const Task = {
     const m = this.step === 'work' ? this.m() : null; const q = this.ask(m);
     if (q) return `${this.again(m) ? t('sfAgain') + ' ' : ''}${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
     if (m?.status === 'done') return `${t('gtDone')} ${m.final?.message || ''}`.trim();
-    if (this.step === 'found') { const f = this.facts().slice(0, 3).map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
+    if (this.step === 'found') { const f = this.facts().map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
     if (this.step === 'list') return `${this.title()} ${[t('gtLetter'), t('gtVisit'), t('gtWeek')].join(', ')}.`;
     return this.title();
   },
@@ -13441,8 +13462,8 @@ const Task = {
   sample() { const start = addDays(todayKey(), ((8 - new Date().getDay()) % 7) || 7); return t('msDemoLetter', { start: fmtDate(start, { abs: true, year: true }), name: State.get().person.name || 'Omar' }); },
   async letter({ file, text }) {
     const pdf = file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')), S = State.get().settings;
-    let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); if (ai) ai = await Agent.ensureConsent();
-    if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
+    let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); const no = ai && !(await Agent.ensureConsent()); if (no) ai = false;   // no = "Not now", just said
+    if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file, no); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
     if (pdf && file.size > 3e6) { this.src = { err: t('pdfTooBig') }; Himma.task('bad'); return; }
     if (text && text.length > Docs.MAX) { UI.toast(t('sfLong', { what: t('docText'), n: text.length - Docs.MAX }), 7000); return; }   // never read only a part of it
     this.drop(); this.src = { text, name: file?.name, url: file && !pdf ? URL.createObjectURL(file) : '' }; const run = ++this.run; Himma.task('read');
@@ -13464,8 +13485,30 @@ const Task = {
   accept() {
     const x = this.src, old = this.old, s = this.ex?.session; if (this.step !== 'found' || !x?.text) return;
     if (old && Mission.sig(State.get().reminders.find(r => r.id === old.id && r.active !== false)) !== this.oldSig) { this.old = this.before(s); this.oldSig = Mission.sig(this.old); UI.toast(t('sfAgain'), 5000); Himma.task('found'); return false; }   // not the days that were shown: ask again
-    const ask = t('gtGLetter'), goal = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}\n\nLETTER "${x.title || t('gtLetter')}":\n${x.text.slice(0, 6000)}`;
-    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], okSig: this.oldSig, from: s.start } : null);
+    const ask = t('gtGLetter'), want = this.want(), head = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}${this.yes(want)}\n\nLETTER "${x.title || t('gtLetter')}":\n`, room = Math.max(1000, Math.min(6000, 8900 - head.length));
+    Mission.start(head + (x.text.length > room ? x.text.slice(0, room) + '\n[The letter is longer. The list above has everything the family said yes to.]' : x.text), `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, { want, ...(old ? { okStop: [old.id], okSig: this.oldSig, from: s.start } : {}) });
+  },
+  /** what the person said yes to, as plain facts: it goes with the job, and Task.rest checks it at the end */
+  want() { const e = this.ex, s = e.session, tk = todayKey(); return { ...(s ? { session: { what: s.what, days: s.days, time: s.time, start: s.start } } : {}), dates: e.dates.filter(d => d.date >= tk && !this.isSession(d, s)).map(d => ({ what: d.what || t('kind_appointment'), date: d.date, time: d.time, kind: d.kind })), todo: e.todo }; },
+  yes(w) {
+    const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], l = [...(w.session ? [`Every ${w.session.days.map(d => D[d]).join(' and ')} at ${w.session.time}${w.session.start ? `, from ${w.session.start}` : ''}: ${w.session.what}`] : []), ...w.dates.map(d => `${d.date}${d.time ? ' at ' + d.time : ' (no time in the letter)'}: ${d.what}`), ...w.todo.map(x => `To do for the family: ${x}`)];
+    return l.length ? `\n\nTHE FAMILY SAID YES TO ALL OF THIS (put every date in the plan, and every task in family_todo):\n${l.map(x => '- ' + x).join('\n')}` : '';
+  },
+  /** before a letter job is done: nothing that got a yes may be missing. What the agent forgot is added here; what cannot be added is said. Returns the lines for "For you to do". */
+  async rest(m, f) {
+    const w = m.want, miss = [], todo = P2.arr(f.family_todo).map(x => P2.str(x, 200)); if (!w) return todo; const used = new Map(), alike = (a, b) => { const l = this.sense(b); return this.sense(a).some(x => l.includes(x)); };
+    const made = m.trail.flatMap(r => r.calls).filter(c => c.name === 'add_reminder' && /"done":true/.test(String(c.result))).map(c => c.input || {}), add = async (input, say) => { const r = await Mission.exec(m, { name: 'add_reminder', input }); if (!/"done":true/.test(String(r))) miss.push(t('ltMiss', { what: say })); };
+    const s = w.session, has = () => State.get().reminders.some(r => r.active !== false && !r.once && r.time === s.time && s.days.every(d => P2.arr(r.days).includes(d)) && (!r.until || r.until > (s.start || todayKey()))); if (s && !has()) await add({ title: s.what, kind: 'therapy', days: s.days, time: s.time, start: s.start || undefined }, `${s.what}, ${this.days(s.days)}, ${fmtTime(s.time)}`);
+    // one reminder counts for one line of the letter: first the same time and name, then the same time, then the same name at another time
+    const at = (i, d) => !d.time || P2.time(i.time) === d.time; [(i, d) => at(i, d) && alike(i.title, d.what), at, (i, d) => alike(i.title, d.what)].forEach(fits => P2.arr(w.dates).forEach(d => { if ([...used.values()].includes(d)) return; const i = made.find(i => i.date === d.date && !used.has(i) && fits(i, d)); if (i) used.set(i, d); }));
+    for (const d of P2.arr(w.dates)) {
+      if (d.date < todayKey()) continue; const got = [...used].find(x => x[1] === d); if (got) { if (!at(got[0], d)) miss.push(t('ltCheck', { what: `${d.what}, ${fmtDate(d.date, { abs: true })}, ${fmtTime(d.time)}` })); continue; }
+      if (Sched.on(d.date).some(o => o.r.kind !== 'medicine' && !o.r.way && (!d.time || o.time === d.time) && alike(o.r.title, d.what))) continue;
+      const say = `${d.what}, ${fmtDate(d.date, { abs: true })}${d.time ? ', ' + fmtTime(d.time) : ''}`; await add({ title: d.what, kind: d.kind, date: d.date, time: d.time || '09:00', notes: d.time ? '' : t('ltNoTime') }, say); if (!d.time) miss.push(t('ltAskTime', { what: say }));
+    }
+    if (s && has()) for (const id of P2.arr(m.okStop)) { const r = State.get().reminders.find(x => x.id === id); if (r && r.active !== false && !r.until && !m.trail.some(x => x.calls.some(c => c.name === 'stop_reminder' && String(c.input?.occ || '').startsWith(id + '|')))) await Mission.exec(m, { name: 'stop_reminder', input: { occ: `${id}|${todayKey()}`, from: m.from || undefined } }); }
+    const known = new Set([...todo, ...made.map(i => `${i.title || ''} ${i.notes || ''}`)].flatMap(x => this.sense(x))); P2.arr(w.todo).forEach(x => { const l = this.sense(x); if (l.filter(a => known.has(a)).length < Math.max(1, l.length / 2)) todo.push(x); });
+    return [...miss, ...todo];
   },
   visit(text) { text = P2.str(text, 160).trim(); if (text.length < 3) { $('#gtWhere')?.focus(); return; } Mission.start(t('gtGVisit', { text }), `${t('gtVisit')}: ${text}`); },
   week() { Mission.start(t('gtGWeek'), t('gtWeek')); },
@@ -13496,7 +13539,7 @@ document.addEventListener('submit', e => { if (e.target.closest('.gtform')) e.pr
 Act['gt-yes'] = () => { Speech.stop(); Task.accept(); }; Act['gt-no'] = () => { Speech.stop(); Himma.task(''); UI.toast(t('gtKept')); };
 Act['gt-all'] = () => { const x = Task.src; if (x) { Speech.stop(); Docs.result({ title: x.title || '', text: x.text, explain: Task.ex }); } };
 Act['gt-why'] = el => { Speech.stop(); Mission.sheet(el.dataset.id); };
-Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, okSig: m.okSig, from: m.from } : null); };
+Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop || m.want ? { ...(m.okStop ? { okStop: m.okStop, okSig: m.okSig, from: m.from } : {}), ...(m.want ? { want: m.want } : {}) } : null); };
 Act['ms-new'] = () => Himma.task('list');
 Mission.newSheet = () => Himma.task('list');
 
@@ -14569,10 +14612,10 @@ Act['wl-next'] = () => Welcome.next();
     if (m.park.opts) { const i = m.park.opts.findIndex((o, j) => Know.norm(m.choices[j]) === Know.norm(text) || Know.norm(o.name) === Know.norm(text)); return i < 0 ? null : { at: m.park.opts[i], r: m.park.r, go: m.park.go }; }
     return P2.arr(m.parks).length && YES.test(s) ? { spot: m.parks[0] } : null;
   };
-  const snap = s => ({ id: s.id, kind: s.kind, label: s.label, name: s.name, lat: s.lat, lon: s.lon, km: Math.round(s.km * 100) / 100, where: s.where || '', floor: s.floor || '', changed: s.changed === true });   // 10 m steps: not enough to work out where the person was
-  Park.chatCard = (s, i, j) => `<button class="knp pkc" data-act="pk-chat" data-i="${i}" data-j="${j}">${Park.icon(s)}<span><b dir="auto">${h(Park.title(s))} · ${h(Park.far(s.km))}</b><span>${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span><span class="pkl ${h(s.label)}">${h(t('pkL_' + s.label))}</span>${s.changed ? `<span class="pkl new">${h(t('pkChanged'))}</span>` : ''}</span>${PkI.go}</button>`;
+  const snap = s => ({ id: s.id, kind: s.kind, label: s.label, name: s.name, lat: s.lat, lon: s.lon, km: Math.round(s.km * 100) / 100, where: s.where || '', floor: s.floor || '', access: s.access || '', changed: s.changed === true });   // 10 m steps: not enough to work out where the person was
+  Park.chatCard = (s, i, j) => `<button class="knp pkc" data-act="pk-chat" data-i="${i}" data-j="${j}">${Park.icon(s)}<span><b dir="auto">${h(Park.title(s))} · ${h(Park.far(s.km))}</b><span>${h(t(s.kind === 'bay' ? 'pkBay' : 'pkPlace'))}</span>${s.access ? `<span class="pkac">${h(Park.access(s))}</span>` : ''}<span class="pkl ${h(s.label)}">${h(t('pkL_' + s.label))}</span>${s.changed ? `<span class="pkl new">${h(t('pkChanged'))}</span>` : ''}</span>${PkI.go}</button>`;
   Act['pk-chat'] = el => { const s = State.get().chat[+el.dataset.i]?.parks?.[+el.dataset.j]; if (s) Nav.go(s); };
-  Act['pk-show'] = () => { const m = State.get().chat.slice().reverse().find(x => x.park); Park.open(m?.park.near || null); };
+  Act['pk-show'] = el => { const c = State.get().chat, m = c[+el?.dataset?.i]?.park ? c[+el.dataset.i] : c.slice().reverse().find(x => x.park); if (m) Park.setR(m.park.r); Park.open(m?.park.near || null); };   // the place and the distance of this answer, not of the newest one
 
   /** the search behind an answer. Returns the message for the chat, and the spot to go to when the person clearly asked for it. */
   Park.answer = async q => {
@@ -14584,7 +14627,7 @@ Act['wl-next'] = () => Welcome.next();
     Park.setR(q.r); const inside = q.r ? l.filter(s => s.km * 1000 <= q.r) : l, first = (inside.length ? inside : l)[0], two = (inside.length ? inside : l).slice(0, 3), none = q.r && !inside.length;
     const say = [none ? t('pkQfar', { d: Park.span(q.r) }) : '', t('pkQ1', { name: Park.title(first), d: Park.far(first.km) }), first.where && first.where !== 'street' ? Park.where(first) + '.' : '', first.kind === 'place' ? t('pkWarn') : first.label === 'new' ? '' : t('pkQbay'), first.label === 'new' ? t('pkL_new') + '.' : '', first.changed ? t('pkChanged') : '', first.access ? Park.access(first) + '.' : '', q.free ? t('pkFree') : ''].filter(Boolean).join(' '), sure = first.label !== 'new' && !first.changed && !first.access && !EMIRATES.some(e => at.name && Know.norm(at.name).includes(Know.norm(e))),   // not sure, or a whole emirate: she asks first
       go = q.go && !none && sure && !window.Lock?.on;
-    return { msg: { text: go ? `${say} ${Nav.pref() ? t('pkOpen', { app: Nav.name(Nav.pref()) }) + '…' : ''}`.trim() : say, tail: go ? '' : t('pkQgo'), parks: two.map(snap), go: 'pk-show', park: { at: Date.now(), near: at.me ? null : { name: at.name, area: at.area, lat: at.lat, lon: at.lon } } }, spot: go ? first : null };
+    return { msg: { text: go ? `${say} ${Nav.pref() ? t('pkOpen', { app: Nav.name(Nav.pref()) }) + '…' : ''}`.trim() : say, tail: go ? '' : t('pkQgo'), parks: two.map(snap), go: 'pk-show', park: { at: Date.now(), r: q.r || 0, near: at.me ? null : { name: at.name, area: at.area, lat: at.lat, lon: at.lon } } }, spot: go ? first : null };
   };
 
   const _s = Act.send; Act.send = async function () {
@@ -14864,6 +14907,7 @@ Act['old-chat'] = () => {
   const chk = typeof FamCheck !== 'undefined' ? FamCheck.html(FamCheck.of(m), m.id) : '';
   return `<div id="msView" data-id="${id}"><div class="nejob"><p class="nedone">${ICON.check}<span>${h(t('gtDone'))}</span></p>${chk}
     ${f.message ? `<p class="neline" dir="auto">${h(f.message)}${f.check_again ? `<br><span class="small">${h(t('msAgainOn', { date: fmtDate(f.check_again, { abs: true, year: f.check_again.slice(0, 4) !== todayKey().slice(0, 4) }) }))}</span>` : ''}</p>` : ''}
+    ${m.offer && Offers.get(m.offer) ? box('neoffer', t('ofUsed'), Offers.card(Offers.get(m.offer))) : ''}
     ${(m.drafts || []).map((d, j) => Draft.html(d, { attr: `data-id="${id}" data-j="${j}"`, copy: 'ms-copy' })).join('')}
     ${todo ? box('main', t('nePack', { n: f.todo.length }), todo, this.neOpen === m.id) : ''}
     ${f.choices.length ? box('', t('neMore'), `<div class="choices">${f.choices.map(c => `<button class="choice" data-act="ms-choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`) : ''}
@@ -14874,28 +14918,45 @@ Act['old-chat'] = () => {
 
 /* ================= check.js ================= */
 /* Himmapod 5.0 — what makes Himma different: she thinks about the person first, and she shows it.
-   1. FamCheck: when a visit is planned, four pictures: time, what fits this person (quiet room or wheelchairs), PoD parking, entrance.
+   1. FamCheck: when a visit is planned, four pictures: time, what fits this person (a quiet place or wheelchairs, in the words of the offer), PoD parking, entrance.
       Green = known and good, yellow = nobody has told us yet, orange = known to be missing. Only facts from the plan, the offers, the map and families.
    2. Way: "Shall I show you the way?" today, or a reminder one hour before on the day, with the way ready. After the visit one question about PoD parking.
    3. Help: "Can you help me?" She asks what kind of help first, and then shows real things to do. All of it works without the AI. */
 Object.assign(STR.en, {
-  fcTime: 'Time', fcQuiet: 'Quiet room', fcChair: 'Wheelchair', fcPark: 'Parking', fcDoor: 'Entrance',
-  fcTime_y: 'You have time', fcTime_n: 'Something else is close to this time', fcQuiet_y: 'There is a quiet room', fcChair_y: 'There are wheelchairs to use', fcPark_y: 'It has PoD parking', fcPark_u: 'PoD parking: I don’t know yet', fcPark_n: 'I found no PoD parking', fcDoor_y: 'Step-free entrance', fcDoor_u: 'Step-free entrance: I don’t know yet', fcDoor_n: 'The entrance has steps',
-  fcKey: '? = not known yet', fcAll: 'Good news! {place} is ready for you. {when}.', fcSay: '{place}, {when}. {good}{bad}', fcDont: 'I don’t know about the {list} yet.', fcAnd: 'and', fcW_park: 'parking', fcW_door: 'entrance', fcSee: 'Tap a picture to read more',
+  fcTime: 'Time', fcQuiet: 'Quiet place', fcChair: 'Wheelchair', fcPark: 'Parking', fcDoor: 'Entrance',
+  fcTime_y: 'You have time', fcTime_n: 'Something else is close to this time', fcTime_u: 'Nothing else in my plan. I cannot see your calendar that far ahead', fcOne: 'There is a {x}', fcMany: 'There are {x}', fcPark_y: 'It has PoD parking', fcPark_u: 'PoD parking: I don’t know yet', fcPark_n: 'I found no PoD parking', fcDoor_y: 'Step-free entrance', fcDoor_u: 'Step-free entrance: I don’t know yet', fcDoor_n: 'The entrance has steps',
+  fcKey: '? = not known yet', fcAll: 'Good news! {place} is ready for you. {when}.', fcSay: '{place}, {when}. {good}{bad}', fcDont: 'I don’t know about the {list} yet.', fcAnd: 'and', fcW_time: 'your calendar that day', fcW_park: 'parking', fcW_door: 'entrance', fcSee: 'Tap a picture to read more',
   wyQ: 'Shall I show you the way?', wyYes: 'Yes', wyLater: 'Later', wyDay: 'I will remind you on {day}, with the way ready.', wyNow: 'Show me the way now', wyT: 'Time to go: {place}', wyOpen: 'Opening the map…', wyAsk: 'Did you find PoD parking at {place}?', wyNo: 'No', wyNl: 'I didn’t look', wyThanks: 'Thank you. I will remember it.', wyShow: 'Show me the way', wyBack: 'Welcome back!',
 });
 const FI = { time: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', quiet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.500" height="7" rx="2"/><rect x="16.500" y="13" width="4.500" height="7" rx="2"/></svg>', chair: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="4" r="1.600"/><path d="M10 8v6h5l3 5M10 11h5"/><path d="M8 11.500a5 5 0 1 0 6.300 6.200"/></svg>', park: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/></svg>', door: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 20 20 12v8"/></svg>',
   y: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>', u: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.300v.1"/></svg>', n: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>' };
 
 const FamCheck = {
-  /** the facts for one visit: { place, date, time, lat, lng, tiles: [[key, 'y'|'u'|'n']] } */
+  /** the words of the offer, never more: "quiet zones" is not a quiet room, "water wheelchairs" are not wheelchairs for the mall */
+  WORDS: { quiet: /\b(?:quiet|calm|sensory)[- ](?:rooms?|zones?|areas?|lounges?|hours?|times?|spaces?|corners?)\b/i, chair: /\b(?:free |water )?wheelchairs?\b(?: to borrow)?/i },
+  fit(place) {
+    const here = Offers.all().filter(o => this.offerAt(o, place)), says = r => { for (const o of here) for (const x of [Offers.en(o.what), Offers.en(o.how)]) { const f = r.exec(x || ''); if (f) return f[0].toLowerCase(); } return ''; };
+    const quiet = says(this.WORDS.quiet), chair = says(this.WORDS.chair), likesQuiet = P2.arr(State.get().person.needs).some(n => ['autism', 'intellectual', 'hearing'].includes(n)); return quiet && (likesQuiet || !chair) ? ['quiet', 'y', quiet] : chair ? ['chair', 'y', chair] : null;
+  },
+  /** the time: the plan here and, when it is switched on, the phone's own calendar (the same check as for free times). 'u' = the calendar cannot be seen for that day. */
+  free(date, time, rid) {
+    const at = toMin(time) ?? 0, days = [-1, 0, 1]; if (days.some(d => Sched.on(addDays(date, d)).some(o => o.r.id !== rid && !o.status && o.r.kind !== 'medicine' && !o.r.way && Math.abs((toMin(o.time) ?? 0) + d * 1440 - at) < 60))) return 'n';
+    if (!Cal.on()) return 'y'; Cal.load(); if (days.some(d => Cal.hits(addDays(date, d), at - d * 1440))) return 'n'; return Cal.at && date <= addDays(todayKey(), Cal.DAYS - 1) ? 'y' : 'u';
+  },
+  /** the check as it is today: the visit may have been moved, cancelled or deleted since */
+  now(c) {
+    if (!c) return c; const r = c.rid && State.get().reminders.find(x => x.id === c.rid), v = r && Way.at(r), x = { ...c, off: !!c.rid && (!v || !v.active || v.status === 'skipped') }; if (v) { x.date = v.date; x.time = v.time; }
+    x.tiles = c.tiles.map(a => a[0] === 'time' && !x.off && x.date >= todayKey() ? ['time', this.free(x.date, x.time, c.rid)] : ['quiet', 'chair'].includes(a[0]) && !a[2] ? this.fit(c.place) : a).filter(Boolean); return x;
+  },
+  /** one picture in words */
+  tx([k, v, x]) { return x ? t(/s$/.test(x.replace(/ to borrow$/, '')) ? 'fcMany' : 'fcOne', { x }) : t(`fc${this.N[k]}_${v}`); },
+  label([k, , x]) { return k === 'quiet' && x ? x[0].toUpperCase() + x.slice(1) : t('fc' + this.N[k]); },
+  /** the facts for one visit: { place, date, time, rid, lat, lng, tiles: [[key, 'y'|'u'|'n', the words of the offer]] } */
   make(place, date, time, spot, rid) {
     place = P2.str(place, 60); if (!place || !isKey(date)) return null; const st = State.get(), P = st.person, at0 = { area: spot?.area, address: spot?.address, lat: spot?.lat, lng: spot?.lng, name: place }, own = Know.pick(at0, st.places), tri = (...l) => { const v = l.find(x => x === 'yes' || x === 'no'); return v === 'yes' ? 'y' : v === 'no' ? 'n' : 'u'; };
-    const fam = Know.pick(spot || !own ? at0 : { ...own, name: place }, Know.ems(place).flatMap(em => P2.arr(Know.maps[em]?.places).map(p => ({ ...p, em })))), v = f => fam ? CMap.verdict(fam, f) : '', here = Offers.all().filter(o => this.offerAt(o, place)), says = r => here.some(o => r.test([Offers.en(o.what), ...[].concat(o.how || '').slice(0, 1)].join(' ')));
-    const clash = Sched.on(date).some(o => o.r.id !== rid && !o.status && o.r.kind !== 'medicine' && !o.r.way && Math.abs((toMin(o.time) ?? 0) - (toMin(time) ?? 0)) < 60), quiet = says(/quiet|calm|sensory/i), chair = says(/wheelchair/i), likesQuiet = P2.arr(P.needs).some(n => ['autism', 'intellectual', 'hearing'].includes(n)), tiles = [['time', clash ? 'n' : 'y']];
-    if (quiet && (likesQuiet || !chair)) tiles.push(['quiet', 'y']); else if (chair) tiles.push(['chair', 'y']);
+    const fam = Know.pick(spot || !own ? at0 : { ...own, name: place }, Know.ems(place).flatMap(em => P2.arr(Know.maps[em]?.places).map(p => ({ ...p, em })))), v = f => fam ? CMap.verdict(fam, f) : '', fit = this.fit(place), tiles = [['time', this.free(date, time, rid)], ...(fit ? [fit] : [])];
     tiles.push(['park', tri(own?.pod, v('pod'), spot?.pod)], ['door', tri(own?.entrance, v('entrance'), spot?.entrance)]);
-    const at = [spot, own, fam && { lat: fam.lat, lng: fam.lon }].find(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lng)); return { place, date, time, tiles, ...(at ? { lat: at.lat, lng: at.lng } : {}) };
+    const at = [spot, own, fam && { lat: fam.lat, lng: fam.lon }].find(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lng)); return { place, date, time, ...(rid ? { rid } : {}), tiles, ...(at ? { lat: at.lat, lng: at.lng } : {}) };
   },
   /** an offer of this very place: "Yas Mall wheelchairs" for Yas Mall, "SeaWorld Yas Island" for SeaWorld */
   offerAt(o, place) { const plain = n => P2.str(n, 90).replace(/\b(?:Yas|Saadiyat|Al Maryah|Al Reem) Island\b/gi, ' ').replace(/ (?:parking|wheelchairs?|quiet hours?|entry|tickets?)$/i, ''), v = { name: plain(place) }; return [...[].concat(o.name), o.spot].filter(Boolean).some(n => Know.is(v, { name: plain(n), em: o.em })); },
@@ -14904,36 +14965,47 @@ const FamCheck = {
     if (!m || m.undone) return null; if (m.check !== undefined) return m.check; let add = null, name = '';
     m.trail.forEach(r => r.calls.forEach(c => { const i = c.input || {}; if (c.name === 'add_reminder' && isKey(i.date) && /"done":true/.test(String(c.result)) && i.kind !== 'therapy' && i.kind !== 'renewal') add = i; if (c.name === 'save_place' && i.name) name = i.name; if (!name && c.name === 'check_parking_map' && i.name) name = i.name; }));
     const o = add?.offer && Offers.get(add.offer); if (o) name = [].concat(o.name)[0]; const said = `${P2.str(add?.title, 90)} ${P2.str(add?.notes, 300)}`, l = P2.arr(m.spots), one = name ? null : l.filter(s => Know.named(said, s.name)), spot = name ? Know.pick({ name }, l) : one.length ? Know.pick({ name: one[0].name }, one) : l.every(s => Know.is(l[0], s)) ? l[0] : null; name = name || spot?.name || ''; if (!add || !name) return m.status === 'done' ? (m.check = null) : null;
-    const time = P2.time(add.time) || '09:00', r = State.get().reminders.find(x => x.once && x.date === add.date && x.time === time && x.title === P2.str(add.title, 90)); return (m.check = this.make(name, add.date, time, spot, r?.id));
+    const time = P2.time(add.time) || '09:00', r = State.get().reminders.find(x => x.once && x.date === add.date && x.time === time && x.title === P2.str(add.title, 90)); const v = r && Way.at(r); return (m.check = this.make(name, v ? v.date : add.date, v ? v.time : time, spot, r?.id));
   },
   when(c) { return `${c.date === todayKey() ? t('today') : fmtDate(c.date, { abs: true })}, ${fmtTime(c.time)}`; },
   html(c, id = '') {
-    if (!c) return ''; const unknown = c.tiles.some(x => x[1] === 'u'), today = Way.today(c), done = c.date < todayKey();
-    return `<section class="fchk" data-fc="${h(JSON.stringify([c.place, c.date]))}"><h3 dir="auto">${h(c.place)}</h3><p class="fcw">${h(this.when(c))}</p>
-      <div class="fcg n${c.tiles.length}">${c.tiles.map(([k, v]) => `<button type="button" class="${v}" data-act="fc-tile" data-k="${k}" data-v="${v}" aria-label="${h(t(`fc${this.N[k]}_${v}`))}"><span class="k">${FI[k]}<span class="m">${FI[v]}</span></span>${h(t('fc' + this.N[k]))}</button>`).join('')}</div>
+    if (!c) return ''; c = this.now(c); const unknown = c.tiles.some(x => x[1] === 'u'), today = !c.off && Way.today(c), say = c.off ? '' : Way.promise(c);
+    return `<section class="fchk" data-fc="${h(JSON.stringify([c.place, c.date]))}"><h3 dir="auto">${h(c.place)}</h3><p class="fcw">${h(this.when(c))}${c.off ? ` · ${h(t('dyOff'))}` : ''}</p>
+      <div class="fcg n${c.tiles.length}">${c.tiles.map(([k, v, x]) => `<button type="button" class="${v}" data-act="fc-tile" data-k="${k}" data-t="${h(this.tx([k, v, x]))}" aria-label="${h(this.tx([k, v, x]))}"><span class="k">${FI[k]}<span class="m">${FI[v]}</span></span>${h(this.label([k, v, x]))}</button>`).join('')}</div>
       <p class="fcn" aria-live="polite">${unknown ? h(t('fcKey')) : ''}</p>
-      ${done ? '' : today ? `<p class="msgq">${h(t('wyQ'))}</p><div class="fca"><button class="btn primary" data-act="way-go" data-w="${h(JSON.stringify(Way.pack(c)))}">${h(t('wyYes'))}</button><button class="btn" data-act="way-later">${h(t('wyLater'))}</button></div>` : `<p class="fcn">${h(t('wyDay', { day: fmtDate(c.date, { abs: true }) }))}</p>`}</section>`;
+      ${today ? `<p class="msgq">${h(t('wyQ'))}</p><div class="fca"><button class="btn primary" data-act="way-go" data-w="${h(JSON.stringify(Way.pack(c)))}">${h(t('wyYes'))}</button><button class="btn" data-act="way-later">${h(t('wyLater'))}</button></div>` : say ? `<p class="fcn way">${h(say)}</p>` : ''}</section>`;
   },
   N: { time: 'Time', quiet: 'Quiet', chair: 'Chair', park: 'Park', door: 'Door' },
   /** her words: what is good first, then what she does not know. Never "not okay" for something that is only unknown. */
   say(c) {
-    if (!c) return ''; const got = Object.fromEntries(c.tiles), unknown = ['park', 'door'].filter(k => got[k] === 'u'), bad = c.tiles.filter(x => x[1] === 'n').map(x => t(`fc${this.N[x[0]]}_n`) + '.'), good = c.tiles.filter(x => x[1] === 'y').map(x => t(`fc${this.N[x[0]]}_y`));
-    const end = Way.today(c) ? t('wyQ') : c.date > todayKey() ? t('wyDay', { day: fmtDate(c.date, { abs: true }) }) : '';
+    if (!c) return ''; c = this.now(c); const got = Object.fromEntries(c.tiles), unknown = ['time', 'park', 'door'].filter(k => got[k] === 'u'), bad = c.tiles.filter(x => x[1] === 'n').map(x => this.tx(x) + '.'), good = c.tiles.filter(x => x[1] === 'y').map(x => this.tx(x));
+    const end = c.off ? '' : Way.today(c) ? t('wyQ') : Way.promise(c);
     if (!unknown.length && !bad.length) return `${t('fcAll', { place: c.place, when: this.when(c) })} ${end}`.trim();
     const low = x => /^PoD/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1), g = good.length ? good.map((x, i) => i ? low(x) : x).join(', ').replace(/, ([^,]*)$/, `, ${t('fcAnd')} $1`) + '. ' : '';
     return `${t('fcSay', { place: c.place, when: this.when(c), good: g, bad: bad.join(' ') })}${unknown.length ? (bad.length ? ' ' : '') + t('fcDont', { list: unknown.map(k => t('fcW_' + k)).join(` ${t('fcAnd')} `) }) : ''} ${end}`.trim();
   },
   /** each picture lights up softly about when she says it */
   light(text) {
-    clearTimeout(this.tm); const box = [...document.querySelectorAll('.fchk')].filter(e => e.offsetParent).pop(); if (!box) return; const at = { time: /time/i, quiet: /quiet/i, chair: /wheelchair/i, park: /parking/i, door: /entrance/i }, list = [...box.querySelectorAll('.fcg button')].map(b => [b, text.search(at[b.dataset.k])]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]); let t0 = 0; const run = Speech.run;
+    clearTimeout(this.tm); const box = [...document.querySelectorAll('.fchk')].filter(e => e.offsetParent).pop(); if (!box) return; const at = { time: /time/i, quiet: /quiet|calm|sensory/i, chair: /wheelchair/i, park: /parking/i, door: /entrance/i }, list = [...box.querySelectorAll('.fcg button')].map(b => [b, text.search(at[b.dataset.k])]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]); let t0 = 0; const run = Speech.run;
     const step = () => { if (run !== Speech.run && !Speech.speaking || !box.isConnected) { list.forEach(x => x[0].classList.remove('say')); return; } if (Speech.speaking && !t0) t0 = Date.now(); const ch = t0 ? (Date.now() - t0) / 66 : -1; let on = -1; list.forEach((x, i) => { if (ch >= x[1] - 4) on = i; }); list.forEach((x, i) => x[0].classList.toggle('say', i === on && ch < x[1] + 26)); if (ch < text.length + 20) this.tm = setTimeout(step, 90); else list.forEach(x => x[0].classList.remove('say')); }; step();
   },
 };
-Act['fc-tile'] = el => { const n = el.closest('.fchk').querySelector('.fcn'); n.textContent = t(`fc${FamCheck.N[el.dataset.k]}_${el.dataset.v}`) + '.'; };
+Act['fc-tile'] = el => { const n = el.closest('.fchk').querySelector('.fcn'); n.textContent = el.dataset.t + '.'; };
 
 /* ---------- the way there ---------- */
 const Way = {
-  today(c) { return c.date === todayKey() && (toMin(c.time) ?? 0) + 60 > nowMin(); },
+  /** minutes from now until a day and time */
+  left(date, time) { return dayDiff(todayKey(), date) * 1440 + (toMin(time) ?? 0) - nowMin(); },
+  /** today, or so soon after midnight that a reminder one hour before is too late */
+  today(c) { const n = this.left(c.date, c.time); return n > -60 && (c.date === todayKey() || n <= 65); },
+  /** when and how a one-time reminder really is: moved, done, cancelled */
+  at(r) { const st = State.get(), k = `${r.id}|${r.date}`, m = st.moves[k]; return { date: m ? m.date : r.date, time: m ? m.time : r.time, status: st.status[k] || '', active: r.active !== false }; },
+  /** one hour before, also when that is the evening before */
+  before(date, time) { let m = (toMin(time) ?? 0) - 60; if (m < 0) { m += 1440; date = addDays(date, -1); } time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; return { date, time, ok: this.left(date, time) >= 5 }; },
+  /** the travel reminder of a visit */
+  of(c) { return State.get().reminders.find(r => r.way && r.once && (c.rid && r.way.visit ? r.way.visit === c.rid : r.way.place === c.place && r.date === c.date)) || null; },
+  /** "I will remind you …", only when that reminder is really in the plan and still to come */
+  promise(c) { const r = this.of(c), v = r && this.at(r); return v && v.active && !v.status && this.left(v.date, v.time) > 0 ? t('wyDay', { day: `${fmtDate(v.date, { abs: true })}, ${fmtTime(v.time)}` }) : ''; },
   pack(c) { return { place: c.place, ...(Number.isFinite(c.lat) ? { lat: c.lat, lng: c.lng } : {}) }; },
   go(w) {
     if (!w?.place) return; if (window.Lock?.on) { UI.toast(t('pkLock')); return; }
@@ -14941,13 +15013,33 @@ const Way = {
     const q = encodeURIComponent(`${w.place}, ${emName(State.get().person.emirate || 'Abu Dhabi')}`), k = Nav.pref(), url = k === 'waze' ? `https://waze.com/ul?q=${q}&navigate=yes` : k === 'apple' ? `https://maps.apple.com/?daddr=${q}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`;
     UI.toast(t('wyOpen')); if (window.HimmaAndroid || Nav.small) location.href = url; else window.open(url, '_blank', 'noopener');
   },
-  /** a planned visit gets one more reminder: one hour before, with the way. It belongs to the same change, so Undo takes both back. */
+  /** a planned visit gets one more reminder: one hour before, with the way. It belongs to the visit (way.visit) and to the same change, so Undo takes both back.
+      way: place, lat, lng = where · visit = the visit's id, t = its title · on, at = its day and time · key = what this reminder was made for · auto = its status came from the visit, off = hidden by sync */
   remind(c) {
-    if (!c || !isKey(c.date)) return; const st = State.get(), m = toMin(c.time) ?? 0, at = m - 60; if (at < 0 || c.date === todayKey() && at < nowMin() + 5) return; const time = `${pad(Math.floor(at / 60))}:${pad(at % 60)}`, title = t('wyT', { place: c.place });
-    if (st.reminders.some(r => r.way && r.date === c.date && r.way.place === c.place)) return; st.reminders.push({ id: uid(), title, kind: 'other', time, once: true, days: [], date: c.date, who: '', notes: '', active: true, start: todayKey(), way: { ...this.pack(c), at: c.time } }); State.save(); Notify.schedule();
+    const st = State.get(), x = c && c.rid && st.reminders.find(r => r.id === c.rid); if (!x || !x.once || st.reminders.some(r => r.way && r.way.visit === x.id)) return; const v = this.at(x), b = this.before(v.date, v.time); if (!b.ok || v.status || !v.active) return;
+    st.reminders.push({ id: uid(), title: t('wyT', { place: c.place }), kind: 'other', time: b.time, once: true, days: [], date: b.date, who: '', notes: '', active: true, start: todayKey(), way: { ...this.pack(c), at: v.time, on: v.date, visit: x.id, t: x.title, key: this.key(v) } }); State.save(); Notify.schedule();
+  },
+  key(v) { return [v.date, v.time, v.status, v.active].join('|'); },
+  /** before every save: a travel reminder follows its visit. Moved → moved, cancelled or done → the same, deleted (or another place now) → gone.
+      Only a change of the visit does something here, so what the person does with the travel reminder itself stays. */
+  sync() {
+    const st = State.get(); if (!st || !st.reminders.some(r => r.way)) return false; const gone = new Set(); let hit = false; const wipe = id => ['status', 'moves'].forEach(k => Object.keys(st[k]).forEach(o => { if (o.startsWith(id + '|')) delete st[k][o]; }));
+    st.reminders.forEach(r => {
+      const w = r.way; if (!isObj(w) || !r.once) return;
+      if (!w.visit) { const l = st.reminders.filter(x => x.once && !x.way && x.kind !== 'medicine' && x.date === r.date && x.time === w.at && Know.named(x.title, w.place)); if (l.length !== 1) return; Object.assign(w, { visit: l[0].id, t: l[0].title, on: r.date }); }   // saved by 5.0
+      const x = st.reminders.find(o => o.id === w.visit); if (!x || !x.once || (Know.named(w.t || '', w.place) && !Know.named(x.title, w.place))) { gone.add(r.id); return; }
+      const v = this.at(x), key = this.key(v); if (w.key === key) return; w.key = key; w.t = x.title; hit = true;
+      if (v.date !== w.on || v.time !== w.at) { wipe(r.id); const b = this.before(v.date, v.time); r.date = b.date; r.time = b.time; w.on = v.date; w.at = v.time; delete w.auto; delete w.told; if (b.ok) { if (w.off) { r.active = true; delete w.off; } } else if (r.active !== false) { r.active = false; w.off = true; } }
+      const k = `${r.id}|${r.date}`; if (v.status && (w.auto || !st.status[k])) { st.status[k] = v.status; w.auto = true; } else if (!v.status && w.auto) { delete st.status[k]; delete w.auto; }
+      if (!v.active && r.active !== false) { r.active = false; w.off = true; } else if (v.active && w.off && this.before(v.date, v.time).ok) { r.active = true; delete w.off; }
+    });
+    if (gone.size) { st.reminders = st.reminders.filter(r => !gone.has(r.id)); gone.forEach(wipe); hit = true; } return hit;
   },
   /** after the visit: one question, once, for three days */
-  pending() { const tk = todayKey(); return State.get().reminders.find(r => r.way && r.once && !r.way.told && r.date <= tk && dayDiff(r.date, tk) <= 3 && (r.date < tk || (toMin(r.way.at) ?? 0) + 90 < nowMin())) || null; },
+  pending() { return State.get().reminders.find(r => { const w = r.way; if (!w || !r.once || w.told) return false; const n = this.left(w.on || r.date, w.at), v = this.visit(w); return n < -90 && n > -4 * 1440 && !(v && (v.status === 'skipped' || !v.active)); }) || null; },
+  visit(w) { const x = w.visit && State.get().reminders.find(r => r.id === w.visit); return x ? this.at(x) : null; },
+  /** the visit that is near: from three hours before until half an hour after. Not after the visit or this reminder was ticked. */
+  due() { const n = r => this.left(r.way.on || r.date, r.way.at); return State.get().reminders.filter(r => { const w = r.way; if (!w || !r.once || r.active === false && !w.off) return false; const v = this.at(r), x = this.visit(w); return !v.status && !(x && (x.status || !x.active)) && this.left(w.on || r.date, w.at) > -30 && this.left(v.date, v.time) < 120; }).sort((a, b) => n(a) - n(b))[0] || null; },
   askHTML() { const r = this.pending(); return r ? `<section class="gtpan gttop waytop" aria-label="${h(t('wyBack'))}"><img src="${LOGO_FULL}" alt=""><div><p class="gtq" dir="auto">${h(t('wyAsk', { place: r.way.place }))}</p><div class="gtyn"><button class="yes" data-act="way-told" data-id="${h(r.id)}" data-v="yes">${h(t('yes'))}</button><button data-act="way-told" data-id="${h(r.id)}" data-v="no">${h(t('wyNo'))}</button></div><div class="gtyn one"><button data-act="way-told" data-id="${h(r.id)}" data-v="">${h(t('wyNl'))}</button></div></div></section>` : ''; },
 };
 Act['way-go'] = el => { let w; try { w = JSON.parse(el.dataset.w); } catch (e) { } Speech.stop(); Way.go(w); };
@@ -14957,12 +15049,16 @@ Act['way-told'] = el => {
   if (v) { const w = { name: r.way.place, lat: r.way.lat, lng: r.way.lng }, p = Know.pick(w, st.places); if (p) p.pod = v; else Actions.apply([{ type: 'save_place', ...w, pod: v, entrance: 'unknown', lift: 'unknown', toilet: 'unknown' }]); UI.toast(t('wyThanks'), 4500, v === 'yes' ? { label: t('cmSend'), fn: () => CMap.open() } : undefined); }
   State.save(); UI.render();
 };
+{ const _s = State.save; State.save = function () { let hit = false; try { hit = Way.sync(); } catch (e) { console.warn('travel reminder', e); } const r = _s.apply(this, arguments); if (hit) setTimeout(() => Notify.schedule(), 0); return r; }; }
+/* Himma moves or cancels a visit: its travel reminder follows by itself, so she never does (or asks) it a second time */
+{ const get = occ => State.get().reminders.find(r => r.id === String(occ || '').split('|')[0]), _o = Actions.occ; Actions.occ = function (id) { const o = _o.apply(this, arguments); return o && o.r.way && o.occ !== `${o.r.id}|${o.r.date}` ? null : o; };
+  const _a = Actions.apply; Actions.apply = function (list, ...x) { list = P2.arr(list).filter((a, i, l) => { const w = a && ['move_reminder', 'mark'].includes(a.type) && get(a.occ)?.way; return !w || !w.visit || !l.some(b => b && b !== a && b.type === a.type && String(b.occ || '').split('|')[0] === w.visit); }); return _a.call(this, list, ...x); }; }
 /* the reminder "Time to go" has the way in it: on Today and in its own sheet */
 { const _r = UI.renderToday; UI.renderToday = function () {
   _r.apply(this, arguments); const s = $('#s-today'), hello = s.querySelector('.tdhello'); if (!hello || Easy.sub) return;
   if (!Mission.topOf()) { const q = Way.askHTML(); if (q) hello.insertAdjacentHTML('afterend', q); }
-  const go = Sched.on(todayKey()).find(o => o.r.way && !o.status && (toMin(o.r.way.at) ?? 0) + 30 > nowMin() && (toMin(o.time) ?? 0) - 120 < nowMin()), next = s.querySelector('.tdnext');
-  if (go && next) next.insertAdjacentHTML('beforebegin', `<section class="tdcard tdnext wayday"><h2 dir="auto">${h(go.r.way.place)}</h2><p>${h(fmtTime(go.r.way.at))}</p><button class="btn primary" data-act="way-go" data-w="${h(JSON.stringify(go.r.way))}">${PkI.go}<span>${h(t('wyShow'))}</span></button></section>`);
+  const go = Way.due(), next = s.querySelector('.tdnext');
+  if (go && next) next.insertAdjacentHTML('beforebegin', `<section class="tdcard tdnext wayday"><h2 dir="auto">${h(go.way.place)}</h2><p>${h(fmtTime(go.way.at))}</p><button class="btn primary" data-act="way-go" data-w="${h(JSON.stringify(Way.pack(go.way)))}">${PkI.go}<span>${h(t('wyShow'))}</span></button></section>`);
 }; }
 
 /* ---------- where the check shows ---------- */
@@ -15045,8 +15141,8 @@ Object.assign(STR.en, {
   oaSearch: 'In {app}, search for', oaBack: 'Welcome back! You are on the same step.', oaDid: 'Did you do it?', oaYes: 'Yes, next step', oaNot: 'Not yet', oaHelp: 'I need help',
   oaNoT: 'You don’t have the {app} app', oaWant: 'What do you want?', oaGet: 'Get the app', oaUse: 'Use the website', oaAsk: 'How do I do this step? “{step}” It is for: {title}.',
   hmT: 'Himma can help more', hmS: 'Calendar, WhatsApp', hmFoot: 'The calendar is off until you turn it on.',
-  cdT: 'My calendar', cdS: 'She sees when you are busy', cdWeb: 'Only in the Android app', cdQ: 'Let Himma see your calendar?', cdA: 'She only looks. She changes nothing.', cdB: 'Names of events stay on this phone.', cdAny: 'You can turn it off anytime', cdYes: 'Yes', cdNo: 'No',
-  cdOn: 'Himma can see when you are busy.', cdOff: 'The calendar is off.', cdRef: 'That is okay. Himma will not look at your calendar.', cdSet: 'Changed your mind? Allow it in the phone settings: Permissions, then Calendar.', cdOpen: 'Open phone settings', cdAll: 'All day', cdEv: 'Event', cdNew: 'Please update the app first', cdLab: 'From your calendar',
+  cdT: 'My calendar', cdS: 'She sees when you are busy', cdWeb: 'Only in the Android app', cdQ: 'Let Himma see your calendar?', cdA: 'She only looks. She changes nothing.', cdB: 'Names of events stay on this phone.', cdAny: 'You can turn it off anytime', cdYes: 'Yes', clNo: 'No',
+  cdOn: 'Himma can see when you are busy.', cdOff: 'The calendar is off.', cdRef: 'That is okay. Himma will not look at your calendar.', cdSet: 'Changed your mind? Allow it in the phone settings: Permissions, then Calendar.', cdOpen: 'Open phone settings', clAll: 'All day', cdEv: 'Event', cdNew: 'Please update the app first', cdLab: 'From your calendar',
   waT: 'WhatsApp', waA: 'Open WhatsApp right away', waAs: 'You asked for the message, so it opens at once', waB: 'Show me the message first', waBs: 'You check it, then you say yes', waQ: 'When you ask for a message', waFoot: 'You always press send in WhatsApp yourself.', waGo: 'Opening WhatsApp for {who}. Just press send.', waTap: 'Tap WhatsApp to open it.',
 });
 
@@ -15119,7 +15215,10 @@ Act['oa-help'] = () => {
   const s = RApp.cur; if (!s) return; RApp.mark(''); const q = t('oaAsk', { step: s.text, title: s.title }); UI.closeSheet();
   setTimeout(() => { RApp.asked = { q, s }; Chat.voice = false; Chat.ask(q); }, 280);
 };
-Act['oa-step'] = () => { if (RApp.last) RApp.last.draw(); };
+Act['oa-step'] = el => {   // the step of this answer, also after a new start of the app
+  const m = State.get().chat[+el?.dataset?.i], [k, n] = String(m?.oa || '').split('|'), i = parseInt(n, 10); if (!k || !(i > 0)) { if (RApp.last) RApp.last.draw(); return; }
+  if (k.startsWith('offer:')) { if (Offers.get(k.slice(6))) Offers.help(k.slice(6), i); return; } const g = Guide.build(k); if (g && i <= g.steps.length) Guide.open(g, i); else if (RApp.last?.key === m.oa) RApp.last.draw();
+};
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a.oalink')) RApp.left(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (RApp.out) RApp.out.hid = true; } else RApp.back(); });
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (RApp.out && locked !== true) { RApp.out.hid = true; RApp.back(); } return x; }; }
@@ -15128,7 +15227,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 /* without the AI: the step itself and where it comes from, not "I cannot do that" */
 { const _l = Chat.local; Chat.local = function (text, voice) {
   const a = RApp.asked; RApp.asked = null; if (!a || a.q !== text) return _l.apply(this, arguments); RApp.last = a.s;
-  const msg = { role: 'bot', local: true, text: [a.s.text, a.s.who ? `${t('gWho')}: ${a.s.who}.` : '', t('gConfirm')].filter(Boolean).join('\n'), go: 'oa-step' }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg);
+  const msg = { role: 'bot', local: true, text: [a.s.text, a.s.who ? `${t('gWho')}: ${a.s.who}.` : '', t('gConfirm')].filter(Boolean).join('\n'), go: 'oa-step', oa: a.s.key || '' }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg);
 }; }
 
 /* the guides: a search step inside an app opens that app too */
@@ -15169,7 +15268,7 @@ const Cal = {
   ahead(n) { this.load(); const out = []; for (let i = 0; i < n && out.length < 40; i++) { const k = addDays(todayKey(), i); this.busy(k).forEach(x => out.push({ date: k, day: this.weekday(k), ...x })); } return out.slice(0, 40); },
   set(on) { State.get().settings.calendar = on; this.list = []; this.at = 0; State.save(); if (on) this.load(true); },
   answer(ok) { if (!this.asking) return; this.asking = false; this.refused = !ok; this.set(!!ok); if (Easy.sub === 'set-cal') Easy.back(); else UI.render(); UI.toast(t(ok ? 'cdOn' : 'cdRef'), 5000); },
-  lines() { this.load(); const now = nowMin(); return this.day(todayKey()).filter(x => x.all || toMin(x.end) >= now).slice(0, 4).map(x => `<div class="tdline oacal"><time>${h(x.all ? t('cdAll') : fmtTime(x.time))}</time><span dir="auto"><i class="sr">${h(t('cdLab'))}: </i>${h(x.title)}</span></div>`).join(''); },
+  lines() { this.load(); const now = nowMin(); return this.day(todayKey()).filter(x => x.all || toMin(x.end) >= now).slice(0, 4).map(x => `<div class="tdline oacal"><time>${h(x.all ? t('clAll') : fmtTime(x.time))}</time><span dir="auto"><i class="sr">${h(t('cdLab'))}: </i>${h(x.title)}</span></div>`).join(''); },
 };
 HimmaNative.onCalendar = ok => Cal.answer(ok === true);
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (locked !== true && Cal.on()) { Cal.load(true); if (UI.tab === 'today' && !Easy.sub && !UI.sheetOpen) UI.render(); } return x; }; }
@@ -15204,7 +15303,7 @@ const HelpMore = {
       ${app && !on && Cal.refused ? `<div class="oahint"><p>${h(t('cdSet'))}</p>${typeof Native.appSettings === 'function' ? `<button class="btn block" data-act="oa-set">${h(t('cdOpen'))}</button>` : ''}</div>` : ''}
       <button class="oarow" data-act="ez-open" data-sub="set-wa"><span class="oai wa">${this.I.msg}</span><span class="ezt"><b>${h(t('waT'))}</b><span>${h(t(this.first() ? 'waB' : 'waA'))}</span></span><span class="chev">${ICON.chev}</span></button><p class="ezfoot oafoot">${h(t('hmFoot'))}</p>`;
   },
-  calHTML() { const li = k => `<li>${this.tick}<span>${h(t(k))}</span></li>`; return `<div class="oacard"><span class="oai cal big">${this.I.cal}</span><h2>${h(t('cdQ'))}</h2><ul>${li('cdA')}${li('cdB')}</ul><p class="oaq">${h(t('cdAny'))}</p><div class="oab"><button class="btn primary" data-act="oa-cal-yes">${h(t('cdYes'))}</button><button class="btn" data-act="ez-back">${h(t('cdNo'))}</button></div></div>`; },
+  calHTML() { const li = k => `<li>${this.tick}<span>${h(t(k))}</span></li>`; return `<div class="oacard"><span class="oai cal big">${this.I.cal}</span><h2>${h(t('cdQ'))}</h2><ul>${li('cdA')}${li('cdB')}</ul><p class="oaq">${h(t('cdAny'))}</p><div class="oab"><button class="btn primary" data-act="oa-cal-yes">${h(t('cdYes'))}</button><button class="btn" data-act="ez-back">${h(t('clNo'))}</button></div></div>`; },
   waHTML() { const f = this.first(), c = (v, a, b) => `<button class="oapick ${v === f ? 'on' : ''}" role="radio" aria-checked="${v === f}" data-act="oa-wa" data-v="${v ? 1 : 0}"><b>${h(t(a))}</b><span>${h(t(b))}</span></button>`; return `<p class="oaq" id="oaWaQ">${h(t('waQ'))}</p><div role="radiogroup" aria-labelledby="oaWaQ">${c(false, 'waA', 'waAs')}${c(true, 'waB', 'waBs')}</div><p class="ezfoot oafoot">${h(t('waFoot'))}</p>`; },
 };
 Object.assign(Easy.PARENT, { 'set-more': 'settings', 'set-cal': 'set-more', 'set-wa': 'set-more' });
@@ -15295,7 +15394,9 @@ const Codes = {
     if (!this.view) return; const f = this.then, first = this.first; this.view = ''; this.then = null; this.el.classList.remove('show'); this.el.replaceChildren(); if (Overlays.stack.includes('cdv')) { Overlays.stack.splice(Overlays.stack.lastIndexOf('cdv'), 1); Overlays.ask(); }
     if (this.back?.isConnected) try { this.back.focus({ preventScroll: true }); } catch (e) { } if (f && (ok || first)) f(); else if (State.get().onboarded && !UI.sheetOpen) UI.render();
   },
-  /** Back: from typing a code to the first page. The first page itself stays. */
+  /** the first page goes away without an answer: Back to the welcome page */
+  hide() { if (!this.view) return; this.view = ''; this.then = null; this.first = false; this.el.classList.remove('show', 'first'); this.el.replaceChildren(); },
+  /** Back: from typing a code to the first page. The first page itself is closed by Start.back (start.js). */
   goBack() { if (!this.view) return false; if (this.first) { if (this.view === 'choose') return false; this.view = 'choose'; this.bad = ''; this.paint(); $('#cdT').focus({ preventScroll: true }); return true; } this.close(); return true; },
   page() {
     const yes = l => l.map(x => `<li>${ICON.check}<span>${x}</span></li>`).join(''), B = (act, k, c = '') => `<button class="btn ${c}" data-act="${act}"><span>${h(t(k))}</span></button>`;
@@ -15309,7 +15410,7 @@ const Codes = {
   paint() { if (this.view) this.el.scrollTop = 0, this.el.innerHTML = `<div class="cdin ${this.view}">${this.page()}</div>`; },
 
   /** the first start. done() is called once: as a guest, with a code, or at once when this server has no codes (or cannot be reached). */
-  async choose(done) { if (this.on === null) await this.soon(2500); if (this.on !== true || this.has()) { if (done) done(); return; } this.show('choose', done, true); },
+  async choose(done, still) { if (this.on === null) await this.soon(2500); if (this.view || still && !still()) return; if (this.on !== true || this.has()) { if (done) done(false); return; } this.show('choose', done && (() => done(true)), true); },   // still = is the person still on that page?
   enter(then) { this.show('enter', then); if (!/Mobi|Android/i.test(navigator.userAgent)) $('#cdIn').focus(); },
   allText(c) { return c.limit === 'code' ? t('cdAllC', { n: c.max || this.C }) : c.shared ? t('cdAllS') : t('cdAllG', { n: c.max || this.G }); },
   /** "That's all for today": limit = 'guest' or 'code' (or the answer of the server). then = go on with the same thing when a code was added. */
@@ -15353,7 +15454,7 @@ document.addEventListener('keydown', e => {   // the big page is on top: Tab sta
 }, true);
 document.addEventListener('input', e => { if (e.target.id === 'cdIn') { Codes.text = e.target.value; Codes.bad = ''; const b = $('#cdBad'); if (b) b.textContent = ''; } });
 window.addEventListener('popstate', () => { if (Codes.view && !Codes.first && !Overlays.stack.includes('cdv')) Codes.goBack(); });   // nav.js took the step away
-if (window.HimmaNative) { const b = HimmaNative.back; HimmaNative.back = function () { if (Codes.view && !$('#ecard.show, #lost.show')) return Codes.goBack(); return b.apply(this, arguments); }; }
+if (window.HimmaNative) { const b = HimmaNative.back; HimmaNative.back = function () { if (Codes.view && !Codes.first && !$('#ecard.show, #lost.show')) return Codes.goBack(); return b.apply(this, arguments); }; }
 
 /* ---------- with every question to the server ---------- */
 { const x = Agent.headers; Agent.headers = function () { return { ...x.apply(this, arguments), ...Codes.headers() }; }; }
@@ -15958,7 +16059,9 @@ Object.assign(STR.en, {
 const Start = {
   rem: null,   // reminders wanted? null = not touched yet
   get codes() { return typeof Codes !== 'undefined' && typeof Codes.choose === 'function'; },
-  get ALL() { return [...(this.codes ? ['code'] : []), 'name', 'look', 'on', 'ready']; },
+  /** can the page with the codes really be shown? Not without codes on the server, and not when this phone has a code already. */
+  get canCode() { return this.codes && Codes.on === true && !Codes.has(); },
+  get ALL() { return [...(this.codes && Codes.on !== false && (this.canCode || Onboard.step === 'code' || Codes.on === null && Onboard.step === 0) ? ['code'] : []), 'name', 'look', 'on', 'ready']; },
   has(k) { return ['code', 'name', 'look', 'on', 'ready'].includes(k); },
   I: { back: '<path d="M20 12H4m7-7-7 7 7 7"/>', mic: '<rect x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/>', sun: '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/>', moon: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
     talk: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/>', big: '<path d="M3 19 9 5l6 14M5 14.500h8M16 19l3-7 3 7M17 17h4"/>', cal: '<path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M8.500 3v4M15.500 3v4"/>', heart: '<path d="M12 20S3.500 14.800 3.500 9A4.600 4.600 0 0 1 12 6.700 4.600 4.600 0 0 1 20.500 9C20.500 14.800 12 20 12 20z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' },
@@ -15966,11 +16069,14 @@ const Start = {
   star() { return `<img class="obstar" src="${typeof Style !== 'undefined' && Style.get() === 'aurora' && Style.orb ? h(Style.orb(document.documentElement.dataset.theme === 'light')) : LOGO_FULL}" alt="">`; },
 
   /* ---------- the pages ---------- */
-  go(k, back) { this.quiet(); Onboard.collect(); if (!back) Overlays.push('ob'); Onboard.step = k; Onboard.render(); $('#onboard').scrollTop = 0; $('#obRoot h1')?.focus({ preventScroll: true }); },
-  next() { const l = this.ALL, i = l.indexOf(Onboard.step); if (i + 1 < l.length) this.go(l[i + 1]); },
-  back(fromPhone) {
-    if (State.get().onboarded || !this.has(Onboard.step)) return false; if (!fromPhone) Overlays.drop('ob', 1);
-    const l = this.ALL, i = l.indexOf(Onboard.step); this.go(i > 0 ? l[i - 1] : 0, true); return true;
+  go(k, back) { this.quiet(); Onboard.collect(); if (!back) Overlays.push('ob'); else Overlays.keep('ob', k === 0 ? 0 : this.ALL.filter(x => x !== 'code' || this.canCode).indexOf(k) + 1); Onboard.step = k; Onboard.render(); $('#onboard').scrollTop = 0; $('#obRoot h1')?.focus({ preventScroll: true }); },
+  /** pass = the page was never seen (no codes here): the next page takes its Back step */
+  next(pass) { const l = this.ALL, i = l.indexOf(Onboard.step); if (i + 1 < l.length) this.go(l[i + 1], pass === true); },
+  /** one page back. true = done, 'stay' = done, and this page still needs its Back step (nav.js), false = not for these pages */
+  back() {
+    if (State.get().onboarded || !this.has(Onboard.step)) return false;
+    if (Onboard.step === 'code' && Codes.view) { if (Codes.goBack()) return 'stay'; Codes.hide(); }   // from typing a code to the choice, and from the choice to the welcome page
+    const l = this.ALL.filter(k => k !== 'code' || this.canCode), i = l.indexOf(Onboard.step); this.go(i > 0 ? l[i - 1] : 0, true); return true;
   },
   quiet() { Live.sink = null; if (Mic.active) Mic.listen(); this.ear(false); },
   page(k, body, foot) {
@@ -15994,7 +16100,7 @@ const Start = {
     r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]`, r)?.focus({ preventScroll: true });
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
-    if (k === 'code') Codes.choose(() => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(); });
+    if (k === 'code') Codes.choose(seen => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(!seen); }, () => Onboard.step === 'code' && !State.get().onboarded);
   },
 
   /* ---------- the name by voice ---------- */
@@ -16054,7 +16160,7 @@ if (typeof Cal !== 'undefined' && Cal.answer) { const a = Cal.answer; Cal.answer
 { const r = UI.renderToday; UI.renderToday = function () { const x = r.apply(this, arguments); Start.who(); return x; }; }
 /* the app opened (also with a code, from another file): the Back steps of these pages are over */
 { const g = UI.go; UI.go = function () { if (State.get()?.onboarded && Overlays.stack.includes('ob')) Overlays.drop('ob'); return g.apply(this, arguments); }; }
-{ const b = HimmaNative.back; if (typeof b === 'function') HimmaNative.back = function () { if (!window.Lock?.on && !UI.sheetOpen && $('#onboard').classList.contains('show') && Start.back()) return true; return b.apply(this, arguments); }; }
+{ const b = HimmaNative.back; if (typeof b === 'function') HimmaNative.back = function () { if (!window.Lock?.on && !UI.sheetOpen && !$('#ecard.show, #lost.show') && $('#onboard').classList.contains('show') && Start.back()) return true; return b.apply(this, arguments); }; }
 /* "Himma talks" was switched off on the first start: it stays off (quiet.js turns her voice on at every visit), until the voice button turns it on again */
 { const keep = () => { const S = State.get()?.settings; if (S && S.startQuiet === true && !S.quiet) { S.quiet = true; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', keep); else keep(); document.addEventListener('visibilitychange', () => { if (!document.hidden) keep(); });
