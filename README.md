@@ -101,7 +101,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 ## What is new in version 5.4.0
 
-@@PART1@@- **A short review form** at `/feedback`: 3 pages, almost all tapping, no code, no login, no phone number. Every question can be skipped. The old long form is at `/feedback-long`, and old answers are kept.
+- **Himma understands accents better.** "My English" (Philippines, India, UK, US) in Settings, Voice. The first start asks for the language and how you speak English.
+- **Up to 5 guesses, not 1.** She takes the one that fits best. When the difference is a medicine, a number, a name, a call or a message, she never chooses by herself: "Did you mean …?" with two buttons.
+- **Known words.** On Android 13 and newer the phone gets a list of public words (Himma, Sakina, Salik, official places). Names of the family and medicines stay on the phone.
+- **"Try again" and "Fix words"** under the last spoken words.
+- **Yes first.** Before a spoken call, message or reminder she repeats what she heard and waits for yes. Emergency is never delayed.
+- **A short review form** at `/feedback`: 3 pages, almost all tapping, no code, no login, no phone number. Every question can be skipped. The old long form is at `/feedback-long`, and old answers are kept.
 - **My results** at `/feedback#results`: numbers, filters, mark a review as a test, delete after a question, "Copy all for my pitch". A comment is public only after I tap "Show the words to judges".
 - **The judges page** at `/reviews`: the same live numbers, good and bad comments, how many wait, how many are tests and how many were removed. No nicknames. Search engines are asked not to list it.
 - **What Himmapod can do** at `/showcase`, with 4 pictures.
