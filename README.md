@@ -96,6 +96,14 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.3.0
+- **The talk:** she finishes her answer. Her own voice, a pause or a noise no longer stops her. One tap on Ask and she listens. "Say it again", "slower please".
+- **Feelings:** "I feel scared" gets a kind question first (the dark, a noise, I am alone), not an emergency number. If nobody answers for 15 seconds she asks "Are you okay?".
+- **Everyday questions, at once and on the phone:** "toilet", "I am hungry", "my head hurts", "take me home", "what is my blood type", with big pictures, in English and Arabic.
+- **Use my phone contacts:** one switch. Himma looks in the phone book and copies nothing.
+- **Weather** for the seven emirates and Al Ain (data: MET Norway, CC BY 4.0, https://www.met.no/en), and easy times: "11:38 at night".
+- Himma knows everything the app can do and says so.
+
 ## What is new in version 5.2.0
 - **Ask for anything in the app:** "Play the feelings game tomorrow at 9", "Make the letters bigger", "Open the talk board", "Share the app". "What can you do?" shows the whole list.
 - **"I need help"** shows six big buttons: ambulance, police, I am lost, call my family, help sign, something else.
