@@ -21,18 +21,17 @@ try:
         p.goto("http://127.0.0.1:8781/index.html"); p.wait_for_timeout(600)
         assert p.locator("#onboard.show").count() == 1, "onboarding should show"
         shot(p, "01-onboard")
+        # 5.0: short pages (start.js): name, look, what to turn on, ready. Who Himma helps is asked later on Today.
         p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
-        p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
-        assert p.locator("#onboard.show").count() == 1, "should block without name"
-        p.fill("#obU", "Mariam"); p.click("[data-role=parent]"); p.wait_for_timeout(150)
-        assert p.input_value("#obU") == "Mariam", "name kept after role tap"
-        shot(p, "02-role"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
-        p.fill("#obP", "Omar"); p.fill("#obA", "7"); p.click("[data-need=autism]"); p.click("[data-need=speech]"); shot(p, "03-needs")
-        p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
-        p.click("[data-act=text-size][data-d='1']"); p.wait_for_timeout(150); shot(p, "04-comfort")
-        p.click("[data-act=ob-next]"); p.wait_for_timeout(400)
+        p.fill("#obU", "Mariam"); shot(p, "02-name"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
+        shot(p, "03-look"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
+        p.click("[data-act=ob-big]"); p.wait_for_timeout(150); shot(p, "04-turn-on"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
+        p.click(".obback"); p.wait_for_timeout(300); assert p.get_attribute("[data-act=ob-big]", "aria-checked") == "true", "Back keeps the choice"
+        p.click("[data-act=ob-next]"); p.wait_for_timeout(200); p.click("[data-act=ob-around]"); p.wait_for_timeout(400)
         assert p.locator("#onboard.show").count() == 0, "onboarding closes"
-        p.click(".tab[data-tab=today]")
+        assert p.evaluate("State.get().user.name") == "Mariam" and p.evaluate("State.get().person.emirate") == "Abu Dhabi"
+        p.click("#whoCard [data-act=edit-person]"); p.wait_for_timeout(350); p.fill("#ppName", "Omar"); p.fill("#ppAge", "7"); p.click("#ppNeeds [data-n=autism]"); p.click("#ppNeeds [data-n=speech]"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)
+        assert p.locator("#whoCard").count() == 0, "the card goes when there is a name"
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
         assert st["person"]["name"] == "Omar" and set(st["person"]["needs"]) == {"autism", "speech"}, st["person"]
         assert st["settings"]["textSize"] == 2, st["settings"]["textSize"]

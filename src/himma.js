@@ -365,7 +365,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
   }
   function playIntro() {
-    if (heard || reduced() || State.get().settings.speakOut === false) return;
+    if (heard || Intro.played || reduced() || State.get().settings.speakOut === false) return;   // not after the opening video
     heard = true; opening = new Audio('@@himma-intro.mp3@@'); opening.volume = .21;
     opening.play().catch(() => {});
   }

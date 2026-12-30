@@ -1,0 +1,53 @@
+/* The first start (start.js): one question on a page */
+#onboard.obnew .ob{max-width:520px;padding:calc(10px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));--gold:#ffd25c}
+:root[data-theme=light] #onboard.obnew .ob{--gold:#b97700}
+:root[data-theme=light]:not([data-contrast=high]) #onboard.obnew{background:linear-gradient(#b9defa,#e4f2fe 46%,#fdf5e8) fixed}
+.obnew :is(h1,p,b,small,.btn){unicode-bidi:plaintext}[dir=rtl] .obsw{text-align:right}
+.obtop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:8px}
+.obback{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink-2)}
+.obnew svg,.whocard svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] .obback svg{transform:scaleX(-1)}
+.obdots{display:flex;justify-content:center;gap:7px}.obdots i{width:9px;height:9px;border-radius:6px;background:var(--ink-3);opacity:.45}.obdots i.on{width:26px;background:var(--gold);opacity:1}
+.obbody{display:flex;flex-direction:column;flex:1 0 auto}
+#onboard.obnew .ob h1{font-size:1.72rem;line-height:1.22;font-weight:650;text-align:center;text-wrap:balance;margin:6px 0 18px;overflow-wrap:anywhere;color:var(--ink)}#onboard.obnew .ob h1:focus{outline:none}
+.obstar{display:block;width:min(150px,38vw,21dvh);height:auto;aspect-ratio:1;object-fit:contain;margin:min(5dvh,40px) auto min(3dvh,24px)}
+.obsub{text-align:center;color:var(--ink-2);font-size:1.04rem;margin:-8px 0 0}
+.obfoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:12px;padding-top:22px}
+#onboard .obfoot .btn{min-height:54px;font-size:1.06rem;font-weight:600;border-radius:18px;justify-content:center;text-align:center;margin:0}
+:root:not([data-contrast=high]) #onboard .obfoot .btn:not(.primary){background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--accent)}
+[data-page=ready] .obfoot{grid-template-columns:1fr}
+.obq{margin:0;text-align:center;font-size:1.22rem;font-weight:650;color:var(--ink);text-wrap:balance}
+/* the name */
+.obname{position:relative}
+#onboard .obname .input{width:100%;min-height:62px;padding:10px 18px;padding-inline-end:66px;border-radius:20px;font-size:1.22rem;font-weight:550;background:var(--surface);border:1.5px solid var(--accent);color:var(--ink)}
+.obname .input::placeholder{color:var(--ink-3);opacity:1}
+.obmic{position:absolute;inset-inline-end:8px;top:50%;margin-top:-23px;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.obmic.on{background:var(--accent);color:var(--accent-ink)}
+.obhear{min-height:1.5em;margin:10px 4px 0;text-align:center;color:var(--ink-2);font-size:.98rem}
+/* the look */
+.obnew .sygrid{margin:0 0 12px;gap:12px}.obnew .sycard{min-height:0}.obnew .sypic{height:min(24dvh,190px)}.obnew .sypic>*{width:min(112px,26vw);height:min(112px,26vw)}
+:root:not([data-contrast=high]) .obnew .sycard[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.obtime{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:12px}
+.obtime button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:8px;border-radius:20px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.04rem;font-weight:600}
+.obtime button[aria-pressed=true]{border-color:var(--gold)}
+/* the switches */
+.obsws{display:grid;gap:10px}
+.obsw{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:11px 14px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);text-align:start}
+.obsw>span{flex:1;min-width:0;overflow-wrap:break-word}.obsw b{display:block;font-size:1.1rem;font-weight:620;line-height:1.25}.obsw small{display:block;font-size:.88rem;line-height:1.3;color:var(--ink-2)}
+.oi{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:15px;font-style:normal;background:#0e4c73;color:#7fe3ff}.oi svg{width:26px;height:26px}
+.oi.bell,.oi.heart{background:#6a2745;color:#ffb0c4}.oi.big{background:#54400f;color:#ffd25c}.oi.cal{background:#6b3413;color:#ffb27d}
+:root[data-theme=light] .oi{background:#d8effc;color:#0b5c8f}:root[data-theme=light] .oi:is(.bell,.heart){background:#fde0e8;color:#a8254f}:root[data-theme=light] .oi.big{background:#fdeebf;color:#7a5400}:root[data-theme=light] .oi.cal{background:#fde3d0;color:#97440f}
+.obk{position:relative;flex:none;width:56px;height:33px;border-radius:999px;background:#7683a8;transition:background .2s}
+.obk::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:25px;height:25px;border-radius:50%;background:#fff;transition:transform .2s}
+.obsw[aria-checked=true] .obk{background:#1f9d6b}.obsw[aria-checked=true] .obk::after{transform:translateX(23px)}[dir=rtl] .obsw[aria-checked=true] .obk::after{transform:translateX(-23px)}
+:is(body.nomove,body.still) :is(.obk,.obk::after){transition:none}
+@media(prefers-reduced-motion:reduce){.obk,.obk::after{transition:none}}
+:root[data-contrast=high] :is(.obsw,.obtime button,.obname .input){border:2px solid var(--ink)}:root[data-contrast=high] .obtime button[aria-pressed=true]{outline:4px solid var(--accent);outline-offset:2px}:root[data-contrast=high] .obk{outline:2px solid var(--ink)}
+@media(max-width:359px){#onboard.obnew .ob{padding-inline:12px}.obsw{gap:10px;padding:10px}.oi{width:42px;height:42px}#onboard.obnew .ob h1{font-size:1.5rem}}
+@media(min-width:900px) and (min-height:760px){#onboard.obnew.show{display:grid;place-items:center}#onboard.obnew .ob{width:520px;min-height:700px}}
+/* Today: "Tell me who I help" */
+.whocard{position:relative;display:flex;gap:13px;padding:15px 16px;padding-inline-end:50px;margin-top:12px}
+.whocard>div{flex:1;min-width:0}.whocard h2{font-size:1.1rem;line-height:1.25;margin:0 0 3px;overflow-wrap:break-word}.whocard p{margin:0 0 10px;font-size:.92rem;line-height:1.35;color:var(--ink-2)}
+.whocard .btn{min-height:44px;padding:6px 20px;margin:0}
+.whox{position:absolute;top:5px;inset-inline-end:5px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink-3);display:grid;place-items:center}.whox svg{width:20px;height:20px}
+@media(max-height:600px){.obstar{width:16dvh;margin-block:4px 8px}}
