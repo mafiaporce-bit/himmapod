@@ -1,0 +1,37 @@
+{
+  "w": {
+    "voices": ["flux-sienna-en"],
+    "lines": {
+      "a2": "The letters. The calls. The appointments.",
+      "a3": "And behind that list, there is a mother. A father. A child.",
+      "a3b": "And the time they are missing together.",
+      "b1": "This is Himma. Not a menu to search. An agent that gets things done.",
+      "b2": "You say it once, in your own words.",
+      "b3": "She makes the plan. She checks it. And she tells you what she does not know yet.",
+      "b4": "You can stop her at any time. She listens.",
+      "c1": "A letter you do not understand? Take a photo.",
+      "c2": "She explains it in simple words. And when you say yes, the date goes into your plan.",
+      "d1": "Someone needs to know? The message is ready. You just press send.",
+      "e1": "And when the day is full, she shows you only what comes next.",
+      "f0": "And everything your family needs, is in one place.",
+      "f1": "Benefits and offers that are easy to miss, with the official links.",
+      "f2": "Accessible parking, before you leave home.",
+      "f3": "Pictures, for a child who cannot find the words.",
+      "f4": "Games, to learn together.",
+      "f5": "Small steps, for a calmer morning.",
+      "f6": "One plan, that the whole family can see.",
+      "f8": "And your private family notes stay on your phone.",
+      "g1": "Because no family should have to do this alone.",
+      "g2": "And no one should miss help, because it was too hard to find."
+    }
+  },
+  "m": {
+    "voices": ["flux-sean-en"],
+    "lines": { "g4": "Himma Pod. Every star shines differently." }
+  },
+  "u": {
+    "voices": ["flux-hannah-en"],
+    "speed": 1.0,
+    "lines": { "u1": "Plan Marina Mall, on Friday, at two.", "u2": "Himma, wait." }
+  }
+}
