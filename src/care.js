@@ -297,6 +297,11 @@ const Calm = (() => {
 Act['cm-no'] = () => { Speech.stop(); const m = Calm.live(); if (m) Calm.cmd('no', !Quiet.on); };
 Act['cm-next'] = () => { Speech.stop(); Calm.cmd('next', !Quiet.on); };
 Act['cm-better'] = () => { Speech.stop(); const had = !!Calm.live(); Calm.close(); if (had) Calm.end(!Quiet.on); else UI.toast(t('cmEnd'), 4000); };
+/* "Call someone" in the calm steps: the people stand in front of the steps. A tap calls at once, and the steps are still there after it. */
+{ const _f = Act['do-family']; Act['do-family'] = function () {
+  if (!Calm.live()) return _f.apply(this, arguments); const l = State.get().contacts.filter(c => c && c.phone && dial(c.phone)); if (!l.length) return _f.apply(this, arguments); Speech.stop();
+  UI.sheet(t('cmCall'), `<div class="cmppl">${l.slice(0, 12).map(c => `<a href="tel:${h(dial(c.phone))}">${ICON.phone}<span><b dir="auto">${h(c.name)}</b><small dir="auto">${h(c.relation || '')} <bdi dir="ltr">${h(c.phone)}</bdi></small></span></a>`).join('')}</div>`, [{ label: t('close') }]);
+}; }
 Act['cm-breathe'] = () => Calm.breathe(); Act['cm-quiet'] = () => Calm.quiet(); Act['cm-close'] = () => Calm.close();
 { const _b = Pro.blocked; Pro.blocked = function () { return Calm.isOpen() || _b.apply(this, arguments); }; const _c = Pro.chime; Pro.chime = function () { if (!Calm.isOpen()) return _c.apply(this, arguments); }; }   // no card and no sound over the quiet screen: it comes right after
 { const _b = HimmaNative.back; HimmaNative.back = function () { if (Calm.isOpen()) { Calm.close(); return true; } return _b.apply(this, arguments); }; }

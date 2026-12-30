@@ -30,3 +30,6 @@ body.hm-chat #chat .cmsg .cmbig{display:block;margin:6px 0 14px;font-size:1.62re
 @media(max-height:560px){.cbin{padding-top:16px;gap:8px}.cbw{font-size:1.5rem}.cbc b{font-size:2.4rem}}
 /* one of the two cards is enough */
 body:has(#nowcard.show .csb) .cstd{display:none}
+
+.cmppl{display:grid;gap:10px}.cmppl a{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;min-height:68px;padding:10px 14px;border:1px solid var(--night-edge,var(--line));border-radius:20px;background:var(--night-fill,var(--surface-2));color:var(--night-text,var(--ink));text-decoration:none}
+.cmppl svg{width:28px;height:28px;justify-self:center;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cmppl b{display:block;font-size:1.12rem;font-weight:640;overflow-wrap:anywhere}.cmppl small{display:block;font-size:.92rem;opacity:.9;overflow-wrap:anywhere}
