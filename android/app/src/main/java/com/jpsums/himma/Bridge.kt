@@ -115,6 +115,12 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun call(number: String?, self: Boolean): String = Calls.call(a, number ?: "", self).also { if (it == "call" || it == "dial") a.runOnUiThread { a.callStarted() } }
     /** Android's contact list: the person picks one number. The page gets it in HimmaNative.onContact. */
     @JavascriptInterface fun pickContact() { a.runOnUiThread { a.pickContact() } }
+    /** "Use my phone contacts" (Book.kt): "ok" or "ask", Android's question, and the few people that fit a name. The page gets them in HimmaNative.onBook. */
+    @JavascriptInterface fun bookState(): String = if (PhoneBook.allowed(a)) "ok" else "ask"
+    @JavascriptInterface fun askBook() { a.runOnUiThread { a.askBook() } }
+    @JavascriptInterface fun bookFind(words: String?, whole: Boolean, id: String?) {
+        PhoneBook.find(a, words ?: "", whole) { list -> a.js("HimmaNative.onBook&&HimmaNative.onBook(${org.json.JSONObject.quote((id ?: "").take(20))},$list)") }
+    }
     /** The phone's own clock and calendar, filled in. days = "1,2,3" (0 = Sunday) or "". Times in milliseconds. */
     @JavascriptInterface fun setAlarm(hour: Int, minute: Int, days: String?, label: String?): String = Calls.alarm(a, hour, minute, days ?: "", label ?: "")
     @JavascriptInterface fun setTimer(seconds: Int, label: String?): String = Calls.timer(a, seconds, label ?: "")

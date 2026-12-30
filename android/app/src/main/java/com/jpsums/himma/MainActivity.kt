@@ -45,6 +45,7 @@ class MainActivity : Activity() {
         private const val REQ_CAL = 82
         private const val REQ_CALL = 83
         private const val REQ_CONTACT = 84
+        private const val REQ_BOOK = 85
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -69,6 +70,8 @@ class MainActivity : Activity() {
     private var remRetry = 0
     private var calWaiting = false
     private var calRetry = 0
+    private var bookWaiting = false
+    private var bookRetry = 0
     @Volatile private var pageReady = false
     private var pendingWake = false
 
@@ -355,6 +358,17 @@ class MainActivity : Activity() {
 
     private fun tellCall() { js("HimmaNative.onCallPermission&&HimmaNative.onCallPermission(${Calls.state(this) == "ok"})") }
 
+    /** "Use my phone contacts" was switched on: Android's own question. The page is told the answer. */
+    fun askBook() {
+        bookWaiting = false
+        if (PhoneBook.allowed(this)) { tellBook(); return }
+        if (permsAsking) { bookWaiting = true; return }
+        permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQ_BOOK)
+    }
+
+    private fun tellBook() { bookRetry = 0; js("HimmaNative.onBookPermission&&HimmaNative.onBookPermission(${PhoneBook.allowed(this)})") }
+
     /** The phone app has the microphone now. "Hey Himma" listens again when no call is going on. */
     fun callStarted() {
         web.postDelayed({ WakeWordService.current?.pause() }, 250)   // after the end of the talk, which starts it again (resume waits 400)
@@ -412,7 +426,11 @@ class MainActivity : Activity() {
             tellCalendar()
         }
         if (requestCode == REQ_CALL) tellCall()
-        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders() else if (calWaiting) askCalendar()
+        if (requestCode == REQ_BOOK) {
+            if (grantResults.isEmpty() && bookRetry++ < 1) { askBook(); return }   // the question was interrupted: ask again
+            tellBook()
+        }
+        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders() else if (calWaiting) askCalendar() else if (bookWaiting) askBook()
     }
 
     private fun photoUri(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.photos", f)

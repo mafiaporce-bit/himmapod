@@ -73,15 +73,17 @@ const Msg = {
   rel(c) { if (c.relation) return String(c.relation).trim(); const m = /[([](.+?)[)\]]/.exec(c.name || ''); return m ? m[1].trim() : ''; },
   who(c) { const n = this.bare(c), r = this.rel(c); return r && r.toLowerCase() !== n.toLowerCase() ? `${n} (${r})` : n; },
   /** a name on a button. Two contacts that look the same get the last digits of their number too, so the right one is chosen (only on the screen). */
-  tag(c, l) { const w = this.who(c), n = P2.wa(c.phone), same = (l || State.get().contacts).filter(x => x.id !== c.id && this.callable(x) && this.norm(this.who(x)) === this.norm(w)).map(x => P2.wa(x.phone)).filter(x => x !== n); if (!same.length) return w; let k = 4; while (k < n.length && same.some(x => x.slice(-k) === n.slice(-k))) k++; return `${w} …${n.slice(-k)}`; },
+  tag(c, l) { const w = this.who(c), n = P2.wa(c.phone), same = (l || this.pool()).filter(x => x.id !== c.id && this.callable(x) && this.norm(this.who(x)) === this.norm(w)).map(x => P2.wa(x.phone)).filter(x => x !== n); if (!same.length) return w; let k = 4; while (k < n.length && same.some(x => x.slice(-k) === n.slice(-k))) k++; return `${w} …${n.slice(-k)}`; },
   kinOf(c) { const s = `${this.rel(c)} ${this.rel(c) ? '' : c.name}`; const k = this.KIN.find(x => this.rx(x).any.test(s)); return k ? k[0] : ''; },
+  /** everybody a message can go to. book.js adds the ones it has just found in the phone's contacts (never saved) */
+  pool() { return State.get().contacts; },
   callable(c) { return !!c && P2.wa(c.phone).length >= 8; },
   kinName(key) { const k = this.KIN.find(x => x[0] === key); return k ? k[L() === 'ar' ? 2 : 1] : ''; },
   esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); },
   /** who is meant at the start of a text: {list: contacts, kin, rest} or null */
   match(text) {
-    const s = String(text || '').trim(); const st = State.get(); const low = s.replace(/^(?:my|the|our)\s+/i, '');
-    const names = (from, pool) => { let best = null; pool.forEach(c => { const b = this.bare(c); [b, b.split(/\s+/)[0]].forEach(n => { if (n.length < 2) return; const m = new RegExp(`^${this.esc(n)}(?![\\p{L}\\p{N}])`, 'iu').exec(from); if (!m) return; if (!best || m[0].length > best.len) best = { len: m[0].length, list: [c] }; else if (m[0].length === best.len && !best.list.includes(c)) best.list.push(c); }); }); return best; };
+    const s = String(text || '').trim(); const st = { contacts: this.pool() }; const low = s.replace(/^(?:my|the|our)\s+/i, '');
+    const names = (from, pool) => { let best = null; pool.forEach(c => { const b = this.bare(c); [b, b.split(/\s+/)[0], ...P2.arr(c.said)].forEach(n => { if (n.length < 2) return; const m = new RegExp(`^${this.esc(n)}(?![\\p{L}\\p{N}])`, 'iu').exec(from); if (!m) return; if (!best || m[0].length > best.len) best = { len: m[0].length, list: [c] }; else if (m[0].length === best.len && !best.list.includes(c)) best.list.push(c); }); }); return best; };
     const both = /^(?:my |the |our )?(?:parents|mom and dad|mum and dad|family)(?![\p{L}])/iu.exec(s) || /^(?:والديّ|والدي وأمي|أهلي|اهلي|عائلتي)(?![\p{L}])/u.exec(s);
     if (both) { const fam = /family|أهلي|اهلي|عائلتي/i.test(both[0]); const l = st.contacts.filter(c => { const k = this.kinOf(c); return k && (fam ? this.KIN.find(x => x[0] === k)[3] : k === 'mother' || k === 'father'); }); return { list: l, kin: '', word: both[0], rest: s.slice(both[0].length) }; }
     for (const k of this.KIN) {
@@ -166,7 +168,7 @@ const Msg = {
   /* ---- each step returns what Himmapod says: { text, say, choices, drafts, open } ---- */
   ask(step, out) { this.cur = { ...(this.cur || {}), step, at: Date.now(), miss: 0 }; return out; },
   end(text) { this.cur = null; return { text }; },
-  contact() { return State.get().contacts.find(c => c.id === (this.cur && this.cur.id)); },
+  contact() { return this.pool().find(c => c.id === (this.cur && this.cur.id)); },
   start(text) {
     const send = this.parseSend(text); const save = send ? null : this.parseSave(text); if (!send && !save) return null;
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));   // a locked phone never reads out or uses the family's contacts
@@ -203,7 +205,7 @@ const Msg = {
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));
     if (this.stop(text)) return this.end(t(c.save && !c.text ? 'mgNotSaved' : 'mgCancel'));
     if (c.step === 'who') {
-      const pool = State.get().contacts; const nth = c.shown?.length > 1 ? [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/, /^(?:the )?(?:fourth|4th|number four)(?: one)?$/].findIndex(r => r.test(this.norm(text))) : -1, same = pool.filter(x => this.norm(this.who(x)) === this.norm(text)), hit = pool.find(x => this.norm(this.tag(x)) === this.norm(text)) || (nth >= 0 ? pool.find(x => x.id === c.shown[nth]) : null) || (same.length === 1 ? same[0] : null); if (hit) return this.pick({ list: [hit] });
+      const pool = this.pool(); const nth = c.shown?.length > 1 ? [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/, /^(?:the )?(?:fourth|4th|number four)(?: one)?$/].findIndex(r => r.test(this.norm(text))) : -1, same = pool.filter(x => this.norm(this.who(x)) === this.norm(text)), hit = pool.find(x => this.norm(this.tag(x)) === this.norm(text)) || (nth >= 0 ? pool.find(x => x.id === c.shown[nth]) : null) || (same.length === 1 ? same[0] : null); if (hit) return this.pick({ list: [hit] });
       let r = this.match(String(text).replace(/^(?:to|for|it's for|it is for|send it to|إلى|الى)\s+/iu, '')); if (r && c.list) { const l = r.list.filter(x => c.list.includes(x.id)); if (l.length) r = { ...r, list: l }; } if (r) return this.pick(r);
       const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
       if (c.miss++) { this.cur = null; return null; } return this.askWho();
