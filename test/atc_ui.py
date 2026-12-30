@@ -144,7 +144,7 @@ def _(b):
     f.write_text(json.dumps(old)); p.set_input_files("#importFile", str(f)); p.wait_for_timeout(300); assert st(p)["person"]["name"] == "Old demo" and "not changed" not in p.inner_text("#toast"), "a good older backup still opens"; f.unlink()
 @check("C14")
 def _(b):
-    p = page(b); reply["wait"] = []; say(p, "What is on today?", 300); p.fill("#askInput", "emergency! not breathing"); p.evaluate("Act.send(); 0"); p.wait_for_timeout(600); pic(p, "C14"); w = reply["wait"]; reply["wait"] = None
+    p = page(b); reply["wait"] = []; say(p, "Which garden is nice for us?", 300); p.fill("#askInput", "emergency! not breathing"); p.evaluate("Act.send(); 0"); p.wait_for_timeout(600); pic(p, "C14"); w = reply["wait"]; reply["wait"] = None
     r, o = w[0]; r.fulfill(status=200, content_type="application/json", body=json.dumps(o)); p.wait_for_timeout(400); assert p.locator("#ecard.show").count() == 1 and p.input_value("#askInput") == "", "the emergency card opens at once"; assert len(w) == 1
     for x in ["he can't breathe", "سانس نہیں لے رہا", "hindi humihinga", "वह बेहोश है"]: assert p.evaluate("x => Chat.isEmergency(x)", x), x
 @check("C15")
@@ -161,7 +161,7 @@ def _(b):
 @check("H01")
 def _(b):
     p = page(b, at="2026-12-25T10:00:00"); occ = p.evaluate("Sched.on(todayKey()).find(o => o.r.title === 'Speech therapy').occ"); mv = {"message": "I can move it to 11.", "actions": [{"type": "move_reminder", "occ": occ, "date": "2026-12-26", "time": "11:00"}]}; reply["chat"] = mv
-    say(p, "What time is speech therapy?"); pic(p, "H01"); assert st(p)["moves"] == {}, "moved without a yes"; x = p.inner_text("#chat .msask"); assert "10:45" in x and "11:00" in x, x
+    say(p, "Is 11 better for speech therapy?"); pic(p, "H01"); assert st(p)["moves"] == {}, "moved without a yes"; x = p.inner_text("#chat .msask"); assert "10:45" in x and "11:00" in x, x
     p.click("[data-act=chat-no]"); p.wait_for_timeout(200); assert st(p)["moves"] == {} and p.locator("#chat .msask").count() == 0
     say(p, "Move it"); n = len(posts); say(p, "Yes", 300); assert st(p)["moves"][occ] == {"date": "2026-12-26", "time": "11:00"} and len(posts) == n, "yes by voice or typing, on the phone"; p.locator("[data-act=ai-undo]").last.click(); p.wait_for_timeout(150); assert st(p)["moves"] == {}
     say(p, "Move it"); p.evaluate("o => { Sched.move(o, '2026-12-25', '18:00'); State.saveNow(); }", occ); p.locator("[data-act=chat-yes]").last.click(); p.wait_for_timeout(200); assert st(p)["moves"][occ]["time"] == "18:00" and "changed in the meantime" in p.inner_text("#chat"); reply["chat"] = {}
@@ -345,7 +345,7 @@ def _(b):
         x = p.evaluate("(() => { const c = document.querySelector('.legend').closest('.card').getBoundingClientRect(); return [...document.querySelectorAll('.legend b')].every(e => { const r = e.getBoundingClientRect(); return r.right <= c.right && r.left >= c.left; }); })()"); assert x, f"{lang}: the numbers leave the card"
 @check("S02")
 def _(b):
-    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "What is on today?"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('#composer .inner').getBoundingClientRect().top + 1"), "the buttons cover the answer"
+    for lang in ["en", "ar", "ml", "tl"]: p = big(b, lang=lang); say(p, "Which garden is nice for us?"); assert not p.evaluate(OUTSIDE), (lang, p.evaluate(OUTSIDE)); assert p.evaluate("document.querySelector('.msg:last-of-type').getBoundingClientRect().bottom <= document.querySelector('#composer .inner').getBoundingClientRect().top + 1"), "the buttons cover the answer"
     pic(p, "S02")
 @check("S03")
 def _(b):
