@@ -34,3 +34,5 @@ for name, text in json.loads((HERE / 'sentences.json').read_text(encoding='utf8'
         time.sleep(2 * attempt + 1)
     (OUT / f'{name}.mp3').write_bytes(audio); even(OUT / f'{name}.mp3'); total += len(text); print(name, len(audio))
 print('done:', total, 'letters')
+# the showcase film has its own voices and its own folder
+if (HERE / 'film' / 'record_film.py').exists(): subprocess.run([sys.executable, str(HERE / 'film' / 'record_film.py')], check=False)

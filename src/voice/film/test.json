@@ -1,0 +1,10 @@
+{
+  "w": {
+    "voices": ["flux-sienna-en", "flux-heather-en", "flux-hannah-en", "flux-florence-en", "flux-jess-en"],
+    "lines": { "test": "Every family has a list that never ends. The letters. The appointments. And the question nobody can answer. Will there be a ramp?" }
+  },
+  "m": {
+    "voices": ["flux-warren-en", "flux-cliff-en", "flux-cole-en", "flux-jordan-en", "flux-sean-en"],
+    "lines": { "test": "What if you only had to say it once? She asks. You decide." }
+  }
+}
