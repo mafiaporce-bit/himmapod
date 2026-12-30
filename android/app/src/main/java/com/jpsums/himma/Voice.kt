@@ -95,6 +95,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     /** Speaks the text in English or Arabic. Long text is split so nothing is cut off. */
     fun speak(text: String, lang: String, id: String) {
         val t = tts
+        hush(false)   // the sound was off for a moment while the microphone opened again: never over her first word
         if (failed || t == null) { failedSpeech(id); return }
         act.js("HimmaNative.onSpeakQueued && HimmaNative.onSpeakQueued(${JSONObject.quote(id)})")
         if (!ready) { pending = Triple(text, lang, id); pendingLocal = false; return }
@@ -136,6 +137,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     /** Private text (medicine, reminders, the emergency card, child routines). Do not fall back to the default engine voice. */
     fun speakLocal(text: String, lang: String, id: String) {
         val engine = tts
+        hush(false)
         if (!ready && !failed && engine != null) { pending = Triple(text, lang, id); pendingLocal = true; return }   // the engine is still starting
         val spoken = try {
             if (!ready || engine == null || text.isBlank()) false else {
@@ -174,21 +176,36 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
 
     fun stopSpeaking() { pending = null; pendingLocal = false; try { tts?.stop() } catch (_: Exception) { } }
 
+    /** How fast the phone's voice speaks: 100 = normal, 80 = slower. */
+    fun rate(percent: Int) { try { tts?.setSpeechRate(percent.coerceIn(50, 150) / 100f) } catch (_: Exception) { } }
+
+    /** The page plays a voice itself: the sound must be on. */
+    fun soundOn() { hush(false) }
+
     /** A short beep so someone who can't see knows Himma is listening now. */
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }
 
     /* ---------- talking over her ----------
        While she speaks, the microphone only measures how loud it is, with the echo canceller of the phone. A voice that is clearly
-       louder than what is left of her own voice, for about a quarter of a second, is told to the page (HimmaNative.onVoice).
+       louder than what is left of her own voice, for about a third of a second, is told to the page (HimmaNative.onVoice).
+       Her own voice must never count: how loud she is, is learned again at every new part of her answer (earsPart), and a pause
+       between two sentences does not make the measure sink. The page decides what a sound means: without a word after it, she goes on.
        Nothing is recorded, kept or sent. careful = how often it was wrong before. */
     @Volatile private var earsGen = 0
+    @Volatile private var earsLearn = 0L      // until this moment: only learn how loud she is
     private var earsThread: Thread? = null
 
+    /** A new part of her answer begins: for a moment only learn, never report. */
+    fun earsPart() { earsLearn = SystemClock.elapsedRealtime() + 700L }
+
     fun earsStart(careful: Int) {
-        if (listening || earsThread?.isAlive == true) return
+        if (listening) return
+        val old = earsThread
+        if (old?.isAlive == true) { earsGen++; try { old.join(300) } catch (_: Exception) { }; if (old.isAlive) return }   // the one before is just closing its microphone
         if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
         WakeWordService.current?.let { it.bargeStop(); it.pause() }
         val my = ++earsGen
+        earsLearn = 0L
         earsThread = Thread { try { earsLoop(my, careful.coerceIn(0, 3)) } catch (_: Throwable) { } }.also { it.isDaemon = true; it.start() }
     }
 
@@ -214,7 +231,8 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             val buf = ShortArray(320)                 // a fiftieth of a second
             val floor = 700.0 * (1 + careful * 0.8)
             val times = 3.2 * (1 + careful * 0.5)
-            var usual = 0.0                           // how loud it normally is while she speaks
+            var usual = 0.0                           // how loud her own voice is at its loudest (what the phone leaves of it)
+            var top = 0.0                             // the loudest it was while learning
             var frames = 0
             var hits = 0
             while (my == earsGen) {
@@ -225,10 +243,19 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
                 for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
                 val loud = sqrt(sum / n)
                 frames++
-                if (frames <= 25) { usual = maxOf(usual * 0.9, loud); continue }   // the first half second: learn
+                // the first half second, and the first moment of every new part of her answer: only learn
+                if (frames <= 25 || SystemClock.elapsedRealtime() < earsLearn) {
+                    usual = maxOf(usual * 0.98, loud); top = maxOf(top, usual); hits = 0
+                    continue
+                }
                 if (loud > maxOf(floor, usual * times)) hits += 1
-                else { hits = maxOf(0, hits - 2); usual += (loud - usual) * 0.03 }
-                if (hits >= 12) {
+                else {
+                    hits = maxOf(0, hits - 2)
+                    // louder than before: follow at once. Quieter, or a pause between two sentences: forget very slowly, and never below half.
+                    usual = if (loud > usual) usual + (loud - usual) * 0.25 else maxOf(top * 0.5, usual + (loud - usual) * 0.002)
+                    top = maxOf(top, usual)
+                }
+                if (hits >= 15) {
                     if (my == earsGen) act.runOnUiThread { if (my == earsGen) act.js("HimmaNative.onVoice && HimmaNative.onVoice()") }
                     return
                 }

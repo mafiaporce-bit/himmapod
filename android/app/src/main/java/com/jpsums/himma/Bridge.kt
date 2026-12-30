@@ -27,13 +27,29 @@ class Bridge(private val a: MainActivity) {
         a.runOnUiThread { a.voice.speakLocal(text.take(500), lang, id) }
     }
     /** The page plays the natural voice itself: stop listening for "Hey Himma" meanwhile (endConversation starts it again). */
-    @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause() } }
+    @JavascriptInterface fun pauseWake() { a.runOnUiThread { WakeWordService.current?.pause(); a.voice.soundOn() } }
     /** Hands-free talk, while she speaks: hear "stop" on the phone itself (needs "Hey Himma" switched on). */
     @JavascriptInterface fun bargeStart() { a.runOnUiThread { if (MainActivity.inForeground) WakeWordService.current?.bargeStart() } }
     @JavascriptInterface fun bargeStop() { a.runOnUiThread { WakeWordService.current?.bargeStop() } }
     /** she speaks: tell the page when somebody talks over her (Voice.kt). Only loudness is measured. */
     @JavascriptInterface fun earsStart(careful: Int) { a.runOnUiThread { if (MainActivity.inForeground) a.voice.earsStart(careful) } }
     @JavascriptInterface fun earsStop() { a.runOnUiThread { a.voice.earsStop() } }
+    /** a new part of her answer begins: learn again how loud she is */
+    @JavascriptInterface fun earsPart() { a.voice.earsPart() }
+    /** "Slower please": 100 = normal speed */
+    @JavascriptInterface fun speechRate(percent: Int) { a.runOnUiThread { a.voice.rate(percent) } }
+    /** "Louder": the media volume goes up, and the phone shows its volume bar. Returns up, max or nothing (the phone did not allow it). */
+    @JavascriptInterface fun volumeUp(): String = try {
+        val am = a.getSystemService(android.media.AudioManager::class.java)
+        val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+        val now = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        if (now >= max) "max" else {
+            am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, minOf(max, now + maxOf(2, max / 6)), android.media.AudioManager.FLAG_SHOW_UI)
+            "up"
+        }
+    } catch (_: Exception) { "" }
+    /** is the app the one the person sees? She never listens again in the background. */
+    @JavascriptInterface fun inFront(): Boolean = MainActivity.inForeground
     @JavascriptInterface fun stopSpeaking() { a.runOnUiThread { a.voice.stopSpeaking() } }
     @JavascriptInterface fun listen(lang: String) { a.runOnUiThread { MainActivity.talking = true; a.voice.listen(lang) } }
     /** The page wants to go on listening (nobody spoke yet, or the phone stopped too early): without a new beep. */

@@ -167,8 +167,8 @@ def app(b):
     n = len(c('listen')); p.evaluate("HimmaNative.onBarge('stop')"); p.wait_for_function('n => calls.filter(c => c[0] === "listen").length === n + 1', arg=n)
     assert p.evaluate('Hands.on && !Speech.speaking && Mic.active') and len(c('bargeStop')) == 1 and c('stopSpeaking')
     order = [x[0] for x in p.evaluate('calls')]; assert order.index('bargeStop') < len(order) - 1 - order[::-1].index('listen'), 'its microphone closes first'
-    # a word that she says herself does not count
-    p.evaluate("calls.length = 0; Speech.speak('Please wait for the bus.', () => {})"); p.evaluate("HimmaNative.onBarge('wait')"); assert p.evaluate('Speech.speaking'); p.evaluate("HimmaNative.onBarge('stop')"); assert not p.evaluate('Speech.speaking')
+    # a word that she says herself does not count (changed: it is her own answer in the talk, with the microphone closed; another voice while she listens ends the talk now)
+    p.evaluate("calls.length = 0; Mic.listen(); Hands.say('Please wait for the bus.', () => Hands.listen())"); assert p.evaluate('Hands.on && !Mic.active'), 'the microphone is closed while she speaks'; p.evaluate("HimmaNative.onBarge('wait')"); assert p.evaluate('Speech.speaking'); p.evaluate("HimmaNative.onBarge('stop')"); assert not p.evaluate('Speech.speaking')
     p.wait_for_function('Mic.active')
     # a tap on the ball while she speaks does the same, and the Stop bar still ends everything
     p.evaluate("HimmaNative.onHeard('What is the weather like?')"); p.wait_for_function('Speech.speaking'); p.evaluate("Act.mic(document.querySelector('#bigMic'))"); p.wait_for_function('Mic.active && Hands.on')

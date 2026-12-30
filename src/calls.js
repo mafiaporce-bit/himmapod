@@ -10,7 +10,7 @@ Object.assign(STR.en, {
   klPick: 'Add from my phone', klHand: 'Add by hand', klPriv: 'Only the people you pick are saved.', klPeopleN: 'Then say: “Call my mom”.',
   klWho: 'Who is {name}?', klNum: 'Which number of {name}?', klOther: 'Who is this person to you?', klSkip: 'Skip', klNext: '{a} of {b}', klSaved: 'Saved', klMore: 'Add another', klDone: 'Done', klNoTel: '{name} has no phone number, so I did not save it.', klPickBad: 'I could not open your contacts. Please add the person by hand.',
   klCalling: 'Calling {name}.', klIn: 'Calling in {n}…', klStop: 'STOP', klGreen: 'Then press the green button in your phone.', klFrom: 'From your contacts', klNot: 'OK. I did not call {name}.', klNotS: 'OK. I did not call.', klNow: 'Call now', klAgain: 'Call again', klOpen: 'Your phone is open with {name}. Press the green button to call.', klNoCall: 'I could not open the phone. Here is the number.', klNoPhone: 'This device cannot make calls. Here is the number.', klCopy: 'Copy the number',
-  klWhich: 'Which one?', klAsk: 'Who do you want to call?', klNone: 'I do not know {name} yet.', klNoKin: 'I do not have a number for {name} yet.', klEmpty: 'I do not have any phone numbers yet.', klFind: 'Find in my phone', klType: 'Type the number', klSee: 'My people', klStay: 'Phone numbers never go to the AI.', klTap: 'Tap the button to call {name}.', klFire: 'Fire and rescue', klThis: 'this number', klPol: 'Opening the emergency card. Tap “Call 999”.',
+  klWhich: 'Which one?', klSure: 'Do you want to call {name}?', klAsk: 'Who do you want to call?', klNone: 'I do not know {name} yet.', klNoKin: 'I do not have a number for {name} yet.', klEmpty: 'I do not have any phone numbers yet.', klFind: 'Find in my phone', klType: 'Type the number', klSee: 'My people', klStay: 'Phone numbers never go to the AI.', klTap: 'Tap the button to call {name}.', klFire: 'Fire and rescue', klThis: 'this number', klPol: 'Opening the emergency card. Tap “Call 999”.',
   klPerm: 'May I start calls for you? Your phone asks one time.', klPermY: 'Yes, start calls', klPermN: 'No, I press the button', klPermNo: 'OK. You press the green button yourself.', klSelfT: 'Himma starts the call', klSelfS: 'Off: you press the green button in your phone.', klAllow: 'Please tap Allow.',
   klAlW: 'What time?', klAlAp: '{time}: in the morning or in the evening?', klAlGo: 'Opening your clock: {when}. Please check it there.', klAlWeb: 'A website cannot set your phone’s alarm. I can remind you here while the app is open.', klAlOld: 'This version of the app cannot set an alarm. I can remind you here.', klAlNone: 'I found no clock app that I can open. I can remind you here.', klAlDate: 'Your phone’s alarm has no date. It would ring {next}. I can remind you here on {day}.', klRem: 'Remind me here', klRemOk: 'OK. I remind you here while the app is open.', klRemPh: 'OK. I remind you on this phone.', klAlT: 'Alarm', klWake: 'Wake up', klTiT: 'Timer', klTiGo: 'Opening your clock: timer, {time}.', klTiWeb: 'A website cannot start your phone’s timer. I can remind you here in {time}.', klTiShort: 'A website cannot start your phone’s timer.', klTiEnd: 'The time is over', klPast: 'That time is over. Please say another time.', klEvery: 'every day',
   klCaGo: 'Opening your calendar. Please check it, then press Save.', klCaWeb: 'Ready for your calendar. Choose one, then press Save.', klCaG: 'Google Calendar', klCaF: 'Calendar file', klCaWhat: 'What shall I put in your calendar?', klCaWhich: 'Which one shall I put in your calendar?', klCaWhen: 'When is it?', klCaMed: 'The medicine name will be in your calendar. OK?', klCaY: 'Yes, add it', klCaN: 'No', klCaNo: 'OK. I did not add it.', klCaDay: 'All day', klCaOne: 'Only this one day.', klCaBad: 'I could not open your calendar.',
@@ -101,15 +101,32 @@ const Call = {
     const s = this.sound(q), like = all.filter(c => [nm(c), nm(c).split(' ')[0]].some(n => { const x = this.sound(n); return x && (x === s || Math.min(x.length, s.length) >= 4 && this.far(x, s) <= 1); })); return { list: this.one1(like), like: true };
   },
   BE: '^(?:(?:please|pls|hey|hi|himma|hima|ok|okay|can you|could you|would you|will you|can we|can i|i want to|i wanna|i need to|i would like to|id like to|i have to|lets|help me(?: to)?|now|just|go and) )*',
-  hear(s, raw) {
-    const last = State.get().chat.slice(-1)[0], m = last?.role === 'bot' ? last.call : null;
+  /* A microphone gets small words wrong ("when you call someone" for "can you call someone") and people add some ("um", "for me", a word twice).
+     tidy takes those away. LEAD is one wrong small word in front of "call": then she is not fully sure, so she never starts the call by herself:
+     she shows the people as big buttons, or asks "Do you want to call Mom?" (maybe). A question ("when do you call the doctor?", "who called me")
+     or a message ("tell Mom to call me") is never a call. */
+  V: '(?:call|ring|phone|dial|telephone)',
+  tidy(s) {
+    return String(s || '').replace(/\b(?:uh+|erm+|ehm+|hmm+|mm+)\b/g, ' ').replace(new RegExp(`\\b(?:um+|er+|ah+|well|you know|i mean)\\b(?=(?: \\w+){0,3} ${this.V}\\b)`, 'g'), ' ').replace(new RegExp(`\\blike(?= ${this.V}\\b)`, 'g'), ' ')   // "um" only in front of "call": Um Ali is a name
+      .replace(/\s+/g, ' ').trim().replace(/\b([a-z]{2,})(?: \1\b)+/g, '$1').replace(/(?: (?:please|pls|for me|for us|now|right now|thanks|thank you|okay|ok|himma|if you can|can you|could you))+$/, '').trim();
+  },
+  LEAD: /^(?:(?:when|then|than|and|so|but|ken|kan|will|would) (?:you|u) |(?:when|then|than|and|so|but|can|could) |(?:i|you|we) can |when you can )(?=(?:please )?(?:call|ring|phone|dial)\b)/,
+  hear(s0, raw) {
+    const s = this.tidy(s0), a = this.hear1(s, raw); if (a) return a;
+    const m = this.LEAD.exec(s), b = m ? this.hear1(s.slice(m[0].length), raw, true) : null;
+    if (!b || b.none) return null;   // only people she knows: everything else goes on as before
+    const last = State.get().chat.slice(-1)[0], asked = last?.role === 'bot' && last.call?.st === 'which' ? last.call.ids : [];
+    return b.ids?.length === 1 && !b.ask && asked.includes(b.ids[0]) ? { id: b.ids[0] } : { ...b, maybe: true };   // she had just asked "Who do you want to call?": then the name is the answer
+  },
+  hear1(s, raw, again) {
+    const last = State.get().chat.slice(-1)[0], m = !again && last?.role === 'bot' ? last.call : null;
     if (m?.st === 'perm') { if (Msg.is(raw, 'klPermY') || Msg.yes(raw)) return { perm: true, m }; if (Msg.is(raw, 'klPermN') || Msg.no(raw)) return { perm: false, m }; }
     if (m?.st === 'which' && !window.Lock?.on) {
-      if (Msg.no(raw) || Msg.stop(raw)) return { off: true }; const n = [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/].findIndex(r => r.test(s)); if (n >= 0 && m.ids[n]) return { id: m.ids[n] };
+      if (Msg.no(raw) || Msg.stop(raw)) return { off: true }; if (m.ids.length === 1 && (Msg.yes(raw) || /^(?:yes|yeah|yep|ok|okay|sure|call)(?: please)?$/.test(s))) return { id: m.ids[0] }; const n = [/^(?:the )?(?:first|1st|number one)(?: one)?$/, /^(?:the )?(?:second|2nd|number two)(?: one)?$/, /^(?:the )?(?:third|3rd|number three)(?: one)?$/].findIndex(r => r.test(s)); if (n >= 0 && m.ids[n]) return { id: m.ids[n] };
       const l = this.find(s.replace(new RegExp(this.BE + '(?:call |ring |phone )?'), '')).list.filter(c => m.ids.includes(c.id)); if (l.length === 1) return { id: l[0].id };
     }
     let x, soft = false, q = '';
-    if (new RegExp(this.BE + '(?:make a (?:phone )?call|call|call (?:someone|somebody|anyone)|(?:talk|speak) to (?:someone|somebody) in my family)(?: please)?$').test(s)) return { all: true };
+    if (new RegExp(this.BE + '(?:make a (?:phone )?call|call|(?:call|ring|phone) (?:someone|somebody|some one|some body|anyone|anybody|a person)(?: (?:in|from|of) (?:my|the|our) (?:family|people|contacts|list))?|(?:talk|speak) to (?:someone|somebody) in my family)(?: please)?$').test(s)) return { all: true };
     if ((x = new RegExp(this.BE + '(?:call up|call|ring up|ring|phone|dial|telephone|make a (?:phone )?call (?:to|with)|start a (?:phone )?call (?:to|with)|have a (?:phone )?call with) (.+)$').exec(s)) || (x = new RegExp(this.BE + 'give (.+?) a (?:call|ring)(?: please| now)*$').exec(s))) q = x[1];
     else if (x = new RegExp(this.BE + '(?:talk|speak) (?:to|with) (.+)$').exec(s)) { q = x[1]; soft = true; } else return null;
     q = q.replace(/(?: (?:please|now|right now|right away|again|back|for me|on the phone|by phone|himma))+$/, '').replace(/^an? (?=friend)/, '');
@@ -135,10 +152,12 @@ const Call = {
     }
     if (a.none) return this.none(a.none, a.rel);
     if (a.all) { const l = a.ids?.length ? C.filter(c => a.ids.includes(c.id)) : C; return this.list(l); }
-    const l = a.id ? C.filter(c => c.id === a.id) : C.filter(c => a.ids.includes(c.id)); if (!l.length) return this.list(C); if (l.length > 1 || a.ask) return this.which(l); return this.go(l[0]);
+    const l = a.id ? C.filter(c => c.id === a.id) : C.filter(c => a.ids.includes(c.id)); if (!l.length) return this.list(C); if (l.length > 1 || a.ask) return this.which(l); return a.maybe ? this.sure(l[0]) : this.go(l[0]);
   },
   list(l) { return l.length ? this.msg(t('klAsk'), { st: 'which', ids: l.slice(0, 12).map(c => c.id) }) : this.msg(t('klEmpty'), { st: 'new' }); },
   which(l) { const n = l.slice(0, 6).map(c => Msg.who(c)); return this.msg(t('klWhich'), { st: 'which', ids: l.slice(0, 6).map(c => c.id) }, { say: `${t('klWhich')} ${n.slice(0, -1).join(', ')}${n.length > 1 ? ` ${t('hfOr')} ` : ''}${n[n.length - 1]}?` }); },
+  /** not fully sure that a call was asked for: one short question, the person as a big button. Nothing starts by itself. */
+  sure(c) { const x = t('klSure', { name: this.name(c) }); return { ...this.msg(x, { st: 'which', ids: [c.id] }, { say: x }), choices: [t('klCaN')] }; },
   none(name, rel) { const low = rel ? (/^(?:Doctor|Therapist|School|Teacher|Carer|Driver|Coach|Boss|Neighbour|Friend|Cousin|Son|Daughter|Wife|Husband|Sister|Brother)$/.test(rel) ? 'your ' : '') + (/^(?:Mom|Dad)$/.test(rel) ? rel : rel.toLowerCase()) : name; return this.msg(t(rel ? 'klNoKin' : 'klNone', { name: low }), { st: 'new', name: rel ? '' : name, rel: rel || '' }); },
   /** one person: the emergency button, the number, the one question about the permission, or 3, 2, 1 */
   go(c) {
