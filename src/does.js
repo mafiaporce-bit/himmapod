@@ -5,7 +5,7 @@
      ai: false   the AI is never told about it     show: false   not in the list "What can you do?"     fill: true   a tap writes the example in the box, so the person can change it
    How she understands: the known words and the small words are taken away. Only when nothing is left is it this. Everything else goes on as before (the AI knows the same list).
    Here, on the phone: names, medical words and Family Support never go out. A change of the person or the medical page is only written in the form: the person presses Save.
-   A phone number is never called and medicine is never changed from here. */
+   Medicine is never changed from here. Phone calls, alarm and calendar: calls.js. */
 Object.assign(STR.en, {
   doOpen: 'Opening {name}.', doStart: 'Let’s start: {name}.', doPlan: 'I’ll remind you. When it is time, tap “Start now”.', doTime: 'What time?', doNow: 'Start now', doBack: 'Change it back', doAgain: 'Open again', doGoneT: 'OK, it is back.',
   doCanT: 'I can do this for you', doCan: 'I can do many things. Just say it, or tap one.', doCanAll: 'See everything', doCanNote: 'Say it in your own words. These are only examples.', doTry: 'Say', doHelpQ: 'What do you need right now?', doAmb: 'Call an ambulance', doPol: 'Call the police', doLost: 'I am lost', doFam: 'Call my family', doSign: 'Show a help sign', doMore: 'Something else',
