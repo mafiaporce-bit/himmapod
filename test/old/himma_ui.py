@@ -62,13 +62,13 @@ def demo(browser, posts, errors, native=False):
                   brief:false, checkin:false, liveVoice:false, aiConsent:false})""")
     p.click("#obRoot [data-act=ob-demo]")
     expect(p.locator("body.hm-front #s-ask.active .hm-hero")).to_be_visible()
-    expect(p.locator(COPY)).to_have_text("How can I help you?")
+    expect(p.locator(COPY)).to_have_text("Give me a task.")
     expect(p.locator(COPY)).to_have_attribute("aria-live", "polite")
     expect(p.locator(".topbar")).to_be_hidden()
     expect(p.locator("#hmAgent [data-act=hm-sos]")).to_be_hidden()
     tabs = p.locator(".tabbar [role=tab]")
     assert tabs.evaluate_all("els => els.map(b => b.dataset.tab)") == [
-        "today", "benefits", "ask", "places", "family"]
+        "today", "community", "ask", "services", "family"]
     expect(p.locator(".tabbar [data-tab=ask]")).to_have_attribute("aria-selected", "true")
     for tab in tabs.all():
         expect(tab).to_be_in_viewport(ratio=0.99)
@@ -77,7 +77,7 @@ def demo(browser, posts, errors, native=False):
 
 
 def send(p, message):
-    p.click("[data-act=hm-type]")
+    p.evaluate("Act['hm-type']()")
     expect(p.locator("#askInput")).to_be_focused()
     p.fill("#askInput", message)
     p.click("#composer [data-act=send]")
@@ -97,14 +97,14 @@ def navigation(p, native):
     assert p.evaluate("""getComputedStyle($('.tabbar')).backgroundColor ===
         (()=>{const b=document.createElement('div');b.style.background='var(--surface)';
         $('#app').append(b);const c=getComputedStyle(b).backgroundColor;b.remove();return c})()""")
-    p.click("[data-act=hm-type]")
+    p.evaluate("Act['hm-type']()")
     p.fill("#askInput", "An unfinished question")
     expect(p.locator(".topbar [data-act=hm-back]")).to_have_accessible_name(p.evaluate("t('hmReturn')"))
     expect(p.locator(TODAY)).to_be_in_viewport()
     back()
     expect(p.locator("body.hm-front #bigMic")).to_be_visible()
     assert not p.evaluate("document.activeElement === $('#askInput')")
-    p.click("[data-act=hm-type]")
+    p.evaluate("Act['hm-type']()")
     expect(p.locator("#askInput")).to_have_value("An unfinished question")
     p.fill("#askInput", "")
     back()

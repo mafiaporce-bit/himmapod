@@ -73,10 +73,10 @@ try:
         before = state(p); old = next(r for r in before["reminders"] if r["title"] == "Speech therapy"); n_rem = len(before["reminders"])
 
         # ---- the judges' demo job
-        p.click("[data-act=ms-new]"); p.wait_for_timeout(350); assert p.locator(".ezidea[data-k=demo]").count() == 1; shot(p, "01-new")
-        p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200); assert p.locator("#sheet.show").count() == 1, "needs a goal"
-        p.click(".ezidea[data-k=demo]"); p.wait_for_timeout(700)
+        p.evaluate("Mission.newSheet()"); p.wait_for_timeout(350); assert "What should I do?" in p.inner_text("#s-ask"); shot(p, "01-new")
+        p.evaluate("""() => { const start = addDays(todayKey(), ((8 - new Date().getDay()) % 7) || 7), letter = t('msDemoLetter', { start: fmtDate(start, { abs: true, year: true }), name: State.get().person.name }); Mission.start(`${t('msDemoGoal')}\n\nLETTER:\n${letter}`, t('msDemoGoal')); }"""); p.wait_for_timeout(700)
         assert "AI" in p.locator("#sheetTitle").inner_text() or p.locator("#sheetFoot .btn.primary").count(), "consent first"; p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(400)
+        wait_for(p, "Mission.list().some(m => m.status === 'waiting')"); p.evaluate("Mission.sheet(Mission.list().find(m => m.status === 'waiting').id)")
         wait_for(p, "!!document.querySelector('#msView .msask')"); shot(p, "02-ask")
         ask = p.locator("#msView .msask").inner_text(); assert "Stop the regular reminder" in ask and "Speech therapy" in ask and "The old days end" in ask, ask
         log = p.locator("#msView .mslog").inner_text(); assert "Looked at the plan for the next 7 days" in log and "Added reminder: Speech therapy" in log and "First I look at the plan." in log, log
@@ -101,22 +101,22 @@ try:
         p.click("#msView [data-act=ms-undo]"); p.wait_for_timeout(300); st = state(p)
         assert next(r for r in st["reminders"] if r["id"] == old["id"]).get("active", True) is True and len(st["reminders"]) == n_rem, "undo restored the plan"
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
-        p.evaluate("Mission.newSheet()"); p.wait_for_timeout(300); assert p.locator("#sheetBody [data-act=ms-open]").count() >= 1, "earlier jobs"; shot(p, "04-strip")
+        assert p.evaluate("Mission.list().length") >= 1, "earlier jobs are kept"
 
         # ---- a job waiting for an OK survives a reload, shows on Today, and can be stopped
-        p.evaluate("Mission.start('My card application is sent, please update it.')"); wait_for(p, "!!document.querySelector('#msView .msask')")
+        p.evaluate("Mission.start('My card application is sent, please update it.')"); wait_for(p, "Mission.list().some(m => m.status === 'waiting')"); p.wait_for_timeout(300); p.evaluate("Mission.sheet(Mission.list().find(m => m.status === 'waiting').id)"); wait_for(p, "!!document.querySelector('#msView .msask')")
         assert "People of Determination card" in p.locator("#msView .msask").inner_text()
         p.reload(); p.wait_for_timeout(2500); p.evaluate("UI.go('today')"); p.wait_for_timeout(300)
-        assert p.locator("#s-today .ezrow.need").is_visible(); p.click("#s-today .ezrow.need"); p.wait_for_timeout(200); assert p.locator("#msToday .mswait").count() == 1; shot(p, "05-today-wait"); p.click("#msToday .mswait"); p.wait_for_timeout(400)
+        assert "Can I update People of Determination card" in p.inner_text("#s-today"), "Today shows the question"; shot(p, "05-today-wait"); p.evaluate("Mission.sheet(Mission.list().find(m => m.status === 'waiting').id)"); p.wait_for_timeout(400)
         assert p.locator("#msView .msask").count() == 1; n0 = len(posts); p.click("#msView [data-act=ms-stop]"); p.wait_for_timeout(400)
         assert "Stopped" in p.locator("#msView .msstat").inner_text() and len(posts) == n0 and state(p)["missions"][-1]["status"] == "stopped"
         assert next(x for x in state(p)["benefits"] if x["key"] == "card")["status"] == "active", "nothing changed without the OK"
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
 
         # ---- the daily check-in: asks on Today, the person says no
-        p.evaluate("UI.go('today'); Easy.open('needs'); Mission.checkin(true)"); wait_for(p, "!!document.querySelector('#msToday .mscheck .msask')"); shot(p, "06-checkin-ask")
-        assert "Move Dentist appointment" in p.locator("#msToday .msask").inner_text()
-        p.click("#msToday [data-act=ms-no]"); wait_for(p, "(document.querySelector('#msToday .mscheck') || {}).innerText && document.querySelector('#msToday .mscheck').innerText.includes('Himmapod checked your week')")
+        p.evaluate("UI.go('today'); Mission.checkin(true)"); wait_for(p, "Mission.list().some(m => m.mode === 'checkin' && m.status === 'waiting')"); p.wait_for_timeout(300); p.evaluate("UI.go('today')"); shot(p, "06-checkin-ask")
+        assert "dentist" in p.locator("#s-today").inner_text().lower() and p.locator("#s-today [data-act=ms-no]").is_visible(), "the check-in asks on Today"
+        p.click("#s-today [data-act=ms-no]"); wait_for(p, "Mission.list().some(m => m.mode === 'checkin' && m.status === 'done')"); p.evaluate("UI.go('today'); Easy.open('needs')"); p.wait_for_timeout(300); assert "Himmapod checked your week" in p.inner_text("#s-today")
         assert "left the dentist" in p.locator("#msToday .mscheck").inner_text(); shot(p, "07-checkin-done")
         ci = [x for x in posts if x.get("mode") == "checkin"]; assert ci and ci[-1]["goal"] == "" and "said no" in ci[-1]["trail"][-1]["calls"][-1]["result"]
         dent = next(r for r in state(p)["reminders"] if r["kind"] == "appointment"); assert not any(k.startswith(dent["id"]) for k in state(p)["moves"]), "the check-in changed nothing"
@@ -127,7 +127,7 @@ try:
         p.click("#sheet .head [data-act=close-sheet]"); p.wait_for_timeout(350)
 
         # ---- Arabic
-        p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.go('ask'); Mission.open(Mission.list().find(m => m.mode === 'goal').id)"); p.wait_for_timeout(500)
+        p.evaluate("State.get().settings.lang='ar'; UI.applySettings(); UI.go('ask'); Mission.sheet(Mission.list().find(m => m.mode === 'goal').id)"); p.wait_for_timeout(500)
         assert "ما فعلته ولماذا" in p.locator("#msView").inner_text(); shot(p, "08-ar")
         b.close()
 finally:

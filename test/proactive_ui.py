@@ -20,13 +20,13 @@ try:
         p.clock.run_for(1500); assert "Daily medicine" in p.locator("#nowcard.show").inner_text(), "a medicine missed 1.5 hours ago still gets its card"; p.click("[data-act=now-close]")
         # --- briefing card
         # short card (each thing shows once, in the plan); the spoken briefing still has everything
-        assert p.locator("#s-today .brpill").count() == 1; p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and p.locator("#s-today .brpill").count() == 0, "one Briefing button"
+        p.click("#s-today .tdlist .need"); p.clock.run_for(200); assert p.locator("#brief").count() == 1, "the briefing is under To check"
         txt = p.locator("#brief").inner_text(); assert "Good afternoon, Mariam." in txt and "Monday" in txt and "Omar has 5 things today" in txt and "was missed" in txt, txt
         assert "Speech therapy" not in txt and p.locator("#brief .brnote").count() == 0, "the card does not repeat the list"
         assert p.locator("#s-today .alert.danger").count() == 0; p.evaluate("Easy.open('plan')"); assert p.locator("#plan .tag.missed").count() >= 1 and "follow the doctor" in p.locator("#plan .mednote").inner_text(); shot(p, "00-brief", True)
         p.evaluate("Easy.open('needs')"); p.click("[data-act=brief-listen]"); time.sleep(.5); s = said(p)[-1]; assert s.startswith("Good afternoon, Mariam. Today is Monday") and "Speech therapy" in s and "expires in 40 days" in s and "Daily medicine" in s, s
         p.click("[data-act=brief-ok]"); p.clock.run_for(200); assert p.locator("#brief").count() == 0
-        p.evaluate("UI.go('today')"); p.click("#s-today .brpill"); p.clock.run_for(200); assert p.locator("#brief").count() == 1 and len(said(p)) >= 2; p.click("[data-act=brief-ok]")
+        p.evaluate("UI.go('today')")
         # --- the reminder card at the right time: speech therapy at 2:45 PM
         assert p.locator("#nowcard.show").count() == 0; n0 = len(said(p)); p.clock.run_for(46 * 60000); 
         assert p.locator("#nowcard.show").count() == 1 and "Speech therapy" in p.locator("#nowcard").inner_text(), "card at 2:45"

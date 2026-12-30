@@ -41,7 +41,7 @@ try:
         A.evaluate("CMap.close(); ECard.open(); QR.open(); ECard.close()"); A.wait_for_timeout(200)
         csp = A.evaluate("window.__csp"); assert not csp, csp
         # ---------- web Back button, Escape and focus
-        A.evaluate("UI.go('today')"); A.wait_for_timeout(200); A.focus("#s-today [data-act=open-board]"); A.keyboard.press("Enter"); A.wait_for_timeout(300)
+        A.evaluate("UI.go('services')"); A.wait_for_timeout(200); A.focus("#s-services [data-act=open-board]"); A.keyboard.press("Enter"); A.wait_for_timeout(300)
         assert A.evaluate("Board.isOpen()") and A.evaluate("!!document.activeElement.closest('#board')"), "focus moves into the board"
         A.go_back(); A.wait_for_timeout(300); assert not A.evaluate("Board.isOpen()"), "Back closes the Talk board"; assert A.url.endswith("/index.html"), "and stays in the app"
         assert A.evaluate("document.activeElement && document.activeElement.dataset.act") == "open-board", "focus returns to the button"
@@ -59,7 +59,7 @@ try:
         assert A.evaluate("!!document.activeElement.closest('#board')"), "focus stays in the board"
         A.go_back(); A.wait_for_timeout(300); assert not A.evaluate("Board.isOpen()") and A.url.endswith("/index.html")
         # the reminder card does not cover the message box on the Ask screen
-        A.evaluate("UI.go('ask')"); A.click("[data-act=hm-type]")
+        A.evaluate("UI.go('ask')"); A.evaluate("Act['hm-type']()")
         A.evaluate("Pro.show(Sched.on(todayKey())[0])"); A.wait_for_timeout(300)
         ok = A.evaluate("['#askInput', '[data-act=send]', '#micBtn'].every(s => { const r = document.querySelector(s).getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && !e.closest('#nowcard'); })"); assert ok, "message box, mic and Send stay tappable"
         A.evaluate("Pro.hide(); UI.go('today')")

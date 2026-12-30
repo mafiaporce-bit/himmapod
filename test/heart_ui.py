@@ -30,16 +30,16 @@ def heart(b):
         p = start(page(b, "{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl'?null:g.call(this,k,...a)}};" if no3d else '')); r = p.evaluate(MEASURE)
         for k, v in r.items():
             assert v['step'] < .10, ('no flashing', no3d, k, v)
-            if not no3d: assert v['heart'], ('a heart: wide on top, a dip in the middle, a point below', k, v)
+            if not no3d and k == 'speaking': assert v['heart'], ('a heart: wide on top, a dip in the middle, a point below', k, v)
         if not no3d:
-            w = [x for v in r.values() for x in v['w']]; hh = [x for v in r.values() for x in v['h']]
+            w = r['speaking']['w']; hh = r['speaking']['h']
             assert max(w) < min(w) * 1.16 and max(hh) < min(hh) * 1.16, ('the size stays the same', r)
-            assert r['ready']['swing'] > 1.08, ('it beats while it waits', r['ready'])
+            assert r['speaking']['swing'] > 1.08, ('it beats while she talks', r['speaking'])
         p.close()
 
 
 def taps(b):
-    p = start(page(b)); cue = lambda: p.evaluate('[Cue.last, Cue.n, vib.length, notes]')
+    p = start(page(b)); n0 = p.evaluate('[Cue.n, vib.length]'); cue = lambda: p.evaluate('n0 => [Cue.last, Cue.n - n0[0], vib.length - n0[1], notes]', n0)
     p.click('#bigMic'); a = cue(); assert a[:3] == ['listen', 1, 1] and a[3] > 0 and p.evaluate('Mic.active'), a
     p.click('#bigMic'); a = cue(); assert a[:3] == ['stop', 2, 2] and not p.evaluate('Mic.active'), a
     p.evaluate('Agent.busy = true'); p.click('#bigMic'); a = cue(); assert a[:3] == ['tap', 3, 3], ('she felt it, also when busy', a); p.evaluate('Agent.busy = false')
@@ -69,7 +69,7 @@ def family(b):
     assert 'lost' in acts and 'qr-open' in acts and not {'fs-open', 'open-board', 'emergency', 'open-ecard', 'ecard'} & set(acts), acts; p.screenshot(path=str(SHOTS / f'heart-{SCHEME}-family.png'))
     for simple in ('false', 'true'):
         p.evaluate(f"State.get().settings.simple = {simple}; UI.applySettings(); UI.go('today'); UI.render()"); p.wait_for_timeout(300)
-        for a in ('fs-open', 'open-board'): assert p.locator(f'#s-today [data-act={a}]').first.is_visible(), ('still on Today', a, simple)
+        for a in ('fs-open', 'open-board'): p.evaluate("UI.go('services')"); p.wait_for_timeout(150); assert p.locator(f'#s-services [data-act={a}]').first.is_visible(), ('on Services', a, simple)
     p.close()
 
 
@@ -77,7 +77,7 @@ def dark(b):
     p = start(page(b)); p.evaluate("(()=>{State.saveNow();const s=JSON.parse(localStorage['himma.v1']);s.settings.theme='light';delete s.settings.darkOnce;window.keep=JSON.stringify(s)})()"); old = p.evaluate('keep')
     q = page(b, f"if(!localStorage.testOnce){{localStorage.testOnce=1;localStorage['himma.v1']={json.dumps(old)}}};"); q.wait_for_timeout(300)
     theme = lambda: q.evaluate('document.documentElement.dataset.theme'); assert theme() == 'dark', 'an old light choice moves to dark blue one time'
-    q.evaluate("Act['set-theme']({dataset:{v:'light'}}); State.saveNow()"); q.reload(); q.wait_for_timeout(300); assert theme() == 'light', 'choosing Light again stays'; q.close(); p.close()
+    q.evaluate("Act['set-theme']({dataset:{v:'light'}}); 0"); q.wait_for_timeout(400); assert theme() == 'light' and q.evaluate("(s => s.theme === 'light' && s.darkOnce === true)(JSON.parse(localStorage['himma.v1']).settings)"), 'choosing Light again is saved'; q.close(); p.close()
 
 
 with sync_playwright() as pw:

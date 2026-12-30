@@ -19,7 +19,7 @@ def page(b, w=360, hh=740, app=False):
     if app: p.add_init_script(FAKE)
     p.on("request", lambda r: sent.append((r.method, r.url, r.post_data_buffer or b"")) if not r.url.startswith("blob:") and not r.url.startswith("data:") else None)
     p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", agent); p.goto(f"{BASE}/index.html"); p.wait_for_timeout(500); p.click("[data-act=ob-demo]"); p.wait_for_timeout(500)
-    p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.aiConsent = true; State.save(); UI.go('benefits')"); p.wait_for_timeout(200); return p
+    p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.aiConsent = true; State.save(); UI.go('services')"); p.wait_for_timeout(200); return p
 def add(p, f, sel="#mycard [data-act=mc-pick]"):
     with p.expect_file_chooser() as fc: p.locator(sel).last.click()
     p.evaluate("document.querySelector('#toast').textContent = ''"); fc.value.set_files(f); p.wait_for_function("/on this phone only|could not read/.test(document.querySelector('#toast').textContent)", timeout=15000); p.wait_for_timeout(250)
@@ -28,7 +28,7 @@ try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(); p = page(b)
         # --- told first, then added
-        assert "Only on this phone" in p.inner_text("[data-act=mc-open]"); p.click("#s-benefits [data-act=mc-open]"); p.wait_for_timeout(300); tx = p.inner_text("#mycard"); assert "Your card stays on this phone. Himmapod does not upload it or share it with anyone. You can delete it any time." in tx and "the photo is gone" in tx and "real card" in tx; p.screenshot(path=str(OUT / f"{SCHEME}-mc-new.png"))
+        assert "Only on this phone" in p.inner_text("[data-act=mc-open]"); p.click("#s-services [data-act=mc-open]"); p.wait_for_timeout(300); tx = p.inner_text("#mycard"); assert "Your card stays on this phone. Himmapod does not upload it or share it with anyone. You can delete it any time." in tx and "the photo is gone" in tx and "real card" in tx; p.screenshot(path=str(OUT / f"{SCHEME}-mc-new.png"))
         n0 = len(sent); add(p, card("card.jpg", "#0b6b5c")); assert p.locator("#mycard .mcphoto img").is_visible() and p.evaluate(KEYS) == ["front"]
         p.click("#mycard [data-act=mc-add][data-side=back]"); p.wait_for_timeout(350); add(p, card("back.jpg", "#884400"), "#sheetBody [data-act=mc-pick]"); assert p.evaluate(KEYS) == ["back", "front"] and "on" in p.locator("#mycard [data-act=mc-side][data-side=back]").get_attribute("class"); p.click("#mycard [data-act=mc-side][data-side=front]"); p.screenshot(path=str(OUT / f"{SCHEME}-mc-card.png"))
         assert len(sent) == n0, ("adding a card makes no request", sent[n0:])
@@ -40,16 +40,16 @@ try:
         with p.expect_download() as dl: p.evaluate("Act['export']()")
         assert b64 not in open(dl.value.path()).read(); assert "mycard" not in p.evaluate("JSON.stringify([Agent.context(), Fam.pack()])").lower()
         # --- turn it big; the phone's Back makes it small, then closes
-        p.click("#mycard .mcphoto"); assert p.locator(".mcfull").is_visible(); p.evaluate("history.back()"); p.wait_for_timeout(250); assert not p.locator(".mcfull").count() and p.locator("#mycard.show").count(); p.evaluate("history.back()"); p.wait_for_timeout(250); assert not p.locator("#mycard.show").count() and p.locator("#mycard img").count() == 0; assert "Ready to show" in p.inner_text("#s-benefits [data-act=mc-open]")
+        p.click("#mycard .mcphoto"); assert p.locator(".mcfull").is_visible(); p.evaluate("history.back()"); p.wait_for_timeout(250); assert not p.locator(".mcfull").count() and p.locator("#mycard.show").count(); p.evaluate("history.back()"); p.wait_for_timeout(250); assert not p.locator("#mycard.show").count() and p.locator("#mycard img").count() == 0; assert "Ready to show" in p.inner_text("#s-services [data-act=mc-open]")
         # --- a picture that is not a picture; a phone that cannot keep it
         p.evaluate("MyCard.open()"); p.wait_for_timeout(200); p.click("#mycard [data-act=mc-add][data-side=front]"); p.wait_for_timeout(350); add(p, {"name": "x.jpg", "mimeType": "image/jpeg", "buffer": b"not a picture"}, "#sheetBody [data-act=mc-pick]"); assert "could not read" in p.inner_text("#toast"); assert p.evaluate("CardDB.get('front').then(v => v.buf.byteLength)") == len(raw), "the old photo is kept"
         # --- after opening the app again it is still there; delete asks first
-        p.reload(); p.wait_for_timeout(600); p.evaluate("UI.go('benefits')"); p.wait_for_timeout(300); assert "Ready to show" in p.inner_text("#s-benefits [data-act=mc-open]"); p.evaluate("MyCard.open()"); p.wait_for_timeout(300)
+        p.reload(); p.wait_for_timeout(600); p.evaluate("UI.go('services')"); p.wait_for_timeout(300); assert "Ready to show" in p.inner_text("#s-services [data-act=mc-open]"); p.evaluate("MyCard.open()"); p.wait_for_timeout(300)
         p.click("#mycard [data-act=mc-del]"); p.wait_for_timeout(300); assert "removed from this phone" in p.inner_text("#sheet"); p.locator("#sheetFoot button").last.click(); p.wait_for_timeout(500); assert p.evaluate(KEYS) == [] and "Add a photo" in p.inner_text("#mycard")
         # --- "Delete all" removes the card too
         add(p, card("card.jpg", "#0b6b5c")); p.evaluate("MyCard.close(); void Act['delete-all']()"); p.wait_for_timeout(400); p.locator("#sheetFoot button").last.click(); p.wait_for_timeout(1200); assert p.evaluate(KEYS) == [] and not p.evaluate("State.get().onboarded"); p.context.close()
         # --- the sign: who, up to three needs, English and Arabic, nothing private
-        p = page(b); p.evaluate("Object.assign(State.get().person, { conditions: 'EPILEPSYX', name: 'Omar' }); State.save()"); p.click("#s-benefits [data-act=hc-open]"); p.wait_for_timeout(200)
+        p = page(b); p.evaluate("Object.assign(State.get().person, { conditions: 'EPILEPSYX', name: 'Omar' }); State.save()"); p.click("#s-services [data-act=hc-open]"); p.wait_for_timeout(200)
         for k in ["quiet", "free", "hear", "see"]: p.click(f".hcpick[data-k={k}]")
         assert p.locator(".hcpick.on").count() == 3 and "up to 3" in p.inner_text("#toast"); p.click("[data-act=hc-who][data-k=with]"); p.click("[data-act=hc-show]"); p.wait_for_timeout(150); tx = p.inner_text("#helpcard"); assert "Please help us" in tx and "من فضلكم ساعدونا" in tx and "I am with a Person of Determination." in tx and "This person cannot hear well" in tx and "هل يوجد مكان هادئ" in tx, tx; assert "Omar" not in tx and "EPILEPSYX" not in tx; assert p.locator("#helpcard section").first.get_attribute("lang") == "ar"
         fits = p.evaluate("[...document.querySelectorAll('#helpcard section')].pop().getBoundingClientRect().bottom <= document.querySelector('#helpcard .hcfoot').getBoundingClientRect().top + 2"); assert fits, "the whole sign fits on one phone screen"; p.wait_for_timeout(3000); p.screenshot(path=str(OUT / f"{SCHEME}-hc-sign.png"))

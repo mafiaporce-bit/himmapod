@@ -72,7 +72,7 @@ try:
         p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1200)
         txt = p.locator("#sheetBody").inner_text(); print("ocr offline msg:", txt[:80].replace("\n", " ")); shot(p, "12-ocr-offline"); close(p)
         # emergency card
-        p.click(".tab[data-tab=today]"); p.click("#s-today .eztile[data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
+        p.click(".tab[data-tab=today]"); p.click("#s-today .tdquick [data-act=open-ecard]"); p.wait_for_timeout(250); shot(p, "13-ecard"); p.click("#ecard [data-act=close-ecard]"); p.wait_for_timeout(150)
         # ask
         p.click(".tab[data-tab=ask]"); p.wait_for_timeout(250)
         p.fill("#askInput", "remind me about speech therapy"); p.click("[data-act=send]"); p.wait_for_timeout(1000)
@@ -84,7 +84,7 @@ try:
         p.click(".bnseg [data-s=active]"); p.wait_for_timeout(150); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         # places
         p.evaluate("UI.go('places')"); p.wait_for_timeout(250)
-        p.click("[data-act=add-place]"); p.wait_for_timeout(250); p.fill("#pName", "Test Mall"); p.click("#pPod [data-v=yes]"); p.fill("#pSpots", "Entrance B"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
+        p.evaluate("Act._placeForm(null)"); p.wait_for_timeout(250); p.fill("#pName", "Test Mall"); p.click("#pPod [data-v=yes]"); p.fill("#pSpots", "Entrance B"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         p.locator("#s-places [data-act=open-place]").first.click(); p.wait_for_timeout(250); shot(p, "16-place")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
         assert p.input_value("#rTitle").startswith("Visit"), "plan visit prefilled"; close(p)

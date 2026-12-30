@@ -67,9 +67,9 @@ try:
     p.click(".gtsee"); ok(p.locator("#gtView .gtopt").count() == 3, "three tasks"); shot(p, 2)
     p.click("[data-act=gt-letter]"); ok(T(p) == "Show me the letter", "letter page"); shot(p, 3)
     p.evaluate("history.back()"); p.wait_for_timeout(250); ok(T(p) == "What should I do?", "phone Back goes one view up"); p.evaluate("history.back()"); p.wait_for_timeout(250); ok(T(p) == "Give me a task." and p.evaluate("UI.tab") == "ask", "Back again: the first page")
-    p.click(".gtsee"); p.click("[data-act=gt-letter]"); mode["hold"] = True; p.click("[data-act=gt-sample]"); wait(p, "Task.step==='read'"); ok("Reading" in T(p), "reading"); shot(p, 4); go()
-    ok(wait(p, "Task.step==='found'"), "found"); q = p.inner_text("#gtView .gtq"); ok("stop the old ones" in q and "9" in q or "PM" in q, "the yes names the old days"); shot(p, 5)
-    ok(p.evaluate("State.get().reminders.length") == 4 and not [x for x in posts if x["task"] == "mission"], "nothing changed before the yes")
+    before = p.evaluate("JSON.stringify(State.get().reminders)"); p.click(".gtsee"); p.click("[data-act=gt-letter]"); mode["hold"] = True; p.click("[data-act=gt-sample]"); wait(p, "Task.step==='read'"); ok("Reading" in T(p), "reading"); shot(p, 4); go()
+    ok(wait(p, "Task.step==='found'"), "found"); q = p.inner_text("#gtView .gtq"); ok("stop the old ones" in q and ("AM" in q or "PM" in q), "the yes names the old days"); shot(p, 5)
+    ok(p.evaluate("JSON.stringify(State.get().reminders)") == before and not [x for x in posts if x["task"] == "mission"], "nothing changed before the yes")
     p.click("[data-act=gt-all]"); p.wait_for_timeout(400); ok("Dear parent" in p.input_value("#dText"), "whole letter"); p.evaluate("UI.closeSheet()"); p.wait_for_timeout(400); ok(p.evaluate("Task.step") == "found", "back on what it says")
     p.click("[data-act=gt-yes]"); wait(p, "Task.m()?.trail.length===1"); mode["hold"] = True; ok(wait(p, "document.querySelectorAll('.gtst li[data-i]').length>=2"), "live steps"); wait(p, "Task.m()?.trail.length===2"); shot(p, 6); go()
     ok(wait(p, "Task.m()?.status==='waiting'"), "one question"); ok("too close" in V(p) and "Dentist" in V(p) and "Speech" in V(p), "shows the two things"); shot(p, 7)
@@ -77,7 +77,7 @@ try:
     ok(p.evaluate("Object.keys(State.get().moves).length") == 0, "the dentist did not move without a yes")
     p.evaluate("()=>{const i=document.querySelector('#askInput');i.value='yes';Chat.voice=true;Act.send()}"); ok(wait(p, "Task.m()?.status==='done'"), "a spoken yes works, and done"); ok(p.evaluate("Object.keys(State.get().moves).length") == 1 and p.evaluate("State.get().chat.length") == 0, "moved, chat stays empty"); shot(p, 8)
     p.click("#gtView .yes"); p.wait_for_timeout(400); ok("instead?" in p.inner_text("#sheetBody") and "Because it helps" in p.inner_text("#sheetBody"), "message and why"); p.evaluate("UI.closeSheet()"); p.wait_for_timeout(400)
-    p.click("#gtView [data-act=ms-undo]"); p.wait_for_timeout(300); r = p.evaluate("State.get().reminders.map(r=>[r.until||'',r.active])"); ok(len(r) == 4 and all(x == ["", True] for x in r) and p.evaluate("Object.keys(State.get().moves).length") == 0, "Undo takes all back")
+    p.click("#gtView [data-act=ms-undo]"); p.wait_for_timeout(300); KEY = "x=>JSON.stringify(JSON.parse(x).map(r=>[r.id,r.title,r.start||'',r.until||'',r.once||'',r.time,r.days,r.active]))"; ok(p.evaluate(KEY, before) == p.evaluate(KEY, p.evaluate("JSON.stringify(State.get().reminders)")) and p.evaluate("Object.keys(State.get().moves).length") == 0, "Undo takes all back")
     j = json.dumps(posts); ok("000 000" not in j and "Peanuts" not in j and "Daily medicine" not in j, "no phone numbers, medical details or medicine names leave")
     # photo, blurry, error, no
     p.evaluate("history.back()"); p.wait_for_timeout(300); ok(T(p) == "Give me a task.", "Back from Done"); Image.new("RGB", (900, 1200), "#eee").save("/tmp/letter.jpg"); mode["slow"] = .4
@@ -85,7 +85,7 @@ try:
         mode["letter"] = k; p.evaluate("Himma.task('letter')")
         with p.expect_file_chooser() as f: p.click("[data-act=gt-pic]")
         f.value.set_files("/tmp/letter.jpg")
-    mode["hold"] = True; photo("ok"); ok(wait(p, "!!document.querySelector('.gtpaper img')"), "the photo is on the page while she reads"); go(); wait(p, "Task.step==='found'"); ok("image" in posts[-1] and p.evaluate("!Task.src.url||true"), "photo read by the AI"); p.click("[data-act=gt-no]"); p.wait_for_timeout(200); ok(T(p) == "Give me a task." and p.evaluate("State.get().reminders.length") == 4, "No changes nothing")
+    mode["hold"] = True; photo("ok"); ok(wait(p, "!!document.querySelector('.gtpaper img')"), "the photo is on the page while she reads"); go(); wait(p, "Task.step==='found'"); ok("image" in posts[-1] and p.evaluate("!Task.src.url||true"), "photo read by the AI"); p.click("[data-act=gt-no]"); p.wait_for_timeout(200); ok(T(p) == "Give me a task." and p.evaluate(KEY, before) == p.evaluate(KEY, p.evaluate("JSON.stringify(State.get().reminders)")), "No changes nothing")
     photo("blurry"); wait(p, "Task.step==='found'"); ok("not clear" in V(p) and p.locator("[data-act=gt-yes]").count() == 0, "blurry photo: no yes button"); photo("error"); ok(wait(p, "Task.step==='bad'"), "error has a way on"); shot(p, "bad"); mode["letter"] = "ok"
     mode["hold"] = True; photo("ok"); wait(p, "Task.step==='read'"); p.evaluate("UI.go('today')"); go(); p.wait_for_timeout(900); ok(p.evaluate("UI.tab+Task.step") == "today", "leaving while she reads stops it")
     # visit, week, words

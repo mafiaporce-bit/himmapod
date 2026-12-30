@@ -35,17 +35,17 @@ try:
         for i in range(8): p.fill("#askInput", f"hello {i}"); p.click("[data-act=send]"); p.clock.run_for(900); time.sleep(.15)
         box = p.locator(".topbar [data-act=hm-more]").bounding_box(); assert box and 0 < box["y"] < 740 and p.evaluate("scrollY") > 200, box; p.screenshot(path=str(OUT / f"{SCHEME}-ez-chat.png"))
         assert p.locator("#micBtn").is_visible() and not p.locator("#composer [data-act=send]").is_visible(); p.fill("#askInput", "x"); assert p.locator("#composer [data-act=send]").is_visible() and not p.locator("#micBtn").is_visible(), "microphone, or Send when there are words"
-        # --- the job sheet: Start is in sight at once, a picture fills the box
-        p.evaluate("Act['ms-new']({ dataset: {} })"); p.clock.run_for(500); time.sleep(.2); s = p.locator("#sheetFoot .btn.primary").bounding_box(); assert s["y"] + s["height"] <= 740; p.click(".ezidea[data-k=msEx1]"); assert "mall" in p.input_value("#msGoal"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.closeSheet()"); p.clock.run_for(400)
+        # --- Give me a task: three clear tasks
+        p.evaluate("Mission.newSheet()"); p.clock.run_for(500); time.sleep(.2); assert p.locator("#hmAgent .gtopt").count() == 3; p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.go('today');UI.go('ask')"); p.clock.run_for(400)
         p.fill("#askInput", ""); p.evaluate("Act['chat-clear']({ dataset: {} })"); p.clock.run_for(300); assert p.locator("#bigMic").is_visible()
         # --- small pages: the Back button on the page, and the phone's own Back
-        go(p, "today"); p.click("[data-sub=plan]"); p.clock.run_for(200); assert p.inner_text("#s-today .ezhead h1") == "Today's plan" and p.locator("#plan").is_visible(); p.click("[data-act=ez-back]"); time.sleep(.2); p.clock.run_for(200); assert p.locator("#dayScene").is_visible() and p.evaluate("Overlays.stack.length") == 0
+        go(p, "today"); p.click("[data-sub=plan]"); p.clock.run_for(200); assert p.inner_text("#s-today .ezhead h1") == "Today's plan" and p.locator("#plan").is_visible(); p.click("[data-act=ez-back]"); time.sleep(.2); p.clock.run_for(200); assert p.locator("#s-today .tdlist").is_visible() and p.evaluate("Overlays.stack.length") == 0
         go(p, "family"); p.click("[data-sub=settings]"); p.clock.run_for(200); p.click("[data-sub=set-look]"); p.clock.run_for(200); assert p.evaluate("Overlays.stack.length") == 2
         p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.inner_text("#s-family .ezhead h1") == "Settings"; p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.locator("#s-family .ezperson").is_visible()
         p.click("[data-sub=people]"); p.clock.run_for(200); go(p, "today"); time.sleep(.3); assert p.evaluate("[Easy.sub, Overlays.stack.length]") == ["", 0]
         for k in ["set-lang", "set-look", "set-voice", "set-ai", "set-help"]: go(p, "family"); p.evaluate("k => Easy.open(k)", k); p.clock.run_for(200); assert p.locator("#s-family .ezsub button:visible").count() >= 3, k
         # --- things to check: missed, expiring, and gone when done
-        go(p, "today"); assert "2 waiting" in p.inner_text(".ezrow.need"); p.click(".ezrow.need"); p.clock.run_for(200); assert "Missed at" in p.inner_text("#s-today .ezsub") and "expires" in p.inner_text("#s-today .ezsub")
+        go(p, "today"); assert "2 waiting" in p.inner_text("#s-today .need"); p.click("#s-today .need"); p.clock.run_for(200); assert "Missed at" in p.inner_text("#s-today .ezsub") and "expires" in p.inner_text("#s-today .ezsub")
         # --- search results and a finished plan are shown
         go(p, "places"); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); p.clock.run_for(600); time.sleep(.4); assert p.locator("#s-places .pcard").first.is_visible() and "Yas Mall" in p.inner_text("#s-places .ezsearch"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-search.png"))
         go(p, "benefits"); p.click("[data-act=plan-build]"); p.clock.run_for(600); time.sleep(.4); p.clock.run_for(300); assert p.locator("#s-benefits .plan-item").first.is_visible(); assert p.locator("#s-benefits .eznext").count() == 1

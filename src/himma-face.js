@@ -211,7 +211,7 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
   // The heart beats all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
   go('pace', m.nap > .5 ? .55 : talk ? 1.25 : hear || think ? 1.05 : .85, 1.5); m.beat = (m.beat + dt * m.pace) % 1;
-  const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .085) + .62 * knock(.47, .095)) * (1 - .45 * m.nap) + up * .5);
+  const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .1) + .62 * knock(.47, .11)) * (talk ? .58 : 1) * (1 - .45 * m.nap) + up * (talk ? .3 : .5));
   // Waiting and thinking = a happy star that juggles. Listening = an ear. Speaking = a heart that beats, clearly.
   go('I', talk || hear ? 0 : 1, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
   const heart = Math.max(0, 1 - m.I - m.J); m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));

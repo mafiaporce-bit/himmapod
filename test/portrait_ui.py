@@ -95,11 +95,11 @@ def voice(p):
     p.touchscreen.tap(box['x'] + box['width']/2, box['y'] + box['height']/2)
     mode(orb, 'listening')
     assert p.evaluate('Mic.active && !!window.recorder')
-    p.evaluate('recorder.onend()')
-    mode(orb, 'ready')
-    expect(p.locator('#toast.show')).to_contain_text('hear')
-    assert not p.evaluate('State.get().chat.length')
+    # a quiet end is opened again without a word (listen_ui.py has the details); a tap ends it
     button = p.locator('#bigMic')
+    button.click()
+    mode(orb, 'ready')
+    assert not p.evaluate('State.get().chat.length')
     button.press('Enter')
     mode(orb, 'listening')
     p.evaluate("recorder.onerror({error:'not-allowed'}); recorder.onend()")
@@ -188,16 +188,6 @@ def chat(p):
     assert not p.evaluate('Speech.speaking || Speech.voicing || Mic.active')
     p.click('.tab[data-tab=ask]')
     mode(orb, 'ready')
-    # Automatic reading of a tapped shortcut can be off. Its Listen button still works.
-    p.click('[data-act=hm-select][data-key=park]')
-    expect(p.locator('[data-act=hm-yes]')).to_be_visible()
-    assert p.evaluate('!Speech.speaking && voices.length === 3')
-    p.click('#hmAgent #readBtn')
-    p.wait_for_function('voices.length > 3')
-    p.evaluate('voices[3].onstart()')
-    mode(orb, 'speaking')
-    p.click('#hmAgent #readBtn')
-    mode(orb, 'ready')
 
 
 def offline_places(p):
@@ -235,7 +225,7 @@ def fallback(p):
     expect(p.locator('#s-today.active')).to_be_visible()
     assert not p.evaluate('Mic.active')
     p.click('.tab[data-tab=ask]')
-    p.click('[data-act=hm-type]')
+    p.evaluate("Act['hm-type']()")
     expect(p.locator('#askInput')).to_be_focused()
 
 

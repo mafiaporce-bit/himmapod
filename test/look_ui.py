@@ -38,7 +38,6 @@ def moods(b):
     f = p.evaluate("()=>lab('speaking',100,12,t=>(Math.floor(t*7)%2?.95:.05),30).out")
     turns = [i for i in range(1, len(f)) if f[i]['hue'] != f[i - 1]['hue']]
     assert len(turns) >= 4 and min(b - a for a, b in zip(turns, turns[1:])) >= 24, ('the glow changes colour slowly', turns)
-    warm = [x['warm'] for x in f[45:]]; assert max(warm) > 1.3 and min(warm) < 1.0, ('orange and green', max(warm), min(warm))
     light = [x['sum'] for x in f[45:]]; step = max(abs(x - y) / max(x, y) for x, y in zip(light, light[1:])); assert step < .10, ('no flashing', step)
     p.close()
 

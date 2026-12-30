@@ -22,7 +22,7 @@ try:
         p.route(lambda u: u.startswith("https://"), lambda r: (sent.append(r.request.url), r.abort()))
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.click(".tab[data-tab=today]"); p.wait_for_timeout(500)
         # --- I'm lost, from the emergency card
-        p.click("#s-today .eztile[data-act=open-ecard]"); p.wait_for_timeout(300); assert p.locator("#ecard .ecrow .btn").count() == 2; shot(p, "00-ecard", True)
+        p.click("#s-today .tdquick [data-act=open-ecard]"); p.wait_for_timeout(300); assert p.locator("#ecard .ecrow .btn").count() == 2; shot(p, "00-ecard", True)
         p.click("#ecard [data-act=lost]"); p.wait_for_timeout(900); assert p.locator("#lost.show").count() == 1
         assert p.locator("#lost .lloc.ok").count() == 1, "location found"; said = p.evaluate("window.__said"); assert said and "Stay calm" in said[-1], said
         name = p.evaluate("State.get().person.name.split(' ')[0]"); assert name in p.locator("#lost .lcard").inner_text() and "اسمي" in p.locator("#lost .lcard .alt").inner_text()
@@ -50,7 +50,7 @@ try:
         for bad in ["I'm lost with this form, what do I do?", "وضعت الدواء في الحقيبة"]: assert p.evaluate("Lost.heard(%r)" % bad) is False, bad
         for good in ["i am lost", "Im lost please help", "أنا تائه", "ضعت"]: assert p.evaluate("Lost.heard(%r)" % good) is True, good
         # --- Family screen buttons, no contacts, no location
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#s-family .eztiles .eztile").count() == 3
+        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#s-family [data-act=lost]").is_visible() and p.locator("#s-family [data-act=qr-open]").is_visible()
         p.evaluate("State.get().contacts = []; State.get().person.name=''; State.saveNow()")
         # Clearing permissions alone leaves Chrome's cached fix available in this document.
         # Start a fresh document with explicit denial, on the same saved demo profile.

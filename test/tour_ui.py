@@ -54,7 +54,7 @@ try:
             # ---- from the Family tab; the last step opens a job
             p.evaluate("UI.go('family'); Easy.open('set-help')"); p.wait_for_timeout(300); p.click("#s-family [data-act=tour-start]"); p.wait_for_timeout(500)
             assert p.evaluate("Tour.i") == 0; p.evaluate("Tour.go(7)"); p.wait_for_timeout(300); p.click("#tour [data-tour=job]"); p.wait_for_timeout(700)
-            assert p.locator("#tour.show").count() == 0 and p.locator("#sheet.show #msGoal").count() == 1, "the job sheet opens"
+            assert p.locator("#tour.show").count() == 0 and p.locator("#hmAgent .gtopt").count() == 3, "the three tasks open"
             ctx.close()
         b.close()
 finally:

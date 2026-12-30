@@ -47,7 +47,7 @@ def setup(browser, android=False):
           brief:false, checkin:false, theme:'auto', textSize:1});
         Scene.force='night'; Pro.hide(); UI.applySettings(); Scene.tint(); UI.go('ask');
     }""")
-    expect(p.locator('#hmAgent h1')).to_have_text('How can I help you?')
+    expect(p.locator('#hmAgent h1')).to_have_text('Give me a task.')
     assert p.locator('#hmAgent .hm-sky-dots').is_visible() == (p.evaluate('document.documentElement.dataset.theme') == 'dark')  # stars at night, a daytime sky in the light look
     return p
 
@@ -99,7 +99,7 @@ def web(browser):
     p.click('[data-act=hm-close-menu]')
     expect(p.locator(SAMPLE)).to_be_visible()
     assert not p.evaluate('Speech.speaking || Mic.active')
-    p.click('[data-act=hm-type]')
+    p.evaluate("Act['hm-type']()")
     p.fill('#askInput', 'Hey, how are you doing today?')
     p.click('#composer [data-act=send]')
     choices(p)
@@ -119,7 +119,7 @@ def web(browser):
     for lang, phrase in [('ar','مرحباً، كيف حالك؟'), ('ur','سلام، آپ کیسی ہیں؟'),
                          ('tl','Kumusta ka?'), ('ml','ഹായ്, സുഖമാണോ?'), ('hi','नमस्ते, आप कैसी हैं?')]:
         p.evaluate("""lang => {State.get().settings.lang=lang; UI.applySettings(); UI.go('ask')}""", lang)
-        p.click('[data-act=hm-type]')
+        p.evaluate("Act['hm-type']()")
         p.fill('#askInput', phrase)
         p.click('#composer [data-act=send]')
         expect(p.locator(MENU)).to_be_visible()

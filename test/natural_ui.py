@@ -53,7 +53,7 @@ try:
         # the briefing, and a person under 18 who uses it alone
         p.evaluate("State.get().settings.liveVoice = true; UI.go('today'); Act['brief-listen']()"); p.wait_for_timeout(400); assert not posts and said(p), "a briefing with a medicine stays on the phone"; p.evaluate("Speech.stop()"); posts.clear(); p.evaluate("State.get().user.role = 'self'; State.get().person.age = '12'"); bot(p, "Hello again."); p.wait_for_timeout(300); assert not posts
         # the first tap on the microphone asks once, then she listens; "no" is remembered
-        m = page(b); m.evaluate("UI.go('ask'); Mic.listen = () => { window.heard = (window.heard || 0) + 1; }; 0"); m.wait_for_function("Natural.on === true"); posts.clear()
+        m = page(b); m.evaluate("UI.go('ask'); Mic.listen = () => { window.heard = (window.heard || 0) + 1; }; Natural.check(); 0"); m.wait_for_function("Natural.on === true"); posts.clear()
         m.evaluate("Act.mic(document.querySelector('#bigMic'))"); m.wait_for_selector("#sheet.show"); assert not m.evaluate("window.heard"); m.wait_for_timeout(300); m.click("#sheetFoot .btn:not(.primary)"); m.wait_for_function("window.heard === 1"); assert m.evaluate("State.get().settings.liveVoice") is False and not posts
         m.evaluate("Act.mic(document.querySelector('#bigMic'))"); assert m.evaluate("window.heard") == 2 and m.locator("#sheet.show").count() == 0
         # a fixed sentence is never sent, also with the live voice on

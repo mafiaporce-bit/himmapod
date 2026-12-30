@@ -43,3 +43,5 @@ body:is(.nomove,.still) :is(.gtst li,.gtst .now i,.gtpaper i){animation:none}@me
 body.hm-front #hmAgent#hmAgent:has(.gtfx.tap).hm-task .hm-hero .hm-voice{width:clamp(96px,16dvh,140px)}
 /* the main buttons are blue glass on the dark blue page. In the light look they are the blue of the other pages. */
 :root:not([data-contrast=high],[data-theme=light]) body.hm-front #hmAgent #gtView :is(.gtopt.main,.gtyn .yes){background:#1a4676;border-color:#66c9ff70;color:#d9f0ff}
+/* the reminder card lies over the end of Today: leave room to scroll, so the Emergency button is always in reach */
+body[data-tab=today]:has(#nowcard.show:not(.over)) #s-today{padding-bottom:300px}
