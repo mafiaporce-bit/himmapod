@@ -694,6 +694,17 @@ const Cue = {
 Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
 Act['mic-wait'] = el => { State.get().settings.micWait = +el.dataset.v; State.save(); $$('[data-act=mic-wait]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
 function waitRow() { const d = document.createElement('div'), v = Wait.ms / 1000; d.className = 'waitrow'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', t('wtT')); d.innerHTML = `<b>${h(t('wtT'))}</b><span>${h(t('wtS'))}</span><div class="seg">${[10, 15, 30].map(n => `<button type="button" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}" data-act="mic-wait" data-v="${n}">${h(t('wtN', { n }))}</button>`).join('')}</div>`; return d; }
+/* how long it must be quiet before she answers: for people who speak slowly or need time to find a word */
+Object.entries({
+  en: ['When I stop talking, wait', 'Himma never answers while she still hears a voice. Choose more time if you speak slowly.', '{n} seconds'],
+  ar: ['عندما أتوقف عن الكلام، انتظري', 'لا تجيب همّة ما دامت تسمع صوتاً. اختر وقتاً أطول إذا كنت تتكلم ببطء.', '{n} ثوانٍ'],
+  ur: ['جب میں بولنا بند کروں تو رکیں', 'جب تک آواز آ رہی ہو ہمّہ جواب نہیں دیتی۔ آہستہ بولتے ہیں تو زیادہ وقت چنیں۔', '{n} سیکنڈ'],
+  hi: ['मेरे रुकने के बाद इंतज़ार करें', 'जब तक आवाज़ आ रही हो, हिम्मा जवाब नहीं देती। धीरे बोलते हैं तो ज़्यादा समय चुनें।', '{n} सेकंड'],
+  tl: ['Kapag tumigil akong magsalita, maghintay', 'Hindi sasagot si Himma habang may naririnig pa siyang boses. Pumili ng mas mahaba kung mabagal kang magsalita.', '{n} segundo'],
+  ml: ['ഞാൻ നിർത്തിയാൽ കാത്തിരിക്കൂ', 'ശബ്ദം കേൾക്കുന്നിടത്തോളം ഹിമ്മ മറുപടി പറയില്ല. പതുക്കെ സംസാരിക്കുന്നെങ്കിൽ കൂടുതൽ സമയം തിരഞ്ഞെടുക്കൂ.', '{n} സെക്കൻഡ്'],
+}).forEach(([l, x]) => Object.assign(STR[l], { wpT: x[0], wpS: x[1], wpN: x[2] }));
+Act['mic-pause'] = el => { State.get().settings.micPause = +el.dataset.v; State.save(); $$('[data-act=mic-pause]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+function pauseRow() { const d = document.createElement('div'), v = Wait.PAUSE / 1000; d.className = 'waitrow pauserow'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', t('wpT')); d.innerHTML = `<b>${h(t('wpT'))}</b><span>${h(t('wpS'))}</span><div class="seg">${[3, 5, 8].map(n => `<button type="button" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}" data-act="mic-pause" data-v="${n}">${h(t('wpN', { n }))}</button>`).join('')}</div>`; return d; }
 function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
 

@@ -123,6 +123,7 @@ if (InApp) (() => {
   const micDone = () => { Mic.active = false; Wait.stop(); const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
   HimmaNative.onListening = () => { };   // the page plays its own soft sound (Cue in himma.js)
   HimmaNative.onMicLevel = level => {
+    if (Mic.active && Number.isInteger(level)) Wait.sound(level);   // the voice itself, also when the words come late
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
@@ -130,9 +131,9 @@ if (InApp) (() => {
   Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) { const [f] = micDone(); if (f) f(text); } else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
   HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
   HimmaNative.onHeard = (text) => {
-    if (!Mic.active) return; const all = [Mic._s, String(text || '').trim()].filter(Boolean).join(' '); Mic._w = all; Wait.words(all); Live.words(all);
-    // closed too early? Listen on until 1.5 seconds are quiet. Only the newest app can do that without a beep.
-    if (all && typeof Native.listenMore === 'function' && Wait.more() && Date.now() - Wait.changed < Wait.PAUSE - 700 && !(Himma.pending && HimmaActions.reply(all)) && !Task.waits() && !Talk.stops(all) && !Chat.isEmergency(all)) { reopen(); return; }
+    if (!Mic.active) return; const now = String(text || '').trim(), all = now ? [Mic._s, now].filter(Boolean).join(' ') : Mic._w; Mic._w = all; Wait.words(all); Live.words(all);
+    // The phone closed its microphone. That is not the end of what a person says: listen on until the voice was really quiet (Wait).
+    if (all && typeof Native.listenMore === 'function' && Wait.open() && !(Himma.pending && HimmaActions.reply(all)) && !Task.waits() && !Talk.stops(all) && !Chat.isEmergency(all)) { reopen(); return; }
     const [f] = micDone(); if (f) f(all);
   };
   HimmaNative.onListenEnd = (why) => {

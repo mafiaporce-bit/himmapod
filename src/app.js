@@ -227,17 +227,27 @@ const Speech = {
     const on = this.speaking; const rb = $('#readBtn'); if (rb) rb.classList.toggle('on', on); $$('[data-speak]').forEach(b => { b.innerHTML = (on ? ICON.stop : ICON.speak) + `<span>${h(on ? t('stop') : (b.dataset.label || t('listen')))}</span>`; }); },
 };
 /* How long Himma waits. One clock for the website and the Android app: it starts with the microphone, stands still while the
-   person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly). */
+   person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly).
+   NEVER cut a person off: "finished" means that the VOICE was quiet for PAUSE (3 seconds, or 5 or 8 in Settings), not only that no new
+   words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more. */
 const Wait = {
-  PAUSE: 3000, tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0,
+  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null,
+  get PAUSE() { const n = State.get()?.settings.micPause; return ([3, 5, 8].includes(n) ? n : 3) * 1000; },
+  OPEN: /(?:^| )(?:and|or|but|so|because|cause|to|the|a|an|my|our|his|her|your|for|with|at|in|on|of|from|about|i|we|he|she|they|is|are|am|was|um+|uh+|er+|hmm+|like|then|if|when|that|want|need|would|can|could|please|و|او|أو|لان|لأن|الى|إلى|في|من|مع|على|عن|ان|أن|يعني|اريد|أريد|اور|یا|لیکن|کیونکہ|کو|میں|سے|کا|کی|और|या|लेकिन|क्योंकि|को|में|से|का|की|at|o|pero|kasi|sa|ng|ang|para|gusto|എന്നിട്ട്|പിന്നെ|കാരണം|എനിക്ക്)$/u,
+  /** how long it must be quiet after these words */
+  need(text) { return this.PAUSE + (this.OPEN.test(String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()) ? 3000 : 0); },
+  /** the last moment with a voice or a new word */
+  get heard() { return Math.max(this.changed, Math.min(this.loud, this.changed + 12000)); },   // a noise that never stops cannot keep it open for ever
+  /** how loud it is right now, 0 to 10, from the phone. The room itself is learned slowly, so a fan or a TV does not count as a voice. */
+  sound(level) { if (this.floor === null || level < this.floor) this.floor = level; else this.floor += (level - this.floor) * .012; if (level >= 3 && level >= this.floor + 2.500) this.loud = Date.now(); },
   get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
-  /** send = the person stopped talking for 1.5 seconds. expire = nobody spoke. */
+  /** send = the person has stopped talking. expire = nobody spoke. */
   start(send, expire) {
-    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = 0; this.text = '';
+    this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = this.loud = 0; this.floor = null; this.text = '';
     this.tick = setInterval(() => {
       if (!Mic.active) { this.stop(); return; } const n = Date.now();
-      if (this.text) { if (n - this.changed >= this.PAUSE && !(this.talk && n - this.changed < 6000)) { this.stop(); send(); } return; }
-      if (this.talk && n - this.talk < 10000 || n - this.hushed < this.PAUSE) return;   // a voice, but no words yet (a noise that goes on does not count)
+      if (this.text) { if (n - this.heard >= this.need(this.text) && !(this.talk && n - this.changed < 12000)) { this.stop(); send(); } return; }
+      if (this.talk && n - this.talk < 10000 || n - this.hushed < this.PAUSE || n - this.loud < 1500 && n - this.t0 < this.ms + 10000) return;   // a voice, but no words yet (a noise that goes on does not count)
       if (n - this.t0 >= this.ms) { this.stop(); expire(); }
     }, 150);
   },
@@ -247,6 +257,8 @@ const Wait = {
   voice(on) { if (on) this.talk = this.talk || Date.now(); else if (this.talk) { this.talk = 0; this.hushed = Date.now(); } },
   /** the microphone closed by itself: is there still time? */
   more() { return !!this.tick && !document.hidden; },
+  /** must she wait longer for the end of this sentence? */
+  open() { return this.more() && Date.now() - this.heard < this.need(this.text) - 150; },
 };
 const Mic = {
   rec: null, active: false, again: false,   // again = nobody spoke: "Tap to talk again"
@@ -289,12 +301,11 @@ const Mic = {
         if (this.rec !== x) return;
         const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
         words = join(said, text); Wait.words(words); Live.words(words);
-        // Some phones call an unfinished sentence "final", with a confidence of 0. Then the end of the recording decides.
-        if (!long && all.every(y => y.isFinal !== false && y[0]?.confidence !== 0)) send();
       };
       x.onerror = e => {
         if (this.rec !== x) return;
         if (e.error === 'no-speech' && this.active && x.onresult && Wait.more()) return;   // only silence: onend opens it again
+        if (words && this.active && !['network', 'aborted'].includes(e.error) && isOnline()) { send(); return; }   // it could not be opened again: use what was said
         if (!finish() || e.error === 'aborted') return;
         if (e.error === 'network' || !isOnline()) { Talk.end(); Live.hold(Live.text() || words, false); return; }   // the internet went away: keep what was heard
         const denied = ['not-allowed', 'service-not-allowed'].includes(e.error);
@@ -304,8 +315,8 @@ const Mic = {
       x.onend = () => {
         if (this.rec !== x || x.over) return; x.over = true;
         if (!this.active || !x.onresult || document.hidden) { finish(); return; }
-        if (words && !long) { send(); return; }
-        Wait.voice(false); said = words; quick = Date.now() - opened < 400 ? quick + 1 : 0;
+        Wait.voice(false); if (words && !Wait.open()) { send(); return; }   // a phone closes it after each sentence: she opens it again and waits for the rest
+        said = words; quick = Date.now() - opened < 400 ? quick + 1 : 0;
         if (quick > 4 || !Wait.more()) { if (words) send(); else if (finish() && !Talk.missed()) voiceNotice('missed'); return; }
         setTimeout(() => { if (this.rec !== x || !this.active) return; try { open(); } catch (_) { if (words) send(); else if (finish() && !Talk.missed()) voiceNotice('unsupported'); } }, quick ? 400 : 60);   // quietly, no sound and no new clock
       };
