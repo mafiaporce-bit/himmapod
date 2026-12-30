@@ -1,0 +1,44 @@
+/* Himmapod 5.0 — short answers, one question right above the buttons, a message box like a chat, a small "speaking" button. */
+/* the words on the button under Himma never break ("Speaking"), also when her picture is small */
+.hm-voice .hm-state#hmX,.hm-shell .hm-voice .hm-state{width:max-content;max-width:94vw;white-space:nowrap;flex:none;overflow-wrap:normal;word-break:keep-all;min-width:0!important}
+.hm-shell .hm-voice .hm-state span{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.hm-shell .hm-voice .hm-stop{white-space:nowrap}
+.hm-shell button.hm-voice{overflow:visible}
+@media(max-width:350px){.hm-shell .hm-voice .hm-state{font-size:min(1.04rem,19px)!important;padding-inline:14px!important}}
+/* short steps */
+.msgsteps{list-style:none;margin:12px 0 2px;padding:0;counter-reset:st;display:grid;gap:9px;white-space:normal}
+.msgsteps li{display:flex;align-items:center;gap:12px;counter-increment:st;line-height:1.35}
+.msgsteps li::before{content:counter(st);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.86rem;font-weight:650;background:var(--night-fill,var(--accent-soft));color:var(--night-text,var(--accent));border:1px solid var(--night-edge,transparent)}
+.msgsteps span{min-width:0;overflow-wrap:anywhere}
+.msgmore{margin-top:10px;white-space:normal}.msgmore summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--accent);font-weight:550;font-size:.95rem;list-style:none}
+.msgmore summary::-webkit-details-marker{display:none}.msgmore summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.msgmore[open] summary::after{transform:rotate(-135deg) translate(-3px,-3px)}
+.msgmore p{margin:0 0 6px;color:var(--ink-2);font-size:.95rem;line-height:1.5}
+/* the question: big, in the middle, right above its buttons */
+#chat .msg .msgq,.msgq{margin:18px 0 10px;text-align:center;font-size:1.13rem;font-weight:650;line-height:1.35;color:var(--ink);white-space:normal;overflow-wrap:anywhere}
+#chat .msg .msgq+.choices{margin-top:0!important}
+.msask b:first-child{display:block;text-align:center;font-weight:500;color:var(--ink-2);font-size:.92rem}.msask p[dir]{text-align:center;font-size:1.1rem;font-weight:650;line-height:1.35}
+.gtpan .gtq{text-align:center;font-size:1.16rem;font-weight:650;margin:16px 0 12px}
+/* a message to send looks like a chat */
+.msg .draft.df,#msView .draft.df{margin-top:12px;padding:13px 13px 10px;border-radius:20px;background:var(--surface-2,var(--bg));border:1px solid var(--line);overflow:visible;white-space:normal}
+.dfto{display:flex;align-items:center;gap:11px}.dfto i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--night-fill,var(--accent-soft));color:var(--night-text,var(--accent))}
+.dfto span{min-width:0}.dfto b{display:block;line-height:1.25;overflow-wrap:anywhere}.dfto small{display:block;color:var(--ink-2);font-size:.84rem}
+.msg .draft.df .tx,#msView .draft.df .tx{margin:11px 0 0;margin-inline-start:14px;padding:12px 14px;border-radius:17px;border-end-end-radius:5px;background:#14503c;color:#f2fff9;white-space:pre-wrap;font-size:.97rem;line-height:1.45;overflow-wrap:anywhere}
+:root[data-theme=light] .draft.df .tx{background:#d6f5e3!important;color:#0c3325!important}
+.dfa{display:flex;flex-wrap:wrap;gap:0 6px;margin-top:8px}
+.dfa .dfb{position:relative;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 9px;border:0;background:none;color:var(--accent);font:inherit;font-size:.82rem;font-weight:650;text-decoration:none;white-space:nowrap;isolation:isolate;min-width:0;width:auto}
+.dfa .dfb::before{content:"";position:absolute;inset:4px 0;z-index:-1;border:1px solid var(--line);border-radius:12px}
+.dfa .dfb.wa{color:#04170c}.dfa .dfb.wa::before{background:#1faa59;border-color:#1faa59}.dfa .dfb svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dfn{margin:4px 0 0;text-align:center;color:var(--ink-2);font-size:.82rem;line-height:1.4}
+:root[data-contrast=high] .dfa .dfb::before{border:2px solid currentColor}
+/* she is speaking: a small button above the text box, it covers no answer */
+@media(max-width:899px){body.hm-chat:not(.phone-locked) #handsBar:not([hidden]){inset-inline:0!important;margin-inline:auto!important;width:max-content!important;max-width:92vw;min-height:44px!important;padding:7px 20px!important;border-radius:26px!important;font-size:.95rem!important;font-weight:600!important;gap:8px;background:var(--surface)!important;color:var(--accent)!important;border:1px solid var(--night-edge,var(--line))!important;box-shadow:0 6px 20px -8px #0009!important}
+body.hm-chat:not(.phone-locked) #handsBar svg{width:20px!important;height:20px!important}body.hm-chat:has(#handsBar:not([hidden])) #s-ask #chat{padding-bottom:calc(var(--hm-dock,150px) + 70px)!important}}
+/* the earlier chat: always the text box at the bottom, and the button to hide it always in reach at the top */
+body.hm-chat #oldChat[aria-expanded=true]{position:sticky;top:var(--ne-top,64px);z-index:12;background:var(--surface);box-shadow:0 6px 18px -10px #000a}
+body.hm-chat.ne-old #hmAgent{display:none!important}
+/* a finished job: only what matters */
+.nejob{display:grid;gap:12px}.nejob .neline{margin:0;font-size:1.05rem;line-height:1.5}.nedone{display:flex;align-items:center;gap:9px;margin:0;font-weight:650;color:#8ff0c8}:root[data-theme=light] .nedone{color:#0c6b49}.nedone svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.nejob details{border:1px solid var(--line);border-radius:18px;background:var(--surface-2,var(--surface));padding:0 15px}.nejob details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;cursor:pointer;list-style:none;font-weight:600}.nejob details>summary::-webkit-details-marker{display:none}
+.nejob details>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg)}.nejob details[open]>summary::after{transform:rotate(-135deg)}.nejob details>:last-child{margin-bottom:14px}
+.nejob details.main{background:var(--night-fill,var(--accent-soft));border-color:var(--night-edge,var(--line))}.nejob .choice{white-space:normal;overflow-wrap:anywhere}
+.nejob .mslog .mi{display:none}

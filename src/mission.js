@@ -143,7 +143,7 @@ const Mission = {
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
-        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
+        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); m.spots = [...P2.arr(m.spots), ...places.map(p => ({ name: p.name, lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance }))].slice(-8); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
       case 'check_parking_map': {
@@ -294,7 +294,7 @@ const Mission = {
     const log = m.log.length ? `<ol class="mslog">${m.log.map(e => `<li class="k-${e.k}"><span class="mi" aria-hidden="true">${this.ICONS[e.k] || '•'}</span><span class="mt"><b dir="auto">${h(e.text)}</b>${e.why ? `<span class="why" dir="auto">${h(e.why)}</span>` : ''}</span></li>`).join('')}</ol>` : `<p class="small">${h(t('msNoSteps'))}</p>`;
     const f = m.final;
     const todo = f && f.todo.length ? `<div class="sect"><h2>${h(t('msTodoT'))}</h2></div><div class="steps">${f.todo.map((x, j) => `<button class="step ${x.done ? 'done' : ''}" role="checkbox" aria-checked="${!!x.done}" data-act="ms-todo" data-id="${h(m.id)}" data-j="${j}"><i class="box">✓</i><span dir="auto">${h(x.text)}</span></button>`).join('')}</div>` : '';
-    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => { const c = Msg.find(d.to); return `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div><div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="ms-copy" data-id="${h(m.id)}" data-j="${j}">${t('copy')}</button></div></div>`; }).join('')}` : '';
+    const drafts = (m.drafts || []).length ? `<div class="sect"><h2>${h(t('msDraftsT'))}</h2></div>${m.drafts.map((d, j) => Draft.html(d, { attr: `data-id="${h(m.id)}" data-j="${j}"`, copy: 'ms-copy' })).join('')}` : '';
     const acts = [];
     if (m.status === 'running' || m.status === 'waiting') acts.push(`<button class="btn sm" data-act="ms-stop" data-id="${h(m.id)}">${h(t('msStop'))}</button>`);
     if (f && f.message) acts.push(`<button class="btn sm" data-act="ms-speak" data-id="${h(m.id)}">${ICON.speak}<span>${h(t('msListen'))}</span></button>`);

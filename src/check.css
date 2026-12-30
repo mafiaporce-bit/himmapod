@@ -1,0 +1,27 @@
+/* Himmapod 5.0 — the family check (four white pictures) and "What kind of help?" */
+.fchk{margin-top:12px;padding:15px 14px 13px;border:1px solid var(--line);border-radius:22px;background:var(--surface-2,var(--surface));white-space:normal;text-align:start}
+.gtpan>.fchk,.nejob>.fchk{margin-top:0}
+.fchk h3{margin:0;font-size:1.28rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere;color:var(--ink)}.fchk .fcw{margin:2px 0 0;color:var(--ink-2);font-size:1rem}
+.fcg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px;margin:18px 0 8px;padding:0;list-style:none;align-items:start}.fcg.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fcg button{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);text-align:center;font:inherit;font-size:max(11px,.74rem);font-weight:600;line-height:1.25;white-space:normal;letter-spacing:-.01em}
+.fcg .k{position:relative;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 7px;border-radius:18px;background:#2c5bb0;color:#fff;transition:transform .25s,box-shadow .35s}
+:root[data-theme=light] .fcg .k{background:#dfeaf9;color:#163a6e}
+.fchk .fcg .k>svg,#gtView .fcg .k>svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fcg .m{position:absolute;inset-inline-end:-7px;top:-7px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--surface)}.fchk .fcg .m svg,#gtView .fcg .m svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.fcg .y .m{background:#8ff0c8;color:#0b3526}.fcg .u .m{background:#ffe08a;color:#3d2f04}.fcg .n .m{background:#ffb07a;color:#4a2105}
+.fcg .say .k{transform:scale(1.09);box-shadow:0 0 0 4px #9fd8ff66}
+.fchk .fcn{min-height:1.4em;margin:6px 0 0;text-align:center;color:var(--ink-2);font-size:.92rem;line-height:1.4}
+.fchk .fca{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fchk .fca.one{grid-template-columns:1fr}
+.fca .btn:not(.primary){border:1px solid var(--line)}.fca .btn{min-height:52px;border-radius:16px;font-size:1.02rem;font-weight:650;justify-content:center}
+:root[data-contrast=high] .fcg .k{border:2px solid currentColor}
+body:is(.nomove,.still) .fcg .k{transition:none}
+/* what kind of help */
+.hlpg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:0}.hlpg button{min-height:54px;padding:8px 6px;border:1px solid var(--line);border-radius:16px;background:var(--accent-soft,var(--surface-2));color:var(--ink);font:inherit;font-size:.98rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere;white-space:normal}
+.hlpg button.w{grid-column:1/-1}.hlpg button.sos{background:#a3202f;border-color:#e0596b;color:#fff}
+.hlpr{display:grid;gap:9px}.hlpr :is(button,a){display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 13px 8px 10px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;text-align:start;text-decoration:none;white-space:normal}
+.hlpr i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#2c5bb0;color:#fff}:root[data-theme=light] .hlpr i{background:#dfeaf9;color:#163a6e}.hlpr i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hlpr b{display:block;font-weight:620;line-height:1.3;overflow-wrap:anywhere}.hlpr span span{display:block;color:var(--ink-2);font-size:.86rem;line-height:1.3}.hlpr>*>svg{width:16px;height:16px;fill:none;stroke:var(--ink-2);stroke-width:2.4}
+
+.msg .fchk{padding-inline:9px;margin-inline:-6px}
+.fchk{container-type:inline-size}
+@container (max-width:13.6rem){.fcg,.fcg.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}
