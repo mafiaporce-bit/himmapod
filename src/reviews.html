@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himmapod reviews</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="What people say about Himmapod in a small pilot test.">
+<meta name="theme-color" content="#CFE5FC">
+<link rel="icon" type="image/webp" href="<!--ICON-->">
+<style>
+/*FONT*/
+/*SHARED*/
+.pre{white-space:pre-line;overflow-wrap:anywhere;margin:0}.lead{font-size:1.12rem}
+</style>
+</head>
+<body class="wide">
+<header class="top"><span class="logo"><img src="<!--ICON-->" alt=""></span><b>Himmapod</b></header>
+<main id="m"><h1>What people say</h1><p>Opening…</p></main>
+<footer>Developed by <b>JPSums</b></footer>
+<script>
+/*SHAREDJS*/
+</script>
+<script>
+{
+/* The judges page: read only, no code. Live numbers, and the comments that Jim approved for privacy. No nicknames, no old answers. */
+const m = $('#m');
+async function show() {
+  let s; try { const r = await fetch('/api/feedback?public=1', { cache: 'no-store' }); s = await r.json(); if (!s.ok) throw 0; } catch (e) { m.innerHTML = '<h1>What people say</h1><p>The reviews could not be opened. Check your internet.</p><button class="btn sm" id="again">Try again</button>'; $('#again').onclick = show; return; }
+  const when = s.first ? s.first === s.last ? dayText(s.first) : `${dayText(s.first)} to ${dayText(s.last)}` : '';
+  m.innerHTML = `<h1>What people say</h1><p class="lead"><b>This is a small pilot test.</b>${when ? ` Reviews from ${when}.` : ''}</p>
+    ${s.n ? picture(s) : '<div class="box"><b>No reviews yet.</b></div>'}
+    <h2 style="margin-top:26px">Comments</h2><p class="sub">Good and bad. Each comment is first checked for private details, like names and phone numbers.${s.waiting ? ` <b>${plural(s.waiting, 'comment waits', 'comments wait')} for this check.</b>` : ''}</p>
+    ${s.comments.map(c => `<article class="say1"><p dir="auto">“${esc(c.text)}”</p><p class="sub">${esc(R.role[c.role] || 'Did not say who')}, ${esc(dayText(c.day))}</p></article>`).join('') || '<p>No comments to read yet.</p>'}
+    ${(s.how ?? HOW) ? `<section class="box"><h2>How we tested</h2><p class="pre">${esc(s.how ?? HOW)}</p></section>` : ''}
+    <section class="box"><h2>What is not counted</h2><p style="margin:0">${plural(s.tests, 'test entry is', 'test entries are')} not counted. ${plural(s.removed, 'review was', 'reviews were')} removed.</p></section>`;
+}
+show();
+}
+</script>
+</body>
+</html>

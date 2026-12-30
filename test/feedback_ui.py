@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The tester form through the real function on a pretend store: every step, the clock, coming back after a reload,
-a failed send, English and Arabic, a therapist's extra step, a narrow phone, and the owner's private list."""
+"""The old long tester form (/feedback-long) through the real function on a pretend store: every step, the clock, coming back after a reload,
+a failed send, English and Arabic, a therapist's extra step, a narrow phone. The new short form, my results and the judges page: reviews_ui.py."""
 import subprocess, sys, time, pathlib, json, os, urllib.request
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT / "test" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
@@ -14,7 +14,7 @@ def run(b, lang, role, w, h, fail=False):
     def shot(): p.wait_for_timeout(120); assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (lang, n); p.screenshot(path=str(OUT / f"{SCHEME}-fb-{lang[:2]}-{n[0]}.png"), full_page=True); n[0] += 1
     def nxt(): p.click("[data-go=next]")
     def opt(k, v): p.click(f'.opt[data-n="{k}"][data-v="{v}"]')
-    p.goto(B + "/feedback.html"); assert p.get_attribute("html", "dir") == ("rtl" if lang.startswith("ar") else "ltr"); shot(); nxt()
+    p.goto(B + "/feedback-long.html"); assert p.get_attribute("html", "dir") == ("rtl" if lang.startswith("ar") else "ltr"); shot(); nxt()
     nxt(); assert p.inner_text(".err"), "asks for an answer"; opt("role", role); shot(); nxt()
     opt("hard", "none"); opt("hard", "visits"); opt("hard", "letters"); assert p.locator('.opt[aria-checked=true]').count() == 2; shot(); nxt()
     opt("now", "whatsapp"); nxt(); opt("missed", "1-2"); nxt(); shot(); nxt()
@@ -37,10 +37,7 @@ try:
         b = pw.chromium.launch(); run(b, "en-GB", "parent", 390, 844, fail=True); run(b, "ar-AE", "therapist", 320, 640)
         s = store(); assert len(s) == 2; a = [x for x in s if x["role"] == "parent"][0]; assert a["tasks"]["visit"]["old"] == 30 and 88 <= a["tasks"]["visit"]["secs"] <= 130 and a["tasks"]["visit"]["done"] == "help", a; assert a["tasks"]["move"] == {"old": None, "secs": None, "done": "no"} and a["tasks"]["letter"]["done"] == "skip"; assert "0501234567" not in json.dumps(s) and a["quote"] is True and a["trial"] == ""
         assert [x for x in s if x["role"] == "therapist"][0]["price"] == "201-500"
-        c = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=SCHEME); p = c.new_page(); p.on("pageerror", lambda e: errors.append(str(e))); p.goto(B + "/feedback.html#results")
-        p.fill("#cd", "wrong-wrong-wrong"); p.click("#f .btn"); p.wait_for_function("document.querySelector('.err').textContent.includes('Wrong')"); p.fill("#cd", CODE); p.click("#f .btn"); p.wait_for_selector(".nums"); tx = p.inner_text("#txt")
-        assert "2 people tried Himmapod." in tx and "30 minutes the usual way" in tx and "1 of 1 centre" in tx, tx; assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"); p.screenshot(path=str(OUT / f"{SCHEME}-fb-owner.png"), full_page=True)
-        p.click("[data-del]"); assert len(store()) == 2; p.click("[data-del]"); p.wait_for_function("document.querySelectorAll('.one').length === 1"); assert len(store()) == 1; assert p.evaluate("JSON.stringify(localStorage)").find(CODE) < 0
+        c = b.new_context(); p = c.new_page(); p.goto(B + "/feedback-long#results"); p.wait_for_url(B + "/feedback#results"); p.wait_for_selector("#cd")   # the old address of my results still works
         b.close()
     assert not errors, errors; print(f"feedback {SCHEME}: OK")
 finally: srv.terminate()

@@ -28,7 +28,7 @@ jobs:
         run: |
           pip install -q pillow
           strip() { sed -E 's#data:(image|audio|video|font)/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+##g' "$1"; }   # pictures are packed a little differently on each computer
-          strip index.html > /tmp/a; strip feedback.html > /tmp/b; python3 build.py; strip index.html > /tmp/a2; strip feedback.html > /tmp/b2; cmp /tmp/a /tmp/a2; cmp /tmp/b /tmp/b2
+          strip index.html > /tmp/a; cat feedback.html feedback-long.html reviews.html > /tmp/p; strip /tmp/p > /tmp/b; python3 build.py; strip index.html > /tmp/a2; cat feedback.html feedback-long.html reviews.html > /tmp/p; strip /tmp/p > /tmp/b2; cmp /tmp/a /tmp/a2; cmp /tmp/b /tmp/b2
 
   android:
     if: github.repository == 'mafiaporce-bit/himmapod'

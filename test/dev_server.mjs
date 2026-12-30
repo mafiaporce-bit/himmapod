@@ -45,7 +45,7 @@ http.createServer(async (req, res) => {
     const r = await fn(new Request(url, { method: req.method, headers: req.headers, body: ['GET', 'HEAD', 'DELETE', 'OPTIONS'].includes(req.method) ? undefined : body }));
     res.statusCode = r.status; r.headers.forEach((v, k) => res.setHeader(k, v)); return res.end(Buffer.from(await r.arrayBuffer()));
   }
-  const f = path.join(ROOT, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
+  const f = path.join(ROOT, url.pathname === '/' ? 'index.html' : ['/feedback', '/feedback-long', '/reviews', '/parking-admin'].includes(url.pathname) ? url.pathname.slice(1) + '.html' : url.pathname.slice(1));   // the short addresses of netlify.toml
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end('not found'); }
   res.setHeader('content-type', f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'); fs.createReadStream(f).pipe(res);
 }).listen(PORT, '127.0.0.1');

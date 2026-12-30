@@ -1,0 +1,32 @@
+:root{color-scheme:only light;--ink:#0B1F4B;--ink2:#41527A;--line:#8494B8;--blue:#0B5BD3;--navy:#00153D;--card:#fff;--soft:#EAF2FE;--gold:#FFC53D;--bad:#A3142C}
+*{box-sizing:border-box;min-width:0}
+html{background:#FBF3E2;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 1.0625rem/1.5 "Readex Pro",Tahoma,Arial,sans-serif;background:linear-gradient(#CFE5FC 0,#E9F1F8 24rem,#FBF3E2 52rem)}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.top{max-width:480px;margin:0 auto;padding:16px 16px 0;display:flex;align-items:center;gap:12px}
+.top .logo{flex:none;width:52px;height:52px;border-radius:17px;background:var(--navy);display:grid;place-items:center}.top .logo img{width:46px;height:46px;display:block}
+.top b{font-size:1.2rem;font-weight:700;flex:1}
+main{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:1.6rem;line-height:1.22;margin:0 0 6px;font-weight:700;letter-spacing:-.01em;text-wrap:balance;outline:0}
+h2,legend{font-size:1.12rem;line-height:1.35;font-weight:600;margin:0;padding:0}
+p{margin:0 0 12px}.sub{color:var(--ink2);font-size:1rem}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:10px 18px;border:2px solid var(--blue);border-radius:18px;background:var(--blue);color:#fff;font-weight:600;font-size:1.1rem;text-align:center;text-decoration:none}
+.btn.two{background:#fff;color:var(--ink);border-color:var(--line)}.btn.sm{min-height:48px;width:auto;font-size:1rem;border-radius:15px;padding:8px 16px}
+.btn[disabled]{opacity:.6;cursor:default}
+.err{color:var(--bad);font-weight:600;margin:14px 0 0}.err:empty{display:none}
+footer{text-align:center;color:var(--ink2);font-size:.84rem;padding:0 16px 30px}
+/* numbers, bars and comments: my results and the judges page */
+.wide .top,.wide main{max-width:860px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px;margin:16px 0}
+@media (max-width:520px){.nums div:last-child:nth-child(odd){grid-column:1/-1}}
+.nums div,.box{background:var(--card);border-radius:18px;padding:16px}.nums b{display:block;font-size:2.1rem;line-height:1.1;font-weight:700}
+.box{margin:12px 0}.box h2{margin:0 0 10px}
+.two-up{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}.two-up .box{margin:0}
+.bars{list-style:none;margin:0;padding:0}.bars li{margin:0 0 12px}.bars li:last-child{margin:0}
+.bars .l{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px}.bars .l b{font-weight:600;white-space:nowrap}
+.bars .t{height:12px;border-radius:6px;background:#DCE6F5;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:6px;background:var(--blue)}
+.say1{background:var(--card);border-radius:18px;padding:16px;margin:10px 0}.say1 p{margin:0 0 8px;overflow-wrap:anywhere}.say1 p:last-child{margin:0}.say1 .who{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

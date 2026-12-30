@@ -11,7 +11,8 @@
 // Safety, before anyone sees a post: phone numbers, links and e-mail addresses are refused, and the AI (when the site has a key) says no to
 // names of people, private or medical details, rude or unsafe text, medical advice and plain adverts. When that check cannot run, nothing is shared.
 // Afterwards: a report hides a new post at once; a post that three families confirmed is hidden by two reports. The owner decides.
-import { timingSafeEqual, createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { isOwner, tooMany, noteWrong } from '../lib/owner.mjs';
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText, env } from '../lib/guard.mjs';
 import { needCode } from '../lib/codes.mjs';
 import { phoneSpots } from '../lib/phones.mjs';
@@ -64,7 +65,7 @@ export default async (req) => {
   if (burst(req, 'community-' + req.method, req.method === 'POST' ? 30 : 120)) return fail(429, 'Too many requests. Please wait a few minutes.');
   let store; try { store = await getStore(); } catch (e) { console.error('blobs unavailable', e); return fail(503, 'Community is not available.'); }
   const read = async () => build(await readAll(store, /^[ovr]\//));
-  const owner = () => { const code = env('FEEDBACK_CODE'); return code.length >= 10 && timingSafeEqual(sha(req.headers.get('x-feedback-code') || ''), sha(code)); };
+  const owner = () => { if (tooMany(req)) return false; const yes = isOwner(req); if (!yes) noteWrong(req); return yes; };
   const wipe = async (id) => { for (const k of ['v', 'r']) { const { blobs } = await store.list({ prefix: `${k}/${id}/` }); await Promise.all(blobs.map(b => store.delete(b.key))); } await store.delete('o/' + id); };
   try {
     if (req.method === 'GET') {

@@ -6,10 +6,18 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
-# the tester form at a short address
+# the review form (and my results at #results), the judges page and the old long form at short addresses
 [[redirects]]
   from = "/feedback"
   to = "/feedback.html"
+  status = 200
+[[redirects]]
+  from = "/reviews"
+  to = "/reviews.html"
+  status = 200
+[[redirects]]
+  from = "/feedback-long"
+  to = "/feedback-long.html"
   status = 200
 
 # the parking import page (needs the admin key)
@@ -17,6 +25,16 @@
   from = "/parking-admin"
   to = "/parking-admin.html"
   status = 200
+
+# search engines must not list the judges page
+[[headers]]
+  for = "/reviews"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+[[headers]]
+  for = "/reviews.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/*"
