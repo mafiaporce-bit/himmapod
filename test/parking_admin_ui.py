@@ -104,7 +104,7 @@ imports = lambda dry=None: [x for x in S["posts"] if x["action"] == "import" and
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     print("Sign in"); p = page(b, login=False); shot(p, "01-signin")
-    ok(p.locator("meta[name=robots]").get_attribute("content").startswith("noindex"), "noindex"); ok(p.inner_text("footer") == "Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by JPSums", "credit line")
+    ok(p.locator("meta[name=robots]").get_attribute("content").startswith("noindex"), "noindex"); ok(p.inner_text("footer") == "Developed by JPSums", "credit line")
     p.click("#go"); ok("Type the admin key" in p.inner_text("#keyE"), "an empty key"); p.fill("#key", "wrong"); p.click("#go"); p.wait_for_selector("#keyE:has-text('wrong')"); ok(p.is_hidden("#app"), "a wrong key stays outside")
     S["off"] = True; p.fill("#key", KEY); p.click("#go"); p.wait_for_selector("#keyE:has-text('Netlify')"); ok(p.inner_text("#keyE") == "Set PARKING_ADMIN_KEY in Netlify first (16 letters or more).", "switched off"); S["off"] = False
     p.click("#go"); p.wait_for_selector("#app:visible"); ok(p.evaluate("document.activeElement.id") == "title" and p.input_value("#key") == "", "signed in, the key box is empty")
