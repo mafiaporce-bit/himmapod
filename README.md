@@ -96,6 +96,16 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.2.0
+- **Ask for anything in the app:** "Play the feelings game tomorrow at 9", "Make the letters bigger", "Open the talk board", "Share the app". "What can you do?" shows the whole list.
+- **"I need help"** shows six big buttons: ambulance, police, I am lost, call my family, help sign, something else.
+- **Call by name:** "Call my mom". Contacts come from the phone (only the ones you pick) or by hand. Emergency numbers are never called without a tap.
+- **Alarm and calendar** by voice. On the website a page cannot set an alarm: Himma says so.
+- **Medicine running out:** "The medicine has 10 left". She reminds 5 and 3 days before. It stays on the phone.
+- **Panic and stress:** first "Is someone in danger?", then calm steps one by one.
+- **She moves like in a live talk:** big while you talk, then small below the answer. The magic cube turns while she works. The Aurora look has an ear too.
+- Medical and personal details are only written in the form. Nothing is saved before you press Save.
+
 ## What is new in version 5.1.0
 - The talk is like a phone call: her first sentence comes while the rest is still being written, you can talk over her, and she listens again after each answer. Simple questions go to a quicker AI, jobs and everything about health, cards and feelings stay with the strong one.
 - 43 findings of an outside review are fixed, each with its own check. Medicine: an old Yes never changes another medicine, "All done" only when nothing is open. Data: family sharing, letters and notes lose nothing, joining a family asks first. Privacy: medicine names and phone numbers are taken out of everything that leaves the phone. Visits: "Time to go" follows its visit.
