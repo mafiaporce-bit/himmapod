@@ -39,7 +39,7 @@ try:
         assert p.evaluate("document.documentElement.classList.contains('in-app')")
         p.click("[data-act=ob-demo]"); p.wait_for_timeout(500); p.wait_for_timeout(900); p.evaluate("Pro.hide(); State.get().settings.nowCard = false")   # these tests are not about the reminder card (the missed-medicine card shows on opening)
         p.click(".tab[data-tab=today]")
-        assert p.evaluate("Agent.urls()") == [], p.evaluate("Agent.urls()")   # no relative agent paths inside the app
+        assert p.evaluate("[Agent.urls(), CMap.url(), Fam.url()]") == [["https://himmapod.netlify.app/api/agent"], "https://himmapod.netlify.app/api/map", "https://himmapod.netlify.app/api/family"], p.evaluate("Agent.urls()")   # a freshly installed app knows its server: nobody types an address
         # Private steps never use general speech, even with an older Android bridge.
         p.evaluate("FS.open()")
         p.evaluate("() => {\n            const pr = FS.newProfile('Sami', '6-8');\n            FS.profiles.push(pr); FS.setActive(pr.id);\n            pr.routines[0].steps[0].name = 'Take the demo bag';\n            FS.startChild(pr.routines[0].id);\n        }")
@@ -135,7 +135,7 @@ try:
         p.screenshot(path=str(OUT / f"{SCHEME}-and-04-crash.png"), full_page=False)
         p.click("#sheetFoot .btn:not(.primary)"); p.wait_for_timeout(300); assert calls(p, "crashClear")
         # --- agent address: a plain site address gets /api/agent added
-        p.evaluate("State.get().settings.agentUrl = 'https://himma.example/'; Agent.reset()"); assert p.evaluate("Agent.urls()") == ["https://himma.example/api/agent"]
+        p.evaluate("State.get().settings.agentUrl = 'https://himma.example/'; Agent.reset()"); assert p.evaluate("Agent.urls()")[0] == "https://himma.example/api/agent"
         b.close()
 finally:
     srv.terminate()

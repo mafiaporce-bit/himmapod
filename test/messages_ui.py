@@ -72,7 +72,7 @@ try:
         # --- help always comes first, even in the middle of a message
         say(p, "send a message to my mom"); say(p, "I am lost"); assert p.evaluate("Lost.isOpen()") and p.evaluate("Msg.cur") is None; p.evaluate("Lost.close()")
         # --- none of it went to the AI; and the AI never sees it later as history
-        assert posts == [], posts; say(p, "what can you do", 900); assert len(posts) == 1; sent = posts[0]
+        assert posts == [], posts; say(p, "tell me about swimming clubs", 900); assert len(posts) == 1; sent = posts[0]
         for x in ["pick me up", "birthday", "0501234567", "0557654321", "+971"]: assert x not in sent, x
         # --- the family screen: the person can be edited, and put on the emergency card
         p.evaluate("UI.go('family'); Easy.open('set-voice')"); p.wait_for_timeout(200); assert p.locator("[data-act=tog-sms]").count() == 0, "no SMS switch on the website"; p.click("[data-act=ez-back]"); p.click("[data-act=ez-back]"); assert "Call or send a message" in p.inner_text("#s-family"); p.click("[data-sub=people]"); p.locator("#s-family [data-act=edit-contact]", has_text="Sara").click(); p.wait_for_timeout(350)
