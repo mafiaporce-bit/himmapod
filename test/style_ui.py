@@ -1,9 +1,9 @@
-"""5.0 styles: Star and Aurora, the cube while Himma works, the morning sky. usage: python3 test/style_ui.py [port]
+"""5.0 styles: Star and Aurora, the cube while Himma works, the morning sky. usage: python3 test/style_ui.py [port] (both themes are always checked; the common runner's word "dark" or "light" is ignored)
 Made-up people only, no network. Checks: nothing flashes (canvas brightness), the cube comes after 0.9 s and goes away, a short answer has no cube,
 a still cube with "moving pictures" off, the style setting, no hearts or characters in Aurora, and the contrast of text that stands on the sky."""
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path(__file__).resolve().parent.parent; P = sys.argv[1] if len(sys.argv) > 1 else '9150'
+ROOT = pathlib.Path(__file__).resolve().parent.parent; P = next((a for a in sys.argv[1:] if a.isdigit()), '9150')
 srv = subprocess.Popen(['node', 'test/dev_server.mjs', P], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2); bad = []
 def ok(name, good, note=''):
     print('ok  ' if good else 'BAD ', name, note); bad.extend([] if good else [name])

@@ -13,14 +13,14 @@ def handle(route):
     rq = route.request; o = {"ok": True, "service": "himma-agent", "hasKey": True, "model": "m", "places": "osm"}
     if rq.method == "POST": posts.append(rq.post_data); o = reply["r"]
     route.fulfill(status=200, content_type="application/json", body=json.dumps(o))
-def page(b, app=False):
+def page(b, app=False, first=True):   # first = the setting "Show me the message first"; first=False = as the app comes: WhatsApp opens at once
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai", user_agent="Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36")
     if app: ctx.add_init_script(FAKE)
-    ctx.add_init_script("window.__open = []; window.open = (u) => { window.__open.push(u); return null; };")
+    ctx.add_init_script("window.__open = []; window.__stopped = false; window.open = (u) => { window.__open.push(u); return window.__stopped ? null : {}; };")
     p = ctx.new_page(); p.on("pageerror", lambda e: errors.append(f"pageerror: {e}")); p.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load" not in m.text else None)
     p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", handle)
     p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(500); p.click("[data-act=ob-demo]"); p.wait_for_timeout(1200)
-    p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.aiConsent = true; void 0")
+    p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.aiConsent = true; void 0"); p.evaluate("f => { if (f) State.get().settings.waAsk = true; }", first)
     if app: p.evaluate("(() => { const o = Msg.open; Msg.open = (u) => { window.__open.push(u); }; })()")   # inside the app the link leaves the page
     return p
 def say(p, text, wait=250): p.evaluate("t => Chat.ask(t)", text); p.wait_for_timeout(wait)
@@ -53,7 +53,7 @@ try:
         say(p, "read it again"); assert "pick me up" in bot(p)["say"] and not opened(p)
         tap(p, "Yes, send it"); o = opened(p); assert len(o) == 1 and o[0].startswith("https://wa.me/971500000001?text=") and unquote(o[0].split("text=")[1]) == "I finished school, please pick me up", o
         assert "Press Send in WhatsApp" in bot(p)["text"] and p.locator("#chat .draft a").count() == 2; sms = p.locator("#chat .draft a").last.get_attribute("href"); assert sms.startswith("sms:+971500000001?&body="), sms; p.screenshot(path=str(OUT / f"{SCHEME}-mg-02-open.png"))
-        # --- the wrong person, then the wrong words
+        # --- the wrong person, then the wrong words ("Show me the message first")
         say(p, "tell my dad I am home"); assert "Ahmed (Father)" in bot(p)["text"]; say(p, "no"); assert "What would you like to change" in bot(p)["text"] and len(opened(p)) == 1
         tap(p, "The person"); tap(p, "Mariam"); assert bot(p)["say"].startswith("Your message to Mariam (Mother): I am home."), bot(p)
         say(p, "no"); tap(p, "The words"); say(p, "I am at the park"); assert "I am at the park" in bot(p)["say"]; say(p, "cancel"); assert "Nothing was sent" in bot(p)["text"] and len(opened(p)) == 1
@@ -71,6 +71,15 @@ try:
         assert "Sara" not in p.evaluate("(() => { Lost.open(); const x = Lost.el.innerText; Lost.close(); return x; })()")
         # --- help always comes first, even in the middle of a message
         say(p, "send a message to my mom"); say(p, "I am lost"); assert p.evaluate("Lost.isOpen()") and p.evaluate("Msg.cur") is None; p.evaluate("Lost.close()")
+        # --- as the app comes: who and what in one sentence opens WhatsApp at once, for that person and with those words; the person presses send
+        d = page(b, first=False); n = len(posts); say(d, "tell my dad I am home"); o = opened(d); m = bot(d)
+        assert o == ["https://wa.me/971500000002?text=I%20am%20home"] and m["text"] == "Opening WhatsApp. Just press send." and d.evaluate("Msg.cur") is None, (o, m)
+        assert "Not sent yet" in d.inner_text("#chat .draft.df") and "Ahmed" in d.inner_text("#chat .draft.df .dfto") and d.locator("#chat .draft a.wa").get_attribute("href") == o[0]
+        say(d, "send a message to my mom"); assert len(opened(d)) == 1 and "What do you want to say to Mariam" in bot(d)["text"]; say(d, "I am ready"); assert len(opened(d)) == 1 and bot(d)["choices"][0] == "Yes, send it", "said in two parts: still read back"; say(d, "cancel")
+        for x in ["send a message to my mom or dad saying hello", "send a message to my sister saying hello"]: say(d, x); assert len(opened(d)) == 1 and d.evaluate("!!Msg.cur"), (x, "not one clear person with a number: she asks, nothing opens"); say(d, "cancel")
+        d.evaluate("window.__stopped = true"); say(d, "tell my dad I am late"); assert bot(d)["text"] == "Tap WhatsApp to open it." and d.locator("#chat .draft a.wa").last.is_visible(), "the browser stopped the window: a button to tap"
+        d.evaluate("window.__stopped = false; UI.go('family'); Easy.open('set-wa')"); d.wait_for_timeout(200); d.click("[data-act=oa-wa][data-v='1']"); d.evaluate("UI.go('ask')"); n2 = len(opened(d)); say(d, "tell my dad I am home"); assert len(opened(d)) == n2 and "Shall I send it to Ahmed" in bot(d)["say"], "Show me the message first"; say(d, "cancel")
+        assert len(posts) == n, "no message goes to the AI"; d.context.close()
         # --- none of it went to the AI; and the AI never sees it later as history
         assert posts == [], posts; say(p, "tell me about swimming clubs", 900); assert len(posts) == 1; sent = posts[0]
         for x in ["pick me up", "birthday", "0501234567", "0557654321", "+971"]: assert x not in sent, x
@@ -86,6 +95,8 @@ try:
         s = hear("send a message to my mom"); assert "What do you want to say to Mariam" in s[1]; done(s); assert calls("listen"), "listens for the words"
         s = hear("thank you"); assert "Your message to Mariam (Mother): Thank you." in s[1] and "You can say: Yes, send it, No or Read it again" in s[1], s; done(s)
         s = hear("yes"); assert "Opening WhatsApp for Mariam" in s[1] and not opened(a), "says it first, then opens"; done(s); assert opened(a)[-1] == "https://wa.me/971500000001?text=Thank%20you" and calls("endConversation") and a.locator("#handsBar[hidden]").count() == 1, opened(a)
+        # as the app comes: one sentence is enough; she says it first, then WhatsApp opens. Never an SMS by itself
+        a.evaluate("delete State.get().settings.waAsk; HimmaNative.onWake(false)"); a.wait_for_timeout(200); n = len(opened(a)); s = hear("tell my dad I am home"); assert "Opening WhatsApp" in s[1] and len(opened(a)) == n, s; done(s); assert opened(a)[n:] == ["https://wa.me/971500000002?text=I%20am%20home"] and calls("endConversation"), opened(a)
         # an AI-written message is read back the same way
         a.evaluate("""(() => { Agent.health = async () => 'online'; Agent.call = async () => ({ ok: true, message: 'Here it is.', actions: [{ type: 'draft_message', to: 'Ahmed', text: 'Dear Dad, thank you for today.' }], questions: [], choices: [] }); })()""")
         a.evaluate("HimmaNative.onWake(false)"); a.wait_for_timeout(200); s = hear("write something nice for my father", 700); assert "Your message to Ahmed (Father): Dear Dad, thank you for today. Shall I send it" in s[1], s; done(s); n = len(opened(a)); s = hear("cancel"); assert "Nothing was sent" in s[1] and len(opened(a)) == n; done(s); assert calls("listen")

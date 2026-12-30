@@ -77,11 +77,15 @@ try:
         assert any(x["name"] == "Yas Mall" and x["pod"] == "yes" for x in st["places"]); assert next(x for x in st["benefits"] if x["key"] == "card")["expiry"] == "2027-06-30"
         assert "<b>Please confirm on arrival.</b>" in p.locator("#chat .msg.bot").last.inner_text(), "AI text is escaped, never rendered as HTML"
         wa = p.locator("#chat .draft a").last.get_attribute("href"); assert wa.startswith("https://wa.me/971500000002?text="), wa
-        assert p.locator("#chat .pcard").count() == 1 and p.locator("#chat [data-act=ai-undo]").count() == 1
+        # 5.0: a planned visit shows the family check instead of the place card: only known facts, and one more reminder one hour before
+        fc = p.locator("#chat .fchk"); assert fc.count() == 1 and "Yas Mall" in fc.inner_text() and p.locator("#chat .pcard").count() == 0
+        assert [[b.get_attribute("data-k"), b.get_attribute("data-v")] for b in fc.locator(".fcg button").all()] == [["time", "n"], ["quiet", "y"], ["park", "y"], ["door", "y"]], ("Occupational therapy is at the same time, and Omar likes quiet places", fc.inner_html())
+        go1 = [r for r in st["reminders"] if r.get("way")]; assert len(go1) == 1 and go1[0]["title"] == "Time to go: Yas Mall" and go1[0]["date"] == "2026-12-12" and go1[0]["time"] == "09:00", go1
+        assert p.locator("#chat [data-act=ai-undo]").count() == 1
         shot(p, "03-chat", True)
         # --- undo puts everything back
         p.click("#chat [data-act=ai-undo]"); p.wait_for_timeout(300); st = state(p)
-        assert st["moves"] == {} and not any(r["title"] == "Visit Yas Mall" for r in st["reminders"]) and not any(x["name"] == "Yas Mall" for x in st["places"]), "undo restored"
+        assert st["moves"] == {} and not any(r["title"] == "Visit Yas Mall" or r.get("way") for r in st["reminders"]) and not any(x["name"] == "Yas Mall" for x in st["places"]), "undo restored"
         assert next(x for x in st["benefits"] if x["key"] == "card")["expiry"] != "2027-06-30" and p.locator("#chat [data-act=ai-undo]").count() == 0
         # --- emergency never waits for the network
         n = len(posts); say(p, "emergency! he is not breathing", 600); assert p.locator("#ecard.show").count() == 1 and len(posts) == n, "emergency card opens locally"
@@ -105,7 +109,7 @@ try:
         p.locator("#s-places [data-act=place-plan]").first.click(); p.wait_for_timeout(1100); assert posts[-1]["task"] == "mission" and "Yas Mall" in json.dumps(posts[-1]) and p.locator(".tab.active[data-tab=ask]").count() == 1, posts[-1]
         # --- benefits plan
         p.click(".tab[data-tab=today]"); p.evaluate("UI.go('benefits')"); p.wait_for_timeout(300); p.click("[data-act=plan-build]"); p.wait_for_timeout(700)
-        assert p.locator("#s-benefits .plan-item").count() == 2 and "upcoming" not in posts[-1]["context"], "plan uses the small context"; shot(p, "05-plan", True)
+        assert p.locator("#s-benefits .ezsub .plan-item:visible").count() == 2 and "upcoming" not in posts[-1]["context"], "plan uses the small context"; shot(p, "05-plan", True)
         # plan item opens as a one-step-at-a-time guide (AI steps: no checked guide for "priority")
         p.locator("#s-benefits .plan-item").first.click(); p.wait_for_timeout(350); assert "before you start" in p.inner_text("#sheetBody").lower()
         p.locator("#sheetBody [data-act=guide-have]").first.click(); p.wait_for_timeout(200)
@@ -121,9 +125,11 @@ try:
         # checked guide for the family's emirate (demo = Abu Dhabi): card -> ZHO via TAMM, with an Open TAMM button
         p.evaluate("Act['guide-open']({ dataset: { key: 'card' } })"); p.wait_for_timeout(350)
         assert "ZHO" in p.inner_text("#sheetBody"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
-        hr = p.locator("#sheetBody a.glink").get_attribute("href")
-        assert hr.startswith("intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end"), hr
-        assert p.locator("#sheetBody a.glink").get_attribute("target") is None, "opens the app, not a tab"; close(p)
+        # 5.1: on the website a normal link in a new tab; the Android app opens the real app (openapps_ui.py), an older one gets the intent link
+        gl = p.locator("#sheetBody a.glink"); assert gl.count() == 1 and gl.get_attribute("href") == "https://www.tamm.abudhabi/" and gl.get_attribute("target") == "_blank" and gl.get_attribute("rel") == "noopener" and "Open TAMM" in gl.inner_text(), gl.evaluate("e => e.outerHTML")
+        hr = p.evaluate("Guide.href(GUIDE_LINKS.tamm)")
+        assert hr == "intent://www.tamm.abudhabi/#Intent;scheme=https;package=abudhabi.tamm.live;S.browser_fallback_url=https%3A%2F%2Fwww.tamm.abudhabi%2F;end", hr
+        close(p)
         # --- letters: explain pasted text, add its date, save with the explanation
         p.click(".tab[data-tab=ask]"); p.wait_for_timeout(200); p.evaluate("Act['read-letter']({ dataset: {} })"); p.wait_for_timeout(300)
         assert p.locator("#sheetBody [data-act=doc-pdf]").count() == 1 and "sent to the AI" in p.inner_text("#sheetBody .privacy"); shot(p, "07-letter-start")
@@ -133,9 +139,9 @@ try:
         p.click("#dExplain [data-act=ai-remind]"); p.wait_for_timeout(200); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); st = state(p)
         assert any(r["title"] == "Yearly assessment" and r["date"] == "2027-01-15" and r["time"] == "10:30" for r in st["reminders"]) and st["docs"][-1]["explain"]["summary"].startswith("The centre")
         # --- letters: photo and PDF go through the agent
-        p.evaluate("Act['read-letter']({ dataset: {} })"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_timeout(1500)
+        p.evaluate("Act['read-letter']({ dataset: {} })"); p.wait_for_timeout(300); p.set_input_files("#picFile", str(ROOT / "assets" / "icon-192.png")); p.wait_for_function("document.querySelector('#dText')?.value === 'Letter text read by the AI.'", timeout=12000)
         assert posts[-1].get("image", {}).get("media_type") == "image/jpeg" and p.input_value("#dText") == "Letter text read by the AI." and p.input_value("#dTitle") == "Assessment letter"; close(p)
-        pdf = OUT / "sample.pdf"; pdf.write_bytes(b"%PDF-1.4\n%sample\n"); p.set_input_files("#pdfFile", str(pdf)); p.wait_for_timeout(1500)
+        pdf = OUT / "sample.pdf"; pdf.write_bytes(b"%PDF-1.4\n%sample\n"); p.wait_for_timeout(350); p.set_input_files("#pdfFile", str(pdf)); p.wait_for_function("document.querySelector('#dText')?.value === 'Letter text read by the AI.'", timeout=12000)
         assert "pdf" in posts[-1] and p.input_value("#dText") == "Letter text read by the AI."; close(p)
         # --- settings: test connection, turn the agent off -> basic mode, nothing sent
         p.click(".tab[data-tab=today]"); p.click(".tab[data-tab=family]"); p.wait_for_timeout(300); p.click("[data-sub=settings]"); p.click("[data-sub=set-ai]"); p.click("#s-family [data-act=agent-settings]"); p.wait_for_timeout(500)
