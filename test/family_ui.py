@@ -59,9 +59,9 @@ try:
         raw = base64.b64decode(json.loads(store()[0][1])["data"]); assert b"Aunt Sara" not in raw and b"Peanuts" not in raw and b"050 111" not in raw
         # --- an open form is never swapped underneath the person
         B.evaluate("State.get().person.blood = 'A+'; State.save()"); sync(B); A.evaluate("UI.sheet('x', '<p>form</p>', [])"); assert A.evaluate("Fam.sync()") is False and A.evaluate("State.get().person.blood") != "A+"; A.evaluate("UI.closeSheet()"); sync(A); assert A.evaluate("State.get().person.blood") == "A+"
-        # --- a third phone with its own data joins from the Family screen: it must confirm the replace
-        C = phone(b, "C"); C.click("[data-act=ob-demo]"); C.wait_for_timeout(400); C.evaluate("UI.go('family')"); C.click("[data-act=fam-open]"); C.wait_for_timeout(350); C.fill("#famCodeIn", code); C.click("#famJoin"); C.wait_for_timeout(300)
-        assert C.evaluate("Fam.on()") is False and "replaced" in C.locator("#sheetBody").inner_text(); C.click("#famJoin"); C.wait_for_timeout(3000); assert C.evaluate("Fam.on()") is True and "Swimming" in titles(C) and len(C.evaluate("State.get().benefits")) == 7
+        # --- a third phone with its own data joins from the Family screen: it is asked first, and replacing needs a second yes
+        C = phone(b, "C"); C.click("[data-act=ob-demo]"); C.wait_for_timeout(400); C.evaluate("UI.go('family')"); C.click("[data-act=fam-open]"); C.wait_for_timeout(350); C.fill("#famCodeIn", code); C.click("#famJoin"); C.wait_for_timeout(1800)
+        assert C.evaluate("Fam.on()") is False and "This phone already has" in C.locator("#sheetBody").inner_text(); C.locator("#sheetFoot button", has_text="Only the family plan").click(); C.wait_for_timeout(500); assert C.evaluate("Fam.on()") is False and "deleted" in C.locator("#sheetBody").inner_text(); C.locator("#sheetFoot .danger").click(); C.wait_for_timeout(3000); assert C.evaluate("Fam.on()") is True and "Swimming" in titles(C) and len(C.evaluate("State.get().benefits")) == 7
         sync(A); assert len(A.evaluate("Fam.devices()")) == 3; A.evaluate("UI.go('family')"); A.wait_for_timeout(200); assert "3 phones" in A.locator("#s-family [data-act=fam-open]").inner_text()
         # --- C stops on its own phone: the others carry on
         C.click(".fammore summary"); C.click("#famLeave"); C.wait_for_timeout(150); C.click("#famLeave"); C.wait_for_timeout(500); assert C.evaluate("Fam.on()") is False and "Swimming" in titles(C); sync(A)

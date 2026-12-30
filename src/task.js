@@ -206,6 +206,7 @@ const Task = {
     let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); if (ai) ai = await Agent.ensureConsent();
     if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
     if (pdf && file.size > 3e6) { this.src = { err: t('pdfTooBig') }; Himma.task('bad'); return; }
+    if (text && text.length > Docs.MAX) { UI.toast(t('sfLong', { what: t('docText'), n: text.length - Docs.MAX }), 7000); return; }   // never read only a part of it
     this.drop(); this.src = { text, name: file?.name, url: file && !pdf ? URL.createObjectURL(file) : '' }; const run = ++this.run; Himma.task('read');
     try {
       const put = text ? { text: text.slice(0, 20000) } : pdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', .82).split(',')[1] } };

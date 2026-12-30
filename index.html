@@ -4682,12 +4682,12 @@ const Rem = {
       <div class="field" id="rDaysF" ${v.once ? 'hidden' : ''}><div class="daypick" id="rDays">${[0, 1, 2, 3, 4, 5, 6].map(i => `<button class="${days.has(i) ? 'on' : ''}" data-d="${i}" aria-pressed="${days.has(i)}">${t('days')[i]}</button>`).join('')}</div></div>
       <div class="field" id="rDateF" ${v.once ? '' : 'hidden'}><label for="rDate">${t('dateL')}</label><input class="input" type="date" id="rDate" value="${h(v.date || todayKey())}"></div>
       <div class="field"><label for="rWho">${t('who')} <span class="small">(${t('optional')})</span></label><input class="input" id="rWho" maxlength="60" value="${h(v.who || '')}"></div>
-      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" maxlength="300" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
+      <div class="field"><label for="rNotes">${t('notes')} <span class="small">(${t('optional')})</span></label><textarea class="input" id="rNotes" maxlength="500" style="min-height:80px">${h(v.notes || '')}</textarea></div>`,
       [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.reminders = st.reminders.filter(x => x.id !== r.id); Object.keys(st.status).forEach(k => { if (k.startsWith(r.id + '|')) delete st.status[k]; }); Object.keys(st.moves).forEach(k => { if (k.startsWith(r.id + '|')) delete st.moves[k]; }); State.save(); UI.render(); Notify.schedule(); UI.toast(t('deleted')); } }]),
       { label: t('save'), cls: 'primary', onClick: () => {
         const title = $('#rTitle').value.trim(); const time = $('#rTime').value; const once = $('#rMode .on').dataset.m === 'once'; const ds = $$('#rDays .on').map(b => +b.dataset.d); const date = $('#rDate').value;
-        if (!title) { UI.toast(t('needTitle')); return false; } if (!isTime(time)) { UI.toast(t('needTime')); return false; } if (!once && !ds.length) { UI.toast(t('needDays')); return false; } if (once && !isKey(date)) { UI.toast(t('needDate')); return false; }
-        const o = { title: title.slice(0, 90), kind: $('#rKind .on').dataset.k, time, once, days: ds, date: once ? date : '', who: $('#rWho').value.trim().slice(0, 60), notes: $('#rNotes').value.trim().slice(0, 300), active: true };
+        if (!title) { UI.toast(t('needTitle')); return false; } if (tooLong([['#rTitle', 90, 'what'], ['#rWho', 60, 'who'], ['#rNotes', 500, 'notes']])) return false; if (!isTime(time)) { UI.toast(t('needTime')); return false; } if (!once && !ds.length) { UI.toast(t('needDays')); return false; } if (once && !isKey(date)) { UI.toast(t('needDate')); return false; }
+        const o = { title, kind: $('#rKind .on').dataset.k, time, once, days: ds, date: once ? date : '', who: $('#rWho').value.trim(), notes: $('#rNotes').value.trim(), active: true };
         if (isNew) st.reminders.push({ id: uid(), start: todayKey(), ...o }); else this.change(r, o);
         State.save(); if (once && isKey(date)) UI.day = date; UI.render(); Notify.schedule(); UI.toast(t('saved'));
       } }]);
@@ -4794,13 +4794,13 @@ const Act = {
     const st = State.get(); const isNew = !p; const v = p || { name: '', area: '', pod: 'unknown', spots: '', entrance: 'unknown', lift: 'unknown', toilet: 'unknown', quiet: '', notes: '' };
     const tri = (id, label, val) => `<div class="field"><span class="lbl">${h(label)}</span><div class="seg" id="${id}">${['yes', 'no', 'unknown'].map(x => `<button class="${val === x ? 'on' : ''}" data-v="${x}">${t(x)}</button>`).join('')}</div></div>`;
     UI.sheet(isNew ? t('addPlace') : t('editPlace'), `<div class="field"><label for="pName">${t('placeName')}</label><input class="input" id="pName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="pArea">${t('area')}</label><input class="input" id="pArea" value="${h(v.area)}" dir="auto"></div>${tri('pPod', t('podParking'), v.pod)}<div class="field"><label for="pSpots">${t('spots')}</label><input class="input" id="pSpots" value="${h(v.spots)}" dir="auto" placeholder="${L() === 'ar' ? 'مثال: 4 مواقف قرب المدخل ب' : 'e.g. 4 bays near Entrance B, by the lift'}"></div>${tri('pEnt', t('entrance'), v.entrance)}${tri('pLift', t('lift'), v.lift)}${tri('pToilet', t('toilet'), v.toilet)}<div class="field"><label for="pQuiet">${t('quiet')}</label><input class="input" id="pQuiet" value="${h(v.quiet)}" dir="auto"></div><div class="field"><label for="pNotes">${t('notes')}</label><textarea class="input" id="pNotes" dir="auto" style="min-height:80px">${h(v.notes)}</textarea></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else keepItem('places', p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.places = st.places.filter(x => x.id !== p.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#pName').value.trim(); if (!name) { UI.toast(t('needTitle')); return false; } if (tooLong([['#pName', 80, 'placeName'], ['#pArea', 60, 'area'], ['#pSpots', 120, 'spots'], ['#pQuiet', 80, 'quiet'], ['#pNotes', 300, 'notes']])) return false; const g = id => $(`#${id} .on`).dataset.v; const o = { name: name.slice(0, 80), area: $('#pArea').value.trim().slice(0, 60), pod: g('pPod'), spots: $('#pSpots').value.trim().slice(0, 120), entrance: g('pEnt'), lift: g('pLift'), toilet: g('pToilet'), quiet: $('#pQuiet').value.trim().slice(0, 80), notes: $('#pNotes').value.trim().slice(0, 300), updated: new Date().toISOString() }; if (isNew) st.places.push({ id: uid(), ...o }); else keepItem('places', p, o); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     ['pPod', 'pEnt', 'pLift', 'pToilet'].forEach(id => $$(`#${id} button`).forEach(b => b.addEventListener('click', () => $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)))));
   },
   /* family */
   'edit-person': () => { const st = State.get(); const P = st.person; let needs = new Set(P.needs);
     UI.sheet(t('personCard'), `<div class="field"><label for="ppName">${t('personName')}</label><input class="input" id="ppName" value="${h(P.name)}" dir="auto"></div><div class="grid2"><div class="field"><label for="ppAge">${t('personAge')}</label><input class="input" id="ppAge" inputmode="numeric" value="${h(P.age)}"></div><div class="field"><label for="ppEm">${t('emirate')}</label><select class="input" id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${P.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div><div class="field"><span class="lbl">${t('needsL')}</span><div class="chips" id="ppNeeds">${NEEDS.map(n => `<button class="chip ${needs.has(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${needs.has(n)}">${NEED_EM[n]} ${t('need_' + n)}</button>`).join('')}</div></div>`,
-      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { if (tooLong([['#ppName', 40, 'personName'], ['#ppAge', 3, 'personAge']])) return false; P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
     $$('#ppNeeds .chip').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); })); },
   'edit-medical': () => { const P = State.get().person;
     UI.sheet(t('medical'), `<p class="privacy" style="margin-bottom:12px">${h(t('medicalNote'))}</p><div class="field"><label for="mCond">${t('conditions')}</label><textarea class="input" id="mCond" dir="auto" style="min-height:70px">${h(P.conditions)}</textarea></div><div class="field"><label for="mAll">${t('allergies')}</label><textarea class="input" id="mAll" dir="auto" style="min-height:70px">${h(P.allergies)}</textarea></div><div class="field"><label for="mMeds">${t('medsList')}</label><textarea class="input" id="mMeds" dir="auto" style="min-height:70px">${h(P.meds)}</textarea></div><div class="field"><label for="mBlood">${t('bloodType')}</label><select class="input" id="mBlood">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(b => `<option ${P.blood === b ? 'selected' : ''} value="${b}">${b || '—'}</option>`).join('')}</select></div>`,
@@ -4814,7 +4814,7 @@ const Act = {
   'edit-contact': (el) => { const c = State.get().contacts.find(x => x.id === el.dataset.id); if (c) Act._contactForm(c); },
   _contactForm(c) { const st = State.get(); const isNew = !c; const v = c || { name: '', phone: '', relation: '' };
     UI.sheet(isNew ? t('addContact') : c.name, `<div class="field"><label for="cName">${t('contactName')}</label><input class="input" id="cName" value="${h(v.name)}" dir="auto"></div><div class="field"><label for="cPhone">${t('phone')}</label><input class="input" id="cPhone" type="tel" inputmode="tel" value="${h(v.phone)}" dir="ltr"></div><div class="field"><label for="cRel">${t('relation')}</label><input class="input" id="cRel" value="${h(v.relation)}" dir="auto"></div><div class="switch"><div class="t"><b>${h(t('mgEm'))}</b></div><button class="toggle ${v.em !== false ? 'on' : ''}" id="cEm" type="button" role="switch" aria-checked="${v.em !== false}" aria-label="${h(t('mgEm'))}" onclick="this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"></button></div>`,
-      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = cleanPhone($('#cPhone').value); if (!name) { UI.toast(t('needTitle')); return false; } if (!phone) { UI.toast(t('sfNeedPhone')); $('#cPhone').focus(); return false; } const o = { name: name.slice(0, 40), phone, relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else keepItem('contacts', c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
+      [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { st.contacts = st.contacts.filter(x => x.id !== c.id); State.save(); UI.render(); } }]), { label: t('save'), cls: 'primary', onClick: () => { const name = $('#cName').value.trim(), phone = cleanPhone($('#cPhone').value); if (!name) { UI.toast(t('needTitle')); return false; } if (!phone) { UI.toast(t('sfNeedPhone')); $('#cPhone').focus(); return false; } if (tooLong([['#cName', 40, 'contactName'], ['#cRel', 30, 'relation']])) return false; const o = { name: name.slice(0, 40), phone, relation: $('#cRel').value.trim().slice(0, 30), em: $('#cEm').classList.contains('on') }; if (isNew) st.contacts.push({ id: uid(), ...o }); else keepItem('contacts', c, o); State.save(); UI.render(); UI.toast(t('saved')); } }]); },
   /* settings */
   'text-size': (el) => { const S = State.get().settings; S.textSize = clamp(S.textSize + +el.dataset.d, 0, 3); State.save(); UI.applySettings(); UI.render(); },
   'set-theme': (el) => { State.get().settings.theme = el.dataset.v; State.save(); UI.applySettings(); UI.render(); },
@@ -5138,10 +5138,20 @@ const Places = {
   emOf(p) { const x = `${p.area || ''} , ${p.address || ''}`.toLowerCase(); let em = '', at = -1; EMIRATES.forEach(e => { const i = Math.max(x.lastIndexOf(e.toLowerCase()), x.lastIndexOf(EMIRATES_AR[e])); if (i > at) { at = i; em = e; } }); return em; },
   /** the saved place that this one is, or null. Same name, but far away or in another emirate = another branch. */
   saved(o) {
-    const k = this.nameKey(P2.str(o.name, 80)), num = Number.isFinite; if (!k) return null; const lng = o.lng ?? o.lon, em = this.emOf(o);
-    const l = State.get().places.filter(x => { if (this.nameKey(x.name) !== k) return false; if (num(x.lat) && num(x.lng) && num(o.lat) && num(lng)) return Math.hypot((x.lat - o.lat) * 111, (x.lng - lng) * 101) < 2; const e = this.emOf(x); return !e || !em || e === em; });
-    return l.find(x => x.name.toLowerCase() === String(o.name).trim().toLowerCase()) || l[0] || null;
+    const k = this.nameKey(P2.str(o.name, 80)); if (!k) return null;
+    const l = State.get().places.filter(x => this.nameKey(x.name) === k && this.branch(x, o)); if (!l.length) return null;
+    const near = l.filter(x => this.branch(x, o) === 2), best = near.length ? near : l; if (best.some(x => !this.branch(best[0], x))) return best.find(x => !x.area && !Number.isFinite(x.lat)) || null;   // two branches fit and nothing says which one: not sure
+    return best.find(x => x.name.toLowerCase() === String(o.name).trim().toLowerCase()) || best[0];
   },
+  /** Can two places with one name be the same branch? 0 = no, 1 = nothing speaks against it, 2 = the position or the area says so. */
+  branch(a, b) {
+    const num = Number.isFinite, la = a.lng ?? a.lon, lb = b.lng ?? b.lon; if (num(a.lat) && num(la) && num(b.lat) && num(lb)) return Math.hypot((a.lat - b.lat) * 111, (la - lb) * 101) < 2 ? 2 : 0;
+    const ea = this.emOf(a), eb = this.emOf(b); if (ea && eb && ea !== eb) return 0; const wa = this.areaWords(a.area), wb = this.areaWords(b.area), all = (p) => this.areaWords(`${p.area || ''} ${p.address || ''}`), hit = wa.some(w => all(b).includes(w)) || wb.some(w => all(a).includes(w));
+    if (hit) return 2; if (wa.length && wb.length) return 0; return ea && ea === eb ? 2 : 1;
+  },
+  /** the words of the area or address, without the emirate and words like "street" */
+  areaWords(area) { let x = ` ${this.nameKey(area)} `; EMIRATES.forEach(e => [e, EMIRATES_AR[e]].forEach(y => { x = x.replaceAll(` ${this.nameKey(y)} `, ' '); })); return x.split(' ').filter(w => w.length > 2 && !/^(?:street|road|city|island|area|mall|uae|emirates|united|arab|near|شارع|جزيرة|مدينة|منطقة|الامارات|الإمارات)$/.test(w) && !/^\d+$/.test(w)); },
+  same(a, b) { return this.nameKey(a.name) === this.nameKey(b.name) && this.branch(a, b) > 0; },
   /** Adds or updates a saved place by name. Never replaces a known value with "unknown". */
   upsert(o) {
     const st = State.get(); const name = P2.str(o.name, 80); if (!name) return null;
@@ -5528,7 +5538,7 @@ Act['place-save'] = (el) => { const p = Places.from(el); if (!p) return; const h
 Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visitMsg', { place: p.name })); };
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
-Docs.cur = null;
+Docs.cur = null; Docs.MAX = 20000;   // letters in one text: the server and every family phone can hold this much
 Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && !Actions.isMed(d.what, d.kind)) }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
   return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
@@ -5544,7 +5554,7 @@ Docs.result = function (doc) {
       <div class="sect" style="margin-top:16px"><h2>${t('foundDates')}</h2></div><div class="found" id="dDates"></div>
       <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
     [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
-    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
+    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } if (tooLong([['#dTitle', 80, 'docTitle'], ['#dText', Docs.MAX, 'docText']])) return false; const o = { title, text, dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
   const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}"${d.check ? ' data-check="1"' : ''}>${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
@@ -5560,13 +5570,13 @@ Docs.time = (el) => {
 Docs.addOnce = (el, title, date, time) => { const has = Actions.has(title, date, time); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
 Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = Docs.time(el); if (!time) return; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
 Act['doc-explain'] = async () => {
-  const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
+  const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; } if (tooLong([['#dText', Docs.MAX, 'docText']])) return;
   if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
   if (!State.get().settings.aiConsent) { // the consent sheet replaces this one, so keep the letter and reopen it
     const draft = { id: Docs.cur.id, title: $('#dTitle').value, text, explain: Docs.cur.explain, src: Docs.cur.src }; const yes = await Agent.ensureConsent(); Docs.result(draft); if (!yes) return;
   }
   Docs.explaining = true; const cur = Docs.cur; box().innerHTML = `<div class="row" role="status" style="margin-top:12px"><span class="spin"></span><span>${h(t('explaining'))}</span></div>`;
-  try { const r = await Agent.call({ task: 'explain_letter', text: text.slice(0, 20000), context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; cur.src = text.replace(/\s+/g, ' ').trim(); if (Docs.cur === cur && box()) { Docs.explaining = false; cur.paint(); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
+  try { const r = await Agent.call({ task: 'explain_letter', text, context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; cur.src = text.replace(/\s+/g, ' ').trim(); if (Docs.cur === cur && box()) { Docs.explaining = false; cur.paint(); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
   catch (e) { console.warn('explain failed', e); if (Docs.cur === cur && box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(e.server ? e.message : t('explainFail'))}</div></div>`; }
   finally { Docs.explaining = false; }
 };
@@ -5588,7 +5598,7 @@ Docs.fromFile = async function (file) {
   try {
     const payload = isPdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', 0.82).split(',')[1] } };
     const r = await Agent.call({ task: 'explain_letter', context: Agent.context('lite'), ...payload });
-    const ex = Docs.cleanExplain(r); const text = P2.str(r.text, 20000) || (ex ? ex.summary : ''); if (!text) throw new Error('empty');
+    const ex = Docs.cleanExplain(r); const text = P2.str(r.text, 200000) || (ex ? ex.summary : ''); if (!text) throw new Error('empty');
     this.result({ title: P2.str(r.title, 80), text, explain: ex });
   } catch (e) { console.warn('AI read failed', e); if (isPdf) return fail('explainFail'); UI.toast(t('aiReadFail')); return _ocrFromFile.call(this, file); }
 };
@@ -6693,7 +6703,7 @@ Board.form = function (idx) {
     <label class="btn block" for="bcPhoto">${ICON.cam || ''}<span id="bcPhotoL">${img ? t('bPhotoSet') : t('bPhoto')}</span></label><input type="file" id="bcPhoto" accept="image/*" hidden>
     <button class="btn block" data-act="bc-try" style="margin-top:10px">${ICON.speak}<span>${t('listen')}</span></button>`,
     [...(cur ? [{ label: t('delete'), cls: 'danger', onClick: () => { b.custom.splice(idx, 1); State.save(); Board.render(); } }] : []),
-    { label: t('save'), cls: 'primary', onClick: () => { const label = $('#bcLabel').value.trim().slice(0, 30); if (!label) { UI.toast(t('bNeedLabel')); return false; } const o = { id: cur ? cur.id : uid(), label, say: $('#bcSay').value.trim().slice(0, 120), e: $('#bcEmoji').value.trim().slice(0, 8) || '⭐', img }; if (cur) b.custom[idx] = o; else { if (b.custom.length >= 40) b.custom.shift(); b.custom.push(o); } State.save(); Board.cat = 'mine'; Board.expanded = false; Board.page = Math.floor(b.custom.indexOf(o) / BOARD_PAGE); Board.render(); UI.toast(t('saved')); } }]);
+    { label: t('save'), cls: 'primary', onClick: () => { const label = $('#bcLabel').value.trim().slice(0, 30); if (!label) { UI.toast(t('bNeedLabel')); return false; } const o = { id: cur ? cur.id : uid(), label, say: $('#bcSay').value.trim().slice(0, 120), e: $('#bcEmoji').value.trim().slice(0, 8) || '⭐', img }; if (cur) b.custom[idx] = o; else b.custom.push(o); State.save(); Board.cat = 'mine'; Board.expanded = false; Board.page = Math.floor(b.custom.indexOf(o) / BOARD_PAGE); Board.render(); UI.toast(t('saved')); } }]);
   $('#bcPhoto').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { const c = await Reader.shrink(f, 220); img = c.toDataURL('image/jpeg', 0.8); $('#bcPhotoL').textContent = t('bPhotoSet'); } catch (err) { } });
 };
 Act['board-add'] = () => Board.form(null);
@@ -7154,8 +7164,12 @@ Object.assign(STR.en, {
   famDevices: 'Phones on this plan', famSeen: 'last seen {date}', famSync: 'Sync now', famSynced: 'Up to date · {time}', famSyncing: 'Syncing…', famWaiting: 'Waiting for the internet. Changes are saved on this phone and will be sent later.',
   famLeave: 'Stop sharing on this phone', famLeaveQ: 'This phone will stop getting updates. The plan stays on this phone. Other phones keep sharing.', famDelete: 'Delete the shared copy for everyone', famDeleteQ: 'Sharing stops on every phone. Each phone keeps its own copy of the plan.',
   famReplaceT: 'Use the family plan on this phone?', famReplaceQ: "This phone's plan will be replaced by the family's plan. Export your data first if you need it (Family → My data).",
-  famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.', famErrToken: 'The shared plan no longer matches this phone\'s family code. Stop sharing here, then join again with the current code.',
+  famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Nothing is lost on this phone, but your family does not get the changes. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.', famErrToken: 'The shared plan no longer matches this phone\'s family code. Stop sharing here, then join again with the current code.',
   famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Sharing needs the internet. Please try again soon.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
+  famAskHas: 'This phone already has: {list}.', famAskQ: 'What should stay on this phone?', famAskBoth: 'Keep both', famAskOnly: 'Only the family plan',
+  famDropL: 'This will be deleted from this phone: {list}. You cannot undo it.', famDropQ: 'Delete it?', famDropYes: 'Yes, delete',
+  famCardT: 'Two emergency cards', famCardL: 'The cards are different. The one you do not choose is deleted. The one you choose is shown on all family phones.', famCardQ: 'Which card is right?', famCardF: 'The family card', famCardM: 'The card on this phone', famNotYet: 'Not joined. Nothing was changed on this phone.',
+  famH_card: 'Emergency card', famH_contacts: 'Contacts: {n}', famH_reminders: 'Reminders: {n}', famH_docs: 'Letters: {n}', famH_places: 'Places: {n}', famH_benefits: 'Benefits: {n}', famH_board: 'Talk board and pictures',
   obJoin: 'I have a family code', obJoinT: 'Join your family', obJoinL: 'Type the family code from the other phone. You get the same plan here.',
 });
 Object.assign(STR.ar, {
@@ -7188,17 +7202,24 @@ const FamClean = {
   key: (v) => isKey(v) ? v : '',
   time: (v) => isTime(v) ? v : '',
   /** a map with safe keys only (no __proto__ and friends); fn returns the cleaned value or undefined to drop it */
-  map(o, fn) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= 2000 || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
+  map(o, fn, max = 2000) { const out = {}; let n = 0; for (const [k, v] of Object.entries(this.obj(o))) { if (n >= max || /^(__proto__|constructor|prototype)$/.test(k) || k.length > 80) continue; const c = fn(k, v); if (c !== undefined) { out[k] = c; n++; } } return out; },
   list(v, fn, max) { const seen = new Set(); return this.arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, max).map(x => fn.call(this, x)).filter(x => x && !seen.has(x.id) && seen.add(x.id)); },
+  /** The fields that every version knows. Older phones drop all others (place: lat, lng; reminder: way), so a missing one is never a deletion there. */
+  KNOWN: { contacts: 'id name relation phone em', reminders: 'id title kind time once date days who notes active start until', benefits: 'id key title status expiry notes', places: 'id name area pod spots entrance lift toilet quiet notes updated', docs: 'id title text dates created explain', bcustom: 'id label say e img', broutine: 'id e time label en ar' },
+  /** fields that a newer version added: small plain values pass, so this version does not delete them for the family */
+  more(x, list) { const known = (this.KNOWN[list] || '').split(' '), o = {}; let n = 0; for (const [k, v] of Object.entries(x)) { if (known.includes(k) || k in o || n >= 12 || !/^[a-z][A-Za-z0-9]{0,20}$/.test(k) || k === 'constructor' || k === 'prototype') continue; const ok = typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 500); if (ok) { o[k] = v; n++; } } return o; },
+  at(x) { const ok = Number.isFinite(x.lat) && Number.isFinite(x.lng) && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180; return ok ? { lat: x.lat, lng: x.lng } : {}; },
+  /** the way in a "Time to go" reminder */
+  way(w) { w = this.obj(w); const place = this.str(w.place, 80); if (!place) return {}; const { lat, lng, ...rest } = this.more(w); return { way: { ...rest, place, at: this.time(w.at), ...this.at(w) } }; },
   person(p) { p = this.obj(p); const S = this.str; return { name: S(p.name, 40), age: S(p.age, 3), needs: this.arr(p.needs).filter(n => NEEDS.includes(n)).slice(0, 8), emirate: this.pick(p.emirate, EMIRATES, 'Abu Dhabi'), conditions: S(p.conditions, 600), allergies: S(p.allergies, 400), meds: S(p.meds, 800), blood: S(p.blood, 8) }; },
-  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: cleanPhone(S(c.phone, 40)), ...(c.em === false ? { em: false } : {}) }; },
-  reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start) }; if (!once && this.key(r.until)) o.until = this.key(r.until); if (once && !o.date) return null; return o; },
-  benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500) }; },
-  place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30) }; },
+  contact(c) { const S = this.str; return { id: this.id(c.id), name: S(c.name, 60), relation: S(c.relation, 40), phone: cleanPhone(S(c.phone, 40)), ...(typeof c.em === 'boolean' ? { em: c.em } : {}), ...this.more(c, 'contacts') }; },
+  reminder(r) { const S = this.str; const days = [...new Set(this.arr(r.days).map(x => this.int(x, 0, 6)))]; const once = r.once === true; const o = { id: this.id(r.id), title: S(r.title, 90) || '—', kind: this.pick(r.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'other'), time: this.time(r.time) || '09:00', once, date: this.key(r.date), days, who: S(r.who, 60), notes: S(r.notes, 500), active: r.active !== false, start: this.key(r.start), ...this.more(r, 'reminders'), ...this.way(r.way) }; if (!once && this.key(r.until)) o.until = this.key(r.until); if (once && !o.date) return null; return o; },
+  benefit(b) { const S = this.str; return { id: this.id(b.id), key: BENEFIT_KEYS.includes(b.key) ? b.key : '', title: S(b.title, 90), status: this.pick(b.status, ['todo', 'applied', 'active', 'na'], 'todo'), expiry: this.key(b.expiry), notes: S(b.notes, 500), ...this.more(b, 'benefits') }; },
+  place(p) { const S = this.str; return { id: this.id(p.id), name: S(p.name, 80) || '—', area: S(p.area, 60), pod: this.tri(p.pod), spots: S(p.spots, 120), entrance: this.tri(p.entrance), lift: this.tri(p.lift), toilet: this.tri(p.toilet), quiet: S(p.quiet, 80), notes: S(p.notes, 300), updated: S(p.updated, 30), ...(({ lat, lng, ...x }) => x)(this.more(p, 'places')), ...this.at(p) }; },
   doc(d) {
     const S = this.str; const text = S(d.text, 20000); if (!text) return null; const ex = this.obj(d.explain); const L2 = (v, n) => this.arr(v).map(x => S(x, n)).filter(Boolean).slice(0, 10);
     const explain = ex.summary ? { summary: S(ex.summary, 1500), todo: L2(ex.todo, 300), points: L2(ex.points, 300), dates: this.arr(ex.dates).map(x => this.obj(x)).filter(x => isKey(x.date)).slice(0, 10).map(x => ({ date: x.date, time: this.time(x.time), what: S(x.what, 120), kind: this.pick(x.kind, ['medicine', 'therapy', 'appointment', 'renewal', 'other'], 'appointment') })) } : null;
-    return { id: this.id(d.id), title: S(d.title, 80) || '—', text, dates: Reader.dates(text), created: /^\d{4}-\d{2}-\d{2}/.test(S(d.created, 40)) ? S(d.created, 40) : new Date().toISOString(), explain };
+    return { id: this.id(d.id), title: S(d.title, 80) || '—', text, dates: Reader.dates(text), created: /^\d{4}-\d{2}-\d{2}/.test(S(d.created, 40)) ? S(d.created, 40) : new Date().toISOString(), explain, ...this.more(d, 'docs') };
   },
   plan(p) { p = this.obj(p); const S = this.str; const items = this.arr(p.items).slice(0, 7).map(x => this.obj(x)).map(it => ({ key: BENEFIT_KEYS.includes(it.key) ? it.key : '', title: S(it.title, 90), why: S(it.why, 300), authority: S(it.authority, 180), steps: this.arr(it.steps).slice(0, 6).map(s => this.obj(s)).map(s => ({ text: S(s.text, 260), done: s.done === true })).filter(s => s.text), documents: this.arr(it.documents).map(x => S(x, 120)).filter(Boolean).slice(0, 8), verify: S(it.verify, 260) })).filter(it => it.title && it.steps.length); return items.length ? { ...(p.message ? { message: S(p.message, 600) } : {}), ...(p.created ? { created: S(p.created, 40) } : {}), items } : null; },
   button(b) { const S = this.str; const img = S(b.img, 200000); const label = S(b.label, 30); if (!label) return null; return { id: this.id(b.id), label, say: S(b.say, 120), e: S(b.e, 8) || '⭐', img: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : '' }; },
@@ -7208,6 +7229,8 @@ const FamClean = {
 const Fam = {
   SALT: 'himmapod.family.v1', ABC: 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', BASE_KEY: 'himma.sync.base', MAX: 1900000,
   SPEC: { person: 'obj', contacts: 'list', reminders: 'list', benefits: 'list', places: 'list', docs: 'list', status: 'obj', moves: 'obj', guides: 'obj', plan: 'val', bcustom: 'list', broutine: 'list', bextras: 'days', bdone: 'daysets', bgirl: 'val', devices: 'obj' },
+  /** what the versions before 5.1 could hold. They cut the rest away and then told the family it was deleted. */
+  CAP: { contacts: 30, reminders: 300, benefits: 40, places: 200, docs: 60, bcustom: 40, broutine: 40, status: 2000 }, V: 2,
   busy: false, keyCache: {}, timer: null, poll: null, applying: false, pending: null,
   cfg() { const st = State.get(); st.sync = st.sync || {}; if (!st.sync.device) st.sync.device = uid(); return st.sync; },
   on() { const st = State.get(); return !!(st && st.sync && st.sync.code); },
@@ -7239,22 +7262,31 @@ const Fam = {
 
   /* ---------- what is shared ---------- */
   pack() {
-    const st = State.get(); const b = st.board || {}; const min = addDays(todayKey(), -7);
+    const st = State.get(); const b = st.board || {}; const min = addDays(todayKey(), -7), from = this.cfg().from || '';
     const recent = (o) => { const out = {}; Object.keys(o || {}).forEach(k => { if (k >= min) out[k] = o[k]; }); return out; };
-    return JSON.parse(JSON.stringify({ person: st.person, contacts: st.contacts, reminders: st.reminders, benefits: st.benefits, places: st.places, docs: st.docs, status: st.status, moves: st.moves, guides: st.guides || {}, plan: st.plan || null, bcustom: b.custom || [], broutine: b.routine || [], bextras: recent(b.extras), bdone: recent(b.done), bgirl: !!b.girl, devices: this.cfg().devices || {} }));
+    return JSON.parse(JSON.stringify({ person: st.person, contacts: st.contacts, reminders: st.reminders, benefits: st.benefits, places: st.places, docs: st.docs, status: this.since(st.status, from), moves: st.moves, guides: st.guides || {}, plan: st.plan || null, bcustom: b.custom || [], broutine: b.routine || [], bextras: recent(b.extras), bdone: recent(b.done), bgirl: !!b.girl, devices: this.cfg().devices || {} }));
   },
-  apply(d) {
-    const st = State.get(); const C = FamClean; d = C.obj(d);
+  /** Done marks from this day on. Only when a family has very many (1,800), the oldest stay on each phone and are not sent any more; never one of the last 60 days. */
+  since(o, from) { if (!from) return o || {}; const out = {}; Object.keys(o || {}).forEach(k => { if (k.slice(-10) >= from) out[k] = o[k]; }); return out; },
+  cut(status, from) { const ds = Object.keys(status || {}).map(k => k.slice(-10)).sort().reverse(); if (ds.length <= 1800) return from || ''; const x = [addDays(ds[1500], 1), addDays(todayKey(), -60)].sort()[0]; return x > (from || '') ? x : from; },
+  /** a shared copy on this phone: what came from the family is checked field by field, what this phone already has stays as it is. own = also check this phone's copy. */
+  apply(d, own) {
+    const st = State.get(); const C = FamClean; d = C.obj(d); const MAX = 5000;   // the size of the shared copy is the real limit (MAX), so no record is ever dropped here
+    const keep = (list, fn) => { const mine = new Map((own ? [] : P2.arr(list)).filter(x => isObj(x) && x.id).map(x => [x.id, x])); return function (x) {
+      const l = mine.get(x.id); let c = fn.call(this, x); if (!l) return c; if (!c) return l;
+      Object.keys(x).forEach(k => { if (k in l && (k !== 'phone' || !c[k]) && !sameJSON(c[k], l[k]) && sameJSON(x[k], l[k])) c[k] = l[k]; }); return c;
+    }; };
     this.applying = true;
     try {
-      st.person = C.person(d.person);
-      st.contacts = C.list(d.contacts, C.contact, 30); st.reminders = C.list(d.reminders, C.reminder, 300); st.benefits = C.list(d.benefits, C.benefit, 40);
-      st.places = C.list(d.places, C.place, 200); st.docs = C.list(d.docs, C.doc, 60);
-      st.status = C.map(d.status, (k, v) => /\|\d{4}-\d{2}-\d{2}$/.test(k) && (v === 'done' || v === 'skipped') ? v : undefined);
-      st.moves = C.map(d.moves, (k, v) => { v = C.obj(v); return /\|\d{4}-\d{2}-\d{2}$/.test(k) && isKey(v.date) && isTime(v.time) ? { date: v.date, time: v.time } : undefined; });
+      const was = st.person, P = C.person(d.person); if (!own && isObj(d.person)) Object.keys(P).forEach(k => { if (typeof was[k] === 'string' && d.person[k] === was[k]) P[k] = was[k]; }); st.person = P;
+      st.contacts = C.list(d.contacts, keep(st.contacts, C.contact), MAX); st.reminders = C.list(d.reminders, keep(st.reminders, C.reminder), MAX); st.benefits = C.list(d.benefits, keep(st.benefits, C.benefit), MAX);
+      st.places = C.list(d.places, keep(st.places, C.place), MAX); st.docs = C.list(d.docs, keep(st.docs, C.doc), MAX);
+      const from = this.cfg().from || '', old = {}; if (from) Object.keys(st.status).forEach(k => { if (k.slice(-10) < from) old[k] = st.status[k]; });
+      st.status = C.map(d.status, (k, v) => /\|\d{4}-\d{2}-\d{2}$/.test(k) && (v === 'done' || v === 'skipped') ? v : undefined, 50000); Object.assign(st.status, old);
+      st.moves = C.map(d.moves, (k, v) => { v = C.obj(v); return /\|\d{4}-\d{2}-\d{2}$/.test(k) && isKey(v.date) && isTime(v.time) ? { date: v.date, time: v.time } : undefined; }, 50000);
       st.guides = C.map(d.guides, (k, v) => { v = C.obj(v); return { step: C.int(v.step, 0, 50), have: C.arr(v.have).map(x => C.int(x, 0, 50)).slice(0, 20) }; });
       const plan = C.plan(d.plan); if (plan) st.plan = plan; else delete st.plan;
-      st.board = { ...(st.board || {}), custom: C.list(d.bcustom, C.button, 40), routine: C.list(d.broutine, C.pic, 40), extras: C.map(d.bextras, (k, v) => isKey(k) ? C.list(v, C.pic, 40) : undefined), done: C.map(d.bdone, (k, v) => isKey(k) ? C.arr(v).map(x => C.str(x, 60)).filter(Boolean).slice(0, 100) : undefined), girl: d.bgirl === true };
+      const b = st.board || {}; st.board = { ...b, custom: C.list(d.bcustom, keep(b.custom, C.button), MAX), routine: C.list(d.broutine, keep(b.routine, C.pic), MAX), extras: C.map(d.bextras, (k, v) => isKey(k) ? C.list(v, C.pic, 500) : undefined), done: C.map(d.bdone, (k, v) => isKey(k) ? C.arr(v).map(x => C.str(x, 60)).filter(Boolean).slice(0, 1000) : undefined), girl: d.bgirl === true };
       this.cfg().devices = C.map(d.devices, (k, v) => { v = C.obj(v); return /^[a-z0-9]{4,40}$/i.test(k) ? { name: C.str(v.name, 30), last: isKey(v.last) ? v.last : '' } : undefined; }); State.save();
     } finally { this.applying = false; }
   },
@@ -7265,7 +7297,18 @@ const Fam = {
   sigs(d) { const o = {}; const sobj = (x) => { const r = {}; Object.keys(x || {}).forEach(k => { r[k] = this.sig(x[k]); }); return r; }; Object.keys(this.SPEC).forEach(k => { const kind = this.SPEC[k]; const lst = (a) => (a || []).reduce((m, it) => { if (it && it.id) m[it.id] = sobj(it); return m; }, {});
     o[k] = kind === 'val' ? this.sig(d[k]) : kind === 'obj' ? sobj(d[k]) : kind === 'days' ? Object.fromEntries(Object.entries(d[k] || {}).map(([day, a]) => [day, lst(a)])) : kind === 'daysets' ? Object.fromEntries(Object.entries(d[k] || {}).map(([day, a]) => [day, (a || []).slice()])) : lst(d[k]); }); return o; },
   loadBase() { try { return JSON.parse(localStorage.getItem(this.BASE_KEY) || 'null') || {}; } catch (e) { return {}; } },
-  saveBase(d) { try { localStorage.setItem(this.BASE_KEY, JSON.stringify(this.sigs(d))); } catch (e) { } },
+  saveBase(d) { try { localStorage.setItem(this.BASE_KEY, JSON.stringify({ ...this.sigs(d), _v: this.V })); } catch (e) { } },
+
+  /** A plan written by an older version (or an older copy on this phone) may miss records and fields that the version could not hold.
+      That is not a deletion: what is missing there is forgotten in the base, so the merge keeps it. */
+  forgive(base, side) {
+    Object.keys(FamClean.KNOWN).forEach(k => {
+      const bs = base[k]; if (!isObj(bs)) return; const have = new Map(P2.arr(side[k]).filter(isObj).map(x => [x.id, x])), known = FamClean.KNOWN[k].split(' '), full = Object.keys(bs).length > this.CAP[k];
+      Object.keys(bs).forEach(id => { const x = have.get(id); if (!x) { if (full) delete bs[id]; return; } Object.keys(bs[id]).forEach(f => { if (!(f in x) && !known.includes(f)) delete bs[id][f]; }); });
+    });
+    if (isObj(base.status) && Object.keys(base.status).length > this.CAP.status) Object.keys(base.status).forEach(k => { if (!(k in (side.status || {}))) delete base.status[k]; });
+    return base;
+  },
 
   /* ---------- merging two phones' changes ---------- */
   mObj(bs, l, r) {
@@ -7313,13 +7356,16 @@ const Fam = {
         let res = this.pending || await this.api('GET', k.room, quick && i === 0 ? c.rev : 0); this.pending = null;
         if (res.same) { ok = true; c.err = ''; c.last = Date.now(); break; }
         if (res.gone) { if (c.rev) { this.stopLocal('famGone'); return false; } res = null; }
-        const remote = res ? await this.open(k.key, res.data) : null; State.pull(); if (!c.code) return false; const local = this.pack(); const lc = this.canon(local);
-        const merged = remote ? this.merge(this.loadBase(), local, remote) : JSON.parse(JSON.stringify(local));
+        const got = res ? await this.open(k.key, res.data) : null, remote = got && this.shared(got); State.pull(); if (!c.code) return false;
+        if (got && this.goodCut(got.from) && got.from > (c.from || '')) c.from = got.from; if (remote) remote.status = this.since(remote.status, c.from); const local = this.pack(); const lc = this.canon(local);
+        const base = this.loadBase(); if (base._v !== this.V) this.forgive(base, local); if (got && !(got.v >= 2)) this.forgive(base, remote);
+        const merged = remote ? this.merge(base, local, remote) : JSON.parse(JSON.stringify(local));
+        c.from = this.cut(merged.status, c.from); merged.status = this.since(merged.status, c.from);
         merged.devices = merged.devices || {}; merged.devices[c.device] = { name: this.devName(), last: todayKey() };
         const cm = this.canon(merged); const news = remote && cm !== this.canon({ ...local, devices: merged.devices });
         if (cm !== lc) this.apply(merged);
         if (!remote || cm !== this.canon(remote)) {
-          const data = await this.seal(k.key, merged); if (data.length > this.MAX) throw this.err('big');
+          const data = await this.seal(k.key, { ...merged, v: this.V, ...(c.from ? { from: c.from } : {}) }); if (data.length > this.MAX) throw this.err('big');
           const out = await this.api('POST', k.room, 0, { room: k.room, base: res ? res.rev : null, data }, k.token);
           if (out.conflict) { this.pending = out; continue; }
           if (out.gone) { this.stopLocal('famGone'); return false; }
@@ -7330,7 +7376,7 @@ const Fam = {
         if (news) { if (typeof Board !== 'undefined' && Board.isOpen()) Board.render(); else UI.render(); Notify.schedule(); }
       }
       if (!ok) c.err = 'net';
-    } catch (e) { c.err = e.code || 'net'; console.warn('family sync', e); }
+    } catch (e) { if (e.code === 'big' && c.err !== 'big') UI.toast(t('famErrBig'), 9000); c.err = e.code || 'net'; console.warn('family sync', e); }
     finally { this.busy = false; this.paint(); }
     return ok;
   },
@@ -7338,20 +7384,75 @@ const Fam = {
   touch() { if (this.applying || !this.on()) return; clearTimeout(this.timer); this.timer = setTimeout(() => { const c = this.cfg(); if (!c.code) return; const { devices, ...plain } = this.pack(); if (this.sig(plain) !== c.sig) { c.dirty = true; this.sync(); } }, 2500); },
   stopLocal(reason) { const st = State.get(); const dev = st.sync && st.sync.device; const name = st.sync && st.sync.name; st.sync = { device: dev, name }; try { localStorage.removeItem(this.BASE_KEY); } catch (e) { } this.pending = null; this.applying = true; State.save(); this.applying = false; if (reason) UI.toast(t(reason), 6000); this.paint(); if (!UI.sheetOpen) UI.render(); },
   async start() { const c = this.cfg(); c.code = this.newCode(); c.rev = 0; c.dirty = true; c.devices = {}; try { localStorage.removeItem(this.BASE_KEY); } catch (e) { } const ok = await this.sync(true); if (!ok) { const e = c.err; this.stopLocal(); throw this.err(e || 'net'); } },
-  async join(code) {
+  /** only the shared parts of a copy */
+  shared(d) { d = FamClean.obj(d); const o = {}; Object.keys(this.SPEC).forEach(k => { if (d[k] !== undefined) o[k] = d[k]; }); return o; },
+  goodCut(k) { return isKey(k) && k <= addDays(todayKey(), -58); },
+  async look(code) {
     code = this.norm(code); if (code.length !== 12) throw this.err('badcode'); if (this.why()) throw this.err('net');
-    const k = await this.derive(code); const res = await this.api('GET', k.room, 0); if (res.gone) throw this.err('nofamily');
-    const remote = await this.open(k.key, res.data); const c = this.cfg();
-    this.apply(remote); c.code = code; c.rev = res.rev; c.dirty = true; this.saveBase(remote); this.applying = true; State.saveNow(); this.applying = false; await this.sync(true);
+    const k = await this.derive(code); const res = await this.api('GET', k.room, 0); if (res.gone) throw this.err('nofamily'); return { code, res, got: FamClean.obj(await this.open(k.key, res.data)) };
   },
+  /** ans = { how: 'both' | 'family', card: 'family' | 'mine' }. The screens ask first (Fam.enter). Without an answer nothing of this phone's lists is deleted. */
+  async join(code, ans = {}) {
+    const { code: norm, res, got } = await this.look(code); State.pull(); const c = this.cfg(), st = State.get(), remote = this.shared(got); c.from = this.goodCut(got.from) ? got.from : ''; remote.status = this.since(remote.status, c.from);
+    if (ans.how === 'family') { st.status = {}; st.moves = {}; this.apply(remote); } else this.apply(this.both(remote, this.pack(), ans.card));
+    c.code = norm; c.rev = res.rev; c.dirty = true; this.saveBase(remote); this.applying = true; State.saveNow(); this.applying = false; await this.sync(true);
+  },
+  /* ---------- joining with a phone that already has a plan ---------- */
+  CARD: ['name', 'age', 'conditions', 'allergies', 'meds', 'blood'],
+  low(x) { return String(x ?? '').toLowerCase().replace(/\s+/g, ' ').trim(); },
+  /** the fields of the emergency card that are filled in on both sides and are not the same */
+  cardDiff(f, m) { f = FamClean.obj(f); m = FamClean.obj(m); return this.CARD.filter(k => this.low(f[k]) && this.low(m[k]) && this.low(f[k]) !== this.low(m[k])); },
+  cardBoth(f, m, pick) {
+    f = FamClean.person(f); m = FamClean.person(m); const a = pick === 'mine' ? m : f, b = pick === 'mine' ? f : m; if (this.low(f.name) && this.low(m.name) && this.low(f.name) !== this.low(m.name)) return a;   // two different people: never mixed
+    const o = { ...a }; this.CARD.forEach(k => { if (!this.low(o[k])) o[k] = b[k]; }); if (!this.CARD.some(k => this.low(a[k])) && !a.needs.length) o.emirate = b.emirate; o.needs = NEEDS.filter(n => a.needs.includes(n) || b.needs.includes(n)); return o;
+  },
+  /** the family's plan and this phone's plan together. The same thing on both sides stays once, with the family's version; empty fields are filled. */
+  both(f, m, card) {
+    const out = JSON.parse(JSON.stringify(f)), low = this.low, ids = {}, blank = (v) => v === undefined || v === null || v === '' || v === 'unknown';
+    const add = (k, same, own) => { const l = out[k] = P2.arr(out[k]).filter(isObj); P2.arr(m[k]).forEach(x => { const y = l.find(z => z.id === x.id && !(own && !same(z, x))) || l.find(z => same(z, x)); if (!y) { const id = l.some(z => z.id === x.id) ? uid() : x.id; if (id !== x.id) ids[x.id] = id; l.push({ ...x, id }); return; } if (y.id !== x.id) ids[x.id] = y.id; if (k === 'benefits' && y.status === 'todo' && x.status !== 'todo' && !y.expiry) y.status = x.status; Object.keys(x).forEach(z => { if (blank(y[z]) && !blank(x[z]) && (k !== 'reminders' || ['who', 'notes', 'way'].includes(z))) y[z] = x[z]; }); }); };
+    const digits = (x) => dial(x.phone || '').slice(-9);
+    add('contacts', (a, b) => low(a.name) === low(b.name) && digits(a) === digits(b), true);
+    add('reminders', (a, b) => ['title', 'kind', 'time', 'date', 'until'].every(z => low(a[z]) === low(b[z])) && !!a.once === !!b.once && sameJSON([...P2.arr(a.days)].sort(), [...P2.arr(b.days)].sort()));
+    add('benefits', (a, b) => a.key ? a.key === b.key : !b.key && low(a.title) === low(b.title)); add('places', (a, b) => Places.same(a, b)); add('docs', (a, b) => low(a.text) === low(b.text), true);
+    add('bcustom', (a, b) => low(a.label) === low(b.label) && low(a.say) === low(b.say) && (a.img || '') === (b.img || ''), true); add('broutine', (a, b) => ['label', 'en', 'time'].every(z => low(a[z]) === low(b[z])));
+    const occ = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => { const [id, day] = k.split('|'); return [`${ids[id] || id}|${day}`, v]; })); ['status', 'moves'].forEach(k => { out[k] = { ...occ(m[k]), ...(out[k] || {}) }; });
+    out.guides = { ...(m.guides || {}), ...(out.guides || {}) }; Object.keys(m.guides || {}).forEach(k => { if ((m.guides[k].step || 0) > ((out.guides[k] || {}).step || 0)) out.guides[k] = m.guides[k]; }); out.plan = out.plan || m.plan || null;
+    out.bextras = { ...(out.bextras || {}) }; Object.entries(m.bextras || {}).forEach(([d, l]) => { const a = P2.arr(out.bextras[d]); out.bextras[d] = [...a, ...l.filter(x => !a.some(y => y.id === x.id))]; });
+    out.bdone = { ...(out.bdone || {}) }; Object.entries(m.bdone || {}).forEach(([d, l]) => { out.bdone[d] = [...new Set([...P2.arr(out.bdone[d]), ...l.map(x => ids[x] || x)])]; });
+    out.person = this.cardBoth(f.person, m.person, card); return out;
+  },
+  /** what this phone has that a new phone has not: ['Emergency card', 'Contacts: 2', …] */
+  has() {
+    const m = this.pack(), l = [], n = (k, x) => x && l.push(t('famH_' + k, { n: x })); if (this.CARD.some(k => this.low(m.person[k])) || m.person.needs.length) l.push(t('famH_card'));
+    ['contacts', 'reminders', 'docs', 'places'].forEach(k => n(k, m[k].length)); n('benefits', m.benefits.filter(b => b.status !== 'todo' || b.expiry || b.notes || b.title).length);
+    if (m.bcustom.length || m.broutine.length || Object.values(m.bextras).some(x => x.length)) l.push(t('famH_board')); if (!l.length && (m.plan || Object.values(m.guides).some(g => g.step > 0 || P2.arr(g.have).length))) l.push(t('famH_benefits', { n: 1 })); return l;
+  },
+  hasLocal() { return this.has().length > 0; },
+  /** one question with buttons. Closing it any other way = null, and nothing happens. */
+  askOne(title, html, btns) { return new Promise(res => { let on = true; const ob = $('#onboard'), done = (v) => { if (!on) return; on = false; UI.pendingConfirm = null; ob.style.zIndex = ''; setTimeout(() => res(v || null), 290); }; UI.pendingConfirm = () => done(null); ob.style.zIndex = 30; UI.sheet(title, html, btns.map(([v, label, cls]) => ({ label, cls, onClick: () => done(v) }))); }); },
+  async ask(got) {
+    const list = this.has(); if (!list.length) return { how: 'both' }; const f = this.shared(got), P = this.pack(), all = list.join(', ');
+    if (this.canon(this.fold(this.both(f, P))) === this.canon(this.fold(this.both(f, {}))) && !this.cardDiff(f.person, P.person).length) return { how: 'both' };   // the family has all of it already
+    for (;;) {
+      const how = await this.askOne(t('famT'), `<p dir="auto">${h(t('famAskHas', { list: all }))}</p><p class="msgq">${h(t('famAskQ'))}</p>`, [['both', t('famAskBoth'), 'primary'], ['family', t('famAskOnly')], [null, t('cancel')]]); if (!how) return null;
+      if (how === 'family') { if (await this.askOne(t('famAskOnly'), `<p dir="auto">${h(t('famDropL', { list: all }))}</p><p class="msgq">${h(t('famDropQ'))}</p>`, [[null, t('back')], ['yes', t('famDropYes'), 'danger']])) return { how }; continue; }
+      const diff = this.cardDiff(f.person, P.person); if (!diff.length) return { how };
+      const lab = { name: 'personName', age: 'personAge', conditions: 'conditions', allergies: 'allergies', meds: 'medsList', blood: 'bloodType' }, F = FamClean.person(f.person), other = diff.includes('name'), rows = this.CARD.filter(k => other ? this.low(F[k]) || this.low(P.person[k]) : diff.includes(k));
+      const side = (x, title) => `<section class="card"><b>${h(title)}</b>${rows.map(k => `<div class="kv"><span>${h(t(lab[k]))}</span><b dir="auto">${h(x[k] || '—')}</b></div>`).join('')}</section>`;
+      const card = await this.askOne(t('famCardT'), `<p>${h(t('famCardL'))}</p>${side(F, t('famCardF'))}${side(P.person, t('famCardM'))}<p class="msgq">${h(t('famCardQ'))}</p>`, [['family', t('famCardF')], ['mine', t('famCardM')], [null, t('back')]]); if (card) return { how, card };
+    }
+  },
+  /** without the list of phones */
+  fold(d) { const { devices, ...o } = d; return o; },
+  /** from both screens: look, ask when this phone has something of its own, then join. false = the person said no */
+  async enter(code) { const { got } = await this.look(code), ans = await this.ask(got); if (!ans) return false; await this.join(code, ans); return true; },
   async removeAll() { const c = this.cfg(); const k = await this.derive(c.code); await this.api('DELETE', k.room, 0, null, k.token); this.stopLocal(); },
-  hasLocal() { const st = State.get(); return !!(st.reminders.length || st.contacts.length || st.docs.length || st.places.length); },
   msg(e) { return t({ badcode: 'famBadCode', nofamily: 'famNoFamily', big: 'famErrBig', code: 'famErrCode', lock: 'famErrLock', token: 'famErrToken' }[e && e.code || e] || 'famErrNet'); },
   devices() { const c = this.cfg(); const min = addDays(todayKey(), -45); return Object.entries(c.devices || {}).filter(([, d]) => d && d.last >= min).map(([id, d]) => ({ id, name: P2.str(d.name, 30) || 'Himmapod', last: d.last, me: id === c.device })).sort((a, b) => (b.me - a.me) || (a.name < b.name ? -1 : 1)); },
   statusHTML() { const c = this.cfg(); const cls = this.busy ? 'info' : c.err ? 'warn' : 'ok'; const text = this.busy ? t('famSyncing') : c.err ? (c.err === 'net' ? t('famWaiting') : this.msg(c.err)) : t('famSynced', { time: c.last ? new Date(c.last).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' }) : '—' }); return `${cls === 'ok' ? ICON.check : ICON.info}<div>${h(text)}</div>`; },
   paint() { const el = $('#famSt'); if (el) { const c = this.cfg(); el.className = `alert ${this.busy ? 'info' : c.err ? 'warn' : 'ok'}`; el.innerHTML = this.statusHTML(); } const dv = $('#famDev'); if (dv) dv.innerHTML = this.devHTML(); },
   devHTML() { return this.devices().map(d => `<div class="kv"><span dir="auto">${h(d.name)}${d.me ? ` <i>(${h(t('famThis'))})</i>` : ''}</span><b>${h(d.last === todayKey() ? t('today') : t('famSeen', { date: fmtDate(d.last, { abs: true }) }))}</b></div>`).join(''); },
-  boot() { if (this.on()) { try { this.apply(this.pack()); } catch (e) { console.warn('clean shared copy', e); } }   // fixes a copy broken by an older version
+  boot() { if (this.on()) { try { this.apply(this.pack(), true); } catch (e) { console.warn('clean shared copy', e); } }   // fixes a copy broken by an older version
     clearInterval(this.poll); this.poll = setInterval(() => { if (document.visibilityState === 'visible' && this.on()) this.sync(); }, 45000); if (this.on()) setTimeout(() => this.sync(), 1500); },
 };
 
@@ -7383,8 +7484,7 @@ Act['fam-open'] = () => {
     $('#famStart').addEventListener('click', async e => { const b = e.currentTarget; saveName(); busy(b, 'famStarting'); try { await Fam.start(); UI.toast(t('famStarted')); Act['fam-open'](); UI.render(); } catch (err) { free(b); UI.toast(Fam.msg(err), 5000); } });
     $('#famJoin').addEventListener('click', async e => {
       const b = e.currentTarget; const code = Fam.norm($('#famCodeIn').value); if (code.length !== 12) { UI.toast(t('famBadCode')); return; } saveName();
-      if (Fam.hasLocal() && !b.dataset.sure) { b.dataset.sure = '1'; b.classList.add('danger'); b.textContent = t('famReplaceT'); $('#famJoin').insertAdjacentHTML('afterend', `<p class="small" style="margin-top:8px">${h(t('famReplaceQ'))}</p>`); return; }
-      busy(b, 'famJoining'); try { await Fam.join(code); UI.toast(t('famJoined')); Act['fam-open'](); UI.render(); Notify.schedule(); } catch (err) { free(b); UI.toast(Fam.msg(err), 5000); }
+      busy(b, 'famJoining'); try { if (!await Fam.enter(code)) { UI.toast(t('famNotYet')); return; } UI.toast(t('famJoined')); Act['fam-open'](); UI.render(); Notify.schedule(); } catch (err) { free(b); UI.toast(Fam.msg(err), 5000); }
     });
     $('#famCodeIn').addEventListener('input', e => { const v = Fam.pretty(e.target.value).slice(0, 14); if (v !== e.target.value) e.target.value = v; });
     return;
@@ -7430,8 +7530,9 @@ Act['ob-join-back'] = () => { Onboard.d.uname = $('#obU') ? $('#obU').value.trim
 Act['ob-join-go'] = async (el) => {
   const name = $('#obU').value.trim().slice(0, 40); const code = Fam.norm($('#obCode').value); if (!name) { UI.toast(t('needName')); return; } if (code.length !== 12) { UI.toast(t('famBadCode')); return; }
   const st = State.get(); el.disabled = true; el.textContent = t('famJoining'); st.user = { role: 'parent', name };
-  try { await Fam.join(code); st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); Notify.schedule(); UI.toast(t('famJoined')); }
-  catch (err) { el.disabled = false; el.textContent = t('famJoin'); UI.toast(Fam.msg(err), 5000); }
+  const free = () => { el.disabled = false; el.textContent = t('famJoin'); };
+  try { if (!await Fam.enter(code)) { free(); UI.toast(t('famNotYet')); return; } st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go('ask'); Notify.schedule(); UI.toast(t('famJoined')); }
+  catch (err) { free(); UI.toast(Fam.msg(err), 5000); }
 };
 
 /* ================= map.js ================= */
@@ -8010,16 +8111,16 @@ const Mission = {
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
-        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); m.spots = [...P2.arr(m.spots), ...places.map(p => ({ name: p.name, lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance }))].slice(-8); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
+        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); m.spots = [...P2.arr(m.spots), ...places.map(p => ({ name: p.name, address: P2.str(p.address, 120), lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance }))].slice(-8); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
       case 'check_parking_map': {
         const q = P2.str(inp.name, 80); const em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi'; this.log(m, 'look', t('msLook_check_parking_map', { q }), why, { n: 'check_parking_map' });
         try {
           const c = this.mapCache; let places; if (c && c.em === em && Date.now() - c.at < 300000) places = c.places; else { const j = await CMap.call('GET', null, em); places = P2.arr(j.places); this.mapCache = { em, at: Date.now(), places }; }
-          const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); const nq = norm(q); const words = nq.split(' ').filter(w => w.length > 2);
-          const hits = places.filter(p => { const nn = norm(p.name); return nq && (nn.includes(nq) || nq.includes(nn) || (words.length && words.filter(w => nn.includes(w)).length >= Math.min(2, words.length))); }).slice(0, 3);
-          return R({ emirate: em, found: hits.map(p => ({ name: p.name, area: p.area || undefined, families: p.n, pod_parking: CMap.verdict(p, 'pod'), step_free_entrance: CMap.verdict(p, 'entrance'), lift: CMap.verdict(p, 'lift'), accessible_toilet: CMap.verdict(p, 'toilet'), pod_bays: p.where || undefined, disputed: P2.arr(p.disputed).length ? p.disputed : undefined })), note: hits.length ? 'Reported by families; can change. Confirm on arrival.' : 'No family has checked this place on the shared map yet.' });
+          const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); const nq = norm(q);
+          const hits = places.filter(p => { const nn = norm(p.name); return nq && (nn.includes(nq) || nq.includes(nn) || Know.named(q, p.name) || Know.named(p.name, q)); }).slice(0, 3);
+          return R({ emirate: em, found: hits.map(p => ({ name: p.name, area: p.area || undefined, families: p.n, pod_parking: CMap.verdict(p, 'pod'), step_free_entrance: CMap.verdict(p, 'entrance'), lift: CMap.verdict(p, 'lift'), accessible_toilet: CMap.verdict(p, 'toilet'), pod_bays: p.where || undefined, disputed: P2.arr(p.disputed).length ? p.disputed : undefined })), note: hits.length ? 'Reported by families; can change. Confirm on arrival. Use it only when name and area are the place that is meant.' : 'No family has checked this place on the shared map yet.' });
         } catch (e) { return R({ error: 'The shared map is not reachable right now.' }); }
       }
       case 'open_guide': {
@@ -8270,7 +8371,7 @@ const FS_STR = {
     openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
     privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
     noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
-    saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
+    sameNote: 'This was changed in two places. Both texts are kept.', childGone: 'This child was deleted in another window. Nothing was saved.', saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
     back: 'Back', close: 'Close', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', done: 'Done', start: 'Start', optional: 'optional',
     forChild: 'For: {name}', switchChild: 'Switch child', child: 'Child {n}', noChild: 'No child added yet',
     // dashboard
@@ -8605,6 +8706,8 @@ const FSDB = {
   },
   all() { return this.tx('profiles', 'readonly', st => st.getAll()).then(r => r || []); },
   put(p) { return this.tx('profiles', 'readwrite', st => st.put(JSON.parse(JSON.stringify(p)))); },
+  /** Read the newest version and write in one step, so another window cannot save in between. make(newest) gives what is written, or null = write nothing. */
+  change(id, make) { let out = null; return this.tx('profiles', 'readwrite', st => { const r = st.get(id); r.onsuccess = () => { out = make(r.result || null); if (out) st.put(out); }; return null; }).then(() => out); },
   del(id) { return this.tx('profiles', 'readwrite', st => st.delete(id)); },
   getMeta(k) { return this.tx('meta', 'readonly', st => st.get(k)); },
   setMeta(k, v) { return this.tx('meta', 'readwrite', st => st.put(v, k)); },
@@ -8627,6 +8730,24 @@ const FSDB = {
   },
 };
 
+const copyOf = (x) => JSON.parse(JSON.stringify(x));
+/** b = what both windows started from, m = mine, t = the other one. Every change of both stays. When both wrote another text in the same box, both texts stay (told = say so). */
+function fsMerge(b, m, t, told, key = '') {
+  if (sameJSON(m, t) || sameJSON(t, b)) return m; if (sameJSON(m, b)) return t;
+  if (isObj(m) && isObj(t)) { b = isObj(b) ? b : {}; const out = {}; new Set([...Object.keys(m), ...Object.keys(t)]).forEach(k => { const im = k in m, it = k in t; if (im && it) out[k] = fsMerge(b[k], m[k], t[k], told, k); else if (im ? !(k in b) || !sameJSON(m[k], b[k]) : !(k in b) || !sameJSON(t[k], b[k])) out[k] = im ? m[k] : t[k]; }); return out; }
+  if (Array.isArray(m) && Array.isArray(t)) {
+    b = Array.isArray(b) ? b : []; const ids = (a) => a.every(x => isObj(x) && x.id);
+    if (ids(m) && ids(t) && ids(b)) {
+      const by = (a) => new Map(a.map(x => [x.id, x])), M = by(m), T = by(t), B = by(b), gone = (x) => B.has(x.id) && sameJSON(x, B.get(x.id));
+      return [...m.filter(x => T.has(x.id) || !gone(x)).map(x => T.has(x.id) ? fsMerge(B.get(x.id), x, T.get(x.id), told, key) : x), ...t.filter(x => !M.has(x.id) && !gone(x))];
+    }
+    const left = (a, c) => { const r = c.map(sorted); return a.filter(x => { const i = r.indexOf(sorted(x)); if (i < 0) return true; r.splice(i, 1); return false; }); };   // a without c
+    const out = [...left(m, left(b, t)), ...left(left(t, b), left(m, b))]; return key === 'log' ? out.sort((x, y) => String(x.date).localeCompare(String(y.date))) : out;
+  }
+  if (typeof m === 'string' && typeof t === 'string' && ['helps', 'before', 'noticed', 'after', 'helped', 'note'].includes(key)) { if (t.includes(m)) return t; if (m.includes(t)) return m; told(); return `${t}\n${m}`; }
+  return m;
+}
+
 const FS = {
   el: null, view: 'home', arg: null, profiles: [], pid: null, loaded: false, cat: '', from: '', to: '', rep: null, cv: null, timer: null,
   enabled() { try { return localStorage.getItem('himma.fs') !== 'off'; } catch (e) { return true; } },
@@ -8637,11 +8758,30 @@ const FS = {
   load() { return this.loading || (this.loading = this.loadNow()); },   // one load, even when Today and Family Support ask together
   async loadNow() {
     await FSDB.open();
-    try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
+    try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.profiles.forEach(p => this.base.set(p.id, copyOf(p))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
     if (!this.cur()) this.pid = this.profiles[0] ? this.profiles[0].id : null;
     this.loaded = true;
   },
-  async save(p) { p = p || this.cur(); if (!p || !this.profiles.includes(p)) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
+  base: new Map(),   // each child as it was last read or saved here: what is different now was changed in this window
+  /** Saves the child. Another window may have saved too: both changes stay. true = it is saved. */
+  async save(p) {
+    p = p || this.cur(); if (!p || !this.profiles.includes(p)) return false; if (!FSDB.db) return true;   // this browser keeps nothing: the page says so at the top
+    const was = this.base.get(p.id); let gone = false, both = false;
+    try {
+      await FSDB.change(p.id, now => {
+        const b = this.base.get(p.id); if (!now && b) { gone = true; return null; }
+        const all = now && b ? fsMerge(b, copyOf(p), now, () => { both = true; }) : copyOf(p); if (all.runs.length > 300) all.runs = all.runs.slice(-300); adopt(p, copyOf(all)); this.base.set(p.id, copyOf(all)); return all;
+      });
+    } catch (e) { if (was) this.base.set(p.id, was); else this.base.delete(p.id); UI.toast(ft('saveFail')); return false; }
+    if (gone) { this.profiles = this.profiles.filter(x => x !== p); this.base.delete(p.id); if (this.pid === p.id) { this.pid = this.profiles[0]?.id || null; this.clearDrafts(); if (this.isOpen()) this.go('profiles'); } UI.toast(ft('childGone'), 6000); return false; }
+    if (both) UI.toast(ft('sameNote'), 6000); return true;
+  },
+  /** what another window saved meanwhile */
+  async fresh() {
+    if (!FSDB.db) return; let l; try { l = await FSDB.all(); } catch (e) { return; } const ids = new Set(l.map(x => x.id));
+    l.forEach(x => { const p = this.profiles.find(y => y.id === x.id), b = this.base.get(x.id); if (!p) this.profiles.push(x); else if (sameJSON(p, b)) adopt(p, copyOf(x)); else return; this.base.set(x.id, copyOf(x)); });
+    this.profiles = this.profiles.filter(p => ids.has(p.id) || !this.base.has(p.id)); if (!this.cur()) this.pid = this.profiles[0]?.id || null;
+  },
   /** the only way to change the child: drafts typed for one child are never shown for another */
   setActive(id) { if (id !== this.pid) this.clearDrafts(); this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
   clearDrafts() {
@@ -8653,8 +8793,8 @@ const FS = {
   /** deletes every child, record and draft without asking. Promise<boolean>: true only when it is really gone; false = nothing saved was deleted */
   async wipeSilent() {
     await this.load(); const keep = this.profiles, pid = this.pid;
-    this.clearDrafts(); this.profiles = []; this.pid = null;   // first out of memory, so nothing can save a record again meanwhile
-    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; }
+    this.clearDrafts(); this.profiles = []; this.pid = null; const base = this.base; this.base = new Map();   // first out of memory, so nothing can save a record again meanwhile
+    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; this.base = base; }
     if (this.isOpen()) { this.view = 'profiles'; this.render(); } else if (this.el) this.el.innerHTML = '';
     return ok;
   },
@@ -8674,7 +8814,7 @@ const FS = {
     if (!this.el) { const d = document.createElement('div'); d.id = 'fsv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', ft('title')); document.body.appendChild(d); this.el = d; }
     this.el.classList.add('show'); document.body.classList.add('fs-open');   // shown at once (Back and focus handling see it open)
     Pro.collapse();
-    await this.load(); if (!this.isOpen()) return;
+    await this.load(); await this.fresh(); if (!this.isOpen()) return;
     this.go(view || (this.cur() ? 'home' : 'profiles'), arg);
   },
   close() { if (!this.el) return; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
@@ -8855,7 +8995,7 @@ const FS = {
       read(); const name = P2.str(d.name, 40); const steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
       if (!name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!steps.length) { UI.toast(ft('needStep')); ($('#fsSN0') || $('#fsAddStep')).focus(); return; }
       const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name, steps }; const i = p.routines.findIndex(x => x.id === d.id);
-      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; this.go('routines'); this.notice(ft('saved'));
+      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); const done = this.save(p); this.draft = null; this.go('routines'); done.then(ok => { if (ok && this.view === 'routines') this.notice(ft('saved')); });
     });
     const del = $('#fsRDel'); if (del) del.addEventListener('click', () => UI.sheet(ft('delRoutineQ', { name: d.name }), '', [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => { const p = this.cur(); p.routines = p.routines.filter(x => x.id !== d.id); this.save(p); this.draft = null; setTimeout(() => this.go('routines'), 50); } }]));
   },
@@ -9073,10 +9213,10 @@ const FS = {
       <div class="fsrange"><div class="field"><label for="fsNDate">${h(ft('date'))}</label><input class="input" type="date" id="fsNDate" value="${n ? n.date : todayKey()}" max="${todayKey()}"></div><div class="field"><label for="fsNTime">${h(ft('time'))}</label><input class="input" type="time" id="fsNTime" value="${n ? n.time : this.nowHM()}"></div></div>
       ${ta('before', ft('qBefore'))}${ta('noticed', ft('qNoticed'))}${ta('after', ft('qAfter'))}${ta('helped', ft('qHelped'))}`,
       [...(n ? [{ label: ft('del'), cls: 'danger', onClick: () => { setTimeout(() => this.confirmDel(ft('delNoteQ'), () => { p.notes = p.notes.filter(x => x.id !== n.id); this.save(p); this.go('notes'); }), 250); } }] : []), { label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
-        const v = {}; ['before', 'noticed', 'after', 'helped'].forEach(k => { v[k] = P2.str($('#fsN_' + k).value, 1000); }); if (!Object.values(v).some(Boolean)) { UI.toast(ft('needOne')); return false; }
+        const v = {}; ['before', 'noticed', 'after', 'helped'].forEach(k => { v[k] = $('#fsN_' + k).value.trim(); }); if (!Object.values(v).some(Boolean)) { UI.toast(ft('needOne')); return false; }
         const date = isKey($('#fsNDate').value) ? $('#fsNDate').value : todayKey(); const time = P2.time($('#fsNTime').value) || this.nowHM();
         if (n) Object.assign(n, v, { date, time }); else p.notes.push({ id: uid(), date, time, ...v });
-        this.save(p); setTimeout(() => { if (this.view === 'notes' || !n) { this.go('notes'); this.notice(ft('saved')); } }, 50);
+        const done = this.save(p); setTimeout(async () => { const ok = await done; if (this.cur() !== p) return; if (this.view === 'notes' || !n) { this.go('notes'); if (ok) this.notice(ft('saved')); } }, 50);
       } }]);
   },
   moodSheet(id) {
@@ -9086,9 +9226,9 @@ const FS = {
       <div class="field" style="margin-top:10px"><label for="fsMNote">${h(ft('moodNote'))}</label><textarea class="input" id="fsMNote" rows="2" maxlength="500" dir="auto">${h(m ? m.note : '')}</textarea></div>`,
       [...(m ? [{ label: ft('del'), cls: 'danger', onClick: () => { setTimeout(() => this.confirmDel(ft('delMoodQ'), () => { p.moods = p.moods.filter(x => x.id !== m.id); this.save(p); this.go('notes'); }), 250); } }] : []), { label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
         if (!mood) { UI.toast(ft('mood')); return false; }
-        const date = isKey($('#fsMDate').value) ? $('#fsMDate').value : todayKey(); const time = P2.time($('#fsMTime').value) || this.nowHM(); const note = P2.str($('#fsMNote').value, 500);
+        const date = isKey($('#fsMDate').value) ? $('#fsMDate').value : todayKey(); const time = P2.time($('#fsMTime').value) || this.nowHM(); const note = $('#fsMNote').value.trim();
         if (m) Object.assign(m, { mood, date, time, note }); else p.moods.push({ id: uid(), mood, date, time, note });
-        this.save(p); setTimeout(() => { this.go('notes'); this.notice(ft('saved')); }, 50);
+        const done = this.save(p); setTimeout(async () => { const ok = await done; if (this.cur() !== p) return; this.go('notes'); if (ok) this.notice(ft('saved')); }, 50);
       } }]);
     $$('.fsmood').forEach(b => b.addEventListener('click', () => { mood = b.dataset.v; $$('.fsmood').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }));
   },
@@ -9110,10 +9250,11 @@ const FS = {
   },
   bindSensory() {
     const first = this.el.querySelector('.fssense summary'); if (first) first.setAttribute('data-focus', '');
-    $('#fsSensSave').addEventListener('click', () => {
+    $('#fsSensSave').addEventListener('click', async () => {
       const p = this.cur(); const sv = {};
-      $$('#fsv textarea[data-area]').forEach(t2 => { const items = t2.value.split('\n').map(x => P2.str(x, 80)).filter(Boolean).slice(0, 20); if (!items.length) return; (sv[t2.dataset.area] = sv[t2.dataset.area] || {})[t2.dataset.k] = items; });
-      p.sensory = sv; p.helps = P2.str($('#fsHelps').value, 1500); this.save(p); this.notice(ft('saved'), '#fsSensSave');
+      $$('#fsv textarea[data-area]').forEach(t2 => { const items = t2.value.split('\n').map(x => x.trim()).filter(Boolean); if (!items.length) return; (sv[t2.dataset.area] = sv[t2.dataset.area] || {})[t2.dataset.k] = items; });
+      p.sensory = sv; p.helps = $('#fsHelps').value.trim(); const mine = copyOf(p), ok = await this.save(p); if (this.view !== 'sensory' || this.cur() !== p) return;
+      if (!sameJSON(mine, p)) this.render(); if (ok) this.notice(ft('saved'), '#fsSensSave');   // drawn again only when another window had added something
     });
   },
   goalSheet(id) {
@@ -9232,7 +9373,7 @@ Act['fs-act-reset'] = (el) => { if (FS.timer) { clearInterval(FS.timer); FS.time
 Act['fs-act-skip'] = () => { if (FS.timer) { clearInterval(FS.timer); FS.timer = null; } FS.go('acts'); FS.notice(ft('skipOk')); };
 Act['fs-act-tried'] = (el) => {
   const id = el.dataset.id; UI.sheet(ft('tried'), `<div class="field"><label for="fsTNote">${h(ft('triedNote'))}</label><textarea class="input" id="fsTNote" rows="2" maxlength="300" dir="auto"></textarea></div>`,
-    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); FS.save(p); setTimeout(() => { FS.go('acts'); FS.notice(ft('triedSaved')); }, 50); } }]);
+    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); const done = FS.save(p); setTimeout(async () => { const ok = await done; if (FS.cur() !== p) return; FS.go('acts'); if (ok) FS.notice(ft('triedSaved')); }, 50); } }]);
 };
 Act['fs-note-new'] = () => FS.noteSheet();
 Act['fs-note-edit'] = (el) => FS.noteSheet(el.dataset.id);
@@ -10059,6 +10200,12 @@ function dial(s) { const d = latin(s).replace(/[^\d+]/g, ''); return d.replace(/
 function cleanPhone(s) { const x = latin(s).replace(/[^\d+\s()-]/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); return dial(x).replace('+', '').length >= 3 ? x : ''; }
 /** a short buzz. Browsers block it (and complain) before the first tap. */
 function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } }
+
+/** Before "Saved": is a text longer than what can be kept? Then it says so above that box, and the form stays open with everything in it. F = [[box, letters, name of the field], …] */
+function tooLong(F) {
+  $$('#sheetBody .merr').forEach(x => x.remove()); const n = ([q, max]) => ($(q) ? $(q).value.trim().length : 0) - max, long = F.filter(f => n(f) > 0); if (!long.length) return false;
+  long.forEach(f => $(f[0]).insertAdjacentHTML('beforebegin', `<p class="merr" role="alert">${h(t('sfLong', { what: t(f[2]), n: n(f) }))}</p>`)); $(long[0][0]).focus({ preventScroll: true }); $('#sheetBody .merr').scrollIntoView({ block: 'start' }); return true;
+}
 
 /* ---------- two tabs on one device ---------- */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -12327,7 +12474,7 @@ const Comm = {
     } catch (e) { this.wait = false; const w = e.why; this.bad = t({ contact: 'cmyNoC', medical: 'cmyNoM', name: 'cmyNoN', rude: 'cmyNoR', advert: 'cmyNoA', other: 'cmyNoO', check: 'cmyWait' }[w] || 'cmyOff'); if (!w && e.status === 429) this.bad = t('aiBusy'); this.paint(); $('.cmbad')?.scrollIntoView({ block: 'center' }); }
   },
   /** into "My places", only on this phone */
-  keep(d) { const yes = k => d.has.includes(k) ? 'yes' : 'unknown'; Places.upsert({ name: d.shop, area: d.area, pod: yes('pod'), entrance: yes('entrance'), lift: yes('lift'), toilet: yes('toilet'), notes: [d.title, d.who, d.note].filter(Boolean).join('. ').slice(0, 300) }); State.save(); },
+  keep(d) { const yes = k => d.has.includes(k) ? 'yes' : 'unknown', em = EMIRATES.includes(d.em) ? d.em : '', a = P2.str(d.area, 60), area = !em || Places.emOf({ area: a }) ? a : a ? `${a.slice(0, 58 - em.length)}, ${em}` : em; Places.upsert({ name: d.shop, area, pod: yes('pod'), entrance: yes('entrance'), lift: yes('lift'), toilet: yes('toilet'), notes: [d.title, d.who, d.note].filter(Boolean).join('. ').slice(0, 300) }); State.save(); },
   only() { const d = this.draft; if (!d || this.wait || (d.shop || '').trim().length < 2) return; this.keep(d); this.text = this.kind = this.topic = this.from = ''; this.draft = null; UI.go('places'); UI.toast(t('placeSaved')); },
   /** a new parking place on the shared map is shown in Community too. The map is public already, so nothing more is asked. */
   async park(p) { try { const o = this.clean((await this.api('POST', { kind: 'place', title: t('cmyParkT'), shop: p.name, area: p.area || emName(p.em), who: '', note: p.where ? t('where_' + p.where) : '', cats: ['park'], has: Object.keys(this.HAS).filter(k => p[k] === 'yes'), em: p.em })).post); if (!o) return; this.posts = [o, ...this.posts.filter(x => x.id !== o.id)]; this.mine()[o.id] = 1; this.votes()[o.id] = 'ok'; State.save(); UI.toast(t('cmyAlso')); } catch (e) { } },
@@ -12385,7 +12532,19 @@ const Know = {
   norm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); },
   words(s) { return [...new Set(this.norm(s).split(' ').filter(w => w.length > 2 && !this.COMMON.has(w)))]; },
   /** is this place named in the text? the whole name, or every word of it that means something */
-  named(text, name) { const x = ` ${this.norm(text)} `, n = this.norm(name); if (n.length < 3) return false; if (x.includes(` ${n} `)) return !this.COMMON.has(n); const w = this.words(name); return w.length > 0 && w.every(k => x.includes(` ${k} `)); },
+  named(text, name) { const x = ` ${this.norm(text)} `, n = this.norm(name); if (n.length < 3) return false; if (x.includes(` ${n} `)) return !this.COMMON.has(n); const w = this.words(name); return w.length > 0 && w.every(k => x.includes(` ${k} `)) && !this.other(x, n, w[w.length - 1]); },
+  /** "Marina Park" is not "Marina Mall": the kind of place next to the name is another one */
+  KIND: new Set('mall park beach village souk centre center shop store cafe restaurant hotel hospital clinic school museum palace zoo tower square garden gardens station mosque مول حديقة شاطئ سوق مستشفى عيادة مدرسة متحف قصر فندق مطعم محطة برج'.split(' ')),
+  other(x, n, last) { const own = n.split(' ').filter(k => this.KIND.has(k)); if (!own.length) return false; const l = x.trim().split(' '), by = l.flatMap((k, i) => k === last ? [l[i + 1], /[\u0600-\u06ff]/.test(l[i - 1] || '') ? l[i - 1] : ''] : []).filter(k => this.KIND.has(k)); return by.length > 0 && !by.some(k => own.includes(k)); },
+  /** Is this record (saved place, map place) the place that is meant? Before facts or directions are copied: the names must be the same, and nothing may speak for another branch.
+      Only the emirate, or words of the area, may stand next to a name. With any doubt: no. */
+  is(o, p) {
+    const em = x => EMIRATES.find(e => [e, EMIRATES_AR[e]].some(y => ` ${Places.nameKey(x.name)} `.includes(` ${Places.nameKey(y)} `))) || Places.emOf(x) || (EMIRATES.includes(x.em) ? x.em : ''), ea = em(o), eb = em(p); if (ea && eb && ea !== eb || !Places.branch(o, p)) return false;
+    const key = x => { let k = ` ${Places.nameKey(String(x.name || '').replace(/\([^)]*\)/g, ' ')).replace(/\bcenter\b/g, 'centre')} `; EMIRATES.forEach(e => [e, EMIRATES_AR[e]].forEach(y => { const z = k.replace(` ${Places.nameKey(y)} `, ' '); if (this.words(z).length) k = z; })); return k.trim(); }, a = key(o), b = key(p); if (!a || !b) return false; if (a === b) return true;
+    const more = (long, short, x) => ` ${long} `.includes(` ${short} `) && this.words(short).length > 0 && ` ${long} `.replace(` ${short} `, ' ').trim().split(' ').every(w => Places.nameKey(`${x.area || ''} ${x.address || ''}`).split(' ').includes(w)); return more(a, b, p) || more(b, a, o);
+  },
+  /** the one record that fits, or null. Two different branches fit = nobody knows which one = null. */
+  pick(o, list) { const l = P2.arr(list).filter(x => x && this.is(o, x)), near = l.filter(x => Places.branch(o, x) === 2), b = near.length ? near : l; return b.length && b.every(x => Places.branch(b[0], x)) ? b[0] : null; },
   ems(text) { const x = this.norm(text), l = [Offers.em()]; EMIRATES.forEach(e => { if (!l.includes(e) && (x.includes(this.norm(e)) || x.includes(this.norm(emName(e))))) l.push(e); }); return l.slice(0, 3); },
   async map(em) { const c = this.maps[em]; if (c && Date.now() - c.at < (c.off ? 30000 : 300000)) return; try { const j = await CMap.call('GET', null, em); this.maps[em] = { at: Date.now(), places: P2.arr(j.places) }; } catch (e) { this.maps[em] = { at: Date.now(), places: c ? c.places : [], off: true }; } },
   /** read the lists before an answer. An answer never waits longer than this: what is not there yet is left out. */
@@ -13283,6 +13442,7 @@ const Task = {
     let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); if (ai) ai = await Agent.ensureConsent();
     if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
     if (pdf && file.size > 3e6) { this.src = { err: t('pdfTooBig') }; Himma.task('bad'); return; }
+    if (text && text.length > Docs.MAX) { UI.toast(t('sfLong', { what: t('docText'), n: text.length - Docs.MAX }), 7000); return; }   // never read only a part of it
     this.drop(); this.src = { text, name: file?.name, url: file && !pdf ? URL.createObjectURL(file) : '' }; const run = ++this.run; Himma.task('read');
     try {
       const put = text ? { text: text.slice(0, 20000) } : pdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', .82).split(',')[1] } };
@@ -14728,18 +14888,20 @@ const FI = { time: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5
 const FamCheck = {
   /** the facts for one visit: { place, date, time, lat, lng, tiles: [[key, 'y'|'u'|'n']] } */
   make(place, date, time, spot, rid) {
-    place = P2.str(place, 60); if (!place || !isKey(date)) return null; const st = State.get(), P = st.person, own = st.places.find(p => Know.named(place, p.name) || Know.named(p.name, place)), tri = (...l) => { const v = l.find(x => x === 'yes' || x === 'no'); return v === 'yes' ? 'y' : v === 'no' ? 'n' : 'u'; };
-    const fam = Know.spots(place).find(x => x.hit)?.p, v = f => fam ? CMap.verdict(fam, f) : '', here = Offers.all().filter(o => { const n = [].concat(o.name)[0]; return Know.named(place, n) || Know.named(n, place) || Know.words(place).length && Know.words(place).every(w => ` ${Know.norm(n)} `.includes(` ${w} `)); }), says = r => here.some(o => r.test([Offers.en(o.what), ...[].concat(o.how || '').slice(0, 1)].join(' ')));
+    place = P2.str(place, 60); if (!place || !isKey(date)) return null; const st = State.get(), P = st.person, at0 = { area: spot?.area, address: spot?.address, lat: spot?.lat, lng: spot?.lng, name: place }, own = Know.pick(at0, st.places), tri = (...l) => { const v = l.find(x => x === 'yes' || x === 'no'); return v === 'yes' ? 'y' : v === 'no' ? 'n' : 'u'; };
+    const fam = Know.pick(spot || !own ? at0 : { ...own, name: place }, Know.ems(place).flatMap(em => P2.arr(Know.maps[em]?.places).map(p => ({ ...p, em })))), v = f => fam ? CMap.verdict(fam, f) : '', here = Offers.all().filter(o => this.offerAt(o, place)), says = r => here.some(o => r.test([Offers.en(o.what), ...[].concat(o.how || '').slice(0, 1)].join(' ')));
     const clash = Sched.on(date).some(o => o.r.id !== rid && !o.status && o.r.kind !== 'medicine' && !o.r.way && Math.abs((toMin(o.time) ?? 0) - (toMin(time) ?? 0)) < 60), quiet = says(/quiet|calm|sensory/i), chair = says(/wheelchair/i), likesQuiet = P2.arr(P.needs).some(n => ['autism', 'intellectual', 'hearing'].includes(n)), tiles = [['time', clash ? 'n' : 'y']];
     if (quiet && (likesQuiet || !chair)) tiles.push(['quiet', 'y']); else if (chair) tiles.push(['chair', 'y']);
     tiles.push(['park', tri(own?.pod, v('pod'), spot?.pod)], ['door', tri(own?.entrance, v('entrance'), spot?.entrance)]);
     const at = [spot, own, fam && { lat: fam.lat, lng: fam.lon }].find(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lng)); return { place, date, time, tiles, ...(at ? { lat: at.lat, lng: at.lng } : {}) };
   },
+  /** an offer of this very place: "Yas Mall wheelchairs" for Yas Mall, "SeaWorld Yas Island" for SeaWorld */
+  offerAt(o, place) { const plain = n => P2.str(n, 90).replace(/\b(?:Yas|Saadiyat|Al Maryah|Al Reem) Island\b/gi, ' ').replace(/ (?:parking|wheelchairs?|quiet hours?|entry|tickets?)$/i, ''), v = { name: plain(place) }; return [...[].concat(o.name), o.spot].filter(Boolean).some(n => Know.is(v, { name: plain(n), em: o.em })); },
   /** the visit that a job planned, if it planned one */
   of(m) {
     if (!m || m.undone) return null; if (m.check !== undefined) return m.check; let add = null, name = '';
     m.trail.forEach(r => r.calls.forEach(c => { const i = c.input || {}; if (c.name === 'add_reminder' && isKey(i.date) && /"done":true/.test(String(c.result)) && i.kind !== 'therapy' && i.kind !== 'renewal') add = i; if (c.name === 'save_place' && i.name) name = i.name; if (!name && c.name === 'check_parking_map' && i.name) name = i.name; }));
-    const o = add?.offer && Offers.get(add.offer); if (o) name = [].concat(o.name)[0]; const spot = P2.arr(m.spots).find(s => name ? Know.named(s.name, name) || Know.named(name, s.name) : true); name = name || spot?.name || ''; if (!add || !name) return m.status === 'done' ? (m.check = null) : null;
+    const o = add?.offer && Offers.get(add.offer); if (o) name = [].concat(o.name)[0]; const said = `${P2.str(add?.title, 90)} ${P2.str(add?.notes, 300)}`, l = P2.arr(m.spots), one = name ? null : l.filter(s => Know.named(said, s.name)), spot = name ? Know.pick({ name }, l) : one.length ? Know.pick({ name: one[0].name }, one) : l.every(s => Know.is(l[0], s)) ? l[0] : null; name = name || spot?.name || ''; if (!add || !name) return m.status === 'done' ? (m.check = null) : null;
     const time = P2.time(add.time) || '09:00', r = State.get().reminders.find(x => x.once && x.date === add.date && x.time === time && x.title === P2.str(add.title, 90)); return (m.check = this.make(name, add.date, time, spot, r?.id));
   },
   when(c) { return `${c.date === todayKey() ? t('today') : fmtDate(c.date, { abs: true })}, ${fmtTime(c.time)}`; },
@@ -14790,7 +14952,7 @@ Act['way-go'] = el => { let w; try { w = JSON.parse(el.dataset.w); } catch (e) {
 Act['way-later'] = el => { Speech.stop(); const b = el.closest('.fchk'); b?.querySelector('.fca')?.remove(); b?.querySelector('.msgq')?.remove(); };
 Act['way-told'] = el => {
   const st = State.get(), r = st.reminders.find(x => x.id === el.dataset.id), v = el.dataset.v; if (!r?.way) return; r.way.told = true;
-  if (v) { const p = st.places.find(x => Know.named(r.way.place, x.name) || Know.named(x.name, r.way.place)); if (p) p.pod = v; else Actions.apply([{ type: 'save_place', name: r.way.place, pod: v, entrance: 'unknown', lift: 'unknown', toilet: 'unknown' }]); UI.toast(t('wyThanks'), 4500, v === 'yes' ? { label: t('cmSend'), fn: () => CMap.open() } : undefined); }
+  if (v) { const w = { name: r.way.place, lat: r.way.lat, lng: r.way.lng }, p = Know.pick(w, st.places); if (p) p.pod = v; else Actions.apply([{ type: 'save_place', ...w, pod: v, entrance: 'unknown', lift: 'unknown', toilet: 'unknown' }]); UI.toast(t('wyThanks'), 4500, v === 'yes' ? { label: t('cmSend'), fn: () => CMap.open() } : undefined); }
   State.save(); UI.render();
 };
 /* the reminder "Time to go" has the way in it: on Today and in its own sheet */
@@ -14807,8 +14969,8 @@ Act['way-told'] = el => {
   const _f = Mission.finish; Mission.finish = function (m) { const r = _f.apply(this, arguments); const c = FamCheck.of(m); if (c) { const b4 = Actions.snap(); Way.remind(c); m.ops = (m.ops || []).concat(Undo.diff(b4)); } return r; }; }
 /* in the talk: a visit that was added there */
 { const _p = Chat.push; Chat.push = function (m) {
-  if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), place = r && (P2.arr(m.places)[0]?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
-    if (place) { m.check = FamCheck.make(place, r.date, r.time, P2.arr(m.places).find(p => p.name === place), r.id); if (m.check) { m.places = []; const b4 = Actions.snap(); Way.remind(m.check); const u = State.get().undo; if (u && u.id === m.undoId) u.ops.push(...Undo.diff(b4)); } } }
+  if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), seen = P2.arr(m.places), hit = r && (seen.find(p => Know.named(`${r.title} ${r.notes || ''}`, p.name)) || (seen.length === 1 ? seen[0] : null)), place = r && (hit?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
+    if (place) { m.check = FamCheck.make(place, r.date, r.time, hit && Know.pick({ name: hit.name }, seen), r.id); if (m.check) { m.places = []; const b4 = Actions.snap(); Way.remind(m.check); const u = State.get().undo; if (u && u.id === m.undoId) u.ops.push(...Undo.diff(b4)); } } }
   return _p.apply(this, arguments);
 };
   const _h = Chat.html; Chat.html = function (m) { let x = _h.apply(this, arguments); if (m.check) x = x.replace(/(<span id="reply-\d+">[\s\S]*?<\/span>)/, (a) => a + FamCheck.html(m.check)); return x; };

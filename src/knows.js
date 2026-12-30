@@ -16,7 +16,19 @@ const Know = {
   norm(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); },
   words(s) { return [...new Set(this.norm(s).split(' ').filter(w => w.length > 2 && !this.COMMON.has(w)))]; },
   /** is this place named in the text? the whole name, or every word of it that means something */
-  named(text, name) { const x = ` ${this.norm(text)} `, n = this.norm(name); if (n.length < 3) return false; if (x.includes(` ${n} `)) return !this.COMMON.has(n); const w = this.words(name); return w.length > 0 && w.every(k => x.includes(` ${k} `)); },
+  named(text, name) { const x = ` ${this.norm(text)} `, n = this.norm(name); if (n.length < 3) return false; if (x.includes(` ${n} `)) return !this.COMMON.has(n); const w = this.words(name); return w.length > 0 && w.every(k => x.includes(` ${k} `)) && !this.other(x, n, w[w.length - 1]); },
+  /** "Marina Park" is not "Marina Mall": the kind of place next to the name is another one */
+  KIND: new Set('mall park beach village souk centre center shop store cafe restaurant hotel hospital clinic school museum palace zoo tower square garden gardens station mosque مول حديقة شاطئ سوق مستشفى عيادة مدرسة متحف قصر فندق مطعم محطة برج'.split(' ')),
+  other(x, n, last) { const own = n.split(' ').filter(k => this.KIND.has(k)); if (!own.length) return false; const l = x.trim().split(' '), by = l.flatMap((k, i) => k === last ? [l[i + 1], /[\u0600-\u06ff]/.test(l[i - 1] || '') ? l[i - 1] : ''] : []).filter(k => this.KIND.has(k)); return by.length > 0 && !by.some(k => own.includes(k)); },
+  /** Is this record (saved place, map place) the place that is meant? Before facts or directions are copied: the names must be the same, and nothing may speak for another branch.
+      Only the emirate, or words of the area, may stand next to a name. With any doubt: no. */
+  is(o, p) {
+    const em = x => EMIRATES.find(e => [e, EMIRATES_AR[e]].some(y => ` ${Places.nameKey(x.name)} `.includes(` ${Places.nameKey(y)} `))) || Places.emOf(x) || (EMIRATES.includes(x.em) ? x.em : ''), ea = em(o), eb = em(p); if (ea && eb && ea !== eb || !Places.branch(o, p)) return false;
+    const key = x => { let k = ` ${Places.nameKey(String(x.name || '').replace(/\([^)]*\)/g, ' ')).replace(/\bcenter\b/g, 'centre')} `; EMIRATES.forEach(e => [e, EMIRATES_AR[e]].forEach(y => { const z = k.replace(` ${Places.nameKey(y)} `, ' '); if (this.words(z).length) k = z; })); return k.trim(); }, a = key(o), b = key(p); if (!a || !b) return false; if (a === b) return true;
+    const more = (long, short, x) => ` ${long} `.includes(` ${short} `) && this.words(short).length > 0 && ` ${long} `.replace(` ${short} `, ' ').trim().split(' ').every(w => Places.nameKey(`${x.area || ''} ${x.address || ''}`).split(' ').includes(w)); return more(a, b, p) || more(b, a, o);
+  },
+  /** the one record that fits, or null. Two different branches fit = nobody knows which one = null. */
+  pick(o, list) { const l = P2.arr(list).filter(x => x && this.is(o, x)), near = l.filter(x => Places.branch(o, x) === 2), b = near.length ? near : l; return b.length && b.every(x => Places.branch(b[0], x)) ? b[0] : null; },
   ems(text) { const x = this.norm(text), l = [Offers.em()]; EMIRATES.forEach(e => { if (!l.includes(e) && (x.includes(this.norm(e)) || x.includes(this.norm(emName(e))))) l.push(e); }); return l.slice(0, 3); },
   async map(em) { const c = this.maps[em]; if (c && Date.now() - c.at < (c.off ? 30000 : 300000)) return; try { const j = await CMap.call('GET', null, em); this.maps[em] = { at: Date.now(), places: P2.arr(j.places) }; } catch (e) { this.maps[em] = { at: Date.now(), places: c ? c.places : [], off: true }; } },
   /** read the lists before an answer. An answer never waits longer than this: what is not there yet is left out. */
