@@ -1,0 +1,20 @@
+{
+  "w": {
+    "voices": ["flux-sienna-en"],
+    "lines": {
+      "t1": "Every family has a list that never ends.",
+      "t3": "She checks the visit for you. And she tells you what she does not know yet.",
+      "t4": "She finds accessible parking near you.",
+      "t5": "She gives your child pictures, when words are hard.",
+      "t8": "Less to carry. More time together."
+    }
+  },
+  "m": {
+    "voices": ["flux-sean-en"],
+    "lines": {
+      "t2": "What if you only had to say it once?",
+      "t6": "And in an emergency, one tap.",
+      "t7": "She asks. You decide."
+    }
+  }
+}
