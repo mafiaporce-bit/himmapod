@@ -5,7 +5,7 @@
 import { json, cors as corsFor, gate, burst, env } from '../lib/guard.mjs';
 
 export const CITIES = { 'Abu Dhabi': [24.45, 54.38], Dubai: [25.2, 55.27], Sharjah: [25.35, 55.41], Ajman: [25.41, 55.44], 'Umm Al Quwain': [25.56, 55.55], 'Ras Al Khaimah': [25.79, 55.94], Fujairah: [25.13, 56.33], 'Al Ain': [24.21, 55.75] };
-const UA = 'Himmapod/5.3.0 (+https://himmapod.netlify.app)', STORE = 'himmapod-weather', cors = req => corsFor(req, 'GET, OPTIONS'), memo = new Map();
+const UA = 'Himmapod/5.4.0 (+https://himmapod.netlify.app)', STORE = 'himmapod-weather', cors = req => corsFor(req, 'GET, OPTIONS'), memo = new Map();
 let storeOverride = null, fetcher = (...a) => fetch(...a), clock = () => Date.now();
 export function useStore(s) { storeOverride = s; memo.clear(); } export function useFetch(f) { fetcher = f; } export function useClock(f) { clock = f; }
 async function store() { if (storeOverride) return storeOverride; const { getStore } = await import('@netlify/blobs'); return getStore({ name: STORE }); }

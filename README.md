@@ -24,7 +24,10 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | `netlify/functions/family.mjs` | Family sharing. Stores only locked (encrypted) data in Netlify Blobs. |
 | `netlify/functions/map.mjs` | The shared PoD parking map. Stores only places and yes/no answers in Netlify Blobs. |
 | `netlify/functions/offers.mjs` | Offers shared by families. Stores only the place, the offer and yes/no answers. |
-| `feedback.html` | The tester form (`/feedback`) and the owner's private list (`/feedback#results`). Built from `src/feedback.html`. |
+| `feedback.html` | The short review form (`/feedback`, 3 pages) and my results (`/feedback#results`, only with `FEEDBACK_CODE`). Built from `src/feedback.html`. |
+| `reviews.html` | The judges page (`/reviews`): live numbers and approved comments, no code, no nicknames. |
+| `showcase.html` | What the app can do, with 4 pictures (`/showcase`). |
+| `feedback-long.html` | The old 10-minute form (`/feedback-long`). |
 | `netlify/functions/voice.mjs`, `src/natural.js` | The natural voice for the adult assistant. Children's screens, letters, medicine and the emergency card always use the phone's own voice. |
 | `netlify/functions/feedback.mjs` | Saves the testers' answers in Netlify Blobs. No names, phone numbers or IP addresses. |
 | `package.json` | Tells Netlify to install `@netlify/blobs` for the two functions above. |
@@ -53,7 +56,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | `ELEVENLABS_API_KEY` | For the natural voice | Your ElevenLabs key (Text to Speech only, with a monthly credit limit). Without it the phone's own voice is used. ElevenLabs asks for its written approval before an app for people under 18 uses it. |
 | `ELEVENLABS_VOICE_EN`, `ELEVENLABS_VOICE_AR` | Optional | Voice ids. Default: Eryn (English), Lushe (Arabic). |
 | `VOICE_CHARS_PER_DAY` | Optional | Letters the natural voice may speak per day, for everyone together. Default 12000. |
-| `FEEDBACK_CODE` | For the tester form | Your secret code (10 characters or more) to open the testers' answers at `/feedback#results`. Without it nobody can read them. |
+| `FEEDBACK_CODE` | For the tester form | Your secret code (10 characters or more) to open my results at `/feedback#results`. Without it nobody can read or approve reviews. "Remember me" keeps a pass for 60 days on that phone, never the code; a new code ends every pass. |
 | `AGENT_ACCESS_CODE` | **Yes (strongly)** | A password for the agent, family sharing and the map. Families type it once in **Family → AI agent**. Without it, only browser requests from your own site and the Android app are accepted, which a script can fake, so strangers could spend your API credit. |
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
@@ -95,6 +98,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
+
+## What is new in version 5.4.0
+
+@@PART1@@- **A short review form** at `/feedback`: 3 pages, almost all tapping, no code, no login, no phone number. Every question can be skipped. The old long form is at `/feedback-long`, and old answers are kept.
+- **My results** at `/feedback#results`: numbers, filters, mark a review as a test, delete after a question, "Copy all for my pitch". A comment is public only after I tap "Show the words to judges".
+- **The judges page** at `/reviews`: the same live numbers, good and bad comments, how many wait, how many are tests and how many were removed. No nicknames. Search engines are asked not to list it.
+- **What Himmapod can do** at `/showcase`, with 4 pictures.
 
 ## What is new in version 5.3.0
 - **The talk:** she finishes her answer. Her own voice, a pause or a noise no longer stops her. One tap on Ask and she listens. "Say it again", "slower please".
