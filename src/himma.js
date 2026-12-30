@@ -780,7 +780,7 @@ Act['live-stop'] = () => {
       const inAsk = Live.place(), all = [inAsk && Live.kept?.text, text].filter(Boolean).join(' '), stop = Talk.stops(text);
       if (!inAsk) { onText(text); return; }
       // What works without internet goes on as always: stop words, help, answers to a question, messages and Himma's own pages.
-      const here = stop || isOnline() || !Live.host && ( Chat.isEmergency(all) || Lost.heard(all) || Msg.live() || Chat.waiting() || Himma.pending || HimmaActions.match(all) || State.get().settings.aiConsent === false);
+      const here = stop || isOnline() || !Live.host && ( Chat.isEmergency(all) || Lost.heard(all) || Msg.live() || Chat.waiting() || Himma.pending || HimmaActions.match(all) || Every.hear(all) || Calm.danger(all) || Calm.hear(all) || State.get().settings.aiConsent === false);
       if (here) { Live.end(); onText(stop ? text : all); return; }
       Talk.end(); if (window.Hands?.on) window.Hands.stop(); Live.hold(all, true);
     });

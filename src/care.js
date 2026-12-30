@@ -233,7 +233,7 @@ const Calm = (() => {
   /** nothing of it is kept */
   function clean() { const c = State.get()?.chat; if (!Array.isArray(c) || !c.some(m => m.care === 'calm')) return false; for (let i = c.length - 1; i >= 0; i--) if (c[i].care === 'calm') c.splice(i, 1); mark(); State.save(); return true; }
   /** the older chat stays folded, and the steps are never folded with it */
-  function mark() { const c = State.get().chat; if (chatMark && (chatMark.care === 'calm' || !c.includes(chatMark))) chatMark = c.filter(m => m.care !== 'calm').pop() || null; }
+  function mark() { const c = State.get().chat; const gone = m => m.care === 'calm' || m.ev === 'pain'; if (chatMark && (gone(chatMark) || !c.includes(chatMark))) chatMark = c.filter(m => !gone(m)).pop() || null; }
   /** the new step takes the place of the old one: one sentence on the screen, not a long chat */
   function put(m, voice) { const c = State.get().chat; if (c.slice(-1)[0]?.care === 'calm' && c.slice(-1)[0].role === 'bot') c.pop(); Chat.push(m); mark(); if (UI.tab !== 'ask') UI.go('ask'); Himma.leave(); UI.renderAsk(); if (voice) Chat.saySoon(m); return m; }
   const start = (who, voice) => { const m = live(); return m ? put(m.k === 'safe' ? step(m.who, 0) : m, voice) : put(first({ who: who || 'they' }), voice); };

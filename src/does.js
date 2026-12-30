@@ -15,7 +15,7 @@ Object.assign(STR.en, {
 });
 const Does = (() => {
   const LIST = [], SITE = 'https://himmapod.netlify.app', two = n => String(n).padStart(2, '0');
-  const G = [['plan', 'Plan and reminders'], ['play', 'Games and learning'], ['talk', 'Messages and people'], ['find', 'Benefits and places'], ['help', 'Help and safety'], ['med', 'Medicine'], ['me', 'My details and cards'], ['set', 'Settings']];
+  const G = [['need', 'I need…'], ['know', 'Questions about me'], ['plan', 'Plan and reminders'], ['play', 'Games and learning'], ['talk', 'Messages and people'], ['find', 'Benefits and places'], ['help', 'Help and safety'], ['med', 'Medicine'], ['me', 'My details and cards'], ['day', 'Apps, dates and fun'], ['set', 'Settings']];
 
   /* ---------- the words ---------- */
   const norm = x => String(x || '').normalize('NFKC').toLowerCase().replace(/(\d)\s*([ap])\s?\.?\s?m\b\.?/g, '$1 $2m').replace(/(\d)\.(\d\d)(?!\d)/g, '$1:$2').replace(/['’‘`]/g, '').replace(/[^\p{L}\p{M}\p{N}:+ ]+/gu, ' ').replace(/(^|\D):|:(?=\D|$)/g, '$1 ').replace(/\s+/g, ' ').trim();
@@ -219,7 +219,7 @@ const Does = (() => {
   LIST.push({ id: 'help', g: 'help', name: 'I need help', say: 'I need help', ai: false, hear: s => /^(?:(?:please |himma )*(?:i|we) (?:really )?need (?:some |your )?help(?: now| please| right now)?|(?:please )?help(?: me| us)?(?: please| now)?)$/.test(s) ? {} : null, reply: () => ({ text: '', q: t('doHelpQ'), say: t('doHelpQ'), dohelp: 1, stay: 1 }) });
   Act['do-more'] = () => { const m = Help.hear('can you help me'); if (m) { Chat.push(m); UI.renderAsk(); } };
   Act['do-family'] ||= () => Act['hl-people']();
-  const TOP = ['remind', 'games', 'message', 'parking', 'own-pictures', 'size'];
+  const TOP = ['ev-toilet', 'remind', 'games', 'message', 'parking', 'own-pictures', 'size'];
   LIST.push({ id: 'can', g: 'help', name: 'What can you do?', ai: false, show: false, hear: s => /^(?:himma )?(?:what (?:else )?(?:can|do) you do(?: for (?:me|us))?|what are you able to do|how can you help(?: (?:me|us))?|what can (?:i|we) (?:ask|say|do)(?: (?:you|here|with (?:you|this app|himma)))?|show (?:me )?(?:everything|all) you can do|what can himma do|show (?:me )?(?:your |the )?(?:skills|abilities|features|commands))$/.test(s) ? {} : null, reply: () => ({ text: t('doCan'), say: t('doCan'), docan: 1, stay: 1 }) });
   const rowHTML = d => `<button type="button" class="dorow" data-act="do-try" data-id="${h(d.id)}"><span><b>${h(d.name)}</b><small>“${h(d.say)}”</small></span>${ICON.chev}</button>`;
   const shown = g => LIST.filter(d => d.g === g && d.say && d.show !== false);
