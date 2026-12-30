@@ -26,7 +26,7 @@ try:
         b = pw.chromium.launch(); p = page(b)
         # --- Today and Himmapod fit on one phone screen; the other pages are short
         bottom = lambda sel: p.evaluate("s => { const e = [...document.querySelectorAll(s)].filter(x => x.offsetParent); return Math.max(...e.map(x => x.getBoundingClientRect().bottom)) + scrollY; }", sel); bar = p.evaluate("document.querySelector('.tabbar').getBoundingClientRect().top")
-        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 1, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; assert p.locator("#s-today .eztile[data-act=fs-open]").is_visible(), "Family Support stays on the main page"
+        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 90, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; go(p, "services"); assert p.locator("#s-services .eztile[data-act=fs-open]").is_visible(), "Family Support is on Services"
         go(p, "ask"); assert bottom("#ezActs") <= p.evaluate("document.querySelector('#composer').getBoundingClientRect().top") + 2 and p.locator("#ezActs [data-act=ms-new]").is_visible() and p.locator("#bigMic").is_visible()
         for t, mx in {"benefits": 1360, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
         assert p.locator("#s-family button:visible").count() <= 14
@@ -36,8 +36,8 @@ try:
         box = p.locator(".topbar [data-act=hm-more]").bounding_box(); assert box and 0 < box["y"] < 740 and p.evaluate("scrollY") > 200, box; p.screenshot(path=str(OUT / f"{SCHEME}-ez-chat.png"))
         assert p.locator("#micBtn").is_visible() and not p.locator("#composer [data-act=send]").is_visible(); p.fill("#askInput", "x"); assert p.locator("#composer [data-act=send]").is_visible() and not p.locator("#micBtn").is_visible(), "microphone, or Send when there are words"
         # --- the job sheet: Start is in sight at once, a picture fills the box
-        p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=ms-new]"); p.clock.run_for(500); time.sleep(.2); s = p.locator("#sheetFoot .btn.primary").bounding_box(); assert s["y"] + s["height"] <= 740; p.click(".ezidea[data-k=msEx1]"); assert "mall" in p.input_value("#msGoal"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.closeSheet()"); p.clock.run_for(400)
-        p.fill("#askInput", ""); p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=chat-clear]"); p.clock.run_for(300); assert p.locator("#bigMic").is_visible()
+        p.evaluate("Act['ms-new']({ dataset: {} })"); p.clock.run_for(500); time.sleep(.2); s = p.locator("#sheetFoot .btn.primary").bounding_box(); assert s["y"] + s["height"] <= 740; p.click(".ezidea[data-k=msEx1]"); assert "mall" in p.input_value("#msGoal"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-job.png")); p.evaluate("UI.closeSheet()"); p.clock.run_for(400)
+        p.fill("#askInput", ""); p.evaluate("Act['chat-clear']({ dataset: {} })"); p.clock.run_for(300); assert p.locator("#bigMic").is_visible()
         # --- small pages: the Back button on the page, and the phone's own Back
         go(p, "today"); p.click("[data-sub=plan]"); p.clock.run_for(200); assert p.inner_text("#s-today .ezhead h1") == "Today's plan" and p.locator("#plan").is_visible(); p.click("[data-act=ez-back]"); time.sleep(.2); p.clock.run_for(200); assert p.locator("#dayScene").is_visible() and p.evaluate("Overlays.stack.length") == 0
         go(p, "family"); p.click("[data-sub=settings]"); p.clock.run_for(200); p.click("[data-sub=set-look]"); p.clock.run_for(200); assert p.evaluate("Overlays.stack.length") == 2

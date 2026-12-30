@@ -206,7 +206,7 @@ const Places = {
     p.updated = new Date().toISOString(); return p;
   },
   /** "Save place", or a green "Saved" that opens it */
-  saveBtn(p, act, attrs, label, cls = '') { const s = this.saved(p); return `<button class="btn sm plsave ${s ? 'is-saved' : cls}" data-act="${act}" ${attrs}${s ? ` aria-label="${h(t('mgOpen', { place: p.name }))}"` : ''}>${s ? ICON.check : ICON.plus}<span>${h(s ? t('mgSaved') : label)}</span></button>`; },
+  saveBtn(p, act, attrs, label, cls = '') { const s = this.saved(p); return `<button class="btn sm plsave ${s ? 'is-saved' : cls}" data-act="${act}" ${attrs}${s ? ` aria-label="${h(t('plOpenB', { place: p.name }))}"` : ''}>${s ? ICON.check : ICON.plus}<span>${h(s ? t('plSavedB') : label)}</span></button>`; },
   /** the save buttons on the page follow what is saved; the buttons themselves stay, so the focus stays too */
   sync() { $$('.plsave').forEach(b => { const map = b.dataset.act === 'cmap-save', p = map ? CMap.places.find(x => x.key === b.dataset.key) : this.from(b); if (!p || !!this.saved(p) === b.classList.contains('is-saved')) return; const x = document.createElement('template'); x.innerHTML = this.saveBtn(p, b.dataset.act, '', t(map ? 'cmSaveMine' : 'savePlace'), map ? '' : 'primary'); const n = x.content.firstChild; b.className = n.className; b.innerHTML = n.innerHTML; if (n.hasAttribute('aria-label')) b.setAttribute('aria-label', n.getAttribute('aria-label')); else b.removeAttribute('aria-label'); }); },
   /** a tap on the button: saves once, with the stars; when it is saved already, it opens the place */

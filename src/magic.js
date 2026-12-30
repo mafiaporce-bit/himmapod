@@ -11,7 +11,7 @@ Object.entries({
   hi: ['सेव हो गया', 'सेव हो गया: {place}। खोलें।'],
   tl: ['Naka-save na', 'Naka-save na: {place}. Buksan.'],
   ml: ['സേവ് ചെയ്തു', 'സേവ് ചെയ്തു: {place}. തുറക്കൂ.'],
-}).forEach(([l, x]) => Object.assign(STR[l], { mgSaved: x[0], mgOpen: x[1] }));
+}).forEach(([l, x]) => Object.assign(STR[l], { plSavedB: x[0], plOpenB: x[1] }));
 Object.entries({   // these four had only the English words on a place card
   ur: ['جگہ محفوظ کریں', 'جگہ محفوظ ہو گئی', 'نقشے میں کھولیں', 'جانے کا منصوبہ بنائیں', 'میری جگہوں میں محفوظ کریں'],
   hi: ['जगह सेव करें', 'जगह सेव हो गई', 'मैप में खोलें', 'जाने की योजना बनाएँ', 'मेरी जगहों में सेव करें'],

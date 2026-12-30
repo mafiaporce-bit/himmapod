@@ -1,5 +1,5 @@
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
-body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
+body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]) .hm-controls,body.hm-front #hmAgent#hmAgent.hm-task .hm-choices{display:none!important}
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]).hm-task .hm-row{display:none}
 /* the title starts under the round buttons, and the star makes room for the work */

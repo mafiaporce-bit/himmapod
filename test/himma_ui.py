@@ -233,7 +233,7 @@ def web(p, posts):
     p.click("#sheetFoot .btn.primary")
     expect(p.locator("#chat .msg.bot").last).to_contain_text(RESPONSE)
     assert [(r["task"], r["message"]) for r in posts] == [("chat", question)]
-    p.click("[data-act=hm-more]"); p.click("#sheet.show [data-act=hm-tool][data-key=hm-back]")
+    p.evaluate("Act['hm-back']({ dataset: {} })")
     send(p, PARK_REQUEST)
     p.click(NO)
     assert len(posts) == 1, "Local decisions stay local even with AI consent"

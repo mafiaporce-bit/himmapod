@@ -3121,7 +3121,7 @@ body[data-tab=ask]:not(.hm-front) .hm-hero #lookBtn{display:none}
 .askstar.own{background:radial-gradient(circle at 50% 30%,#27508f,#122450 75%)!important;display:grid;place-items:center}.askstar.own img{width:92%;height:92%;object-fit:contain}
 
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
-body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
+body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]) .hm-controls,body.hm-front #hmAgent#hmAgent.hm-task .hm-choices{display:none!important}
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions):not([data-step=list]).hm-task .hm-row{display:none}
 /* the title starts under the round buttons, and the star makes room for the work */
@@ -4594,7 +4594,7 @@ const Places = {
     p.updated = new Date().toISOString(); return p;
   },
   /** "Save place", or a green "Saved" that opens it */
-  saveBtn(p, act, attrs, label, cls = '') { const s = this.saved(p); return `<button class="btn sm plsave ${s ? 'is-saved' : cls}" data-act="${act}" ${attrs}${s ? ` aria-label="${h(t('mgOpen', { place: p.name }))}"` : ''}>${s ? ICON.check : ICON.plus}<span>${h(s ? t('mgSaved') : label)}</span></button>`; },
+  saveBtn(p, act, attrs, label, cls = '') { const s = this.saved(p); return `<button class="btn sm plsave ${s ? 'is-saved' : cls}" data-act="${act}" ${attrs}${s ? ` aria-label="${h(t('plOpenB', { place: p.name }))}"` : ''}>${s ? ICON.check : ICON.plus}<span>${h(s ? t('plSavedB') : label)}</span></button>`; },
   /** the save buttons on the page follow what is saved; the buttons themselves stay, so the focus stays too */
   sync() { $$('.plsave').forEach(b => { const map = b.dataset.act === 'cmap-save', p = map ? CMap.places.find(x => x.key === b.dataset.key) : this.from(b); if (!p || !!this.saved(p) === b.classList.contains('is-saved')) return; const x = document.createElement('template'); x.innerHTML = this.saveBtn(p, b.dataset.act, '', t(map ? 'cmSaveMine' : 'savePlace'), map ? '' : 'primary'); const n = x.content.firstChild; b.className = n.className; b.innerHTML = n.innerHTML; if (n.hasAttribute('aria-label')) b.setAttribute('aria-label', n.getAttribute('aria-label')); else b.removeAttribute('aria-label'); }); },
   /** a tap on the button: saves once, with the stars; when it is saved already, it opens the place */
@@ -13661,7 +13661,7 @@ Object.entries({
   hi: ['सेव हो गया', 'सेव हो गया: {place}। खोलें।'],
   tl: ['Naka-save na', 'Naka-save na: {place}. Buksan.'],
   ml: ['സേവ് ചെയ്തു', 'സേവ് ചെയ്തു: {place}. തുറക്കൂ.'],
-}).forEach(([l, x]) => Object.assign(STR[l], { mgSaved: x[0], mgOpen: x[1] }));
+}).forEach(([l, x]) => Object.assign(STR[l], { plSavedB: x[0], plOpenB: x[1] }));
 Object.entries({   // these four had only the English words on a place card
   ur: ['جگہ محفوظ کریں', 'جگہ محفوظ ہو گئی', 'نقشے میں کھولیں', 'جانے کا منصوبہ بنائیں', 'میری جگہوں میں محفوظ کریں'],
   hi: ['जगह सेव करें', 'जगह सेव हो गई', 'मैप में खोलें', 'जाने की योजना बनाएँ', 'मेरी जगहों में सेव करें'],

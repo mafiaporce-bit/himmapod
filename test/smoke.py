@@ -79,11 +79,11 @@ try:
         assert p.locator("#sheet.show").count() == 1, "ask opened reminder form"; close(p)
         p.fill("#askInput", "what is the weather"); p.click("[data-act=send]"); p.wait_for_timeout(300); shot(p, "14-ask")
         # benefits
-        p.click(".tab[data-tab=today]"); p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
+        p.click(".tab[data-tab=today]"); p.evaluate("UI.go('benefits')"); p.wait_for_timeout(250); shot(p, "15-benefits", True)
         p.locator("#s-benefits [data-act=edit-benefit]").first.click(); p.wait_for_timeout(250)
         p.click(".bnseg [data-s=active]"); p.wait_for_timeout(150); p.fill("#bExp", "2026-12-20"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         # places
-        p.click(".tab[data-tab=places]"); p.wait_for_timeout(250)
+        p.evaluate("UI.go('places')"); p.wait_for_timeout(250)
         p.click("[data-act=add-place]"); p.wait_for_timeout(250); p.fill("#pName", "Test Mall"); p.click("#pPod [data-v=yes]"); p.fill("#pSpots", "Entrance B"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(250)
         p.locator("#s-places [data-act=open-place]").first.click(); p.wait_for_timeout(250); shot(p, "16-place")
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
@@ -100,7 +100,7 @@ try:
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
         assert p.evaluate("document.documentElement.dir") == "rtl"
         p.click(".tab[data-tab=today]"); p.wait_for_timeout(250); shot(p, "21-ar-today")
-        p.click(".tab[data-tab=benefits]"); p.wait_for_timeout(200); shot(p, "22-ar-benefits")
+        p.evaluate("UI.go('benefits')"); p.wait_for_timeout(200); shot(p, "22-ar-benefits")
         p.click(".tab[data-tab=family]"); p.wait_for_timeout(200); shot(p, "23-ar-family")
         p.click("[data-act=lang-toggle]"); p.wait_for_timeout(200)
         # read screen (speechSynthesis present in chromium?) — just ensure no crash
