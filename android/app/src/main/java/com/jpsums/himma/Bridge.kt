@@ -93,5 +93,59 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun remTest(json: String) { Reminders.test(a, json) }
     /** Parking Finder: open the navigation app with the position. false = that app is not on this phone (the page then opens its website). */
     @JavascriptInterface fun navigate(app: String?, lat: Double, lon: Double, label: String?): Boolean = a.navigate(app ?: "", lat, lon, label ?: "")
+    /** Opens the real app of a service ("app"), or says that it is not on this phone ("none") or not possible ("bad"). Only the apps in Apps.KNOWN. */
+    @JavascriptInterface fun openApp(id: String?, url: String?): String = if (a.canLeave()) Apps.open(a, id ?: "", url ?: "") else "bad"
+    @JavascriptInterface fun hasApp(id: String?): Boolean = Apps.has(a, id ?: "")
+    /** The page of that app in the Play Store */
+    @JavascriptInterface fun getApp(id: String?): Boolean = a.canLeave() && Apps.get(a, id ?: "")
+    /** "My calendar" (Calendar.kt): "ok" or "ask", the permission question, and the events of the next days ("" = not now) */
+    @JavascriptInterface fun calState(): String = if (PhoneCalendar.allowed(a)) "ok" else "ask"
+    @JavascriptInterface fun askCalendar() { a.runOnUiThread { a.askCalendar() } }
+    @JavascriptInterface fun calRead(days: Int): String = if (a.phoneLocked()) "" else PhoneCalendar.read(a, days)
+    /** Android's settings page of this app, to allow something that was refused before */
+    @JavascriptInterface fun appSettings() {
+        a.runOnUiThread { try { a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { } }
+    }
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+}
+
+/**
+ * The apps that Himma may open. The page sends only the short name, never a package name.
+ * Google Play itself could not be read when this list was made (30 December 2026), so each package was
+ * checked in two app catalogues, with the name of its government developer:
+ *   abudhabi.tamm.live  TAMM - Abu Dhabi Government, Department of Government Enablement (apptopia.com, appbrain.com)
+ *   com.deg.mdubai      DubaiNow, Digital Dubai Authority (appbrain.com, appgoblin.info)
+ * Not in the list, because a second source or the service itself could not be confirmed: Salik, RTA Dubai, nol Pay,
+ * Darbi, Digital Sharjah, MOI UAE. Their websites open instead. A new app needs a line here and in <queries>.
+ */
+object Apps {
+    private class Known(val pkg: String, val host: String)
+    private val KNOWN = mapOf(
+        "tamm" to Known("abudhabi.tamm.live", "tamm.abudhabi"),
+        "dubainow" to Known("com.deg.mdubai", "dubainow.dubai.ae"),
+    )
+
+    fun has(a: MainActivity, id: String): Boolean = KNOWN[id]?.let { launch(a, it.pkg) } != null
+
+    private fun launch(a: MainActivity, pkg: String): Intent? = try { a.packageManager.getLaunchIntentForPackage(pkg) } catch (_: Exception) { null }
+
+    fun open(a: MainActivity, id: String, url: String): String {
+        val app = KNOWN[id] ?: return "bad"
+        val start = launch(a, app.pkg) ?: return "none"
+        // a page of one service: the app gets the link first, if it takes its own links
+        val u = try { Uri.parse(url) } catch (_: Exception) { null }
+        val host = u?.host ?: ""
+        if (u != null && u.scheme == "https" && (host == app.host || host.endsWith("." + app.host)) && (u.path ?: "").length > 1) {
+            try { a.startActivity(Intent(Intent.ACTION_VIEW, u).setPackage(app.pkg).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "app" } catch (_: Exception) { }
+        }
+        return try { a.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "app" } catch (_: Exception) { "bad" }
+    }
+
+    fun get(a: MainActivity, id: String): Boolean {
+        val pkg = KNOWN[id]?.pkg ?: return false
+        for (link in listOf("market://details?id=$pkg", "https://play.google.com/store/apps/details?id=$pkg")) {
+            try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) { }
+        }
+        return false
+    }
 }

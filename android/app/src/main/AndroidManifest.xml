@@ -25,6 +25,9 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <!-- "My calendar" (off until someone switches it on): reading only, so Himma knows when the person is busy -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
@@ -35,6 +38,9 @@
         <!-- Parking Finder: the navigation apps -->
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.waze" />
+        <!-- "Open TAMM", "Open DubaiNow": the same list as Apps in Bridge.kt -->
+        <package android:name="abudhabi.tamm.live" />
+        <package android:name="com.deg.mdubai" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
