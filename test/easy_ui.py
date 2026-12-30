@@ -26,7 +26,7 @@ try:
         b = pw.chromium.launch(); p = page(b)
         # --- Today and Himmapod fit on one phone screen; the other pages are short
         bottom = lambda sel: p.evaluate("s => { const e = [...document.querySelectorAll(s)].filter(x => x.offsetParent); return Math.max(...e.map(x => x.getBoundingClientRect().bottom)) + scrollY; }", sel); bar = p.evaluate("document.querySelector('.tabbar').getBoundingClientRect().top")
-        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 90, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; go(p, "services"); assert p.locator("#s-services .eztile[data-act=fs-open]").is_visible(), "Family Support is on Services"
+        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 90, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; go(p, "services"); assert p.locator("#s-services [data-act=fs-open]").is_visible(), "Family Support is on Services"
         go(p, "ask"); assert bottom("#ezActs") <= p.evaluate("document.querySelector('#composer').getBoundingClientRect().top") + 2 and p.locator("#ezActs [data-act=ms-new]").is_visible() and p.locator("#bigMic").is_visible()
         for t, mx in {"benefits": 1360, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
         assert p.locator("#s-family button:visible").count() <= 14
@@ -41,7 +41,7 @@ try:
         # --- small pages: the Back button on the page, and the phone's own Back
         go(p, "today"); p.click("[data-sub=plan]"); p.clock.run_for(200); assert p.inner_text("#s-today .ezhead h1") == "Today's plan" and p.locator("#plan").is_visible(); p.click("[data-act=ez-back]"); time.sleep(.2); p.clock.run_for(200); assert p.locator("#s-today .tdlist").is_visible() and p.evaluate("Overlays.stack.length") == 0
         go(p, "family"); p.click("[data-sub=settings]"); p.clock.run_for(200); p.click("[data-sub=set-look]"); p.clock.run_for(200); assert p.evaluate("Overlays.stack.length") == 2
-        p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.inner_text("#s-family .ezhead h1") == "Settings"; p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.locator("#s-family .ezperson").is_visible()
+        p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.inner_text("#s-family .ezhead h1") == "Settings"; p.evaluate("history.back()"); time.sleep(.3); p.clock.run_for(200); assert p.locator("#s-family .tlme").is_visible()
         p.click("[data-sub=people]"); p.clock.run_for(200); go(p, "today"); time.sleep(.3); assert p.evaluate("[Easy.sub, Overlays.stack.length]") == ["", 0]
         for k in ["set-lang", "set-look", "set-voice", "set-ai", "set-help"]: go(p, "family"); p.evaluate("k => Easy.open(k)", k); p.clock.run_for(200); assert p.locator("#s-family .ezsub button:visible").count() >= 3, k
         # --- things to check: missed, expiring, and gone when done
