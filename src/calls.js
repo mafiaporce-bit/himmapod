@@ -189,7 +189,7 @@ const Call = {
     if (o.st === 'num') return `<div class="klcard">${head}<b class="kltel" dir="ltr">${h(n)}</b>${B('kl-copy', t('klCopy'), 'primary', `data-n="${h(n)}"`)}</div>`;
     if (o.st === 'tap') return `<div class="klcard">${this.sos(n) ? '' : head}<a class="btn block ${this.sos(n) ? 'klsos' : 'primary'}" href="tel:${h(n)}">${ICON.phone}<b dir="auto">${h((c ? this.name(c) : o.name) || '')}</b><span dir="ltr">${h(n)}</span></a></div>`;
     const rel = c && Msg.rel(c), sub = `<p>${h(rel && Does.norm(rel) !== Does.norm(this.name(c)) ? rel : t('klFrom'))}</p>`;
-    if (live) return `<div class="klcard klcall live">${head}${sub}<div class="klnum" role="timer">${h(t('klIn', { n: Soon.left() }))}</div><button type="button" class="btn block klstop" data-act="kl-stop">${h(t('klStop'))}</button>${this.self() ? '' : `<p>${h(t('klGreen'))}</p>`}</div>`;
+    if (live) return `<div class="klcard klcall live">${head}${sub}${Soon.cur.secs ? `<div class="klnum" role="timer">${h(t('klIn', { n: Soon.left() }))}</div>` : ''}<button type="button" class="btn block klstop" data-act="kl-stop">${h(t('klStop'))}</button>${this.self() ? '' : `<p>${h(t('klGreen'))}</p>`}</div>`;
     return `<div class="klcard">${head}${sub}${B('kl-now', t(o.st === 'did' ? 'klAgain' : 'klNow'), '', `data-k="${h(m.ck)}"`)}</div>`;
   },
   /** under the name: the relation, and the last digits when two look the same */

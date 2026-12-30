@@ -343,7 +343,8 @@ const Mic = {
     const expire = () => { const old = r; if (!finish()) return; try { old.abort(); } catch (_) {} this.again = true; Talk.missed(); Cue.play('stop'); Himma.paintVoice?.(); };
     const open = () => {
       const x = new SR(); r = this.rec = x; opened = Date.now();
-      x.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US');
+      x.lang = L() === 'en' ? Heard.tag() : (LOCALES[L()] || 'en-US');   // My English (hear.js)
+      x.maxAlternatives = 5;     // up to 5 guesses: Heard.pick chooses (hear.js)
       x.interimResults = true;   // the words show while the person talks (Live in himma.js)
       x.continuous = long;
       // Reuse browser speech events. No second microphone stream is opened.
@@ -352,11 +353,12 @@ const Mic = {
       x.onresult = e => {
         if (this.rec !== x) return;
         const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
-        words = join(said, text); Wait.words(words); Live.words(words);
+        words = join(said, text); Heard.web(all, said, words); Wait.words(words); Live.words(words);
         if (all.every(y => y.isFinal) && Wait.now(words)) send();
       };
       x.onerror = e => {
         if (this.rec !== x) return;
+        if (e.error === 'language-not-supported' && this.active && Heard.fall()) { x.over = true; try { open(); return; } catch (_) { } }   // this accent is not on the device: once more with en-US, quietly
         if (e.error === 'no-speech' && this.active && x.onresult && Wait.more()) return;   // only silence: onend opens it again
         if (words && this.active && !['network', 'aborted'].includes(e.error) && isOnline()) { send(); return; }   // it could not be opened again: use what was said
         if (!finish() || e.error === 'aborted') return;

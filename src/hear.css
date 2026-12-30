@@ -1,0 +1,32 @@
+/* hear.js: My English, "Did you mean …?", Try again and Fix words, her own yes or no. One look: blue glass, no bright blocks. */
+/* big choices: the languages and My English (first start and Settings, Voice) */
+.hrpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr));gap:10px}
+.hrpick button{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 10px;border-radius:18px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1.04rem;font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.hrpick button[aria-pressed=true]{border-color:var(--night-edge,var(--accent));background:var(--night-fill,var(--accent-soft));color:var(--night-text,var(--ink))}
+#onboard.obnew .hrpick button[aria-pressed=true]{border-color:var(--gold)}
+.hrh2{margin:26px 0 14px;font-size:1.22rem;line-height:1.25;font-weight:650;text-align:center;text-wrap:balance;color:var(--ink)}
+.engrow .hrpick{margin-top:2px}.engrow .hrpick button{min-height:50px;font-size:1rem}
+:root[data-contrast=high] .hrpick button{border:2px solid var(--ink)}:root[data-contrast=high] .hrpick button[aria-pressed=true]{outline:4px solid var(--accent);outline-offset:2px}
+
+/* her question: her sentence, then Yes and No */
+.msask p.hrq{margin-top:2px}
+.msask .acts .btn{min-height:48px}
+
+/* "Did you mean …?" */
+.hrdym{display:grid;gap:10px;margin-top:10px}
+.hrdym button{min-height:52px;padding:10px 14px;border-radius:18px;font:inherit;font-weight:600;line-height:1.3;text-align:start;overflow-wrap:anywhere;color:var(--night-text,var(--ink));background:var(--night-fill,var(--accent-soft));border:1px solid var(--night-edge,var(--line))}
+.hrdym .hropt{font-size:1.06rem}
+.hrdym .hrnone{min-height:46px;text-align:center;font-weight:550;background:none;color:var(--ink-2);border-color:var(--line)}
+:root[data-contrast=high] .hrdym button{border:2px solid var(--ink)}
+
+/* under the last spoken words: Try again, Fix words */
+.hrfix{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-self:flex-end;max-width:100%;margin-top:-6px}
+.hrfix[hidden]{display:none}
+.hrfix button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:15px;font:inherit;font-size:.9rem;font-weight:600;line-height:1.2;color:var(--night-text,var(--ink));background:var(--night-fill,var(--accent-soft));border:1px solid var(--night-edge,var(--line))}
+.hrfix svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-contrast=high] .hrfix button{border:2px solid var(--ink)}
+/* the same on the first Ask page */
+.hrfront{margin:10px auto 0;max-width:30rem;text-align:center}
+.hrfront p{margin:0 0 8px;font-size:1rem;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}.hrfront small{display:block;font-size:.86rem;color:var(--ink-2)}
+.hrfront .hrfix{justify-content:center;align-self:auto;margin-top:0}
+@media(max-width:359px){.hrfix button{padding-inline:10px}.hrpick{gap:8px}}

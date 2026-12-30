@@ -60,6 +60,8 @@ class Bridge(private val a: MainActivity) {
     /** the phone's own ears for one language: is it there, and download it */
     @JavascriptInterface fun offlineCheck(lang: String) { a.runOnUiThread { a.voice.offlineCheck(lang) } }
     @JavascriptInterface fun offlineWords(lang: String) { a.runOnUiThread { a.voice.offlineGet(lang) } }
+    /** our public word list for the phone's ears (Android 13+). Never names of the family, contacts or medicines. */
+    @JavascriptInterface fun knownWords(json: String?) { val j = (json ?: "").take(12000); a.runOnUiThread { a.voice.knownWords(j) } }
     @JavascriptInterface fun stopListening() { a.runOnUiThread { a.voice.stopListening() } }
     @JavascriptInterface fun beep() { a.runOnUiThread { a.voice.beep() } }
     /** The talk is over: listen for "Hey Himma" again and stop showing over the lock screen. */
