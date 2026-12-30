@@ -3822,7 +3822,7 @@ body.hm-chat #hmAgent .hm-orb{transform:none}.hm-stage canvas.hm-orb{will-change
 body.st-small{--st-bg:var(--bg)}
 :root[data-style=aurora]:not([data-contrast=high]) body.st-small{--st-bg:#191d4b}
 :root[data-theme=light]:not([data-contrast=high]) body.st-small{--st-bg:var(--mo-low,#ebf5f7)}
-body.st-small:not(.st-key) #hmAgent::before{content:"";position:absolute;left:calc(var(--st-x) - min(50vw,264px));width:min(100vw,528px);bottom:var(--st-dock);height:calc(var(--st-room) + 40px);background:var(--st-bg);-webkit-mask-image:linear-gradient(#0000,#000d 34px,#000 52px);mask-image:linear-gradient(#0000,#000d 34px,#000 52px)}
+body.st-small:not(.st-key) #hmAgent::before{content:"";position:absolute;left:calc(var(--st-x) - min(50vw,264px));width:min(100vw,528px);bottom:calc(var(--st-dock) - 9px);height:calc(var(--st-room) + 49px);background:var(--st-bg);-webkit-mask-image:linear-gradient(#0000,#000d 34px,#000 52px);mask-image:linear-gradient(#0000,#000d 34px,#000 52px)}
 :root body.st-small #s-ask #composer::before{content:none}
 /* the text ends above her */
 :root body.hm-chat.st-small[data-tab=ask] #app #s-ask{padding-bottom:calc(var(--st-room) + 18px)}
