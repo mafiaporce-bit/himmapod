@@ -41,6 +41,7 @@ const Tiles = {
     voice: ['green', '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a7.500 7.500 0 0 1 0 11"/>'],
     privacy: ['blue', '<rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>'],
     link: ['orange', '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>'],
+    key: ['gold', '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>'],
     help: ['grey', '<circle cx="12" cy="12" r="9"/><path d="M9.600 9.500a2.500 2.500 0 1 1 3.600 2.300c-.9.500-1.200 1-1.200 1.900M12 16.800h.1"/>'],
     ai: ['purple', '<path d="M11 4c.8 4.700 2.300 6.200 7 7-4.700.8-6.200 2.300-7 7-.8-4.700-2.300-6.200-7-7 4.700-.8 6.200-2.300 7-7zM18.500 16v4M16.500 18h4"/>'],
     data: ['blue', '<path d="M12 3.500 5 6v5.500c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6zM9 12l2.200 2.200L15.200 10"/>'],
@@ -70,7 +71,7 @@ const Tiles = {
   MAP: {
     'go-benefits': 'benefits', 'go-places': 'places', 'pk-open': 'parking', 'go-offers': 'offers', 'fs-open': 'support', 'open-board': 'board', 'mc-open': 'mycard', 'hc-open': 'helpme',
     lost: 'lost', 'qr-open': 'qr', 'sub:people': 'people', 'edit-medical': 'medical', 'sub:letters': 'letters', 'fam-open': 'share', 'sub:settings': 'settings',
-    'sub:set-lang': 'lang', 'sub:set-look': 'look', 'sub:set-voice': 'voice', 'sub:set-ai': 'privacy', 'sub:set-conn': 'link', 'sub:set-help': 'help', 'pk-nav': 'home',
+    'sub:set-lang': 'lang', 'sub:set-look': 'look', 'sub:set-voice': 'voice', 'sub:set-ai': 'privacy', 'sub:set-conn': 'link', 'sub:set-help': 'help', 'sub:set-more': 'ai', 'sub:cd-codes': 'key', 'sub:cd-offers': 'offers', 'cd-code': 'key', 'cd-mine': 'key', 'pk-nav': 'home',
     'agent-settings': 'ai', data: 'data', 'tour-start': 'tour', demo: 'share', about: 'help', 'pro-settings': 'reminders', 'wake-settings': 'mic', 'edit-contact': 'person', 'open-doc': 'letters',
     'plan-build': 'job', 'sub:bplan': 'job', 'ms-open': 'job', 'add-place': 'other', 'open-place': 'places', 'sub:plan': 'plan', 'sub:needs': 'reminders', 'look-open': 'face',
   },
