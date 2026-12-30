@@ -200,10 +200,20 @@ const Places = {
   emOf(p) { const x = `${p.area || ''} , ${p.address || ''}`.toLowerCase(); let em = '', at = -1; EMIRATES.forEach(e => { const i = Math.max(x.lastIndexOf(e.toLowerCase()), x.lastIndexOf(EMIRATES_AR[e])); if (i > at) { at = i; em = e; } }); return em; },
   /** the saved place that this one is, or null. Same name, but far away or in another emirate = another branch. */
   saved(o) {
-    const k = this.nameKey(P2.str(o.name, 80)), num = Number.isFinite; if (!k) return null; const lng = o.lng ?? o.lon, em = this.emOf(o);
-    const l = State.get().places.filter(x => { if (this.nameKey(x.name) !== k) return false; if (num(x.lat) && num(x.lng) && num(o.lat) && num(lng)) return Math.hypot((x.lat - o.lat) * 111, (x.lng - lng) * 101) < 2; const e = this.emOf(x); return !e || !em || e === em; });
-    return l.find(x => x.name.toLowerCase() === String(o.name).trim().toLowerCase()) || l[0] || null;
+    const k = this.nameKey(P2.str(o.name, 80)); if (!k) return null;
+    const l = State.get().places.filter(x => this.nameKey(x.name) === k && this.branch(x, o)); if (!l.length) return null;
+    const near = l.filter(x => this.branch(x, o) === 2), best = near.length ? near : l; if (best.some(x => !this.branch(best[0], x))) return best.find(x => !x.area && !Number.isFinite(x.lat)) || null;   // two branches fit and nothing says which one: not sure
+    return best.find(x => x.name.toLowerCase() === String(o.name).trim().toLowerCase()) || best[0];
   },
+  /** Can two places with one name be the same branch? 0 = no, 1 = nothing speaks against it, 2 = the position or the area says so. */
+  branch(a, b) {
+    const num = Number.isFinite, la = a.lng ?? a.lon, lb = b.lng ?? b.lon; if (num(a.lat) && num(la) && num(b.lat) && num(lb)) return Math.hypot((a.lat - b.lat) * 111, (la - lb) * 101) < 2 ? 2 : 0;
+    const ea = this.emOf(a), eb = this.emOf(b); if (ea && eb && ea !== eb) return 0; const wa = this.areaWords(a.area), wb = this.areaWords(b.area), all = (p) => this.areaWords(`${p.area || ''} ${p.address || ''}`), hit = wa.some(w => all(b).includes(w)) || wb.some(w => all(a).includes(w));
+    if (hit) return 2; if (wa.length && wb.length) return 0; return ea && ea === eb ? 2 : 1;
+  },
+  /** the words of the area or address, without the emirate and words like "street" */
+  areaWords(area) { let x = ` ${this.nameKey(area)} `; EMIRATES.forEach(e => [e, EMIRATES_AR[e]].forEach(y => { x = x.replaceAll(` ${this.nameKey(y)} `, ' '); })); return x.split(' ').filter(w => w.length > 2 && !/^(?:street|road|city|island|area|mall|uae|emirates|united|arab|near|شارع|جزيرة|مدينة|منطقة|الامارات|الإمارات)$/.test(w) && !/^\d+$/.test(w)); },
+  same(a, b) { return this.nameKey(a.name) === this.nameKey(b.name) && this.branch(a, b) > 0; },
   /** Adds or updates a saved place by name. Never replaces a known value with "unknown". */
   upsert(o) {
     const st = State.get(); const name = P2.str(o.name, 80); if (!name) return null;
@@ -560,7 +570,7 @@ Act['place-save'] = (el) => { const p = Places.from(el); if (!p) return; const h
 Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visitMsg', { place: p.name })); };
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
-Docs.cur = null;
+Docs.cur = null; Docs.MAX = 20000;   // letters in one text: the server and every family phone can hold this much
 Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && d.kind !== 'medicine') }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
   return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
@@ -576,7 +586,7 @@ Docs.result = function (doc) {
       <div class="sect" style="margin-top:16px"><h2>${t('foundDates')}</h2></div><div class="found" id="dDates"></div>
       <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
     [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
-    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
+    { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } if (tooLong([['#dTitle', 80, 'docTitle'], ['#dText', Docs.MAX, 'docText']])) return false; const o = { title, text, dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
   const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
@@ -586,13 +596,13 @@ Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) 
 Docs.addOnce = (el, title, date, time) => { const has = State.get().reminders.some(r => r.active !== false && r.once && r.date === date && r.time === time && r.title.toLowerCase() === title.toLowerCase()); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
 Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
 Act['doc-explain'] = async () => {
-  const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
+  const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; } if (tooLong([['#dText', Docs.MAX, 'docText']])) return;
   if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
   if (!State.get().settings.aiConsent) { // the consent sheet replaces this one, so keep the letter and reopen it
     const draft = { id: Docs.cur.id, title: $('#dTitle').value, text, explain: Docs.cur.explain, src: Docs.cur.src }; const yes = await Agent.ensureConsent(); Docs.result(draft); if (!yes) return;
   }
   Docs.explaining = true; const cur = Docs.cur; box().innerHTML = `<div class="row" role="status" style="margin-top:12px"><span class="spin"></span><span>${h(t('explaining'))}</span></div>`;
-  try { const r = await Agent.call({ task: 'explain_letter', text: text.slice(0, 20000), context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; cur.src = text.replace(/\s+/g, ' ').trim(); if (Docs.cur === cur && box()) { Docs.explaining = false; cur.paint(); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
+  try { const r = await Agent.call({ task: 'explain_letter', text, context: Agent.context('lite') }); const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty'); cur.explain = ex; cur.src = text.replace(/\s+/g, ' ').trim(); if (Docs.cur === cur && box()) { Docs.explaining = false; cur.paint(); if (r.title && !$('#dTitle').value.trim()) $('#dTitle').value = P2.str(r.title, 80); } }
   catch (e) { console.warn('explain failed', e); if (Docs.cur === cur && box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(e.server ? e.message : t('explainFail'))}</div></div>`; }
   finally { Docs.explaining = false; }
 };
@@ -614,7 +624,7 @@ Docs.fromFile = async function (file) {
   try {
     const payload = isPdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', 0.82).split(',')[1] } };
     const r = await Agent.call({ task: 'explain_letter', context: Agent.context('lite'), ...payload });
-    const ex = Docs.cleanExplain(r); const text = P2.str(r.text, 20000) || (ex ? ex.summary : ''); if (!text) throw new Error('empty');
+    const ex = Docs.cleanExplain(r); const text = P2.str(r.text, 200000) || (ex ? ex.summary : ''); if (!text) throw new Error('empty');
     this.result({ title: P2.str(r.title, 80), text, explain: ex });
   } catch (e) { console.warn('AI read failed', e); if (isPdf) return fail('explainFail'); UI.toast(t('aiReadFail')); return _ocrFromFile.call(this, file); }
 };

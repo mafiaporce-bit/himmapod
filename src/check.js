@@ -15,18 +15,20 @@ const FI = { time: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5
 const FamCheck = {
   /** the facts for one visit: { place, date, time, lat, lng, tiles: [[key, 'y'|'u'|'n']] } */
   make(place, date, time, spot, rid) {
-    place = P2.str(place, 60); if (!place || !isKey(date)) return null; const st = State.get(), P = st.person, own = st.places.find(p => Know.named(place, p.name) || Know.named(p.name, place)), tri = (...l) => { const v = l.find(x => x === 'yes' || x === 'no'); return v === 'yes' ? 'y' : v === 'no' ? 'n' : 'u'; };
-    const fam = Know.spots(place).find(x => x.hit)?.p, v = f => fam ? CMap.verdict(fam, f) : '', here = Offers.all().filter(o => { const n = [].concat(o.name)[0]; return Know.named(place, n) || Know.named(n, place) || Know.words(place).length && Know.words(place).every(w => ` ${Know.norm(n)} `.includes(` ${w} `)); }), says = r => here.some(o => r.test([Offers.en(o.what), ...[].concat(o.how || '').slice(0, 1)].join(' ')));
+    place = P2.str(place, 60); if (!place || !isKey(date)) return null; const st = State.get(), P = st.person, at0 = { area: spot?.area, address: spot?.address, lat: spot?.lat, lng: spot?.lng, name: place }, own = Know.pick(at0, st.places), tri = (...l) => { const v = l.find(x => x === 'yes' || x === 'no'); return v === 'yes' ? 'y' : v === 'no' ? 'n' : 'u'; };
+    const fam = Know.pick(spot || !own ? at0 : { ...own, name: place }, Know.ems(place).flatMap(em => P2.arr(Know.maps[em]?.places).map(p => ({ ...p, em })))), v = f => fam ? CMap.verdict(fam, f) : '', here = Offers.all().filter(o => this.offerAt(o, place)), says = r => here.some(o => r.test([Offers.en(o.what), ...[].concat(o.how || '').slice(0, 1)].join(' ')));
     const clash = Sched.on(date).some(o => o.r.id !== rid && !o.status && o.r.kind !== 'medicine' && !o.r.way && Math.abs((toMin(o.time) ?? 0) - (toMin(time) ?? 0)) < 60), quiet = says(/quiet|calm|sensory/i), chair = says(/wheelchair/i), likesQuiet = P2.arr(P.needs).some(n => ['autism', 'intellectual', 'hearing'].includes(n)), tiles = [['time', clash ? 'n' : 'y']];
     if (quiet && (likesQuiet || !chair)) tiles.push(['quiet', 'y']); else if (chair) tiles.push(['chair', 'y']);
     tiles.push(['park', tri(own?.pod, v('pod'), spot?.pod)], ['door', tri(own?.entrance, v('entrance'), spot?.entrance)]);
     const at = [spot, own, fam && { lat: fam.lat, lng: fam.lon }].find(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lng)); return { place, date, time, tiles, ...(at ? { lat: at.lat, lng: at.lng } : {}) };
   },
+  /** an offer of this very place: "Yas Mall wheelchairs" for Yas Mall, "SeaWorld Yas Island" for SeaWorld */
+  offerAt(o, place) { const plain = n => P2.str(n, 90).replace(/\b(?:Yas|Saadiyat|Al Maryah|Al Reem) Island\b/gi, ' ').replace(/ (?:parking|wheelchairs?|quiet hours?|entry|tickets?)$/i, ''), v = { name: plain(place) }; return [...[].concat(o.name), o.spot].filter(Boolean).some(n => Know.is(v, { name: plain(n), em: o.em })); },
   /** the visit that a job planned, if it planned one */
   of(m) {
     if (!m || m.undone) return null; if (m.check !== undefined) return m.check; let add = null, name = '';
     m.trail.forEach(r => r.calls.forEach(c => { const i = c.input || {}; if (c.name === 'add_reminder' && isKey(i.date) && /"done":true/.test(String(c.result)) && i.kind !== 'therapy' && i.kind !== 'renewal') add = i; if (c.name === 'save_place' && i.name) name = i.name; if (!name && c.name === 'check_parking_map' && i.name) name = i.name; }));
-    const o = add?.offer && Offers.get(add.offer); if (o) name = [].concat(o.name)[0]; const spot = P2.arr(m.spots).find(s => name ? Know.named(s.name, name) || Know.named(name, s.name) : true); name = name || spot?.name || ''; if (!add || !name) return m.status === 'done' ? (m.check = null) : null;
+    const o = add?.offer && Offers.get(add.offer); if (o) name = [].concat(o.name)[0]; const said = `${P2.str(add?.title, 90)} ${P2.str(add?.notes, 300)}`, l = P2.arr(m.spots), one = name ? null : l.filter(s => Know.named(said, s.name)), spot = name ? Know.pick({ name }, l) : one.length ? Know.pick({ name: one[0].name }, one) : l.every(s => Know.is(l[0], s)) ? l[0] : null; name = name || spot?.name || ''; if (!add || !name) return m.status === 'done' ? (m.check = null) : null;
     const time = P2.time(add.time) || '09:00', r = State.get().reminders.find(x => x.once && x.date === add.date && x.time === time && x.title === P2.str(add.title, 90)); return (m.check = this.make(name, add.date, time, spot, r?.id));
   },
   when(c) { return `${c.date === todayKey() ? t('today') : fmtDate(c.date, { abs: true })}, ${fmtTime(c.time)}`; },
@@ -77,7 +79,7 @@ Act['way-go'] = el => { let w; try { w = JSON.parse(el.dataset.w); } catch (e) {
 Act['way-later'] = el => { Speech.stop(); const b = el.closest('.fchk'); b?.querySelector('.fca')?.remove(); b?.querySelector('.msgq')?.remove(); };
 Act['way-told'] = el => {
   const st = State.get(), r = st.reminders.find(x => x.id === el.dataset.id), v = el.dataset.v; if (!r?.way) return; r.way.told = true;
-  if (v) { const p = st.places.find(x => Know.named(r.way.place, x.name) || Know.named(x.name, r.way.place)); if (p) p.pod = v; else Actions.apply([{ type: 'save_place', name: r.way.place, pod: v, entrance: 'unknown', lift: 'unknown', toilet: 'unknown' }]); UI.toast(t('wyThanks'), 4500, v === 'yes' ? { label: t('cmSend'), fn: () => CMap.open() } : undefined); }
+  if (v) { const w = { name: r.way.place, lat: r.way.lat, lng: r.way.lng }, p = Know.pick(w, st.places); if (p) p.pod = v; else Actions.apply([{ type: 'save_place', ...w, pod: v, entrance: 'unknown', lift: 'unknown', toilet: 'unknown' }]); UI.toast(t('wyThanks'), 4500, v === 'yes' ? { label: t('cmSend'), fn: () => CMap.open() } : undefined); }
   State.save(); UI.render();
 };
 /* the reminder "Time to go" has the way in it: on Today and in its own sheet */
@@ -94,8 +96,8 @@ Act['way-told'] = el => {
   const _f = Mission.finish; Mission.finish = function (m) { const r = _f.apply(this, arguments); const c = FamCheck.of(m); if (c) { const b4 = Actions.snap(); Way.remind(c); m.ops = (m.ops || []).concat(Undo.diff(b4)); } return r; }; }
 /* in the talk: a visit that was added there */
 { const _p = Chat.push; Chat.push = function (m) {
-  if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), place = r && (P2.arr(m.places)[0]?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
-    if (place) { m.check = FamCheck.make(place, r.date, r.time, P2.arr(m.places).find(p => p.name === place), r.id); if (m.check) { m.places = []; const b4 = Actions.snap(); Way.remind(m.check); const u = State.get().undo; if (u && u.id === m.undoId) u.ops.push(...Undo.diff(b4)); } } }
+  if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), seen = P2.arr(m.places), hit = r && (seen.find(p => Know.named(`${r.title} ${r.notes || ''}`, p.name)) || (seen.length === 1 ? seen[0] : null)), place = r && (hit?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
+    if (place) { m.check = FamCheck.make(place, r.date, r.time, hit && Know.pick({ name: hit.name }, seen), r.id); if (m.check) { m.places = []; const b4 = Actions.snap(); Way.remind(m.check); const u = State.get().undo; if (u && u.id === m.undoId) u.ops.push(...Undo.diff(b4)); } } }
   return _p.apply(this, arguments);
 };
   const _h = Chat.html; Chat.html = function (m) { let x = _h.apply(this, arguments); if (m.check) x = x.replace(/(<span id="reply-\d+">[\s\S]*?<\/span>)/, (a) => a + FamCheck.html(m.check)); return x; };

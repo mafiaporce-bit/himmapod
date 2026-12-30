@@ -17,7 +17,7 @@ const FS_STR = {
     openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
     privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
     noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
-    saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
+    sameNote: 'This was changed in two places. Both texts are kept.', childGone: 'This child was deleted in another window. Nothing was saved.', saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
     back: 'Back', close: 'Close', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', done: 'Done', start: 'Start', optional: 'optional',
     forChild: 'For: {name}', switchChild: 'Switch child', child: 'Child {n}', noChild: 'No child added yet',
     // dashboard
@@ -352,6 +352,8 @@ const FSDB = {
   },
   all() { return this.tx('profiles', 'readonly', st => st.getAll()).then(r => r || []); },
   put(p) { return this.tx('profiles', 'readwrite', st => st.put(JSON.parse(JSON.stringify(p)))); },
+  /** Read the newest version and write in one step, so another window cannot save in between. make(newest) gives what is written, or null = write nothing. */
+  change(id, make) { let out = null; return this.tx('profiles', 'readwrite', st => { const r = st.get(id); r.onsuccess = () => { out = make(r.result || null); if (out) st.put(out); }; return null; }).then(() => out); },
   del(id) { return this.tx('profiles', 'readwrite', st => st.delete(id)); },
   getMeta(k) { return this.tx('meta', 'readonly', st => st.get(k)); },
   setMeta(k, v) { return this.tx('meta', 'readwrite', st => st.put(v, k)); },
@@ -374,6 +376,24 @@ const FSDB = {
   },
 };
 
+const copyOf = (x) => JSON.parse(JSON.stringify(x));
+/** b = what both windows started from, m = mine, t = the other one. Every change of both stays. When both wrote another text in the same box, both texts stay (told = say so). */
+function fsMerge(b, m, t, told, key = '') {
+  if (sameJSON(m, t) || sameJSON(t, b)) return m; if (sameJSON(m, b)) return t;
+  if (isObj(m) && isObj(t)) { b = isObj(b) ? b : {}; const out = {}; new Set([...Object.keys(m), ...Object.keys(t)]).forEach(k => { const im = k in m, it = k in t; if (im && it) out[k] = fsMerge(b[k], m[k], t[k], told, k); else if (im ? !(k in b) || !sameJSON(m[k], b[k]) : !(k in b) || !sameJSON(t[k], b[k])) out[k] = im ? m[k] : t[k]; }); return out; }
+  if (Array.isArray(m) && Array.isArray(t)) {
+    b = Array.isArray(b) ? b : []; const ids = (a) => a.every(x => isObj(x) && x.id);
+    if (ids(m) && ids(t) && ids(b)) {
+      const by = (a) => new Map(a.map(x => [x.id, x])), M = by(m), T = by(t), B = by(b), gone = (x) => B.has(x.id) && sameJSON(x, B.get(x.id));
+      return [...m.filter(x => T.has(x.id) || !gone(x)).map(x => T.has(x.id) ? fsMerge(B.get(x.id), x, T.get(x.id), told, key) : x), ...t.filter(x => !M.has(x.id) && !gone(x))];
+    }
+    const left = (a, c) => { const r = c.map(sorted); return a.filter(x => { const i = r.indexOf(sorted(x)); if (i < 0) return true; r.splice(i, 1); return false; }); };   // a without c
+    const out = [...left(m, left(b, t)), ...left(left(t, b), left(m, b))]; return key === 'log' ? out.sort((x, y) => String(x.date).localeCompare(String(y.date))) : out;
+  }
+  if (typeof m === 'string' && typeof t === 'string' && ['helps', 'before', 'noticed', 'after', 'helped', 'note'].includes(key)) { if (t.includes(m)) return t; if (m.includes(t)) return m; told(); return `${t}\n${m}`; }
+  return m;
+}
+
 const FS = {
   el: null, view: 'home', arg: null, profiles: [], pid: null, loaded: false, cat: '', from: '', to: '', rep: null, cv: null, timer: null,
   enabled() { try { return localStorage.getItem('himma.fs') !== 'off'; } catch (e) { return true; } },
@@ -384,11 +404,30 @@ const FS = {
   load() { return this.loading || (this.loading = this.loadNow()); },   // one load, even when Today and Family Support ask together
   async loadNow() {
     await FSDB.open();
-    try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
+    try { this.profiles = (await FSDB.all()).sort((a, b) => String(a.created).localeCompare(String(b.created))); this.profiles.forEach(p => this.base.set(p.id, copyOf(p))); this.pid = await FSDB.getMeta('active'); } catch (e) { this.profiles = []; }
     if (!this.cur()) this.pid = this.profiles[0] ? this.profiles[0].id : null;
     this.loaded = true;
   },
-  async save(p) { p = p || this.cur(); if (!p || !this.profiles.includes(p)) return; try { await FSDB.put(p); } catch (e) { UI.toast(ft('saveFail')); } },
+  base: new Map(),   // each child as it was last read or saved here: what is different now was changed in this window
+  /** Saves the child. Another window may have saved too: both changes stay. true = it is saved. */
+  async save(p) {
+    p = p || this.cur(); if (!p || !this.profiles.includes(p)) return false; if (!FSDB.db) return true;   // this browser keeps nothing: the page says so at the top
+    const was = this.base.get(p.id); let gone = false, both = false;
+    try {
+      await FSDB.change(p.id, now => {
+        const b = this.base.get(p.id); if (!now && b) { gone = true; return null; }
+        const all = now && b ? fsMerge(b, copyOf(p), now, () => { both = true; }) : copyOf(p); if (all.runs.length > 300) all.runs = all.runs.slice(-300); adopt(p, copyOf(all)); this.base.set(p.id, copyOf(all)); return all;
+      });
+    } catch (e) { if (was) this.base.set(p.id, was); else this.base.delete(p.id); UI.toast(ft('saveFail')); return false; }
+    if (gone) { this.profiles = this.profiles.filter(x => x !== p); this.base.delete(p.id); if (this.pid === p.id) { this.pid = this.profiles[0]?.id || null; this.clearDrafts(); if (this.isOpen()) this.go('profiles'); } UI.toast(ft('childGone'), 6000); return false; }
+    if (both) UI.toast(ft('sameNote'), 6000); return true;
+  },
+  /** what another window saved meanwhile */
+  async fresh() {
+    if (!FSDB.db) return; let l; try { l = await FSDB.all(); } catch (e) { return; } const ids = new Set(l.map(x => x.id));
+    l.forEach(x => { const p = this.profiles.find(y => y.id === x.id), b = this.base.get(x.id); if (!p) this.profiles.push(x); else if (sameJSON(p, b)) adopt(p, copyOf(x)); else return; this.base.set(x.id, copyOf(x)); });
+    this.profiles = this.profiles.filter(p => ids.has(p.id) || !this.base.has(p.id)); if (!this.cur()) this.pid = this.profiles[0]?.id || null;
+  },
   /** the only way to change the child: drafts typed for one child are never shown for another */
   setActive(id) { if (id !== this.pid) this.clearDrafts(); this.pid = id; FSDB.setMeta('active', id).catch(() => { }); },
   clearDrafts() {
@@ -400,8 +439,8 @@ const FS = {
   /** deletes every child, record and draft without asking. Promise<boolean>: true only when it is really gone; false = nothing saved was deleted */
   async wipeSilent() {
     await this.load(); const keep = this.profiles, pid = this.pid;
-    this.clearDrafts(); this.profiles = []; this.pid = null;   // first out of memory, so nothing can save a record again meanwhile
-    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; }
+    this.clearDrafts(); this.profiles = []; this.pid = null; const base = this.base; this.base = new Map();   // first out of memory, so nothing can save a record again meanwhile
+    let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; this.base = base; }
     if (this.isOpen()) { this.view = 'profiles'; this.render(); } else if (this.el) this.el.innerHTML = '';
     return ok;
   },
@@ -421,7 +460,7 @@ const FS = {
     if (!this.el) { const d = document.createElement('div'); d.id = 'fsv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', ft('title')); document.body.appendChild(d); this.el = d; }
     this.el.classList.add('show'); document.body.classList.add('fs-open');   // shown at once (Back and focus handling see it open)
     Pro.collapse();
-    await this.load(); if (!this.isOpen()) return;
+    await this.load(); await this.fresh(); if (!this.isOpen()) return;
     this.go(view || (this.cur() ? 'home' : 'profiles'), arg);
   },
   close() { if (!this.el) return; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
@@ -602,7 +641,7 @@ const FS = {
       read(); const name = P2.str(d.name, 40); const steps = d.steps.map(s => ({ id: s.id, tpl: s.tpl, icon: s.icon, name: P2.str(s.name, 40), mins: s.mins })).filter(s => s.name);
       if (!name) { UI.toast(ft('needName')); $('#fsRName').focus(); return; } if (!steps.length) { UI.toast(ft('needStep')); ($('#fsSN0') || $('#fsAddStep')).focus(); return; }
       const p = this.cur(); const clean = { id: d.id, key: d.key, icon: d.icon, name, steps }; const i = p.routines.findIndex(x => x.id === d.id);
-      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); this.save(p); this.draft = null; this.go('routines'); this.notice(ft('saved'));
+      if (i >= 0) p.routines[i] = clean; else p.routines.push(clean); const done = this.save(p); this.draft = null; this.go('routines'); done.then(ok => { if (ok && this.view === 'routines') this.notice(ft('saved')); });
     });
     const del = $('#fsRDel'); if (del) del.addEventListener('click', () => UI.sheet(ft('delRoutineQ', { name: d.name }), '', [{ label: ft('cancel') }, { label: ft('del'), cls: 'danger', onClick: () => { const p = this.cur(); p.routines = p.routines.filter(x => x.id !== d.id); this.save(p); this.draft = null; setTimeout(() => this.go('routines'), 50); } }]));
   },
@@ -820,10 +859,10 @@ const FS = {
       <div class="fsrange"><div class="field"><label for="fsNDate">${h(ft('date'))}</label><input class="input" type="date" id="fsNDate" value="${n ? n.date : todayKey()}" max="${todayKey()}"></div><div class="field"><label for="fsNTime">${h(ft('time'))}</label><input class="input" type="time" id="fsNTime" value="${n ? n.time : this.nowHM()}"></div></div>
       ${ta('before', ft('qBefore'))}${ta('noticed', ft('qNoticed'))}${ta('after', ft('qAfter'))}${ta('helped', ft('qHelped'))}`,
       [...(n ? [{ label: ft('del'), cls: 'danger', onClick: () => { setTimeout(() => this.confirmDel(ft('delNoteQ'), () => { p.notes = p.notes.filter(x => x.id !== n.id); this.save(p); this.go('notes'); }), 250); } }] : []), { label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
-        const v = {}; ['before', 'noticed', 'after', 'helped'].forEach(k => { v[k] = P2.str($('#fsN_' + k).value, 1000); }); if (!Object.values(v).some(Boolean)) { UI.toast(ft('needOne')); return false; }
+        const v = {}; ['before', 'noticed', 'after', 'helped'].forEach(k => { v[k] = $('#fsN_' + k).value.trim(); }); if (!Object.values(v).some(Boolean)) { UI.toast(ft('needOne')); return false; }
         const date = isKey($('#fsNDate').value) ? $('#fsNDate').value : todayKey(); const time = P2.time($('#fsNTime').value) || this.nowHM();
         if (n) Object.assign(n, v, { date, time }); else p.notes.push({ id: uid(), date, time, ...v });
-        this.save(p); setTimeout(() => { if (this.view === 'notes' || !n) { this.go('notes'); this.notice(ft('saved')); } }, 50);
+        const done = this.save(p); setTimeout(async () => { const ok = await done; if (this.cur() !== p) return; if (this.view === 'notes' || !n) { this.go('notes'); if (ok) this.notice(ft('saved')); } }, 50);
       } }]);
   },
   moodSheet(id) {
@@ -833,9 +872,9 @@ const FS = {
       <div class="field" style="margin-top:10px"><label for="fsMNote">${h(ft('moodNote'))}</label><textarea class="input" id="fsMNote" rows="2" maxlength="500" dir="auto">${h(m ? m.note : '')}</textarea></div>`,
       [...(m ? [{ label: ft('del'), cls: 'danger', onClick: () => { setTimeout(() => this.confirmDel(ft('delMoodQ'), () => { p.moods = p.moods.filter(x => x.id !== m.id); this.save(p); this.go('notes'); }), 250); } }] : []), { label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
         if (!mood) { UI.toast(ft('mood')); return false; }
-        const date = isKey($('#fsMDate').value) ? $('#fsMDate').value : todayKey(); const time = P2.time($('#fsMTime').value) || this.nowHM(); const note = P2.str($('#fsMNote').value, 500);
+        const date = isKey($('#fsMDate').value) ? $('#fsMDate').value : todayKey(); const time = P2.time($('#fsMTime').value) || this.nowHM(); const note = $('#fsMNote').value.trim();
         if (m) Object.assign(m, { mood, date, time, note }); else p.moods.push({ id: uid(), mood, date, time, note });
-        this.save(p); setTimeout(() => { this.go('notes'); this.notice(ft('saved')); }, 50);
+        const done = this.save(p); setTimeout(async () => { const ok = await done; if (this.cur() !== p) return; this.go('notes'); if (ok) this.notice(ft('saved')); }, 50);
       } }]);
     $$('.fsmood').forEach(b => b.addEventListener('click', () => { mood = b.dataset.v; $$('.fsmood').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }));
   },
@@ -857,10 +896,11 @@ const FS = {
   },
   bindSensory() {
     const first = this.el.querySelector('.fssense summary'); if (first) first.setAttribute('data-focus', '');
-    $('#fsSensSave').addEventListener('click', () => {
+    $('#fsSensSave').addEventListener('click', async () => {
       const p = this.cur(); const sv = {};
-      $$('#fsv textarea[data-area]').forEach(t2 => { const items = t2.value.split('\n').map(x => P2.str(x, 80)).filter(Boolean).slice(0, 20); if (!items.length) return; (sv[t2.dataset.area] = sv[t2.dataset.area] || {})[t2.dataset.k] = items; });
-      p.sensory = sv; p.helps = P2.str($('#fsHelps').value, 1500); this.save(p); this.notice(ft('saved'), '#fsSensSave');
+      $$('#fsv textarea[data-area]').forEach(t2 => { const items = t2.value.split('\n').map(x => x.trim()).filter(Boolean); if (!items.length) return; (sv[t2.dataset.area] = sv[t2.dataset.area] || {})[t2.dataset.k] = items; });
+      p.sensory = sv; p.helps = $('#fsHelps').value.trim(); const mine = copyOf(p), ok = await this.save(p); if (this.view !== 'sensory' || this.cur() !== p) return;
+      if (!sameJSON(mine, p)) this.render(); if (ok) this.notice(ft('saved'), '#fsSensSave');   // drawn again only when another window had added something
     });
   },
   goalSheet(id) {
@@ -979,7 +1019,7 @@ Act['fs-act-reset'] = (el) => { if (FS.timer) { clearInterval(FS.timer); FS.time
 Act['fs-act-skip'] = () => { if (FS.timer) { clearInterval(FS.timer); FS.timer = null; } FS.go('acts'); FS.notice(ft('skipOk')); };
 Act['fs-act-tried'] = (el) => {
   const id = el.dataset.id; UI.sheet(ft('tried'), `<div class="field"><label for="fsTNote">${h(ft('triedNote'))}</label><textarea class="input" id="fsTNote" rows="2" maxlength="300" dir="auto"></textarea></div>`,
-    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); FS.save(p); setTimeout(() => { FS.go('acts'); FS.notice(ft('triedSaved')); }, 50); } }]);
+    [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => { const p = FS.cur(); p.acts.push({ aid: id, date: todayKey(), note: P2.str($('#fsTNote').value, 300) }); if (p.acts.length > 300) p.acts.splice(0, p.acts.length - 300); const done = FS.save(p); setTimeout(async () => { const ok = await done; if (FS.cur() !== p) return; FS.go('acts'); if (ok) FS.notice(ft('triedSaved')); }, 50); } }]);
 };
 Act['fs-note-new'] = () => FS.noteSheet();
 Act['fs-note-edit'] = (el) => FS.noteSheet(el.dataset.id);

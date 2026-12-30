@@ -143,16 +143,16 @@ const Mission = {
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
-        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); m.spots = [...P2.arr(m.spots), ...places.map(p => ({ name: p.name, lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance }))].slice(-8); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
+        try { const r = await Agent.call({ task: 'places', query: q, context: { lang: L() } }, 30000); const places = P2.arr(r.places).slice(0, 4).map(Places.clean).filter(p => p.name); m.spots = [...P2.arr(m.spots), ...places.map(p => ({ name: p.name, address: P2.str(p.address, 120), lat: p.lat, lng: p.lng, pod: p.pod, entrance: p.entrance }))].slice(-8); return R({ places: places.map(p => ({ name: p.name, address: p.address, pod_parking: p.pod, step_free_entrance: p.entrance, accessible_toilet: p.toilet, note: p.note || undefined, source: p.source })), note: places.length ? 'Map data. Tell the family to confirm on arrival.' : 'Nothing found.' }); }
         catch (e) { return R({ error: 'Place search is not available right now.' }); }
       }
       case 'check_parking_map': {
         const q = P2.str(inp.name, 80); const em = EMIRATES.includes(st.person.emirate) ? st.person.emirate : 'Abu Dhabi'; this.log(m, 'look', t('msLook_check_parking_map', { q }), why, { n: 'check_parking_map' });
         try {
           const c = this.mapCache; let places; if (c && c.em === em && Date.now() - c.at < 300000) places = c.places; else { const j = await CMap.call('GET', null, em); places = P2.arr(j.places); this.mapCache = { em, at: Date.now(), places }; }
-          const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); const nq = norm(q); const words = nq.split(' ').filter(w => w.length > 2);
-          const hits = places.filter(p => { const nn = norm(p.name); return nq && (nn.includes(nq) || nq.includes(nn) || (words.length && words.filter(w => nn.includes(w)).length >= Math.min(2, words.length))); }).slice(0, 3);
-          return R({ emirate: em, found: hits.map(p => ({ name: p.name, area: p.area || undefined, families: p.n, pod_parking: CMap.verdict(p, 'pod'), step_free_entrance: CMap.verdict(p, 'entrance'), lift: CMap.verdict(p, 'lift'), accessible_toilet: CMap.verdict(p, 'toilet'), pod_bays: p.where || undefined, disputed: P2.arr(p.disputed).length ? p.disputed : undefined })), note: hits.length ? 'Reported by families; can change. Confirm on arrival.' : 'No family has checked this place on the shared map yet.' });
+          const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); const nq = norm(q);
+          const hits = places.filter(p => { const nn = norm(p.name); return nq && (nn.includes(nq) || nq.includes(nn) || Know.named(q, p.name) || Know.named(p.name, q)); }).slice(0, 3);
+          return R({ emirate: em, found: hits.map(p => ({ name: p.name, area: p.area || undefined, families: p.n, pod_parking: CMap.verdict(p, 'pod'), step_free_entrance: CMap.verdict(p, 'entrance'), lift: CMap.verdict(p, 'lift'), accessible_toilet: CMap.verdict(p, 'toilet'), pod_bays: p.where || undefined, disputed: P2.arr(p.disputed).length ? p.disputed : undefined })), note: hits.length ? 'Reported by families; can change. Confirm on arrival. Use it only when name and area are the place that is meant.' : 'No family has checked this place on the shared map yet.' });
         } catch (e) { return R({ error: 'The shared map is not reachable right now.' }); }
       }
       case 'open_guide': {

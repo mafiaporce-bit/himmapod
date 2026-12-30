@@ -68,6 +68,12 @@ function cleanPhone(s) { const x = latin(s).replace(/[^\d+\s()-]/g, ' ').replace
 /** a short buzz. Browsers block it (and complain) before the first tap. */
 function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } }
 
+/** Before "Saved": is a text longer than what can be kept? Then it says so above that box, and the form stays open with everything in it. F = [[box, letters, name of the field], …] */
+function tooLong(F) {
+  $$('#sheetBody .merr').forEach(x => x.remove()); const n = ([q, max]) => ($(q) ? $(q).value.trim().length : 0) - max, long = F.filter(f => n(f) > 0); if (!long.length) return false;
+  long.forEach(f => $(f[0]).insertAdjacentHTML('beforebegin', `<p class="merr" role="alert">${h(t('sfLong', { what: t(f[2]), n: n(f) }))}</p>`)); $(long[0][0]).focus({ preventScroll: true }); $('#sheetBody .merr').scrollIntoView({ block: 'start' }); return true;
+}
+
 /* ---------- two tabs on one device ---------- */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const sorted = (v) => JSON.stringify(v, (k, x) => isObj(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x);
