@@ -1,0 +1,25 @@
+{
+  "w": { "voices": ["flux-sienna-en"], "lines": {
+    "n1": "But behind every paper, there is a person.",
+    "p1": "A man who cannot see the screen.",
+    "p2": "A girl, who finds the world too loud.",
+    "p3": "A woman who uses a wheelchair.",
+    "p4": "A boy who speaks with pictures.",
+    "p5": "A man who walks his own way.",
+    "p7": "They have the determination. The world should make it easier.",
+    "n2": "This is Himma. An AI agent for People of Determination, and for the people who love them.",
+    "q1": "He does not need to see the screen. He just talks.",
+    "q1b": "He can stop her at any time. And she listens.",
+    "q2": "She says one sentence.",
+    "q2b": "Himma makes the plan. She checks it. And she says what she does not know yet.",
+    "q3": "Accessible parking, before she leaves home.",
+    "q4": "He has no words today. But he still has a voice.",
+    "q4b": "He learns with games. And his morning goes in small steps.",
+    "q5": "Too loud? One sign asks for a quiet place, in English and in Arabic.",
+    "q6": "The support is there. Now he can find it, with the official links.",
+    "q7": "And the people who love them, carry less.",
+    "g1b": "Because no one should have to do this alone."
+  } },
+  "m": { "voices": ["flux-sean-en"], "lines": { "p6": "People of Determination.", "m9": "Made for People of Determination." } },
+  "u": { "voices": ["flux-cliff-en"], "speed": 1.0, "lines": { "u2m": "Himma, wait." } }
+}
