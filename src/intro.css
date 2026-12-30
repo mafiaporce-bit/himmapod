@@ -1,0 +1,11 @@
+/* The opening video (intro.js). The dark blue is there from the first moment, so the empty page never shows before it. */
+#intro{position:fixed;inset:0;z-index:2147483000;overflow:hidden;opacity:1;transition:opacity .4s;background:linear-gradient(#00102a 0,#001432 12%,#01193b 30%,#021a3e 45%,#04163b 62%,#04133a 75%,#030e2e 88%,#020a25);animation:inGone 0s 9s forwards}
+#intro.out{opacity:0;pointer-events:none}
+#intro :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+#intro.play :is(video,img){opacity:1}
+#intro button{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:none;opacity:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#intro button:focus{outline:none}
+/* the page did not start: never stay in front of it */
+@keyframes inGone{to{visibility:hidden}}
+/* wide screens: the whole picture in the middle, and its sides melt into the same dark blue */
+@media(min-aspect-ratio:3/4){#intro{background:linear-gradient(#010c26 0,#000d2a 12%,#01102f 25%,#021233 38%,#04153b 50%,#081643 62%,#091441 76%,#061035 88%,#040c29) 0 0/50.1% 100% no-repeat,linear-gradient(#01132f 0,#011b3c 12%,#022247 25%,#022249 38%,#011d42 50%,#011535 62%,#00102d 76%,#010c27 88%,#01091f) 100% 0/50% 100% no-repeat #04153b}#intro :is(video,img){object-fit:contain;inset-inline:auto;left:50%;width:56.25vh;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}}

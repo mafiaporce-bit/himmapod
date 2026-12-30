@@ -1,0 +1,8 @@
+/* the hand of dots (hand.js) and the soft glow of the button it taps */
+.hmhand{position:absolute;z-index:5;pointer-events:none;max-width:none}
+#hmAgent .gtsee{position:relative}
+#hmAgent .gtsee::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:0 0 0 1.5px #7fd0ff,0 0 20px #4fb4ff8c,inset 0 0 16px #4fb4ff52}
+#hmAgent .gtsee.hand-on::after{opacity:1}
+:root[data-theme=light] #hmAgent .gtsee::after{box-shadow:0 0 0 1.5px #2f8fe0,0 0 20px #2f8fe08c,inset 0 0 14px #2f8fe038}
+:is(body.nomove,body.still) #hmAgent .gtsee::after{display:none}
+@media(prefers-reduced-motion:reduce){#hmAgent .gtsee::after{display:none}}

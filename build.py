@@ -72,7 +72,7 @@ for source in ("himma-actions.js", "himma-face.js", "task.js", "smalltalk.js", "
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
 for name in NEW:
     if (SRC / (name + ".js")).exists(): js += f"\n/* ================= {name}.js ================= */\n" + (SRC / (name + ".js")).read_text()
-for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
+for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg"), ("intro.mp4", "video/mp4"), ("intro.webp", "image/webp")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)
 # The dark blue page of the agent gets the dark colours from the same two lists as dark mode (the light look: day.css)
