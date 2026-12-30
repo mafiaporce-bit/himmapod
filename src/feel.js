@@ -44,7 +44,7 @@ const Feel = (() => {
   }
   const does = (k, who) => bot({ feel: 'do', k, who, text: who === 'me' ? DO[k][0] : THEY[k], choices: [] });
   const safe = who => bot({ feel: 'safe', who, text: '', q: who === 'me' ? t('feSafeQ') : 'Is everyone safe right now?', say: who === 'me' ? t('feSafeQ') : 'Is everyone safe right now?', choices: [] });
-  const next = (k, who) => k === 'person' ? safe(who) : k === 'hurts' && Does.get('pain') ? null : k === 'hurts' ? bot({ feel: 'do', k: 'hurts', who, text: 'I’m sorry it hurts. Show someone where it hurts.', choices: [] }) : does(k, who);
+  const next = (k, who) => k === 'person' ? safe(who) : k === 'hurts' && typeof Everyday !== 'undefined' ? null : k === 'hurts' ? bot({ feel: 'do', k: 'hurts', who, text: 'I’m sorry it hurts. Show someone where it hurts.', choices: [] }) : does(k, who);
   /** the new step takes the place of the old one, like the calm steps */
   function put(m, voice) { const c = State.get().chat; if (c.slice(-1)[0]?.feel && c.slice(-1)[0].role === 'bot') c.pop(); Chat.push(m); Calm.mark(); if (UI.tab !== 'ask') UI.go('ask'); Himma.leave(); UI.renderAsk(); if (voice) Chat.saySoon(m); arm(); return m; }
   const start = (a, voice) => { const m = a.why ? next(a.why, a.who) : ask(a); return m ? put(m, voice) : pain(); };

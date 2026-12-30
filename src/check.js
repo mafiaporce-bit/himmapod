@@ -180,7 +180,7 @@ const Help = (() => {
   const menu = k => ({ ...bot(k), text: Q[k].lead || '', q: Q[k].q, say: Q[k].say || Q[k].q, choices: [] });
   const list = (k, x) => ({ ...bot('do', { top: k, x }), text: k === 'calm' ? 'I’m sorry it is hard right now. I’m here. Let’s take one small step.' : '', q: 'What do you want to do?', say: k === 'calm' ? 'I’m sorry it is hard right now. I’m here. Let’s take one small step. You can write to someone you trust, call someone, or do something calm.' : `Here is what we can do. What do you want to do?` });
   return {
-    I, rows, Q,
+    I, rows, Q, near,
     /** an open cry for help, or help with one of these things. Everything more exact goes to the AI as before. */
     hear(text) {
       if (L() !== 'en') return null; const s = Small.tidy(text).replace(/^(?:(?:hey|hi|hello|ok|please) )?(?:himm?a )?/, '').replace(/ (?:please|himm?a)$/, '');
