@@ -82,7 +82,7 @@ const Call = {
   /** the relations in the words of a contact. sure = nothing else is said ("Mom", not "Sami's mom" or "mother in law") */
   rels(c) { const r = Does.norm(Msg.rel(c)) || Does.norm(c.name), w = r.replace(/^my /, '').split(' '), k = w.map(x => this.kin(x)).filter(Boolean); return { r, k, sure: w.length === 1, law: /\bin law\b/.test(r) }; },
   /** how a name sounds: Shama, Shamma and Shema are written the same */
-  sound(x) { return x.normalize('NFD').replace(/\p{M}/gu, '').replace(/ph/g, 'f').replace(/kh|ck|q|c(?!h)/g, 'k').replace(/z/g, 's').replace(/ee|ie|y|i/g, 'i').replace(/oo|ou|u|o/g, 'u').replace(/e/g, 'a').replace(/(.)\1+/g, '$1').replace(/(?<=.)h$/, ''); },
+  sound(x) { return x.normalize('NFD').replace(/\p{M}/gu, '').replace(/ph/g, 'f').replace(/kh|ck|q|c(?!h)/g, 'k').replace(/z/g, 's').replace(/ee|ie|y|i/g, 'i').replace(/oo|ou|u|o/g, 'u').replace(/e/g, 'a').replace(/(.)\1+/g, '$1').replace(/(?<=.)h$|(?<=[aiu])h(?=[^aiu])/g, ''); },
   far(a, b) { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } } return d[b.length]; },
   one1(l) { const s = new Set(); return l.filter(c => { const k = P2.wa(c.phone) || this.digits(c.phone); return !s.has(k) && s.add(k); }); },
   find(q0) {

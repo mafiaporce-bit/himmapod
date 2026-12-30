@@ -10,7 +10,7 @@ Object.assign(STR.en, {
   doOpen: 'Opening {name}.', doStart: 'Let’s start: {name}.', doPlan: 'I’ll remind you. When it is time, tap “Start now”.', doTime: 'What time?', doNow: 'Start now', doBack: 'Change it back', doAgain: 'Open again', doGoneT: 'OK, it is back.',
   doCanT: 'I can do this for you', doCan: 'I can do many things. Just say it, or tap one.', doCanAll: 'See everything', doCanNote: 'Say it in your own words. These are only examples.', doTry: 'Say', doHelpQ: 'What do you need right now?', doAmb: 'Call an ambulance', doPol: 'Call the police', doLost: 'I am lost', doFam: 'Call my family', doSign: 'Show a help sign', doMore: 'Something else',
   doCheck: 'Please check it. Then press Save.', doWrote: 'I wrote it in the form. Please check it, then press Save.', doStay: 'I wrote it in the medical page. It stays on this phone. Please check it, then press Save.', doChild: 'First tell me who it is for.', doLock: 'Please unlock the phone first.',
-  doShareT: 'Share Himmapod', doShareS: 'It is free. Send the link to your family or a friend.', doShareM: 'Himmapod helps People of Determination and their families in the UAE: plans, reminders, benefits, parking and letters. It is free:', doCopy: 'Copy the link', doCopied: 'Copied',
+  doShareT: 'Share Himmapod', doShareR: 'Here you can share it.', doShareS: 'It is free. Send the link to your family or a friend.', doShareM: 'Himmapod helps People of Determination and their families in the UAE: plans, reminders, benefits, parking and letters. It is free:', doCopy: 'Copy the link', doCopied: 'Copied',
   doPlanned: 'In your plan', doPast: 'That time is over. Please say another time.',
 });
 const Does = (() => {
@@ -110,8 +110,8 @@ const Does = (() => {
     { id: 'message', g: 'talk', name: 'Write a message', say: 'Tell Mom we will be late', fill: true, ai: false },
     { id: 'talkboard', g: 'talk', name: 'Talk board', say: 'Open the talk board', re: /\b(?:(?:talk(?:ing)?|communication|speech|speaking) board|board to talk|pictures that (?:talk|speak))\b/, at: true, run: act('open-board') },
     { id: 'community', g: 'talk', name: 'Community', say: 'Open Community', re: /\b(?:community|family posts|what families (?:found|say))\b/, run: act('go-community') },
-    { id: 'share-app', g: 'talk', name: 'Share the app', say: 'Share the app with my family', re: /\b(?:(?:share|send)(?: the| this| my)?(?: himma(?:pod)?)? (?:app|link|himmapod|himma)|app link)\b/, no: /\b(?:plan|code|location)\b/, bare: true, run: () => shareApp() },
-    { id: 'share-plan', g: 'talk', name: 'Share the plan with family', say: 'Share the plan with my family', re: /\b(?:(?:share|send) (?:the |my |our |this )?(?:plan|schedule|reminders|calendar)|family (?:sharing|code)|join (?:my |the )?family|share (?:this |it )?with (?:my |the )?family|connect (?:my )?family)\b/, bare: true, run: act('fam-open') },
+    { id: 'share-app', g: 'talk', name: 'Share the app', say: 'Share the app with my family', re: /\b(?:(?:share|send)(?: the| this| my)?(?: himma(?:pod)?)? (?:app|link|himmapod|himma)|app link)\b/, no: /\b(?:plan|code|location)\b/, bare: true, reply: () => t('doShareR'), run: () => shareApp() },
+    { id: 'share-plan', g: 'talk', name: 'Share the plan with family', say: 'Share the plan with my family', re: /\b(?:(?:share|send) (?:the |my |our |this )?(?:plan|schedule|reminders|calendar)|family (?:sharing|code)|join (?:my |the )?family|share (?:this |it )?with (?:my |the )?family|connect (?:my )?family)\b/, bare: true, reply: () => t('doShareR'), run: act('fam-open') },
     { id: 'family', g: 'talk', name: 'Family', say: 'Open the Family page', re: /\bfamily\b/, no: /family support|call|message/, run: tab('family') },
     // find
     { id: 'benefits', g: 'find', name: 'Benefits', say: 'Open benefits', re: /\b(?:benefits?|cards? and permits?)\b/, run: act('go-benefits') },
