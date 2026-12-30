@@ -20,6 +20,10 @@ def page(b, w=360, hh=740):
     p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/agent", handle); p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.clock.run_for(600); p.click("[data-act=ob-demo]"); p.clock.run_for(1300)
     p.evaluate("Pro.hide(); State.get().settings.nowCard = false; State.get().settings.aiConsent = true; State.save()"); return p
 def go(p, t): p.evaluate(f"UI.go('{t}')"); p.clock.run_for(400); time.sleep(.1)
+def until(p, js):   # the pretend server answers in real time, the page has a pretend clock
+    end = time.time() + 6
+    while time.time() < end and not p.evaluate(js): p.clock.run_for(200); time.sleep(.1)
+    p.clock.run_for(300)
 WIDE = """() => { const W = innerWidth, bad = []; document.querySelectorAll('.ezmain *, .ezsub *, #ezActs *, #composer *, .tabbar *, #sheet.show *').forEach(e => { if (!e.offsetParent || e.closest('.scene,.band,svg,#askSky,.pic')) return; const r = e.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) bad.push(e.className || e.tagName); }); return [...new Set(bad)]; }"""
 try:
     with sync_playwright() as pw:
@@ -47,8 +51,9 @@ try:
         # --- things to check: missed, expiring, and gone when done
         go(p, "today"); assert "2 waiting" in p.inner_text("#s-today .need"); p.click("#s-today .need"); p.clock.run_for(200); assert "Missed at" in p.inner_text("#s-today .ezsub") and "expires" in p.inner_text("#s-today .ezsub")
         # --- search results and a finished plan are shown
-        go(p, "places"); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); p.clock.run_for(600); time.sleep(.4); assert p.locator("#s-places .pcard").first.is_visible() and "Yas Mall" in p.inner_text("#s-places .ezsearch"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-search.png"))
-        go(p, "benefits"); p.click("[data-act=plan-build]"); p.clock.run_for(600); time.sleep(.4); p.clock.run_for(300); assert p.locator("#s-benefits .plan-item").first.is_visible(); assert p.locator("#s-benefits .eznext").count() == 1
+        go(p, "places"); p.fill("#plQ", "Yas Mall"); p.click("[data-act=place-search]"); until(p, "!!document.querySelector('#s-places .pcard')"); assert p.locator("#s-places .pcard").first.is_visible() and "Yas Mall" in p.inner_text("#s-places .ezsearch"); p.screenshot(path=str(OUT / f"{SCHEME}-ez-search.png"))
+        go(p, "benefits"); p.click("[data-act=plan-build]"); until(p, "!!document.querySelector('#s-benefits .plan-item')"); assert p.locator("#s-benefits .ezsub .plan-item").first.is_visible(), "the finished plan opens on its own page"
+        p.click("#s-benefits [data-act=ez-back]"); time.sleep(.2); p.clock.run_for(300); assert p.locator("#s-benefits .eznext:visible").count() == 1 and p.locator("#s-benefits .plan-item:visible").count() == 0; p.click("#s-benefits [data-sub=bplan]"); p.clock.run_for(300); assert p.locator("#s-benefits .plan-item").first.is_visible(), "and it can be opened again"
         # --- six languages, very big letters and a 320 px phone: nothing sticks out, no missing words
         for l in ["en", "ar", "tl", "hi", "ur", "ml"]:
             assert p.evaluate("l => Object.keys(STR.en).filter(k => k.startsWith('ez') && !STR[l][k])", l) == [], l

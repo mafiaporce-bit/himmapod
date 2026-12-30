@@ -30,7 +30,8 @@ try:
         p.click("[data-act=ob-next]"); p.wait_for_timeout(200); p.click("[data-act=ob-around]"); p.wait_for_timeout(400)
         assert p.locator("#onboard.show").count() == 0, "onboarding closes"
         assert p.evaluate("State.get().user.name") == "Mariam" and p.evaluate("State.get().person.emirate") == "Abu Dhabi"
-        p.click("#whoCard [data-act=edit-person]"); p.wait_for_timeout(350); p.fill("#ppName", "Omar"); p.fill("#ppAge", "7"); p.click("#ppNeeds [data-n=autism]"); p.click("#ppNeeds [data-n=speech]"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)
+        p.click("#whoCard [data-act=edit-person]"); p.wait_for_timeout(350); p.fill("#ppName", "Omar"); p.fill("#ppAge", "7"); p.click("#ppNeeds [data-n=autism]"); p.click("#ppNeeds [data-n=speech]"); assert p.evaluate("State.get().person.name") == "", "saved only with Save"; p.click("[data-act=person-save]"); p.wait_for_timeout(500)
+        assert "Omar" in p.inner_text("#s-family .ppnm"), "Save shows the profile"; p.click(".tab[data-tab=today]"); p.wait_for_timeout(300)
         assert p.locator("#whoCard").count() == 0, "the card goes when there is a name"
         st = p.evaluate("JSON.parse(localStorage.getItem('himma.v1'))")
         assert st["person"]["name"] == "Omar" and set(st["person"]["needs"]) == {"autism", "speech"}, st["person"]

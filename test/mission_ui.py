@@ -81,12 +81,16 @@ try:
         ask = p.locator("#msView .msask").inner_text(); assert "Stop the regular reminder" in ask and "Speech therapy" in ask and "The old days end" in ask, ask
         log = p.locator("#msView .mslog").inner_text(); assert "Looked at the plan for the next 7 days" in log and "Added reminder: Speech therapy" in log and "First I look at the plan." in log, log
         st = state(p); assert sum(1 for r in st["reminders"] if r["title"] == "Speech therapy") == 2 and next(r for r in st["reminders"] if r["id"] == old["id"]).get("active", True) is True, "stop waits for the OK"
-        p.click("#msView [data-act=ms-yes]"); wait_for(p, "!!document.querySelector('#msView .msdone')"); p.wait_for_timeout(200); shot(p, "03-done", True)
-        view = p.locator("#msView").inner_text()
+        p.click("#msView [data-act=ms-yes]"); wait_for(p, "!!document.querySelector('#msView .nejob .nedone')"); p.wait_for_timeout(200); shot(p, "03-done", True)
+        # 5.0: one simple page: Done, one line, the message; the rest is closed and opens with a tap
+        view = p.locator("#msView").inner_text(); assert "Done!" in view and "Speech therapy is now on Mondays" in view and "Not sent yet" in view, view
+        assert p.locator("#msView details").count() == 3 and p.locator("#msView details[open]").count() == 0 and "Stopped the regular" not in view, view
+        for x in ["What to bring and do (2)", "More ideas", "What I did and why"]: p.locator("#msView details > summary", has_text=x).click()
+        assert p.locator("#msView .choices .choice").inner_text() == "Plan the first visit"; view = p.locator("#msView").inner_text(); shot(p, "03b-open", True)
         assert "Speech therapy is now on Mondays" in view and "Bring the PoD card" in view and "Stopped the regular reminder: Speech therapy" in view, view
         assert "I never change medicine" in view and view.count("Not done") >= 2, "medicine refused twice"
         assert "Opened the guide" in view and "Checked the shared parking map" in view and "Wrote a message for Ahmed" in view, view
-        assert "wa.me/971500000002" in p.locator("#msView .draft a").get_attribute("href"), "draft goes to Ahmed's WhatsApp, not sent"
+        assert "wa.me/971500000002" in p.locator("#msView .draft a.wa").get_attribute("href"), "draft goes to Ahmed's WhatsApp, not sent"
         st = state(p); assert next(r for r in st["reminders"] if r["id"] == old["id"])["active"] is False
         new = [r for r in st["reminders"] if r["title"] == "Speech therapy" and r["id"] != old["id"]]; assert len(new) == 1 and new[0]["days"] == [1, 3] and new[0]["time"] == "16:30", new
         assert not any(r["kind"] == "medicine" and r["title"] == "Morning pill" for r in st["reminders"]) and len(st["reminders"]) == n_rem + 1
