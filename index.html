@@ -13847,6 +13847,7 @@ function navRow() { const d = document.createElement('div'); d.className = 'ezli
 /* ================= quiet.js ================= */
 /* Himmapod — the speaker button on the Ask page: Himma's voice off or on.
    Off = she never talks by herself (answers, questions, tasks, the morning briefing). She still listens and writes the answer.
+   It lasts for this visit only: when the app is opened again, or after half an hour away, her voice is on again, so nobody finds her silent by surprise.
    A tap on "Listen" still reads one answer. Reminders that are due, the emergency card and "I am lost" always keep their voice.
    On the other pages the same button reads the page aloud, as before. */
 Object.entries({
@@ -13876,6 +13877,11 @@ const Quiet = {
 { const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }
 Act['chat-voice'] = () => { Quiet.toggle(); Quiet.chat(); Himma.paintVoice?.(); };
 { const r = UI.renderAsk; UI.renderAsk = function () { const x = r.apply(this, arguments); Quiet.chat(); return x; }; const g = UI.go; UI.go = function () { const x = g.apply(this, arguments); Quiet.chat(); return x; }; }
+{ // a new visit starts with her voice on
+  let away = 0; const back = () => { const st = State.get(); if (!st || st.settings.quiet !== true) return; st.settings.quiet = false; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', back); else back();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 1800000) back(); });
+}
 
 /* ================= magic.js ================= */
 /* Himmapod — the small magic when something is saved ("Save place").
