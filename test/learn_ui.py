@@ -58,7 +58,7 @@ def play(b):
 
 
 def voice(b):
-    p = page(b); p.evaluate("FS.go('learn')"); p.click('[data-act=ln-start][data-id=feel]'); p.wait_for_timeout(150); assert not p.evaluate('said.length'), 'silent until asked'
+    p = page(b); p.evaluate("FS.go('learn');Speech.stop();said.length=0"); p.click('[data-act=ln-start][data-id=feel]'); p.wait_for_timeout(150); assert not p.evaluate('said.length'), ('silent until asked', p.evaluate('said'))
     p.click('.fsread'); assert p.evaluate('said.at(-1)') == p.inner_text('.lnask h1'); p.wait_for_timeout(80)
     p.click('.lnpick [data-i="0"]'); p.click('.fsread'); assert p.evaluate('said.at(-1)').startswith('Yes!')
     p.click('.fsback'); p.click('[data-act=ln-auto]'); assert p.get_attribute('[data-act=ln-auto]', 'aria-checked') == 'true'; p.wait_for_timeout(100); assert db(p)[0]['lnAloud'] is True

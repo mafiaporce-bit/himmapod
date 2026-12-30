@@ -130,7 +130,7 @@ const Does = (() => {
     { id: 'helpsign', g: 'help', name: 'Help sign for staff', say: 'Show the help sign', re: /\b(?:(?:help|staff) (?:sign|card)|sign for (?:the )?staff)\b/, run: act('hc-open') },
     { id: 'qr', g: 'help', name: 'Emergency QR code', say: 'Show the QR code', re: /\b(?:emergency )?qr(?: code)?\b/, ai: false, run: act('qr-open') },
     // me
-    { id: 'mycard', g: 'me', name: 'My PoD card', say: 'Show my card', re: /\b(?:(?:my|his|her|our|sons?|daughters?|the) (?:pod |p o d |people of determination |determination )?card|(?:pod|determination) card)\b/, no: /\b(?:get|apply|need|want|renew|how|help|emergency|bank|find|book|read)\b/, run: act('mc-open') },
+    { id: 'pod-card', g: 'me', name: 'My PoD card', say: 'Show my card', re: /\b(?:(?:my|his|her|our|sons?|daughters?|the) (?:pod |p o d |people of determination |determination )?card|(?:pod|determination) card)\b/, no: /\b(?:get|apply|need|want|renew|how|help|emergency|bank|find|book|read)\b/, run: act('mc-open') },
     { id: 'person', g: 'me', name: 'Personal details', say: 'Change the personal details', re: /\b(?:(?:personal|persons?) (?:details?|info(?:rmation)?|data|page|profile)|profile|(?:sons?|daughters?|childs?) (?:details?|info(?:rmation)?|profile|page))\b/, run: act('edit-person') },
     { id: 'medical', g: 'me', name: 'Medical information', say: 'Open the medical information', re: /\b(?:medical (?:info(?:rmation)?|details?|page|card|data|record|notes?)|allerg(?:y|ies)(?: list)?|blood (?:type|group))\b/, run: act('edit-medical') },
     // settings
