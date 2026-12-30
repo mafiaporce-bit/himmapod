@@ -1,0 +1,87 @@
+/* The Aurora style (aurora.js): dark blue and violet with slow northern lights, or a soft sunrise in the light look. The Star style changes nothing here.
+   Also the two cards that choose the style. High contrast keeps its own plain page: only the orb is different there. */
+.sygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.sycard{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-height:158px;padding:10px 8px 13px;border:1.5px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.sycard b{font-size:1.08rem;font-weight:650}.sycard>span:not(.sypic){font-size:.86rem;color:var(--ink-2)}
+.sypic{display:grid;place-items:center;width:100%;height:84px;margin-bottom:7px;border-radius:15px;background:linear-gradient(#0a1534,#1a3a72);overflow:hidden}.sypic>*{width:68px;height:68px}
+.sy-aurora .sypic{background:radial-gradient(70% 34% at 24% 30%,#46e1c880,#46e1c800),radial-gradient(80% 36% at 80% 64%,#cd5fdc80,#cd5fdc00),radial-gradient(90% 40% at 50% 50%,#6e78ff70,#6e78ff00),linear-gradient(#0c1030,#1c1e4d)}
+.sycard em{position:absolute;top:15px;inset-inline-end:14px;width:26px;height:26px;border-radius:50%;display:none;place-items:center;background:#fff;color:#0b3f8f}.sycard em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.sycard[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.sycard[aria-pressed=true] em{display:grid}
+:root[data-contrast=high] .sycard{border:3px solid var(--line)}:root[data-contrast=high] .sycard[aria-pressed=true]{outline:4px solid var(--accent);outline-offset:2px}
+
+/* ---------- Himma is the orb ---------- */
+:root[data-style=aurora]{
+  & #lookBtn{display:none!important}
+  & .hm-stage canvas.hm-orb.hm-orb{filter:none}
+  & .askstar,& .askstar.own{background:none!important;border-color:#8fa6e8;overflow:hidden;isolation:isolate}
+  & .askstar::before{content:"";position:absolute;inset:0;z-index:-2;background:#141a44;border-radius:50%}
+  & .askstar::after{content:"";position:absolute;inset:5px;z-index:-1;background:var(--orb) center/contain no-repeat;border-radius:50%;animation:au-turn 40s linear infinite}
+  & body.hm-chat .askstar::after{inset:2px}
+  & .tab.mid.active .askstar{border-color:#8debdd;box-shadow:0 0 0 4px #8debdd22,0 0 26px -2px #7fb4ff99,0 10px 24px -8px #000a}
+  & .hm-no-canvas::before{inset:14%;background:var(--orb) center/contain no-repeat}& .hm-stage.hm-no-canvas .hm-fallback{display:none}
+}
+:root[data-style=aurora] body.nomove .askstar::after{animation:none}
+@media(prefers-reduced-motion:reduce){:root[data-style=aurora] .askstar::after{animation:none}}
+@media(min-width:900px){:root[data-style=aurora] .askstar::before{background:none}:root[data-style=aurora] .askstar{width:42px!important;height:42px!important;position:relative!important;inset:auto!important}:root[data-style=aurora] .askstar::after{inset:0}}
+@keyframes au-turn{to{transform:rotate(360deg)}}
+
+/* a place is saved: one calm glow, never on and off */
+.au-glow{position:fixed;z-index:42;pointer-events:none;opacity:0;box-shadow:0 0 0 2px #9fd8ff,0 0 26px 5px #8fb4ffb0;animation:au-glow 2s ease-in-out}
+@keyframes au-glow{0%,100%{opacity:0}40%{opacity:.9}}
+
+/* ---------- the sky ---------- */
+.au-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+:root[data-style=aurora]:not([data-contrast=high]){
+  & #sky{display:block;position:fixed;inset:0;height:auto;z-index:-1;pointer-events:none;max-width:none;overflow:hidden}
+  & #sky .hm-sky-dots,& #hmAgent .hm-sky-dots,& .mo-sky{display:none!important}
+  & #app{background:none}
+}
+:root[data-style=aurora][data-theme=dark]:not([data-contrast=high]){
+  --bg:#0f1438;--surface:#191f4c;--surface-2:#242b60;--line:#363f7c;--accent-soft:#2a3372;--info-bg:#232b62;--warn-bg:#33335c;--sky1:#0c1030;--sky2:#131a45;--sky3:#1c1e4d;
+  --night-fill:#28407a;--night-edge:#8debdd80;--night-text:#e2f6ff;--night-glow:inset 0 0 17px #7fb4ff14,0 3px 24px #6f7dff24;--accent:#b4d7ff;--accent-2:#c6e0ff;--ink-2:#d6dff7;--ink-3:#c6d0ee;
+  /* the Ask page sets the dark colours again on #app (himma.css), so they are needed there too */
+  & body[data-tab=ask] :is(#app,#nowcard,.credit),& #onboard.hm-start{--bg:#0f1438;--surface:#191f4c;--surface-2:#242b60;--line:#363f7c;--accent-soft:#2a3372;--info-bg:#232b62;--warn-bg:#33335c;--sky1:#0c1030;--sky2:#131a45;--sky3:#1c1e4d; --night-fill:#28407a;--night-edge:#8debdd80;--night-text:#e2f6ff;--night-glow:inset 0 0 17px #7fb4ff14,0 3px 24px #6f7dff24;--accent:#b4d7ff;--accent-2:#c6e0ff;--ink-2:#d6dff7;--ink-3:#c6d0ee;}
+  & #sky{background:
+    radial-gradient(circle,#dce8ffb0 0 .8px,#dce8ff00 1.5px) 31px 47px/211px 263px,radial-gradient(circle,#dce8ff80 0 .6px,#dce8ff00 1.2px) 127px 151px/173px 227px,radial-gradient(circle,#cfe0ffa0 0 1.1px,#cfe0ff00 1.9px) 83px 211px/389px 419px,
+    linear-gradient(#0c1030,#131a45 60%,#1c1e4d)}
+  & body,& body[data-tab=ask],& body.hm-front[data-tab=ask]{background:#131a45}
+  & body.hm-front #hmAgent#hmAgent{background:none}
+  & body.hm-chat[data-tab=ask]{--hm-sky:#0c1030;--hm-cloud:#141b48;background:none}
+  --mo-page:linear-gradient(#0c1030,#131a45 60%,#1c1e4d);
+  & .au-sky{opacity:.66}& body.hm-front .au-sky{opacity:.92}
+  & body.hm-chat.hm-chat[data-tab=ask] #app :is(.topbar,#s-ask #hmAgent){background:var(--mo-page) 0 0/100% 100vh no-repeat}
+  & body.hm-chat.hm-chat[data-tab=ask] #s-ask #hmAgent{background:var(--mo-page) 0 calc(-1*var(--hm-nav,68px))/100% 100vh no-repeat}
+  & body.hm-chat .au-sky{opacity:.36}
+  & body.hm-chat[data-tab=ask] #s-ask #hmAgent:not(.hm-prompt)::after{content:"";position:absolute;inset-inline:0;top:100%;height:18px;background:linear-gradient(#0e1235,#0e123500);pointer-events:none}
+  & body.hm-chat #s-ask #composer{background:linear-gradient(#181d4b00,#181d4bf2 14px,#1a1d4c)}
+  & body:not([data-tab=ask]) .topbar{background:linear-gradient(#0c1030f5 72%,#0c103000)}
+  &:not(.scrolled) body:not([data-tab=ask]) .topbar{background:none;box-shadow:none}
+  &.scrolled body[data-tab=community] .topbar{background:#0c1030}
+  & :is(.card:not(.flat),.ezmain>.list,.hero,.ezlist,.ezrow.solo,.eztile,.ofcard,.ofcats button,.ofoff,.eznext,.ezsearch .input,.brief,.alert.warn,.tdcard){background-color:#1c235ac7!important;box-shadow:inset 0 0 0 1px #a9b8ff33!important}
+  & .eztile.red{background:#b3223c!important}
+  & .tabbar{background:#101434;border-color:#ffffff14}
+  & body[data-tab] .tabbar .inner .tab.mid.active{color:#9ff0e4}
+  & body.hm-front #hmAgent .hm-hero .hm-voice .hm-state{background:#9ff0e42b;border:1.5px solid #8debdd;color:#eafffb;box-shadow:none}
+  & body.hm-front #hmAgent .hm-hero .hm-voice .hm-state svg{color:#9ff0e4}
+  & body.hm-front #hmAgent:not(.hm-prompt,.hm-suggestions) .hm-row button{opacity:1;background:#ffffff17!important;border-color:#ffffff40!important}
+  & #onboard{background:radial-gradient(70% 16% at 18% 24%,#46e1c84d,#46e1c800),radial-gradient(90% 18% at 74% 34%,#6e78ff59,#6e78ff00),radial-gradient(80% 15% at 30% 46%,#cd5fdc40,#cd5fdc00),linear-gradient(#0c1030,#131a45 60%,#1c1e4d)!important}
+  & #onboard .hm-sky-dots{opacity:.35}
+  & #fsv{background:linear-gradient(#0c1030,#131a45 60%,#1c1e4d) #131a45;--line:#363f7c;--surface:#191f4c}
+}
+/* the soft sunrise */
+:root[data-style=aurora][data-theme=light]:not([data-contrast=high]){
+  --mo1:#cbe5fc;--mo2:#e3e8fd;--mo3:#f6ebf8;--mo4:#ffeadb;--top:#cbe5fc;
+  --bg:#f3eefb;--ink:#14204a;--ink-2:#36406a;--ink-3:#454f78;--line:#d9dcf0;--surface-2:#f1f1fb;--on-sky:#14204a;--on-sky2:#27377a;--sky1:#cbe5fc;--sky2:#e3e8fd;--sky3:#ffeadb;--accent:#0a48a2;--accent-soft:#e4eafc;--title:#14204a;--slogan-green:#03524a;
+  --mo-low:#f8eaf0;
+  & .hm-stage canvas.hm-orb.hm-orb[data-mode]{filter:none}
+  & .askstar{border-color:#5a78d8;box-shadow:0 8px 18px -8px #14406e99}& .askstar::before{background:#f4f7ff}
+  & .tab.mid.active .askstar{border-color:#5b52c8;box-shadow:0 0 0 4px #7a86f533,0 8px 18px -8px #14406e99}
+  & body.hm-chat .au-sky{opacity:.45}
+  & body.hm-front #hmAgent .hm-hero .hm-voice:not([data-mode=listening]) .hm-state{background:#4a4fc4;border:1.5px solid #4a4fc4;color:#fff;box-shadow:0 10px 24px -12px #2b2f8f}
+  & .btn.primary{background:#4448b8;color:#fff}
+  & .eztile.blue{background:linear-gradient(145deg,#4c6fd8,#5b49b8)}
+  & #onboard{background:radial-gradient(80% 18% at 20% 22%,#84c8ff80,#84c8ff00),radial-gradient(90% 18% at 78% 40%,#ffbea080,#ffbea000),radial-gradient(90% 20% at 30% 60%,#ceb2fa80,#ceb2fa00),linear-gradient(#cbe5fc,#e3e8fd 34%,#f6ebf8 62%,#ffeadb)!important}
+  & #fsv{background:linear-gradient(#d9ebfd,#efeafb 55%,#ffeee2) #efeafb}
+}
+/* wide screens: no lights behind a talk, so its column is not seen */
+@media(min-width:520px){:root[data-style=aurora]:not([data-contrast=high]) body.hm-chat.hm-chat .au-sky{opacity:0}}
