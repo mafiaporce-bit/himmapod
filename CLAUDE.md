@@ -139,6 +139,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 5. Ask Jim, then push to `main`. Check that the Netlify deploy is ready for that commit and the Android build is green.
 
 ## Jim's rules
+- **PREVIEW ONLY (Jim has had to repeat this):** when he reports a problem, add it to one list and answer in a few lines. Show a preview if there is something to see. Do NOT fix until he says "fix all". Do NOT run any test or check until he says "do the test and go live". English only for now: no work on the other languages.
 - Split big changes into Part 1 and Part 2, delivered one after the other.
 - Before each change, suggest the model and effort (OH = Opus High, OM = Opus Medium) and wait for his OK. Ask if he wants a preview first or straight away.
 - "SPF" = show preview first: show the change and wait for his OK before applying it.
