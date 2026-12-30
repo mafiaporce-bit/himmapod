@@ -6,7 +6,7 @@ import json, sys
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]; SCHEME = sys.argv[1] if len(sys.argv) > 1 else 'light'
 SAID = json.loads((ROOT / 'src/voice/sentences.json').read_text(encoding='utf8')); NET = []; ERR = []
-PHONE = """window.ph=[];Object.defineProperty(window,'speechSynthesis',{value:{getVoices(){return[]},cancel(){},speak(u){ph.push(u.text);setTimeout(()=>{u.onstart&&u.onstart();u.onend&&u.onend()},20)}}});"""
+PHONE = """window.ph=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,'speechSynthesis',{value:{getVoices(){return[{lang:'en-US',name:'own voice',localService:true},{lang:'ar-AE',name:'own voice',localService:true}]},cancel(){},speak(u){ph.push(u.text);setTimeout(()=>{u.onstart&&u.onstart();u.onend&&u.onend()},20)}}});"""
 APP = """window.calls=[];const rec=n=>(...a)=>{calls.push([n,...a])};window.HimmaAndroid=Object.fromEntries(['speak','stopSpeaking','listen','stopListening','beep','endConversation','askMic','pauseWake','bargeStart','bargeStop'].map(n=>[n,rec(n)]));
 Object.assign(HimmaAndroid,{wakeStatus:()=>JSON.stringify({state:'ready',percent:100,wanted:true,running:true}),micAllowed:()=>true,canOverlay:()=>true,batteryOk:()=>true,version:()=>'2.1.9'});"""
 # The Android app asks its server, when it opens, what is switched on. That is all: plain questions without a text.

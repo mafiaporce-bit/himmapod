@@ -9,7 +9,7 @@ srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind"
 buf = io.BytesIO(); w = wave.open(buf, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b"\0\0" * 1600); w.close(); WAV = buf.getvalue()   # 0.2 s of silence
 errors = []; posts = []; mode = {"on": True, "fail_after": 99}
 ANDROID = re.search(r'FAKE = """(.*?)"""', (ROOT / "test" / "android_ui.py").read_text(), re.S).group(1).replace("speak: rec('speak'),", "speak: rec('speak'), pauseWake: rec('pauseWake'),").encode().decode("unicode_escape", "ignore")
-SPY = "window.__said = []; if (window.speechSynthesis) { speechSynthesis.speak = (u) => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }; speechSynthesis.cancel = () => {}; }"
+SPY = "window.__said = []; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; if (window.speechSynthesis) { speechSynthesis.getVoices = () => [{ lang: 'en-US', name: 'own voice', localService: true }, { lang: 'ar-AE', name: 'own voice', localService: true }]; speechSynthesis.speak = (u) => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); }; speechSynthesis.cancel = () => {}; }"
 def voice(r):
     q = r.request; hd = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
     if q.method == "OPTIONS": return r.fulfill(status=204, headers=hd)
