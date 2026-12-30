@@ -14808,7 +14808,7 @@ Object.assign(STR.en, {
   hmT: 'Himma can help more', hmS: 'Calendar, WhatsApp', hmFoot: 'The calendar is off until you turn it on.',
   cdT: 'My calendar', cdS: 'She sees when you are busy', cdWeb: 'Only in the Android app', cdQ: 'Let Himma see your calendar?', cdA: 'She only looks. She changes nothing.', cdB: 'Names of events stay on this phone.', cdAny: 'You can turn it off anytime', cdYes: 'Yes', cdNo: 'No',
   cdOn: 'Himma can see when you are busy.', cdOff: 'The calendar is off.', cdRef: 'That is okay. Himma will not look at your calendar.', cdSet: 'Changed your mind? Allow it in the phone settings: Permissions, then Calendar.', cdOpen: 'Open phone settings', cdAll: 'All day', cdEv: 'Event', cdNew: 'Please update the app first', cdLab: 'From your calendar',
-  waT: 'WhatsApp', waA: 'Open WhatsApp right away', waAs: 'You asked for the message, so it opens at once', waB: 'Show me the message first', waBs: 'You check it, then you say yes', waQ: 'When you ask for a message', waFoot: 'You always press send in WhatsApp yourself.', waGo: 'Opening WhatsApp. Just press send.', waTap: 'Tap WhatsApp to open it.',
+  waT: 'WhatsApp', waA: 'Open WhatsApp right away', waAs: 'You asked for the message, so it opens at once', waB: 'Show me the message first', waBs: 'You check it, then you say yes', waQ: 'When you ask for a message', waFoot: 'You always press send in WhatsApp yourself.', waGo: 'Opening WhatsApp for {who}. Just press send.', waTap: 'Tap WhatsApp to open it.',
 });
 
 /* ===================== A) the real app ===================== */
@@ -14986,7 +14986,7 @@ Act['oa-wa'] = el => { const S = State.get().settings; if (el.dataset.v === '1')
 /* Msg.start sees only the person's own sentence: an answer that Himma suggested does not come here (Act.send), nor does an AI draft (Msg.fromDraft). */
 { const _s = Msg.start; Msg.start = function () {
   const r = _s.apply(this, arguments), c = this.cur; if (!r || !c || c.step !== 'review' || c.save || !c.text || HelpMore.first() || c.sms || !this.callable(this.contact())) return r;   // who and what were both said, and one person fits
-  const x = this.wa(); return { ...x, text: t('waGo'), now: true };
+  const who = this.who(this.contact()), x = this.wa(); return { ...x, text: t('waGo', { who }), now: true };
 }; }
 { // by voice in the Android app: the sentence first, then WhatsApp
   let first = null; const _y = Chat.saySoon; Chat.saySoon = function (m) { if (InApp && m && m.open && !Quiet.on) { first = m; return; } return _y.apply(this, arguments); };

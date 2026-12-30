@@ -73,7 +73,7 @@ try:
         say(p, "send a message to my mom"); say(p, "I am lost"); assert p.evaluate("Lost.isOpen()") and p.evaluate("Msg.cur") is None; p.evaluate("Lost.close()")
         # --- as the app comes: who and what in one sentence opens WhatsApp at once, for that person and with those words; the person presses send
         d = page(b, first=False); n = len(posts); say(d, "tell my dad I am home"); o = opened(d); m = bot(d)
-        assert o == ["https://wa.me/971500000002?text=I%20am%20home"] and m["text"] == "Opening WhatsApp. Just press send." and d.evaluate("Msg.cur") is None, (o, m)
+        assert o == ["https://wa.me/971500000002?text=I%20am%20home"] and m["text"].startswith("Opening WhatsApp for ") and m["text"].endswith(". Just press send.") and d.evaluate("Msg.cur") is None, (o, m)
         assert "Not sent yet" in d.inner_text("#chat .draft.df") and "Ahmed" in d.inner_text("#chat .draft.df .dfto") and d.locator("#chat .draft a.wa").get_attribute("href") == o[0]
         say(d, "send a message to my mom"); assert len(opened(d)) == 1 and "What do you want to say to Mariam" in bot(d)["text"]; say(d, "I am ready"); assert len(opened(d)) == 1 and bot(d)["choices"][0] == "Yes, send it", "said in two parts: still read back"; say(d, "cancel")
         for x in ["send a message to my mom or dad saying hello", "send a message to my sister saying hello"]: say(d, x); assert len(opened(d)) == 1 and d.evaluate("!!Msg.cur"), (x, "not one clear person with a number: she asks, nothing opens"); say(d, "cancel")
