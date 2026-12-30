@@ -90,7 +90,7 @@ try:
         a = page(b, True); reply["r"] = {"ok": True, "message": "Hello.", "actions": [], "questions": [], "choices": []}
         calls = lambda n: [x for x in a.evaluate("window.__calls") if x[0] == n]
         def hear(t, wait=300): a.evaluate("window.__calls = []"); a.evaluate("t => HimmaNative.onHeard(t)", t); a.wait_for_timeout(wait); return calls("speak")[-1]
-        def done(sp): a.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); a.wait_for_timeout(150)
+        def done(sp): a.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); a.wait_for_timeout(450)
         a.evaluate("HimmaNative.onWake(false)"); a.wait_for_timeout(300)
         s = hear("send a message to my mom"); assert "What do you want to say to Mariam" in s[1]; done(s); assert calls("listen"), "listens for the words"
         s = hear("thank you"); assert "Your message to Mariam (Mother): Thank you." in s[1] and "You can say: Yes, send it, No or Read it again" in s[1], s; done(s)

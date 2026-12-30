@@ -87,7 +87,7 @@ try:
     group("24 cancelled is free", g24)
 
     def g26():
-        C = "say('again',[{type:'add_reminder',title:'Class',kind:'therapy',days:[2],time:'16:00'%s}])"
+        C = "say('the class please',[{type:'add_reminder',title:'Class',kind:'therapy',days:[2],time:'16:00'%s}])"
         clean(); E("add({id:'c1',title:'Class',time:'16:00',days:[2]})"); m = E(C % ""); ok(not m["cards"][0]["ok"] and E("S().reminders.length") == 1, "the same class twice: no")
         E("S().reminders[0].until='2027-01-12'"); E(C % ",start:'2027-01-19'"); ok(E("['2027-01-05','2027-01-12','2027-01-19','2027-01-26'].map(k=>Sched.on(k).length)") == [1, 0, 1, 1], "ended on 12 January, again from 19 January")
         clean(); E("add({id:'c1',title:'Class',time:'16:00',days:[2],until:'2027-01-12'})"); E("window.M=job('add_reminder',{title:'Class',kind:'therapy',days:[2],time:'16:00',start:'2027-01-19',why:'x'});Mission.run(M.id)"); run(800); ok(E("['2027-01-05','2027-01-12','2027-01-19'].map(k=>Sched.on(k).length)") == [1, 0, 1], "the same in a task")

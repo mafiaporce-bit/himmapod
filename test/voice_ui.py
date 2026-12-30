@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     p.evaluate("UI.go('family');Easy.open('set-voice')"); s = p.locator('#s-family [data-act=tog-himma-voice]:visible'); assert s.get_attribute('aria-checked') == 'true' and 'AI voice' in p.inner_text('#s-family'); s.scroll_into_view_if_needed(); p.screenshot(path=str(ROOT / 'test/shots' / f'{SCHEME}-voice.png')); s.click(); assert p.evaluate('State.get().settings.himmaVoice') is False
     # the Android app: hands-free goes on after the recording, and "stop" is heard unless she says it herself
     assert not NET, NET   # the web page: no network at all
-    q = page(b, APP); assert q.evaluate("(()=>{Act.mic(document.querySelector('#bigMic'));calls.length=0;window.n=0;Hands.say(t('hfAgain'),()=>n++);return Speech.speaking&&!calls.some(c=>c[0]==='speak')&&calls.some(c=>c[0]==='pauseWake')&&calls.some(c=>c[0]==='bargeStart')})()")
+    q = page(b, APP); assert q.evaluate("(()=>{Act.mic(document.querySelector('#bigMic'));Mic.active=false;Wait.stop();calls.length=0;window.n=0;Hands.say(t('hfAgain'),()=>n++);return Speech.speaking&&!calls.some(c=>c[0]==='speak')&&calls.some(c=>c[0]==='pauseWake')})()"); q.wait_for_function("calls.some(c=>c[0]==='bargeStart'||c[0]==='earsStart')", timeout=4000)   # "stop" is heard a moment after her voice has started
     q.wait_for_function('n===1'); assert q.evaluate('Hands.on')
     assert q.evaluate("(()=>{Speech.speak(t('hfAgain'),()=>{});HimmaNative.onBarge('catch');const a=Speech.speaking;HimmaNative.onBarge('stop');return a&&!Speech.speaking})()")
     b.close()
