@@ -41,16 +41,16 @@ SETUP = """([s,z,q,eng])=>{Demo.load();const st=State.get();Object.assign(st.set
  st.user.name='Sara';st.person.name='Sami';st.contacts=q;st.chat=[];const tk=todayKey();st.reminders=[{id:'m1',title:'DemoMedX 5 mg',kind:'medicine',time:'23:50',once:false,days:[0,1,2,3,4,5,6],date:'',who:'',notes:'',active:true,start:tk},{id:'r1',title:'Speech therapy',kind:'therapy',time:'23:40',once:false,days:[0,1,2,3,4,5,6],date:'',who:'',notes:'',active:true,start:tk}];st.status={};st.moves={};State.saveNow()}"""
 def fresh(b, init, w=390, hgt=844, size=1, eng="", locale="en-US", onboard=True, more=""):
     c = b.new_context(viewport={"width": w, "height": hgt}, is_mobile=True, has_touch=True, user_agent=UA, locale=locale, timezone_id="Asia/Dubai"); c.add_init_script(more + init); p = c.new_page(); p.on("pageerror", lambda e: errors.append(str(e)[:300]))
-    p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/voice*", lambda r: (voiced.append(r.request.method), r.abort())); p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_function("typeof Heard!=='undefined'"); p.wait_for_timeout(300)
+    p.route(lambda u: u.startswith("https://"), lambda r: r.abort()); p.route("**/api/voice*", lambda r: (r.request.method == "POST" and voiced.append(r.request.post_data), r.abort())); p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_function("typeof Heard!=='undefined'"); p.wait_for_timeout(300)
     if not onboard: p.evaluate("s=>{State.get().settings.theme=s;State.saveNow()}", SCHEME); p.reload(); p.wait_for_function("typeof Heard!=='undefined'"); p.wait_for_timeout(500); return p
     p.evaluate(SETUP, [SCHEME, size, PEOPLE, eng]); p.reload(); p.wait_for_function("typeof Heard!=='undefined'"); p.wait_for_timeout(600); p.evaluate("()=>{UI.go('ask');window.tel=[];Call.tel=n=>tel.push(n)}"); p.wait_for_timeout(200); return p
 chat = lambda p: p.evaluate("State.get().chat.map(m=>({role:m.role,text:m.text,spoke:m.spoke||0,say:m.say||'',asks:(m.asks||[]).map(q=>[q.text,q.done||'']),cards:(m.cards||[]).map(c=>[c.ok,c.text]),call:m.call?m.call.st:'',dym:m.dym||0}))")
 def speak(p, guesses, wait=True):
     """the person taps the microphone and says one sentence; the browser gives these guesses"""
     if isinstance(guesses, str): guesses = [guesses]
-    if not p.evaluate("Mic.active"): p.evaluate("Act.mic()")
+    p.evaluate("()=>{if(!Mic.active){Talk.end();Act.mic()}}")   # one step, so a longer talk cannot open the microphone in between
     p.wait_for_function("Mic.active", timeout=5000); p.wait_for_timeout(80); p.evaluate("l=>hear(l)", guesses)
-    if wait: p.wait_for_function("!Mic.active", timeout=9000); p.wait_for_timeout(450)
+    if wait: p.wait_for_function("!Mic.active", timeout=9000); p.wait_for_timeout(150); p.wait_for_function("!Agent.busy", timeout=9000); p.wait_for_timeout(350)
 def talk(p, text, others=None, old=False):
     """the same in a hands-free talk of the Android app"""
     if not p.evaluate("Hands.on"): p.evaluate("Hands.start()")
@@ -58,7 +58,7 @@ def talk(p, text, others=None, old=False):
     if old or others is None: p.evaluate("t=>HimmaNative.onHeard(t)", text)
     else: p.evaluate("([t,o])=>HimmaNative.onHeard(t,o)", [text, json.dumps(others)])
     p.wait_for_function("!Mic.active", timeout=9000); p.wait_for_timeout(350)
-def typed(p, text, w=500): p.evaluate("x=>{$('#askInput').value=x;Act.send()}", text); p.wait_for_timeout(w)
+def typed(p, text, w=500): p.evaluate("x=>{$('#askInput').value=x;Act.send()}", text); p.wait_for_timeout(150); p.wait_for_function("!Agent.busy", timeout=9000); p.wait_for_timeout(w)
 def pic(p, name):
     p.screenshot(path=str(OUT / f"hear-{name}-{SCHEME}.png"))
     if PICS and SCHEME == "dark": PICS.mkdir(parents=True, exist_ok=True); p.screenshot(path=str(PICS / f"{name}.png"))
@@ -184,7 +184,7 @@ try:
         speak(p, "tell me about the beech"); n = p.evaluate("recs.length"); p.evaluate("LONG=3000;Chat.say(State.get().chat.at(-1),true)"); p.wait_for_timeout(150); p.click("#chat [data-act=hr-again]"); p.wait_for_function("Mic.active", timeout=4000)
         ok(chat(p) == [] and not p.evaluate("Speech.speaking") and p.evaluate("recs.length") > n, "Try again: her voice stops, the wrong words and the answer leave, she listens at once"); p.evaluate("LONG=250;hear(['tell me about the beach'])"); p.wait_for_function("!Mic.active", timeout=8000); p.wait_for_timeout(400); ok([m["text"] for m in chat(p)][0] == "tell me about the beach", "the new words are in the chat")
         p.click("#chat [data-act=hr-fix]"); p.wait_for_timeout(300); ok(p.evaluate("$('#askInput').value") == "tell me about the beach" and p.evaluate("document.activeElement.id") == "askInput" and p.evaluate("$('#askInput').selectionStart") == 23 and len(chat(p)) == 2, "Fix words: the words are in the text box, the cursor at the end, the chat still as it was")
-        p.fill("#askInput", "tell me about the park"); p.evaluate("Act.send()"); p.wait_for_timeout(500); c = chat(p); ok([m["text"] for m in c if m["role"] == "me"] == ["tell me about the park"] and len(c) == 2 and c[0]["spoke"] == 0, f"Send: the new words take the place of the wrong pair {[m['text'] for m in c]}")
+        p.fill("#askInput", "tell me about the park"); p.evaluate("Act.send()"); p.wait_for_timeout(150); p.wait_for_function("!Agent.busy", timeout=9000); p.wait_for_timeout(400); c = chat(p); ok([m["text"] for m in c if m["role"] == "me"] == ["tell me about the park"] and len(c) == 2 and c[0]["spoke"] == 0, f"Send: the new words take the place of the wrong pair {[m['text'] for m in c]}")
         # something was changed: it stays, with Undo
         p.evaluate("State.get().chat=[];State.save();UI.renderAsk();reply={message:'OK.',steps:[],questions:[],choices:[],actions:[{type:'set_benefit',title:'Test card',status:'active'}]}"); speak(p, "I have the test card now"); c = chat(p); ok(c[-1]["cards"] and c[-1]["cards"][0][0], "(the answer changed something)")
         p.click("#chat [data-act=hr-again]"); p.wait_for_function("Mic.active", timeout=4000); ok(len(chat(p)) == 2 and p.locator("[data-act=ai-undo]").count() == 1, "Try again after a change: the words and the answer stay, Undo stays, and she listens"); p.evaluate(QUIET); p.evaluate("reply={message:'Today is calm.',steps:[],questions:[],choices:[],actions:[]}"); p.wait_for_timeout(200)
