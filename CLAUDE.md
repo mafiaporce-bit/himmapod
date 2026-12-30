@@ -129,8 +129,7 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls. `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
 - `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes. `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
 - The tests were updated to today's pages on 30 Dec 2026. `magic_ui.py` checks Save place. A new text name must not exist in another file (a double name once broke the WhatsApp text).
-- `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark. `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
-- The circle and short sounds are embedded by build.py. No downloaded voice model.
+- `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark. `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes. The circle and short sounds are embedded by build.py. No downloaded voice model.
 
 ## Release steps
 1. Change `src/`, run `python3 build.py`, add or update a test.
