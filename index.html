@@ -5539,7 +5539,7 @@ Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visi
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
 Docs.cur = null; Docs.MAX = 20000;   // letters in one text: the server and every family phone can hold this much
-Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && !Actions.isMed(d.what, d.kind)) }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
+Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && !Actions.isMed(d.what, d.kind)) }; /* a medicine is never added from a letter, and that is said */ if (P2.arr(r.dates).some(d => d && isKey(d.date) && (d.kind === 'medicine' || Actions.isMed(P2.str(d.what, 80), d.kind)))) ex.med = true; return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
   return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
 Docs.result = function (doc) {
@@ -10300,7 +10300,7 @@ const Undo = {
       if (c.f) { Object.entries(c.f).forEach(([p, v]) => back(x, p, v, x)); return; }
       if (!Object.keys({ ...x, ...c.add }).every(p => sameJSON(x[p], c.add[p]) || !x[p] && !c.add[p])) return keep(x);
       if (c.k === 'reminders' && this.MAPS.some(k => Object.keys(st[k]).some(o => o.startsWith(c.id + '|')))) return keep(x);   // the agent's own marks and moves are gone already: these are the family's
-      if (x.way && list.some(d => d.k === 'reminders' && d.add && !d.add.way && d.add.date === x.date && st.reminders.some(r => r.id === d.id))) return;   // the visit stays, so its "Time to go" stays too
+      if (x.way && list.some(d => d.k === 'reminders' && d.add && !d.add.way && (x.way.visit ? d.id === x.way.visit : d.add.date === x.date) && st.reminders.some(r => r.id === d.id))) return;   // the visit stays, so its "Time to go" stays too
       st[c.k] = st[c.k].filter(o => o !== x);
     };
     list.filter(c => !c.add?.way).forEach(one); list.filter(c => c.add?.way).forEach(one);
@@ -13250,6 +13250,7 @@ const HimmaFace = (() => {
 /* Himmapod "Give me a task": the Ask page shows the whole job of the agent, one simple view at a time.
    list → letter (photo, PDF, sample) → read → found (what it says, yes or no) → work (live steps, one question, done).
    The work itself is Mission in mission.js; this file only shows it. himma.js draws the page around it (Himma.task). */
+Object.assign(STR.en, { ltMed: 'There is medicine in this letter. I never add medicine. Please add it yourself in My plan.' });
 Object.assign(STR.en, {
   gtT: 'Give me a task.', gtS: 'I’ll help you get it done.', gtSee: 'See what I can do', gtWhat: 'What should I do?', gtLetter: 'Do what a letter says', gtVisit: 'Plan a visit', gtWeek: 'Check my week',
   gtShow: 'Show me the letter', gtCam: 'Take a photo', gtPic: 'Choose a photo or PDF', gtSample: 'Try a sample letter', gtPriv: 'The AI reads the photo. Cover anything private first, like ID or phone numbers.',
@@ -13392,7 +13393,7 @@ const Task = {
   found() {
     const e = this.ex, all = this.facts(), act = !!(e.session || e.dates.length || e.todo.length);
     const q = !act ? t('gtNone') : this.old ? t('gtQSwap', { when: Mission.rwhen(this.old) }) : t('gtQPlan');
-    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
+    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}${e.med ? `<p class="gtsum" data-med>${h(t('ltMed'))}</p>` : ''}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
   },
 
   /* ---------- the job at work ---------- */

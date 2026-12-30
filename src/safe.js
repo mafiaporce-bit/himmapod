@@ -160,7 +160,7 @@ const Undo = {
       if (c.f) { Object.entries(c.f).forEach(([p, v]) => back(x, p, v, x)); return; }
       if (!Object.keys({ ...x, ...c.add }).every(p => sameJSON(x[p], c.add[p]) || !x[p] && !c.add[p])) return keep(x);
       if (c.k === 'reminders' && this.MAPS.some(k => Object.keys(st[k]).some(o => o.startsWith(c.id + '|')))) return keep(x);   // the agent's own marks and moves are gone already: these are the family's
-      if (x.way && list.some(d => d.k === 'reminders' && d.add && !d.add.way && d.add.date === x.date && st.reminders.some(r => r.id === d.id))) return;   // the visit stays, so its "Time to go" stays too
+      if (x.way && list.some(d => d.k === 'reminders' && d.add && !d.add.way && (x.way.visit ? d.id === x.way.visit : d.add.date === x.date) && st.reminders.some(r => r.id === d.id))) return;   // the visit stays, so its "Time to go" stays too
       st[c.k] = st[c.k].filter(o => o !== x);
     };
     list.filter(c => !c.add?.way).forEach(one); list.filter(c => c.add?.way).forEach(one);

@@ -1,6 +1,7 @@
 /* Himmapod "Give me a task": the Ask page shows the whole job of the agent, one simple view at a time.
    list → letter (photo, PDF, sample) → read → found (what it says, yes or no) → work (live steps, one question, done).
    The work itself is Mission in mission.js; this file only shows it. himma.js draws the page around it (Himma.task). */
+Object.assign(STR.en, { ltMed: 'There is medicine in this letter. I never add medicine. Please add it yourself in My plan.' });
 Object.assign(STR.en, {
   gtT: 'Give me a task.', gtS: 'I’ll help you get it done.', gtSee: 'See what I can do', gtWhat: 'What should I do?', gtLetter: 'Do what a letter says', gtVisit: 'Plan a visit', gtWeek: 'Check my week',
   gtShow: 'Show me the letter', gtCam: 'Take a photo', gtPic: 'Choose a photo or PDF', gtSample: 'Try a sample letter', gtPriv: 'The AI reads the photo. Cover anything private first, like ID or phone numbers.',
@@ -143,7 +144,7 @@ const Task = {
   found() {
     const e = this.ex, all = this.facts(), act = !!(e.session || e.dates.length || e.todo.length);
     const q = !act ? t('gtNone') : this.old ? t('gtQSwap', { when: Mission.rwhen(this.old) }) : t('gtQPlan');
-    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
+    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}${e.med ? `<p class="gtsum" data-med>${h(t('ltMed'))}</p>` : ''}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
   },
 
   /* ---------- the job at work ---------- */
