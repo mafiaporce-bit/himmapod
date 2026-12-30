@@ -514,7 +514,7 @@ Act['send'] = async () => {
   try {
     Agent.onLine = Flow.open(talk); const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
-    const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
+    const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, talk && P2.arr(res.choices).length === 2 ? 90 : 40)).filter(Boolean) };   // "Did you mean A or B?": two whole sentences
     if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;

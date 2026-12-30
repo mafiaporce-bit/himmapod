@@ -24,6 +24,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -306,7 +307,24 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     } catch (_: Exception) { true }
 
-    private fun tag(lang: String) = when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; else -> "en-US" }
+    /** "My English" (hear.js): the page may ask for en-PH, en-IN or en-GB. Everything else that is not one of the other languages is en-US. */
+    private fun tag(lang: String) = when (lang) { "ar" -> "ar-AE"; "ur" -> "ur-PK"; "hi" -> "hi-IN"; "tl" -> "fil-PH"; "ml" -> "ml-IN"; "en-PH", "en-IN", "en-GB" -> lang; else -> "en-US" }
+
+    /** Our own public words (Himma, Sakina, Salik, names of pages and official places), so the phone hears them better: Android 13 and newer.
+        Only in memory. The page never puts a family name, a contact, a medicine or a saved place in this list: a recognizer may be on the internet. */
+    private var bias = ArrayList<String>()
+    fun knownWords(json: String) {
+        val out = ArrayList<String>()
+        try {
+            val a = JSONArray(json)
+            for (i in 0 until a.length()) {
+                val w = a.optString(i).trim()
+                if (w.isNotEmpty() && w.length <= 40 && !out.contains(w)) out.add(w)
+                if (out.size >= 150) break
+            }
+        } catch (_: Exception) { }
+        bias = out
+    }
     private fun localEars() = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)
     private fun join(a: String, b: String) = listOf(a, b).filter { it.isNotEmpty() }.joinToString(" ")
     private fun words(lang: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -352,11 +370,12 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val i = words(lang)
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, noNet)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)   // up to 5 guesses: the page chooses (Heard.pick in hear.js)
             // The page decides when the person has finished (Wait in app.js). The phone should only not be quicker than that.
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 9000L)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 9000L)
+        if (Build.VERSION.SDK_INT >= 33 && bias.isNotEmpty()) i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, bias)
         listening = true
         r.startListening(i)
         if (noNet) act.js("HimmaNative.onOffline && HimmaNative.onOffline()")
@@ -390,9 +409,13 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         override fun onResults(results: Bundle?) {
             if (!listening) return
             listening = false
-            val text = join(kept, results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim())
-            if (text.isEmpty()) act.js("HimmaNative.onListenEnd('nomatch')")
-            else act.js("HimmaNative.onHeard(${JSONObject.quote(text)})")
+            val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().map { it.trim() }
+            val text = join(kept, all.firstOrNull().orEmpty())
+            if (text.isEmpty()) { act.js("HimmaNative.onListenEnd('nomatch')"); return }
+            // the other guesses, each with the words kept from before in front. The page decides; nothing is stored here.
+            val others = JSONArray()
+            all.drop(1).filter { it.isNotEmpty() }.map { join(kept, it) }.distinct().filter { it != text }.take(4).forEach { others.put(it) }
+            act.js("HimmaNative.onHeard(${JSONObject.quote(text)}, ${JSONObject.quote(others.toString())})")
         }
         override fun onError(error: Int) {
             if (!listening) return

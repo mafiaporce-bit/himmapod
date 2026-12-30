@@ -795,12 +795,12 @@ Act['live-stop'] = () => {
 /** Android 13 and newer: the phone can download its own ears for one language */
 let offWords = '';
 function offRow() {
-  if (!window.HimmaAndroid || typeof HimmaAndroid.offlineWords !== 'function') return null; try { HimmaAndroid.offlineCheck(L()); } catch (e) { return null; }
+  if (!window.HimmaAndroid || typeof HimmaAndroid.offlineWords !== 'function') return null; try { HimmaAndroid.offlineCheck(Heard.ear()); } catch (e) { return null; }
   const d = document.createElement('div'); d.className = 'switch'; d.id = 'offRow'; const b = offWords === 'ready' ? t('lwReady') : offWords === 'getting' ? t('lwGetting') : t('lwGet');
   d.innerHTML = `<div class="t"><b>${h(t('lwOffT'))}</b><span>${h(offWords === 'none' ? t('lwNone') : t('lwOffS'))}</span></div>${offWords === 'none' ? '' : `<button class="btn sm" data-act="off-get" ${offWords === 'ready' || offWords === 'getting' ? 'disabled' : ''}>${h(b)}</button>`}`; return d;
 }
 HimmaNative.onOfflineWords = s => { if (s === offWords) return; offWords = s; const old = $('#offRow'), n = old && offRow(); if (n) old.replaceWith(n); };
-Act['off-get'] = () => { try { HimmaAndroid.offlineWords(L()); HimmaNative.onOfflineWords('getting'); } catch (e) { } };
+Act['off-get'] = () => { try { HimmaAndroid.offlineWords(Heard.ear()); HimmaNative.onOfflineWords('getting'); } catch (e) { } };
 
 /* short words for the small buttons under Himma */
 [['en', 'Parking', 'PoD card'], ['ar', 'موقف', 'بطاقة الهمم'], ['ur', 'پارکنگ', 'PoD کارڈ'], ['hi', 'पार्किंग', 'PoD कार्ड'], ['tl', 'Paradahan', 'PoD card'], ['ml', 'പാർക്കിംഗ്', 'PoD കാർഡ്']].forEach(([l, a, b]) => Object.assign(STR[l], { hsPark: a, hsCard: b }));

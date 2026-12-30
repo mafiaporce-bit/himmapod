@@ -89,7 +89,7 @@ const Talk = (() => {
   function ears() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!computer || !on || !SR || over || Mic.active || !Speech.speaking) return;
     let r; try { r = new SR(); } catch (e) { return; }
-    const o = over = { rec: r, cut: false, sending: false }; r.lang = L() === 'en' ? 'en-US' : (LOCALES[L()] || 'en-US'); r.continuous = r.interimResults = true;
+    const o = over = { rec: r, cut: false, sending: false }; r.lang = L() === 'en' ? Heard.tag() : (LOCALES[L()] || 'en-US'); r.continuous = r.interimResults = true;
     r.onresult = e => {
       if (over !== o) return; const list = Array.from(e.results).slice(e.resultIndex || 0), text = list.map(x => x[0]?.transcript || '').join(' '), said = mine(text); if (!said) return;
       if (!o.cut) { o.cut = true; const keepOn = on; o.sending = true; Speech.stop(); o.sending = false; on = keepOn; }   // quiet at once

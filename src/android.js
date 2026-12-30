@@ -147,10 +147,10 @@ if (InApp) (() => {
     Wait.start(() => { try { Native.stopListening(); } catch (e) { } const [f] = micDone(); if (f) f(Mic._w); },
       () => { try { Native.stopListening(); } catch (e) { } const [, e] = micDone(); Mic.again = true; Cue.play('stop'); if (Hands.on) Hands.stop(); else { if (e) e('quiet'); Native.endConversation(); } Himma.paintVoice?.(); });
     this._w = ''; this._t = onText; this._e = onEnd; Hands.paint();
-    try { Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }
+    try { Native.listen(Heard.ear()); } catch (e) { HimmaNative.onListenEnd('unavailable'); }   // 'en-PH' and so on: an old app takes every unknown word as en-US
   };
   // The phone closes its microphone after a short silence. Open it again without a sound while there is time.
-  const reopen = () => { Mic._s = Mic._w; Mic._o = Date.now(); setTimeout(() => { if (!Mic.active || !Wait.more()) return; try { if (typeof Native.listenMore === 'function') Native.listenMore(L()); else Native.listen(L()); } catch (e) { HimmaNative.onListenEnd('unavailable'); } }, 120); };
+  const reopen = () => { Mic._s = Mic._w; Mic._o = Date.now(); setTimeout(() => { if (!Mic.active || !Wait.more()) return; try { if (typeof Native.listenMore === 'function') Native.listenMore(Heard.ear()); else Native.listen(Heard.ear()); } catch (e) { HimmaNative.onListenEnd('unavailable'); } }, 120); };
   const micDone = () => { Mic.active = false; Wait.stop(); const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
   HimmaNative.onListening = () => { };   // the page plays its own soft sound (Cue in himma.js)
   HimmaNative.onMicLevel = level => {
@@ -161,14 +161,16 @@ if (InApp) (() => {
   HimmaNative.onPartial = (text) => { if (!Mic.active || !String(text || '').trim()) return; Mic._w = [Mic._s, String(text).trim()].filter(Boolean).join(' '); Wait.words(Mic._w); Live.words(Mic._w); };
   Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) { const [f] = micDone(); if (f) f(text); } else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
   HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
-  HimmaNative.onHeard = (text) => {
-    if (!Mic.active) return; const now = String(text || '').trim(), all = now ? [Mic._s, now].filter(Boolean).join(' ') : Mic._w; Mic._w = all; Wait.words(all); Live.words(all);
+  /** others = a JSON list of the phone's other guesses (new apps). An old app sends only the text. */
+  HimmaNative.onHeard = (text, others) => {
+    if (!Mic.active) return; const now = String(text || '').trim(), all = now ? [Mic._s, now].filter(Boolean).join(' ') : Mic._w; Mic._w = all; Heard.app(all, now ? others : '', Mic._s); Wait.words(all); Live.words(all);
     // The phone closed its microphone. That is not the end of what a person says: listen on until the voice was really quiet (Wait).
     if (all && typeof Native.listenMore === 'function' && Wait.open() && !Wait.now(all) && !Talk.stops(all)) { reopen(); return; }
     const [f] = micDone(); if (f) f(all);
   };
   HimmaNative.onListenEnd = (why) => {
     if (!Mic.active) return;  // late callback after Stop
+    if (why === 'language' && Heard.fall()) { reopen(); return; }   // My English is not on this phone: the same listening once more with en-US, quietly
     if (why === 'closed') { if (Hands.on) Hands.stop(); else { const [, e] = micDone(); if (e) e(why); } return; }   // the app is not in front any more
     if ((why === 'nomatch' || why === 'busy') && !document.hidden) {
       if (Mic._w && !Wait.more()) { const [f] = micDone(); if (f) f(Mic._w); return; }
@@ -246,7 +248,7 @@ if (InApp) (() => {
       let reply = last ? Chat.words(last) : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
-      const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
+      const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += q.plain ? `. ${q.text}` : `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
       if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen(true), false, last);
     },
