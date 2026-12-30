@@ -18,7 +18,7 @@ const Quiet = {
   /** a real switch, not only a loudspeaker: the picture, the words "Voice on" or "Voice off", and the knob */
   inside() { return `${this.on ? this.MUTE : this.SOUND}<span class="vst">${h(t(this.on ? 'qIsOff' : 'qIsOn'))}</span><i class="vsk" aria-hidden="true"></i>`; },
   mark(b) { b.classList.add('vsw'); b.classList.toggle('muted', this.on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!this.on)); b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', t('qName')); },
-  unmark(b) { b.classList.remove('vsw', 'muted'); b.removeAttribute('role'); b.removeAttribute('aria-checked'); },
+  unmark(b) { b.classList.remove('vsw', 'muted'); b.removeAttribute('role'); b.removeAttribute('aria-checked'); if (b.querySelector('.vsk')) { b.innerHTML = `${this.SOUND}<span>${h(t('listen'))}</span>`; b._hm = null; } },   // on the other pages it reads the page aloud: no switch there
   /** the same switch in the head of the chat, so a silent Himma is never a surprise */
   chat() {
     const bar = $('.topbar'), show = UI.tab === 'ask' && document.body.classList.contains('hm-chat'); let b = $('#chatVoice'); if (!b) { if (!show || !bar) return; b = document.createElement('button'); b.type = 'button'; b.id = 'chatVoice'; b.dataset.act = 'chat-voice'; bar.append(b); }
