@@ -39,7 +39,13 @@ function phoneSpots(text, all) {
     };
     for (const m of u.matchAll(/[+(]{0,2}\d(?:[ \t\u00a0().\-\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe0f\u20e3]{0,4}\d){6,}/g)) if (ok(m[0], m.index)) out.push([m.index, m.index + m[0].length]);
     // written with commas, slashes, stars or over two lines: only when it starts like a phone number and has a group of 3 or more
-    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,;\u060c/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    // read out in ones or twos: "0 5 0, 1 2 3, 4 5 6 7", "+ 9 7 1, 5 0 ...", "05, 01, 23, 45, 67". Counting (1, 2, 3 ...) and lists of days (01, 08, 15, 22, 29) stay.
+    for (const m of u.matchAll(/(?<![\d\u00a7]|\d[.:/])(?:\+[ \t]{0,3})?\d{1,3}(?:[ \t\u00a0.,;:\u060c()\-\u2010-\u2015]{1,5}\d{1,3}){4,40}(?![\d\u00a7]|[:/]\d)/g)) {
+      const g = m[0].match(/\d+/g), d = g.join(''), n = d.length, ones = g.filter(x => x.length === 1).length >= g.length - 1;
+      if (g.every((x, i) => !i || +x > +g[i - 1]) && new Set(m[0].match(/\D+/g)).size < 2 || /\d:\d/.test(m[0]) || /\d\.\d/.test(m[0]) && /[ ,]/.test(m[0]) || !(ones || g.every(x => x.length === 2))) continue;
+      if (/^\+|^(?:00)?971/.test(m[0]) ? n >= 10 : /^0/.test(d) ? n >= 9 : ones && (/^5/.test(d) ? n === 9 : /^(?:800|600)/.test(d) ? n >= 7 && n <= 10 : /^\d(?: \d){2}, \d(?: \d){3}$/.test(m[0]))) out.push([m.index, m.index + m[0].length]);
+    }
   }
   // said in words: "zero five zero one two three …"
   const w = 'zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple|plus|صفر|واحد|اثنين|اثنان|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|ثمانية|تسعة|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|sero|isa|dalawa|tatlo|apat|lima|anim|pito|walo|siyam|പൂജ്യം|ഒന്ന്|രണ്ട്|മൂന്ന്|നാല്|അഞ്ച്|ആറ്|ഏഴ്|എട്ട്|ഒമ്പത്';
@@ -61,6 +67,69 @@ function hideDeep(v, key = '') {
   return v;
 }
 //#end
+/* ---------- names of medicines ----------
+   The names of the saved medicines (medicine reminders and the emergency card) never leave the phone: everything that goes out says "medicine".
+   Whole words only. Ordinary words ("Daily medicine", "Vitamins") and the names of people are not names of medicines. The screen keeps the real names. */
+const Meds = {
+  GEN: /^(?:med(?:icine|ication|s)?s?|tab(?:let)?s?|pills?|cap(?:sule)?s?|drops?|syrups?|injections?|inhalers?|creams?|doses?|vitamins?|دواء|أدوية|حبة|حبوب|gamot|दवा|دوا|മരുന്ന്)$/iu,
+  CUT: new RegExp('^(?:after|before|with|without|for|to|from|at|until|by|on|in|because|dr|doctor|بعد|قبل|مع|من|في|إلى|الى)$', 'iu'),
+  WORDS: new Set(`a an the and or of in on at to for from by with without after before until about no not none nil na nothing unknown yes ok my our your his her their its it is are be was as if when then than so only also plus per each every all both any some more less extra other another same new old last next first second third half quarter one two three four five six seven eight nine ten once twice thrice times time daily weekly monthly hourly day days week weeks weekday weekdays weekend month months year years hour hours minute minutes morning mornings noon midday afternoon evening evenings night nights nightly bedtime bed sleep today tomorrow monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun
+january february march april may june july august september october november december am pm early late now soon always sometimes needed need regular normal usual long short term slow fast release strong strength mild low high small big little large
+medicine medicines medication medications meds med drug drugs tablet tablets tab tabs pill pills capsule capsules cap caps drop drops syrup syrups suspension solution liquid powder sachet sachets injection injections shot shots needle pen patch patches inhaler inhalers puff puffs pump spray sprays nebuliser nebulizer cream creams ointment gel lotion dose doses dosage spoon spoons teaspoon tablespoon cup bottle box pack packet strip refill refills prescription prescribed prescriptions pharmacy pharmacist chemist doctor dr nurse clinic hospital treatment therapy remedy supplement supplements vitamin vitamins multivitamin multivitamins minerals antibiotic antibiotics painkiller painkillers list names name reminder check mg mcg ml gram grams unit units percent
+take takes taking taken give gives giving given drink drinks swallow chew apply use used using put inject keep buy bring get order collect ask remember remind dont do stop start finish continue see show call school home work bus car park mall shop place travel trip visit going out class session appointment lunch lunchtime breakfast dinner supper snack meal meals food eat eating empty full stomach water milk juice yoghurt yogurt honey bread rice fruit apple banana egg eggs cheese sugar salt oil fish cod chicken meat nuts nut soy tea coffee chocolate
+eye eyes ear ears nose nasal mouth skin head hair hand hands foot feet leg legs arm arms back chest throat tooth teeth heart blood pressure lung lungs bone bones muscle tummy belly body left right side pain ache headache fever cold flu cough allergy allergies asthma epilepsy seizure seizures diabetes sugar attention focus calm anxiety mood behaviour behavior infection swelling itch rash reflux constipation
+red blue green yellow white pink orange purple brown black grey gray round
+child children kid kids baby boy girl son daughter mum mom mother dad father sister brother family friend teacher carer nanny driver him her them me us you we i he she they
+done due missed skipped planned moved upcoming pending active applied todo renewal goal task chat
+دواء أدوية ادوية حبة حبتان حبتين حبات حبوب قرص أقراص كبسولة كبسولات جرعة جرعات شراب قطرة قطرات بخاخ بخة بخات كريم مرهم إبرة ابرة حقنة ملعقة فيتامين فيتامينات مكمل مضاد حيوي مسكن وصفة صيدلية طبيب دكتور دكتورة صباح صباحا صباحي مساء مساءا مسائي ظهر ظهرا عصر مغرب عشاء ليل ليلا ليلة نوم يوم يوميا يومي أيام كل مرة مرتين مرات ساعة ساعات أسبوع اسبوع شهر أكل اكل طعام فطور إفطار افطار غداء وجبة ماء حليب عصير بعد قبل مع بدون من في على إلى الى عند و أو او تناول حسب خذ أخذ اخذ إعطاء اعطاء أعط اعط وقت موعد تذكير عين أذن انف أنف ضغط سكر ألم حرارة لا يوجد شيء ملغ ملغم مل غرام وحدة الاحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت أحد اثنين ثلاثاء أربعاء خميس جمعة سبت
+gamot gamutan tableta kapsula patak bitamina umaga tanghali hapon gabi araw arawan linggo inumin uminom painumin ng sa mga ang ni at bago pagkatapos kumain kain pagkain tubig wala oras
+दवा दवाई दवाइयाँ गोली गोलियाँ सिरप बूँदें विटामिन सुबह दोपहर शाम रात रोज़ रोज दिन बार खाने खाना के की का को से बाद पहले साथ में और दें लें पानी दूध नहीं कोई
+دوا دوائی دوائیں گولی گولیاں شربت قطرے وٹامن صبح دوپہر شام رات روز روزانہ دن بار کھانے کھانا کے کی کا کو سے بعد پہلے ساتھ میں اور دیں لیں پانی دودھ نہیں کوئی
+മരുന്ന് മരുന്നുകൾ ഗുളിക ഗുളികകൾ സിറപ്പ് തുള്ളി വിറ്റാമിൻ രാവിലെ ഉച്ചയ്ക്ക് ഉച്ച വൈകുന്നേരം വൈകിട്ട് രാത്രി ദിവസവും ദിവസം ഭക്ഷണത്തിന് ഭക്ഷണം ശേഷം മുമ്പ് വെള്ളം പാൽ ഇല്ല`.split(/\s+/)),
+  common(w) { const x = w.toLowerCase().replace(/\u064b/g, ''); return this.WORDS.has(x) || /^[\u0600-\u06ff]+$/.test(x) && [/^ال/, /^لل/, /^[وفبلك]/, /^[وفبك]ال/].some(p => p.test(x) && this.WORDS.has(x.replace(p, ''))) || /^[a-z]?\d+[a-z]{0,4}$/.test(x) || x.replace(/[\p{M}]/gu, '').length < 3; },   // "5mg", "B12"
+  /** the names in one saved text: "Give DemoMedX 5 mg to Sami after lunch" gives "DemoMedX" */
+  pick(text, people, out) {
+    latin(text).normalize('NFC').split(/[:()\[\]\n,;،؛•+&|/]| [-\u2010-\u2015] /).forEach(part => {
+      let run = [], seen = false, off = false; const end = () => { const l = run; run = []; while (l.length && this.common(l[0])) l.shift(); while (l.length && this.common(l[l.length - 1])) l.pop(); if (!l.length) return; seen = true; if (l.length > 1) out.add(l.join(' ')); l.filter(w => !this.common(w)).forEach(w => out.add(w)); };
+      part.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).forEach(w => {
+        if (this.CUT.test(w)) { end(); if (seen) off = true; return; }
+        if (off || people.has(w.toLowerCase())) { end(); return; }
+        if (this.GEN.test(w)) { end(); seen = true; return; }
+        if (this.common(w) && !run.length) return; run.push(w);
+      }); end();
+    });
+  },
+  key: '', list: null, rx: null,
+  /** one pattern for all saved names, or null */
+  find() {
+    const st = State.get(); if (!st) return null; const own = st.reminders.filter(r => r && r.kind === 'medicine');
+    const from = [own.map(r => [r.title, r.notes]), st.person.meds, st.person.name, st.user.name, st.contacts.map(c => c.name), own.map(r => r.who)], key = JSON.stringify(from); if (key === this.key) return this.rx; this.key = key;
+    const people = new Set([st.person.name, st.user.name, ...st.contacts.map(c => c.name), ...own.map(r => r.who)].join(' ').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)), out = new Set();
+    own.forEach(r => { this.pick(r.title || '', people, out); for (const m of latin(r.notes || '').matchAll(/([\p{L}][\p{L}\p{M}\d-]{2,})\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|iu|ملغ|مل)(?![\p{L}\p{M}])/giu)) this.pick(m[1], people, out); }); this.pick(st.person.meds || '', people, out);   // in a note only what stands before a strength: "DemoMedX 5 mg"
+    this.list = [...out].sort((a, b) => b.length - a.length);
+    const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    this.rx = this.list.length ? new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:[وفبلك]?(?:ال)?(?=[\\u0600-\\u06ff]))?(?:${this.list.map(n => n.split(' ').map(esc).join('[\\s_.\\u2010-\\u2015-]*')).join('|')})(?:[\\s-]*\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|µg|ml|iu|ملغ|ملغم|مل)|\\d+)?(?![\\p{L}\\p{M}_])`, 'giu') : null;
+    return this.rx;
+  },
+  has(text) { const rx = this.find(); return !!rx && String(text ?? '').normalize('NFC').search(rx) >= 0; },
+  word(x) { return /[\u0600-\u06ff]/.test(x) ? L() === 'ur' ? 'دوا' : 'الدواء' : /[\u0900-\u097f]/.test(x) ? 'दवा' : /[\u0d00-\u0d7f]/.test(x) ? 'മരുന്ന്' : 'medicine'; },
+  hide(text) { const s = String(text ?? ''), rx = this.find(); return rx ? s.normalize('NFC').replace(rx, x => this.word(x)) : s; },
+};
+/** the names of medicines in everything of a request. Words that belong to the program (kinds, ids, days) stay whole. */
+function hideMeds(v, key = '') {
+  if (typeof v === 'string') return /^(?:occ|id|key|offer|task|mode|lang|kind|status|role|em|cats|has|device|job|date|time|now|weekday|repeat|where|vote|image|pdf)$/.test(key) && !/\s\S+\s/.test(v) ? v : Meds.hide(v);
+  if (Array.isArray(v)) return v.map(x => hideMeds(x, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'image' || k === 'pdf' ? x : hideMeds(x, k)]));
+  return v;
+}
+/** the one gate for everything that leaves the phone in plain words: no phone number, no name of a medicine */
+const goesOut = v => hideMeds(hideDeep(v));
+/** the first n letters, and never half an emoji (half of one breaks a WhatsApp link) */
+function cut(s, n) {
+  s = String(s ?? ''); if (!(s.length > n)) return s; let k = 0; const a = Math.max(0, n - 80);
+  if (window.Intl && Intl.Segmenter) for (const x of new Intl.Segmenter().segment(s.slice(a, n + 40))) { const e = a + x.index + x.segment.length; if (e > n) break; k = e; }
+  if (!k) k = /[\ud800-\udbff]/.test(s[n - 1]) ? n - 1 : n; return s.slice(0, k);
+}
 /** a number the phone can dial: digits, and + in front */
 function dial(s) { const d = latin(s).replace(/[^\d+]/g, ''); return d.replace(/(?!^)\+/g, ''); }
 /** a phone number as it is saved: only what belongs to a number, in digits every phone understands */

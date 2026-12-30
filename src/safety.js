@@ -39,7 +39,7 @@ ICON.msg = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const Lost = {
   el: null, pos: null, state: 'idle', watch: null,
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
-  say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
+  say(text, open) { Board.say(text, open); },
   name() { return P2.str(State.get().person.name, 40).split(/\s+/)[0] || ''; },
   girl() { return !!(State.get().board && State.get().board.girl); },
   fem(x) { return this.girl() ? x.replace(/تائه(?!ة)/g, 'تائهة') : x; },   // Arabic wording for a girl (set in the Talk board settings)
@@ -55,7 +55,7 @@ const Lost = {
     this.el.setAttribute('aria-label', t('lostTitle'));
     if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); this.el.classList.add('show'); this.el.scrollTop = 0; this.render(); this.locate();
     buzz([60, 40, 60]);
-    setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm')); }, 350);
+    setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm'), true); }, 350);
   },
   close() { if (!this.el) return; this.el.classList.remove('show'); this.pos = null; this.state = 'idle'; try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); },
   locate() {

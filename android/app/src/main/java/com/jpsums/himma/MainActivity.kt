@@ -286,13 +286,20 @@ class MainActivity : Activity() {
     fun setWake(on: Boolean) {
         prefs(this).edit().putBoolean("wake_on", on).apply()
         if (on) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askMic(true); return }
-            if (!WakeWordService.modelReady(this)) WakeWordService.download(this)
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { prefs(this).edit().putBoolean("wake_wait", true).apply(); askMic(true); return }
+            wakeFiles()
             startWake()
             askMic(true)   // the microphone is allowed already: asks only for notifications, if they are missing
         } else {
             try { startService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_OFF)) } catch (_: Exception) { }
         }
+    }
+
+    /** "Hey Himma" is switched on and the microphone is allowed, but its listener was never downloaded: get it now (also when the permission came later). */
+    private fun wakeFiles() {
+        if (!wakeWanted(this) || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        prefs(this).edit().remove("wake_wait").apply()
+        if (!WakeWordService.modelReady(this)) try { WakeWordService.download(this) } catch (_: Exception) { }
     }
 
     private fun startWake() {
@@ -357,7 +364,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         permsAsking = false
-        if (requestCode == REQ_PERMS) { startWake(); js("HimmaNative.onPermissions()") }
+        if (requestCode == REQ_PERMS) { wakeFiles(); startWake(); js("HimmaNative.onPermissions()") }
         if (requestCode == REQ_SMS) js("HimmaNative.onSmsPermission(${sms.state() == "ok"})")
         if (requestCode == REQ_REM) {
             if (grantResults.isEmpty() && remRetry++ < 1) { askReminders(); return }   // the question was interrupted: ask again
@@ -407,6 +414,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         inForeground = true
+        if (prefs(this).getBoolean("wake_wait", false)) wakeFiles()   // the microphone was allowed in Android's own settings
         startWake()
         js("HimmaNative.onResume(${phoneLocked()})")
         Reminders.resume(this)

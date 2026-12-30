@@ -118,12 +118,18 @@ const Board = {
     if (it.w) return `${ar ? 'أريد' : 'I want'} ${ar ? it.ar[1] : it.en[1]}`;
     return ar ? ((this.cfg().girl && it.f) || it.ar[1]) : it.en[1];
   },
-  /** fast speech for the board: the phone's own voice, no loading */
-  say(text) {
-    text = String(text || '').trim(); if (!text) return;
-    if (window.HimmaAndroid || !window.speechSynthesis) { Speech.speak(text); return; }
-    try { const ss = window.speechSynthesis; ss.cancel(); const ar = isArabicText(text); const u = new SpeechSynthesisUtterance(text); u.lang = ar ? 'ar-SA' : 'en-US'; const v = ss.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(ar ? 'ar' : 'en')); if (v) u.voice = v; u.rate = .95; ss.speak(u); }
-    catch (e) { Speech.speak(text); }
+  /** fast speech for the board, reminders and "I'm lost": a voice that is on this device, no loading. open: a fixed sentence without anything private, any voice may say it */
+  say(text, open) {
+    text = String(text || '').trim(); if (!text) return; const ss = window.speechSynthesis;
+    if (window.HimmaAndroid || !ss) { Speech.speak(text, null, null, !open); return; }
+    const n = this.said = (this.said || 0) + 1, run = Speech.run, tag = speechTag(text), pre = tag.split('-')[0];
+    const go = () => {
+      const v = Speech.own(tag) || (open ? ss.getVoices().find(x => x.lang && (x.lang.toLowerCase().startsWith(pre) || pre === 'fil' && x.lang.toLowerCase().startsWith('tl'))) : null);
+      if (!v && !open) { if (Date.now() - (this.told || 0) > 15000) { this.told = Date.now(); voiceNotice('own'); } return; }   // the words stay on the screen
+      const u = new SpeechSynthesisUtterance(text); u.lang = tag === 'ar-AE' ? 'ar-SA' : tag; if (v) u.voice = v; u.rate = .95; ss.speak(u);
+    };
+    try { ss.cancel(); if (open || ss.getVoices().length) go(); else Speech.voices().then(() => { if (n === this.said && run === Speech.run) go(); }); }
+    catch (e) { Speech.speak(text, null, null, !open); }
   },
   open(view) {
     if (!this.el) {
@@ -140,7 +146,7 @@ const Board = {
     Speech.stop(); Pro.collapse(); this.render(); this.el.scrollTop = 0;
   },
   close() {
-    if (!this.el) return;
+    if (!this.el) return; this.said = (this.said || 0) + 1;
     this.el.classList.remove('show'); document.body.classList.remove('board-open');
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { }
     if (window.HimmaAndroid) Speech.stop();

@@ -143,14 +143,6 @@ UI.renderFamily = function () { _renderFamilyLang.call(this); const b = $('#s-fa
 const _obRenderLang = Onboard.render;
 Onboard.render = function () { _obRenderLang.call(this); if (this.step === 0) { const b = $('#obRoot .seg [data-act=set-lang]'); if (b) b.closest('.seg').insertAdjacentHTML('afterend', langMoreHTML()); } };
 
-/* ---------- the quick voice (briefing, reminders, "I'm lost") in the right language ---------- */
-if (typeof Board !== 'undefined') {
-  const _boardSay = Board.say;
-  Board.say = function (text) {
-    const tag = speechTag(text); if (/^(en|ar)/.test(tag) || window.HimmaAndroid || !window.speechSynthesis) return _boardSay.call(this, text);
-    try { const ss = window.speechSynthesis; ss.cancel(); const u = new SpeechSynthesisUtterance(String(text)); u.lang = tag; const pre = tag.split('-')[0]; const v = ss.getVoices().find(x => x.lang && (x.lang.toLowerCase().startsWith(pre) || (pre === 'fil' && x.lang.toLowerCase().startsWith('tl')))); if (v) u.voice = v; u.rate = .95; ss.speak(u); } catch (e) { Speech.speak(text); }
-  };
-}
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
 Object.assign(STR.ur, { rTrip: 'یہ آپ کی محفوظ جگہیں اور ان کی خصوصی پارکنگ ہیں۔', rBenefits: 'یہ آپ کی سہولتوں کی فہرست ہے۔ اگلا قدم دیکھنے کے لیے کسی ایک کو دبائیں۔' });

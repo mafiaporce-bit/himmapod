@@ -30,6 +30,7 @@ Object.assign(STR.hi, {"cmyPriv": "आपका नाम कोई नहीं
 Object.assign(STR.tl, {"cmyPriv": "Walang makakakita ng pangalan mo. Huwag maglagay ng numero ng telepono. Sinusuri muna ng AI.", "cmyB_card": "PoD card", "cmyB_parking": "Parking permit", "cmyB_salik": "Salik", "cmyB_nol": "Bus card"});
 Object.assign(STR.ml, {"cmyPriv": "നിങ്ങളുടെ പേര് ആരും കാണില്ല. ഫോൺ നമ്പർ എഴുതരുത്. AI ആദ്യം പരിശോധിക്കും.", "cmyB_card": "PoD കാർഡ്", "cmyB_parking": "പാർക്കിംഗ് പെർമിറ്റ്", "cmyB_salik": "സാലിക്", "cmyB_nol": "ബസ് കാർഡ്"});
 const CMI = Object.fromEntries(Object.entries({ free: '<path d="M4 12h16v8H4zM3 8h18v4H3zM12 8v12M12 8C9 8 7 7 7 5.300A1.900 1.900 0 0 1 10.500 4.500C11.500 5.700 12 8 12 8zM12 8c3 0 5-1 5-2.700a1.900 1.900 0 0 0-3.500-.800C12.500 5.700 12 8 12 8z"/>', disc: '<path d="M12 3h8v8l-9 9-8-8z"/><circle cx="15.800" cy="8.200" r="1.300"/>', play: '<path d="M4 21V4h5v17M4 9.500h5M4 15h5M9 5c4.500 1 3.500 14 12 14"/>', food: '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M16.500 21v-7H14c0-6 1-10 2.500-11z"/>', quiet: '<path d="M19 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9 10z"/>', park: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16.500V8h3a2.500 2.500 0 0 1 0 5h-3"/>', help: '<path d="M12 20S4.500 15.500 4.500 9.800A4 4 0 0 1 12 8a4 4 0 0 1 7.500 1.800C19.500 15.500 12 20 12 20z"/>', shops: '<path d="M5 9h14l-1 11H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/>', access: '<circle cx="11" cy="4.500" r="1.800"/><path d="M11 8v6h5l2.500 5M11 10.500h4M9 11.500a4.800 4.800 0 1 0 5.500 7"/>', cards: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><circle cx="8.500" cy="11" r="1.800"/><path d="M5.700 15.500a3 3 0 0 1 5.600 0M14 10.500h4M14 14h3"/>', steps: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5.500l1.500-.800V8M4 11h2l-2 2.500h2M4 16.500h2l-1.200 1.300A1 1 0 1 1 4 19.300"/>', papers: '<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>', time: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', fam: '<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.400"/><path d="M2.500 19.500c0-3.700 2.200-5.800 5.500-5.800s5.500 2.100 5.500 5.800zM16 14.200c3.300-.200 5.500 1.800 5.500 5.300h-4.500"/>', new: '<path d="M12 3.500l2 6.500 6.500 2-6.500 2-2 6.500-2-6.500-6.500-2 6.500-2z"/>', who: '<circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c0-4 3-6.500 7.500-6.500s7.500 2.500 7.500 6.500"/>', note: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.600v.100"/>' }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+Object.assign(STR.en, { cmyMed: 'Everyone can read this. The name of a medicine is now "medicine". Tap "{b}" again.' });
 const Comm = {
   posts: [], state: 'idle', at: 0, busy: null, cat: '', area: '', text: '', draft: null, edit: '', wait: false, bad: '', shown: 12,
   CATS: ['free', 'disc', 'play', 'food', 'shops', 'quiet', 'park', 'access', 'help', 'cards'], F: ['title', 'shop', 'area', 'who', 'note'], NEED: ['title', 'shop', 'area'], LEN: { title: 70, shop: 60, area: 60, who: 80, note: 160, steps: 400, papers: 160, time: 60 },
@@ -113,10 +114,12 @@ const Comm = {
   /** the microphone on the feed: the same floating box as on Ask. Arrow = Himma sorts the words, square = the words go into the text box. */
   mic() {
     if (Mic.active) { Live.end(); Mic.listen(); this.paint(); return; }
-    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-community .cmbox1', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
+    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-community .cmbox1', send: x => this.said(x), edit: x => { this.text = this.add(x); Easy.open('cm-share'); } };
     Mic.listen(x => this.said(x), () => setTimeout(() => this.paint(), 0)); if (!Mic.active && !Live.kept) Live.host = null; this.paint();
   },
-  said(x) { if (Talk.stops(x)) return; if (!this.is('cm-share')) this.kind = this.topic = this.from = ''; this.text = x; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
+  /** spoken words come after what was typed, they never replace it */
+  add(x) { return this.typed && this.text.trim() ? this.text.trim() + '\n' + x : x; },
+  said(x) { if (Talk.stops(x)) return; if (!this.is('cm-share')) this.kind = this.topic = this.from = ''; this.text = this.add(x); this.typed = false; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
   async sort() {
     const text = this.text.trim(); if (!text || this.wait) return; if (Mic.active) Mic.listen(); this.wait = true; this.bad = ''; this.paint(); const card = this.kind === 'cards', preset = card && this.topic && this.topic !== 'other' ? t('cmyB_' + this.topic) : ''; let d = card ? { title: preset, steps: P2.str(text, 400), papers: '', time: '', em: '', cats: ['cards'] } : this.read(text);
     try { if (State.get().settings.aiConsent && (await Agent.health()) === 'online') { const p = (await Agent.call({ task: 'share_post', text, ...(card ? { kind: 'cards' } : {}) }, 25000)).post; if (p) { const o = { em: EMIRATES.includes(p.em) ? p.em : '', cats: P2.arr(p.cats).filter(c => this.CATS.includes(c)).slice(0, 2) }; this.fieldsOf(card ? 'cards' : 'place').forEach(k => { o[k] = P2.str(p[k], this.LEN[k]); }); o.has = P2.arr(p.has); if (!o.cats.length || card) o.cats = d.cats; if (card) { o.title = preset || o.title; o.steps = o.steps || d.steps; } d = o; } } } catch (e) { }
@@ -124,6 +127,7 @@ const Comm = {
   },
   async post() {
     const d = this.draft; if (!d || this.wait || this.missing().length) return; this.bad = ''; const F = this.fieldsOf(d.kind); if (F.some(k => phoneSpots(d[k] || '', true).length)) { this.bad = t('cmyNoC'); this.paint(); return; }
+    if (F.some(k => Meds.has(d[k]))) { F.forEach(k => { d[k] = Meds.hide(d[k] || ''); }); this.bad = t('cmyMed', { b: t('cmySend') }); this.paint(); return; }   // shown first, then posted with a second tap
     this.wait = true; this.paint();
     try {
       const o = this.clean((await this.api('POST', { ...Object.fromEntries(F.map(k => [k, d[k] || ''])), kind: d.kind, has: d.has, em: d.em, cats: d.cats })).post); this.wait = false;
@@ -143,7 +147,7 @@ const Comm = {
   },
 };
 Object.assign(Easy.PARENT, { 'cm-check': 'cm-share' });
-document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; Comm.typed = !!Comm.text.trim(); const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'cmEm' && Comm.draft) Comm.draft.em = e.target.value; if (e.target.id === 'cmCat' && Comm.draft && Comm.CATS.includes(e.target.value)) Comm.draft.cats = [e.target.value]; });
 Object.entries({ en: 'What kind of place?', ar: 'ما نوع المكان؟', ur: 'کس قسم کی جگہ؟', hi: 'किस तरह की जगह?', tl: 'Anong uri ng lugar?', ml: 'ഏതുതരം സ്ഥലം?' }).forEach(([l, x]) => { STR[l].cmyF_cat = x; });
 Object.assign(Act, {
@@ -169,5 +173,5 @@ Object.assign(Act, {
 addEventListener('scroll', () => { const m = $('#cmMore'); if (m && Comm.is('community') && m.getBoundingClientRect().top < innerHeight + 500) { Comm.shown += 12; Comm.paint(); } }, { passive: true });
 { const o = Offers.repaint; Offers.repaint = function () { o.apply(this, arguments); if (Comm.is('community')) Comm.paint(); }; }
 /* words that were kept without internet are not lost when the person opens another page: they wait in the box to share */
-{ const go = UI.go; UI.go = function () { if (Live.host) { const x = Live.text(); if (Mic.active) Mic.listen(); Live.end(); if (x) Comm.text = x; } return go.apply(this, arguments); }; }
+{ const go = UI.go; UI.go = function () { if (Live.host) { const x = Live.text(); if (Mic.active) Mic.listen(); Live.end(); if (x) Comm.text = Comm.add(x); } return go.apply(this, arguments); }; }
 UI.renderCommunity = () => Comm.render();

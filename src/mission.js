@@ -195,7 +195,7 @@ const Mission = {
         if (c) this.log(m, 'no', t('msRefused', { what: c.text }), why); return R({ done: false, reason: c ? c.text : 'A name is needed.' });
       }
       case 'draft_message': {
-        const text = P2.str(inp.text, 1500); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
+        const text = P2.str(inp.text, 6000); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
         m.drafts = m.drafts || []; if (m.drafts.length < 4) m.drafts.push({ to, text }); this.log(m, 'act', t('msDo_draft', { to: to || '—' }), why, { n: 'draft', to }); return R({ done: true, note: 'Saved as a draft for the family to send. It was not sent.' });
       }
     }

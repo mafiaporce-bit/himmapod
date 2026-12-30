@@ -41,7 +41,7 @@ const Pro = {
   canSpeak() { return !!(window.HimmaAndroid || !navigator.userActivation || navigator.userActivation.hasBeenActive); },
   /** the briefing may use the natural voice (medicine names are taken out first); reminders always use the phone's own voice */
   sayBrief(tapped) { const s = this.build().speech; if (State.get().settings.liveVoice === false || (!tapped && State.get().settings.liveVoice !== true) || !Natural.adult()) return this.say(s); Natural.ready().then(on => { if (on) Speech.nice(s, null, tapped); else this.say(s); }); },
-  say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
+  say(text) { Board.say(text); },
   chime() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); const now = ac.currentTime; [[660, 0], [880, .16]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.25, now + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + .32); o.connect(g).connect(ac.destination); o.start(now + d); o.stop(now + d + .34); }); } catch (e) { } },
 
   /* ---------- morning briefing ---------- */

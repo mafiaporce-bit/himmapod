@@ -20,7 +20,7 @@ const Nav = {
   url(k, s) {
     const at = `${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}`, id = s.gid ? `&destination_place_id=${encodeURIComponent(s.gid)}` : '';
     if (k === 'waze') return `https://waze.com/ul?ll=${encodeURIComponent(at)}&navigate=yes`; if (k === 'apple') return `https://maps.apple.com/?daddr=${at}&dirflg=d`;
-    if (k === 'device') return `geo:${at}?q=${at}(${encodeURIComponent(Park.title(s).slice(0, 60))})`; return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}${id}&travelmode=driving&dir_action=navigate`;
+    if (k === 'device') return `geo:${at}?q=${at}(${encodeURIComponent(cut(Park.title(s), 60))})`; return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}${id}&travelmode=driving&dir_action=navigate`;
   },
   /** the door out of the app: tests put their own here */
   leave(url, k, s) {
@@ -59,7 +59,7 @@ const Park = {
   get r() { if (this.tmp) return this.tmp; const n = State.get().settings.parkR; return this.R.includes(n) ? n : 1000; },
   url() { return CMap.url().replace(/map$/, 'parking'); },
   async call(query, body) {
-    const base = this.url(); if (!base) throw new Error('off'); let r, j = null;
+    const base = this.url(); if (!base) throw new Error('off'); let r, j = null; if (body) body = hideMeds(body);
     try { r = await Agent.fetchT(base + (query || ''), { method: body ? 'POST' : 'GET', headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error(j?.error || 'off'); e.server = !!j?.error; e.why = j?.why; e.near = j?.near; e.status = r.status; throw e; } return j;
   },
@@ -77,7 +77,7 @@ const Park = {
     const j = await this.call(`?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}&r=${this.FAR}`); this.osm = j.osm || null; this.google = j.google === true; this.total = +j.total || 0;
     return P2.arr(j.spots).map(s => this.clean(s)).filter(Boolean).map(s => ({ ...s, km: CMap.dist(p, s) })).sort((a, b) => a.km - b.km);
   },
-  async find(q) { const j = await this.call('?q=' + encodeURIComponent(q.slice(0, 80))); return P2.arr(j.results).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && CMap.inUae(x)).slice(0, 5).map(x => ({ name: P2.str(x.name, 80), area: P2.str(x.area, 80), lat: x.lat, lon: x.lon })).sort((a, b) => this.same(b.name, q) - this.same(a.name, q)).filter((x, i, l) => !l.slice(0, i).some(y => CMap.dist(x, y) < .4 && (Know.norm(x.name).includes(Know.norm(y.name)) || Know.norm(y.name).includes(Know.norm(x.name))))); },   // the exact name first; the mall and its own car park are one place
+  async find(q) { const j = await this.call('?q=' + encodeURIComponent(cut(goesOut(q), 80))); return P2.arr(j.results).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && CMap.inUae(x)).slice(0, 5).map(x => ({ name: P2.str(x.name, 80), area: P2.str(x.area, 80), lat: x.lat, lon: x.lon })).sort((a, b) => this.same(b.name, q) - this.same(a.name, q)).filter((x, i, l) => !l.slice(0, i).some(y => CMap.dist(x, y) < .4 && (Know.norm(x.name).includes(Know.norm(y.name)) || Know.norm(y.name).includes(Know.norm(x.name))))); },   // the exact name first; the mall and its own car park are one place
   /** what is shown: inside the distance, or the nearest ones when there is nothing */
   shown() { const inside = this.all.filter(s => s.km * 1000 <= this.r); return inside.length ? { l: inside, wide: false } : { l: this.all.slice(0, 5), wide: this.all.length > 0 }; },
 
@@ -107,7 +107,7 @@ const Park = {
     if (!l.length) { this.state = this.at ? 'ok' : ''; this.paint(); UI.toast(t('pkQnf', { place: q }), 5000); return; } if (l.length === 1 || this.same(l[0].name, q)) { this.load(l[0]); return; } this.opts = l; this.state = 'opts'; this.paint();
   },
   /** an emergency or "I am lost", also here: the help screen, and the words are not sent anywhere */
-  help(x) { if (!Chat.isEmergency(x) && !Lost.heard(x)) return false; this.close(); UI.go('ask'); $('#askInput').value = x; Chat.voice = false; Act.send(); return true; },
+  help(x) { if (!Chat.isEmergency(x) && !Lost.heard(x)) return false; this.close(); UI.go('ask'); Chat.put(x); return true; },
   same(a, b) { return Know.norm(a) === Know.norm(b); },
 
   icon(s) { return `<i class="pki ${s.kind}" aria-hidden="true">${s.kind === 'bay' ? PkI.chair : PkI.build}</i>`; },

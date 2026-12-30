@@ -31,7 +31,7 @@ const CMap = {
   verdict(p, f) { const [y, n] = p[f] || [0, 0]; return y > n ? 'yes' : n > y ? 'no' : 'unknown'; },
   dist(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dl = r(b.lat - a.lat), dn = r(b.lon - a.lon); const h1 = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h1)); },
   async call(method, body, em) {
-    const base = this.url(); if (!base) throw new Error('off'); let r;
+    const base = this.url(); if (!base) throw new Error('off'); let r; if (body) body = hideMeds(body);   // Community, offers and the map are public
     try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); e.why = j && j.why; e.status = r.status; throw e; } return j;
   },

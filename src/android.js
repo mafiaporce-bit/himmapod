@@ -58,8 +58,27 @@ if (InApp) (() => {
     HimmaNative.onSpeakStart(id);
     Speech.cue('boundary', '', start);
   };
-  Speech.speak = function (text, onDone, reply) {
+  // Private words (Natural.secret, or secret = the whole text): only a voice that is installed on the phone, in pieces that speakLocal takes.
+  // An old app without speakLocal cannot say which voice it uses: it reads them as before.
+  const speakOwn = function (text, onDone, reply, all) {
+    this.run++; clearVoice(); const run = this.run, parts = Natural.split(text), lang = speechTag(text).split('-')[0]; let i = 0;
+    this.reply = reply || null; this.speaking = true;
+    const missing = () => {   // no such voice: only what is not private is said, the rest stays on the screen
+      const open = all || L() !== 'en' ? '' : Natural.safe(parts.slice(i).join(' ')); if (open && !Natural.secret(open)) Speech.speak(open, onDone, reply);
+      else if (Hands.on) Hands.stop(); else Speech.stop();   // nothing was heard, so nothing goes on by itself
+      voiceNotice('own');
+    };
+    const next = () => {
+      if (run !== Speech.run) return; const id = 'step' + (++seq), p = parts[i];
+      utterance = { id, onDone, said: text, text: p, size: p.length, onMissing: missing, next: i + 1 < parts.length ? () => { i++; next(); } : null };
+      utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
+      try { Native.speakLocal(p, lang, id); } catch (e) { HimmaNative.noLocalStep(id); }
+    };
+    next(); this.paint(); Hands.paint();
+  };
+  Speech.speak = function (text, onDone, reply, secret) {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
+    if (typeof Native.speakLocal === 'function' && (secret === true || Natural.secret(text))) { speakOwn.call(this, text, onDone, reply, secret === true); return; }
     this.run++; clearVoice();
     const id = 's' + (++seq);
     utterance = { id, onDone, said: text, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
@@ -83,7 +102,7 @@ if (InApp) (() => {
     if (id !== utterance?.id || !utterance.onMissing) return;
     const missing = utterance.onMissing;
     clearVoice(); Speech.speaking = false; missing();
-    if (!Hands.on) Native.endConversation();
+    if (!Hands.on && !Speech.speaking) Native.endConversation();
   };
   Speech.stop = function () {
     this.run++; const was = this.speaking; this.speaking = false; clearVoice();
@@ -92,6 +111,7 @@ if (InApp) (() => {
   };
   HimmaNative.onSpeakDone = (id) => {
     if (!utterance || utterance.id !== id) return;
+    if (utterance.next) { const go = utterance.next; clearVoice(); go(); return; }   // the next piece of a private text
     const cb = utterance.onDone; clearVoice();
     Speech.speaking = false; Speech.paint(); Hands.paint();
     if (cb) cb(); else if (!Hands.on) Native.endConversation();
@@ -181,10 +201,10 @@ if (InApp) (() => {
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { Nav.cancel(); State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
-      const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
+      const mark = State.get().chat.slice(-1)[0];
       this.thinking = true; this.paint();
       let response;
-      try { response = await Act.send(); } catch (e) { }
+      try { response = await Chat.put(text); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
       // A local navigation question stays off the chat record and uses only the phone voice.
@@ -213,6 +233,8 @@ if (InApp) (() => {
     },
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
     cutIn() { Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    /** her voice was switched off in the middle: she is quiet, and the talk goes on with listening */
+    hush() { if (Msg.pending) { this.stop(); return; } Flow.off(); Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
     ears() {
       const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return;
@@ -242,7 +264,7 @@ if (InApp) (() => {
       }
       this.ears();
       const show = this.on; this.bar.hidden = !show;
-      if (show) { const key = Speech.speaking ? 'hfSpeaking' : this.thinking ? 'hfThinking' : 'hfListening'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
+      if (show) { const key = Speech.speaking ? 'hfSpeaking' : Mic.active ? 'hfListening' : 'hfThinking'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });
     },
   };
@@ -253,7 +275,7 @@ if (InApp) (() => {
     if (!Hands.on || !Speech.speaking) return; if (!Speech.voicing) { Hands.open = false; Hands.ears(); return; }   // she has not started to talk yet
     const wasBusy = Hands.thinking; Hands.cutIn(); if (wasBusy) return; const at = Date.now(), look = setInterval(() => { if (Mic._w) { clearInterval(look); Hands.false_ = 0; } else if (Date.now() - at > 5000 || !Hands.on) { clearInterval(look); if (Hands.on) Hands.false_++; } }, 250);
   };
-  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
+  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now || Natural.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };

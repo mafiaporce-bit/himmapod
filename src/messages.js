@@ -159,6 +159,10 @@ const Msg = {
   stop(x) { return this.is(x, 'cancel') || this.STOP.test(this.norm(x)); },
   live() { if (this.cur && Date.now() - this.cur.at > 600000) this.cur = null; return this.cur; },
 
+  MAX: 1500,   // letters in one message, the same as in the box "Change"
+  /** too long: nothing is cut. She says how much, and the words stay in the box (back). */
+  long(text) { const n = String(text || '').length - this.MAX; return n > 0 ? { text: t('sfLong', { what: t('dfAny'), n }), back: true } : null; },
+
   /* ---- each step returns what Himmapod says: { text, say, choices, drafts, open } ---- */
   ask(step, out) { this.cur = { ...(this.cur || {}), step, at: Date.now(), miss: 0 }; return out; },
   end(text) { this.cur = null; return { text }; },
@@ -168,7 +172,8 @@ const Msg = {
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));   // a locked phone never reads out or uses the family's contacts
     if (save) { this.cur = { save: { kin: save.kin, name: save.name, phone: '' }, at: Date.now() }; if (save.num) this.cur.save.phone = this.phone(save.num); return this.saveNext(); }
     if (send.who && !send.who.list.length && send.who.kin && !this.KIN.find(k => k[0] === send.who.kin)[3]) return null;   // "message the coach" with nobody saved: the AI can still write it
-    this.cur = { text: P2.str(send.text, 1000), at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
+    const long = this.long(send.text); if (long) { this.cur = null; return long; }
+    this.cur = { text: send.text, at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
   },
   askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; this.cur.shown = l.map(c => c.id); const twin = new Set(l.map(c => this.who(c))).size < l.length; return this.ask('who', { text: t(key), ...(twin && L() === 'en' ? { say: t('twNames') } : {}), choices: l.length > 1 || !list ? [...l.map(c => this.tag(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
   pick(r) {
@@ -203,7 +208,7 @@ const Msg = {
       const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
       if (c.miss++) { this.cur = null; return null; } return this.askWho();
     }
-    if (c.step === 'what') { c.text = P2.str(this.words(text) || String(text).trim(), 1000); return this.review(); }
+    if (c.step === 'what') { const w = this.words(text) || String(text).trim(), long = this.long(w); if (long) return long; c.text = w; return this.review(); }
     if (c.step === 'review') {
       if (this.is(text, 'sendWa') || /^(?:(?:yes |use |by |on |open )*whats ?app|واتساب|واتس ?اب)$/iu.test(this.norm(text))) return this.wa();
       if (this.yes(text)) {
@@ -215,7 +220,7 @@ const Msg = {
       }
       if (this.is(text, 'mgRepeat') || this.AGAIN.test(this.norm(text))) return this.review();
       if (this.no(text)) return this.ask('change', { text: t('mgChange'), choices: [t('mgText'), t('mgOther'), t('cancel')] });
-      const m = /^(?:no[, ]+)?(?:change it to|say|write|غيّرها إلى|غيرها الى|قل)\s+(.+)$/isu.exec(text); if (m) { c.text = P2.str(this.words(m[1]), 1000); return this.review(); }
+      const m = /^(?:no[, ]+)?(?:change it to|say|write|غيّرها إلى|غيرها الى|قل)\s+(.+)$/isu.exec(text); if (m) { const w = this.words(m[1]), long = this.long(w); if (long) return long; c.text = w; return this.review(); }
       return again('mgSay');
     }
     if (c.step === 'offer') {
@@ -246,7 +251,7 @@ const Msg = {
   },
   /** the AI wrote a message while the person is talking hands-free: read it back and ask, like any other message */
   fromDraft(d) {
-    this.cur = { text: P2.str(d.text, 1000), at: Date.now() }; const c = this.find(d.to); if (c && this.callable(c)) { this.cur.id = c.id; return this.review(); }
+    this.cur = { text: String(d.text || '').trim(), at: Date.now() }; const c = this.find(d.to); if (c && this.callable(c)) { this.cur.id = c.id; return this.review(); }
     const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
   },
   post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
@@ -261,7 +266,9 @@ Act['send'] = function () {
   const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
   const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton || Conn.asks(text) ? null : Msg.start(text);
   if (!r) return _sendMsg.apply(this, arguments);
-  const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto';
+  const voice = Chat.voice; Chat.voice = false;
+  if (r.back) { Msg.post(r); UI.render(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); return; }   // the words stay in the box
+  inp.value = ''; inp.style.height = 'auto';
   // a phone number is shown only once, in the question "is it right?"
   const hide = step === 'snum' || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(text); Chat.push({ role: 'me', local: true, text: hide ? '•••' + Msg.digits(text).slice(-3) : text });
   Msg.post(r); UI.render(); const hands = window.Hands && window.Hands.on;

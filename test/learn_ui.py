@@ -19,7 +19,7 @@ def page(b, w=390, h=844, lang='en', size=1, extra=''):
     p.on('pageerror', lambda e: ERRORS.append(str(e)))
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else (NET.append(r.request.url), r.abort()))
     p.add_init_script(VOICE + extra); p.goto((ROOT / 'index.html').as_uri()); p.click('[data-act=ob-demo]')
-    p.evaluate(f"Pro.show=()=>{{}};Pro.hide();Object.assign(State.get().settings,{{lang:'{lang}',textSize:{size}}});UI.applySettings();UI.render()")
+    p.evaluate(f"Pro.show=()=>{{}};Pro.autoSpeak=()=>{{}};Pro.hide();Object.assign(State.get().settings,{{lang:'{lang}',textSize:{size}}});UI.applySettings();UI.render()")
     p.evaluate("(async()=>{await FS.open();const x=FS.newProfile('Sami','3-5');FS.profiles.push(x);FS.setActive(x.id);await FS.save(x);FS.go('home')})()"); p.wait_for_selector('#fsv .lnhero'); p.wait_for_timeout(200); NET.clear(); return p
 
 

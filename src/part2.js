@@ -8,6 +8,7 @@ APP.version = '5.0.1'; APP.build = 'himma-five-1';
 // The four carer dictionaries load later, so choose the language when the notice appears.
 function voiceNotice(kind) {
   const messages = {
+    own: { en: 'This device has no voice of its own for this. Please read it on the screen.' },
     playback: {
       en: 'I can’t read aloud right now.', ar: 'لا أستطيع القراءة بصوت عالٍ الآن.',
       ur: 'میں ابھی آواز میں نہیں پڑھ سکتی۔', hi: 'मैं अभी बोलकर नहीं पढ़ सकती।',
@@ -99,7 +100,7 @@ Object.assign(STR.ar, {
 
 /* ------------------------------------------------------------ small helpers */
 const P2 = {
-  str: (v, n) => String(v ?? '').trim().slice(0, n),
+  str: (v, n) => cut(String(v ?? '').trim(), n),
   arr: (v) => Array.isArray(v) ? v : [],
   tri: (v) => v === 'yes' || v === true ? 'yes' : v === 'no' || v === false ? 'no' : 'unknown',
   time: (v) => { const m = isTime(v) ? toMin(v) : null; return m == null ? '' : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; },
@@ -141,10 +142,10 @@ const Agent = {
     try { this.status = await this.checking; } finally { this.checking = null; this.checked = Date.now(); }
     return this.status;
   },
-  /** every request goes through here: no yes, no personal detail; and phone numbers are taken out of all texts */
+  /** every request goes through here: no yes, no personal detail; phone numbers and the names of medicines are taken out of all texts (goesOut in safe.js) */
   async call(payload, ms = 65000) {
     if (payload.task !== 'places' && !State.get().settings.aiConsent) { const e = new Error('consent'); e.noConsent = true; throw e; }
-    payload = hideDeep(payload);
+    payload = goesOut(payload);
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
     const onLine = this.onLine; this.onLine = null; if (onLine) payload.stream = true;   // the answer while it is being written (flow.js)
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
@@ -324,7 +325,7 @@ const Actions = {
           if (this.isMed('', '', [a.name, a.notes, a.spots, a.quiet].filter(Boolean).join(' . '))) return no(`${P2.str(a.name, 80)}: ${t('sfNoMedAdd')}`);
           const p = Places.upsert(a); if (p) ok(`${t('aPlace')}: ${p.name}`);
         } else if (a.type === 'draft_message') {
-          const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
+          const text = P2.str(a.text, 6000); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
           if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', community: 'go-community', services: 'go-services', parking_map: 'pk-open', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
@@ -346,7 +347,12 @@ const Chat = {
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
     return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(this.words(m) + done) }; });
   },
-  ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
+  ask(text) { UI.go('ask'); this.put(text); },
+  /** sends words that were spoken or tapped. What someone is typing in the box is never erased: it is there again afterwards. */
+  put(text, voice = false) {
+    const i = $('#askInput'), d = i.value; i.value = text; this.voice = voice; const r = Act.send(); if (!d.trim() || d === text) return r;
+    i.value = i.value.trim() ? d.trimEnd() + '\n' + i.value : d; i.dispatchEvent(new Event('input', { bubbles: true })); return r;
+  },
   /** the change that is waiting for a yes, if the last thing said was that question */
   waiting() { const c = State.get().chat; for (let i = c.length - 1; i >= 0; i--) { const m = c[i]; if (m.asks) { const j = m.asks.findIndex(x => !x.done); return j < 0 ? null : { i, j, m, q: m.asks[j] }; } if (!m.askR) return null; } return null; },
   /** yes or no to one change. The plan may have changed since: then nothing is done. Returns what happened. */
@@ -459,7 +465,7 @@ const Draft = {
 Act['draft-edit'] = (el) => {
   const job = el.dataset.id ? Mission.get(el.dataset.id) : null, m = job || State.get().chat[+el.dataset.i], j = +el.dataset.j, d = m?.drafts?.[j]; if (!d) return;
   const back = () => { if (job) setTimeout(() => Mission.sheet(job.id), 290); };
-  UI.sheet(t('dfChange'), `<textarea id="dfText" class="input" rows="8" dir="auto" maxlength="1500" aria-label="${h(t('dfAny'))}">${h(d.text)}</textarea>`, [{ label: t('cancel'), onClick: back }, { label: t('save'), cls: 'primary', onClick: () => { const v = $('#dfText').value.trim(); if (!v) return false; const x = (job ? Mission.get(job.id) : m)?.drafts?.[j]; if (x) { x.text = v; State.save(); if (UI.tab === 'ask') UI.renderAsk(); } back(); } }]);
+  UI.sheet(t('dfChange'), `<textarea id="dfText" class="input" rows="8" dir="auto" aria-label="${h(t('dfAny'))}">${h(d.text)}</textarea>`, [{ label: t('cancel'), onClick: back }, { label: t('save'), cls: 'primary', onClick: () => { const v = $('#dfText').value.trim(); if (!v) return false; const long = Msg.long(v); if (long && v.length > d.text.length) { UI.toast(long.text, 6000); return false; } const x = (job ? Mission.get(job.id) : m)?.drafts?.[j]; if (x) { x.text = v; State.save(); if (UI.tab === 'ask') UI.renderAsk(); } back(); } }]);
 };
 Act['msg-speak'] = (el) => {
   const m = State.get().chat[+el.dataset.i];
@@ -483,7 +489,7 @@ Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; const kept = Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(Undo.said(kept, 'undone'), kept.length ? 6000 : 2800); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
-Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
+Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; Chat.put(txt, true); }, paint); paint(); };
 Act['send'] = async () => {
   const voice = Chat.voice, talk = voice || !!window.Hands?.on; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
@@ -621,7 +627,7 @@ Docs.result = function (doc) {
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
 };
-Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
+Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. '), true); };
 /** adds the same date only once, however fast the taps are */
 /** the time for a date of a letter. The letter gives none, or only "2 o'clock": asked right above the button, and the letter stays open. '' = still waiting for the answer. */
 Docs.time = (el) => {

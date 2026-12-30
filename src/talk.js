@@ -74,6 +74,7 @@ const Talk = (() => {
   const words = s => String(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   /** which words are not hers? null = nothing that counts */
   function mine(text) {
+    if (mic(text) && !plain(saying).includes(plain(text))) return text;
     const hers = new Set(words(saying)), all = words(text), first = all.findIndex(w => !hers.has(w)); if (first < 0) return null;
     const rest = all.slice(first), fresh = rest.filter(w => !hers.has(w)).length;
     if (stops(rest.join(' '))) return rest.join(' ');
@@ -89,8 +90,9 @@ const Talk = (() => {
       if (!o.cut) { o.cut = true; const keepOn = on; o.sending = true; Speech.stop(); o.sending = false; on = keepOn; }   // quiet at once
       if (!list.every(x => x.isFinal !== false)) return;
       over = null; try { r.onend = null; r.abort(); } catch (err) { }
+      if (mic(said)) { heard(said); return; }                                // "stop listening": the talk is over
       if (stops(said)) { Nav.cancel(); again(120); return; }                 // "stop" while she talks: only be quiet, and listen
-      $('#askInput').value = said; Chat.voice = true; on = true; Act.send();
+      on = true; Chat.put(said, true);
     };
     r.onerror = r.onend = () => { if (over !== o) return; over = null; if (o.cut) again(120); };
     try { r.start(); } catch (e) { over = null; }
