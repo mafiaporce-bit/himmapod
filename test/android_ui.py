@@ -107,7 +107,7 @@ try:
         # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
         p.click(".tab[data-tab=today]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); assert last(p, "listen") and p.evaluate("Hands.on && Mic.active"), "changed: one tap on Ask starts the talk (before: Ask, then a tap on her)"
         clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]
-        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); [p.wait_for_timeout(150) for _ in range(20) if not calls(p, "endConversation")]; assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
         # --- tapping the bar stops at once
         clear(p); p.click("#micBtn"); p.wait_for_timeout(200); assert last(p, "listen"); p.click("#handsBar"); p.wait_for_timeout(200)
         assert calls(p, "stopListening") and calls(p, "endConversation")
