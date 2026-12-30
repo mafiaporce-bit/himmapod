@@ -43,6 +43,8 @@ class MainActivity : Activity() {
         private const val REQ_SMS = 80
         private const val REQ_REM = 81
         private const val REQ_CAL = 82
+        private const val REQ_CALL = 83
+        private const val REQ_CONTACT = 84
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -344,6 +346,34 @@ class MainActivity : Activity() {
 
     private fun tellCalendar() { calRetry = 0; js("HimmaNative.onCalendar&&HimmaNative.onCalendar(${PhoneCalendar.allowed(this)})") }
 
+    /** "Himma starts the call": Android's own question, only after the person said yes in the page. The page is told the answer. */
+    fun askCall() {
+        if (Calls.state(this) != "ask" || permsAsking) { tellCall(); return }
+        permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), REQ_CALL)
+    }
+
+    private fun tellCall() { js("HimmaNative.onCallPermission&&HimmaNative.onCallPermission(${Calls.state(this) == "ok"})") }
+
+    /** The phone app has the microphone now. "Hey Himma" listens again when no call is going on. */
+    fun callStarted() {
+        web.postDelayed({ WakeWordService.current?.pause() }, 250)   // after the end of the talk, which starts it again (resume waits 400)
+        web.postDelayed({ wakeAfterCall() }, 8000)
+    }
+
+    private fun wakeAfterCall() {
+        if (gone) { WakeWordService.current?.resume(); return }
+        val free = try { getSystemService(android.media.AudioManager::class.java).mode == android.media.AudioManager.MODE_NORMAL } catch (_: Exception) { true }
+        if (!free) { web.postDelayed({ wakeAfterCall() }, 5000); return }
+        if (!talking) WakeWordService.current?.resume()   // a new talk with Himma has the microphone: it starts "Hey Himma" again at its end
+    }
+
+    /** The person picks one contact in Android's own list. */
+    fun pickContact() {
+        if (!canLeave()) return
+        try { startActivityForResult(Calls.pick(), REQ_CONTACT) } catch (_: Exception) { js("HimmaNative.onContactFail&&HimmaNative.onContactFail()") }
+    }
+
     /** Another app may be opened now: the app is alive and the phone is not locked. */
     fun canLeave(): Boolean = !gone && !phoneLocked()
 
@@ -381,6 +411,7 @@ class MainActivity : Activity() {
             if (grantResults.isEmpty() && calRetry++ < 1) { askCalendar(); return }   // the question was interrupted: ask again
             tellCalendar()
         }
+        if (requestCode == REQ_CALL) tellCall()
         if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders() else if (calWaiting) askCalendar()
     }
 
@@ -408,6 +439,10 @@ class MainActivity : Activity() {
                 else if (resultCode == RESULT_OK && taken.length() > 0) arrayOf(photoUri(taken)) else null
             fileCb?.onReceiveValue(result)
             fileCb = null
+        }
+        if (requestCode == REQ_CONTACT && resultCode == RESULT_OK) {
+            val c = Calls.picked(this, data?.data)
+            js(if (c.isEmpty()) "HimmaNative.onContactFail&&HimmaNative.onContactFail()" else "HimmaNative.onContact&&HimmaNative.onContact($c)")
         }
     }
 

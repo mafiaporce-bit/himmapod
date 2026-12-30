@@ -109,6 +109,16 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun appSettings() {
         a.runOnUiThread { try { a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { } }
     }
+    /** Calls.kt: phone calls ("ok", "ask" or "none"), Android's question, and one call ("call", "dial", "none" or "bad") */
+    @JavascriptInterface fun callState(): String = Calls.state(a)
+    @JavascriptInterface fun askCall() { a.runOnUiThread { a.askCall() } }
+    @JavascriptInterface fun call(number: String?, self: Boolean): String = Calls.call(a, number ?: "", self).also { if (it == "call" || it == "dial") a.runOnUiThread { a.callStarted() } }
+    /** Android's contact list: the person picks one number. The page gets it in HimmaNative.onContact. */
+    @JavascriptInterface fun pickContact() { a.runOnUiThread { a.pickContact() } }
+    /** The phone's own clock and calendar, filled in. days = "1,2,3" (0 = Sunday) or "". Times in milliseconds. */
+    @JavascriptInterface fun setAlarm(hour: Int, minute: Int, days: String?, label: String?): String = Calls.alarm(a, hour, minute, days ?: "", label ?: "")
+    @JavascriptInterface fun setTimer(seconds: Int, label: String?): String = Calls.timer(a, seconds, label ?: "")
+    @JavascriptInterface fun calAdd(title: String?, begin: Double, end: Double, allDay: Boolean): String = Calls.event(a, title ?: "", begin.toLong(), end.toLong(), allDay)
     @JavascriptInterface fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
 }
 
