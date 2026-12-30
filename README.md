@@ -95,6 +95,16 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.0.0
+- Himma answers in short steps, with one question right above the buttons. A message to send looks like a chat, with WhatsApp, Change and Copy.
+- When a visit is planned, four pictures show what is known: time, quiet room or wheelchairs, parking, entrance. A question mark means not known yet.
+- "Shall I show you the way?" opens the map today, or reminds you one hour before on the day.
+- "Can you help me?" Himma asks what kind of help first, then shows real things to do.
+- The steps open the real app (TAMM, DubaiNow) and ask "Did you do it?" when you come back.
+- Guests have 10 tasks a day, phones with a HimmaPOD code 50. No email and no password. It starts when the owner adds a key and a WhatsApp number.
+- New first start pages, an opening video, pages with color pictures, a new profile page, the calm style Aurora, a morning sky for the light look.
+- Himma can see when your phone calendar is busy (off at first, reading only).
+
 ## What is new in version 4.17.0
 - 64 more official benefits in all emirates, each with its official link and the date it was checked. Groups: Fun, Shops, Car, Travel, Services.
 - "Help me get it" on every offer: one step at a time, read aloud, with the official page, parking near the place, and Himma.

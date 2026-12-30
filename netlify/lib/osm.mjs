@@ -5,7 +5,7 @@
 // A failed, empty, cut-off or much smaller answer never replaces a good copy.
 import { cleanText, BOX, EMIRATES } from '../functions/map.mjs';
 
-export const UA = 'Himmapod/4.17.0 (+https://himmapod.netlify.app)';   // the same version as package.json
+export const UA = 'Himmapod/5.0.0 (+https://himmapod.netlify.app)';   // the same version as package.json
 export const OVERPASS = 'https://overpass-api.de/api/interpreter';
 export const ISO = [['AE-AZ', 'Abu Dhabi'], ['AE-DU', 'Dubai'], ['AE-SH', 'Sharjah'], ['AE-AJ', 'Ajman'], ['AE-UQ', 'Umm Al Quwain'], ['AE-RK', 'Ras Al Khaimah'], ['AE-FU', 'Fujairah']];
 // How long Overpass may take. Netlify stops a scheduled function after 30 seconds and a normal one after 60.

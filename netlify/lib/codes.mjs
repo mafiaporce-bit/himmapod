@@ -4,7 +4,7 @@
 //   guest   10 tasks a day for each phone, and at most 60 a day for one connection (a phone id can be made up)
 //   code    50 tasks a day, shared by all phones of that code, on at most 3 phones
 //   old     an older app that sends no x-himma-device: the limits it always had (per connection)
-//   off     no OWNER_KEY and no PARKING_ADMIN_KEY on the server, so nobody can make a code: everything as before codes
+//   off     no OWNER_KEY and no PARKING_ADMIN_KEY, or no OWNER_WHATSAPP on the server, so nobody can make a code: everything as before codes
 //
 // Settings: OWNER_KEY (or PARKING_ADMIN_KEY), OWNER_WHATSAPP, GUEST_TASKS_PER_DAY, CODE_TASKS_PER_DAY, CODE_PHONES, GUEST_TASKS_PER_IP,
 //           CODES_OFF=1 switches the codes off although a key is set.
@@ -41,11 +41,12 @@ export async function change(store, key, fn) {
 /* ---------- the owner ---------- */
 const sha = (s) => createHash('sha256').update(String(s)).digest();
 const ownerKey = () => env('OWNER_KEY') || env('PARKING_ADMIN_KEY');
-export const codesOn = () => ownerKey().length >= 16 && !/^(?:1|true|yes|on)$/i.test(env('CODES_OFF'));
+const askNumber = () => /^\d{8,15}$/.test(env('OWNER_WHATSAPP').replace(/\D/g, ''));   // without a number nobody could ask for a code, so codes wait for it
+export const codesOn = () => ownerKey().length >= 16 && askNumber() && !/^(?:1|true|yes|on)$/i.test(env('CODES_OFF'));
 const wrong = new Map();
 /** null when the key is right, else the answer to send. 40 wrong keys in 10 minutes: then not even the right one is looked at for a while. */
 export function ownerGate(req, c) {
-  if (!codesOn()) return json(503, { ok: false, why: 'off', error: 'This is not switched on. Set OWNER_KEY in Netlify first (16 letters or more).' }, c);
+  if (!codesOn()) return json(503, { ok: false, why: 'off', error: 'This is not switched on. Set OWNER_KEY (16 letters or more) and OWNER_WHATSAPP in Netlify first.' }, c);
   const ip = clientIp(req), before = (wrong.get(ip) || []).filter(t => Date.now() - t < 600_000); if (before.length >= 40) return json(429, { ok: false, why: 'wait', error: 'Too many tries. Please wait a few minutes.' }, c);
   if (timingSafeEqual(sha(req.headers.get('x-owner-key') || ''), sha(ownerKey()))) return null;
   if (wrong.size > 5000) wrong.clear(); wrong.set(ip, [...before, Date.now()]); return json(401, { ok: false, why: 'key', error: 'Wrong key.' }, c);
