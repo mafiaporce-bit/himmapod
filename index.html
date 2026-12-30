@@ -3813,7 +3813,7 @@ body.cube-on .hm-stage::after{opacity:1}
 /* everything Himma can do: the help buttons, the list, the "Start now" button */
 .dohelp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .dohelp :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:12px 8px;border:1px solid var(--line);border-radius:22px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;text-align:center;text-decoration:none;white-space:normal}
-.dohelp svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.dohelp b{font-size:1rem;font-weight:640;line-height:1.25;overflow-wrap:anywhere}.dohelp small{font-size:.95rem;font-weight:600}
+.dohelp svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.dohelp b{font-size:clamp(.82rem,4.1vw,1rem);font-weight:640;line-height:1.25;overflow-wrap:anywhere}.dohelp small{font-size:.95rem;font-weight:600}
 .dohelp .sos{background:#a3202f;border-color:#e0596b;color:#fff}
 .docan{display:grid;gap:8px;margin-top:12px}.dorow{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:10px;width:100%;min-height:58px;padding:9px 14px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;text-align:start;white-space:normal}
 .dorow b{display:block;font-weight:620;line-height:1.3;overflow-wrap:anywhere}.dorow small{display:block;margin-top:1px;color:var(--ink-2);font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}.dorow svg{width:16px;height:16px;fill:none;stroke:var(--ink-2);stroke-width:2.4}
@@ -16468,7 +16468,7 @@ const Does = (() => {
     return { rest: s.trim().replace(/\s+/g, ' '), date, days, time, any };
   }
   const VERB = 'open|show|go|take|start|play|begin|run|do|see|look|view|launch|bring|check|change|edit|update|set|put|turn|make|find|use|have|get|read|practi[cs]e|schedule|plan|remind|book|add|need|want|give';
-  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|list|together|ones?|thing|stuff|session)\\b`, 'g');
+  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|family|friends?|everyone|someone|list|together|ones?|thing|stuff|session)\\b`, 'g');
   const NOT = /\b(?:dont|do not|not|never|cancel|stop|delete|remove|without|why|what|when|who|which|because|did|was|were|move)\b/;
   /** which thing of the list is meant, when nothing else was said. */
   function find(rest) {

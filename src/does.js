@@ -40,7 +40,7 @@ const Does = (() => {
     return { rest: s.trim().replace(/\s+/g, ' '), date, days, time, any };
   }
   const VERB = 'open|show|go|take|start|play|begin|run|do|see|look|view|launch|bring|check|change|edit|update|set|put|turn|make|find|use|have|get|read|practi[cs]e|schedule|plan|remind|book|add|need|want|give';
-  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|list|together|ones?|thing|stuff|session)\\b`, 'g');
+  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|family|friends?|everyone|someone|list|together|ones?|thing|stuff|session)\\b`, 'g');
   const NOT = /\b(?:dont|do not|not|never|cancel|stop|delete|remove|without|why|what|when|who|which|because|did|was|were|move)\b/;
   /** which thing of the list is meant, when nothing else was said. */
   function find(rest) {
