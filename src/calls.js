@@ -116,11 +116,11 @@ const Call = {
     if (/^(?:the )?(?:police|999)$/.test(q)) return { police: true }; if (/^(?:the )?(?:fire (?:brigade|department|station|fighters?|service)|firefighters?|firemen)$/.test(q)) return { n: '997', fire: true };
     if (/^\+?[\d ]{3,}$/.test(q)) return { n: Msg.digits(q) }; if (/^(?:him|her|them)$/.test(q)) return { all: true };
     if (!q || q.split(' ').length > 5 || /^(?:me|you|us|it|this|that|these|those|an?|off|out|later|cent(?:er|re)|for|when|if|in|on|at|of|to|number|numbers|book|case|calls?|bill|is|was|has|does|history|log|tone|battery|and|or|someone|somebody|anyone|people about)\b/.test(q) || /\b(?:about|because|tell|say|ask|that|whatsapp|video|ambulance|emergency|not|dont)\b/.test(q) || Does.when(q).any) return null;
-    const f = this.find(q); if (f.list.length || f.all) return { ...(f.all ? { all: true, ids: f.list.map(c => c.id) } : { ids: f.list.map(c => c.id), ask: f.ask }) };
-    if (f.kin) return soft && !this.CLOSE.includes(f.kin) ? null : { none: f.kin, rel: f.kin }; if (/\band\b/.test(q)) return null;
-    const bare = q.replace(/^(?:my|our) /, ''); if (/^the\b/.test(bare) || bare.split(' ').length > 3 || /\b(?:tamm|dubainow|uber|careem|taxi|cab|bank|hospital|clinic|pharmacy|restaurant|hotel|shop|office|cent(?:er|re)|service|support|customer|help ?line|company|embassy|rta|dewa|etisalat|himma(?:pod)?|god|ai|robot)\b/.test(bare)) return null;
+    const f = this.find(q); if (f.list.length || f.all) return { ...(f.all ? { all: true, ids: f.list.map(c => c.id) } : { ids: f.list.map(c => c.id), ask: f.ask, ...(f.like || f.ask ? { like: true, q } : {}), rel: f.ask ? f.kin : '' }) };   // like = only sounds the same: book.js looks in the phone contacts too
+    if (f.kin) return soft && !this.CLOSE.includes(f.kin) ? null : { none: f.kin, rel: f.kin, q }; if (/\band\b/.test(q)) return null;
+    const bare = q.replace(/^(?:my|our) /, ''); if (/^the\b/.test(bare) || bare.split(' ').length > 3 || /\b(?:tamm|dubainow|uber|careem|taxi|cab|bank|hospital|clinic|pharmacy|restaurant|hotel|shop|office|cent(?:er|re)|service|support|customer|help ?line|company|embassy|rta|dewa|etisalat|himma(?:pod)?|god|ai|robot)\b/.test(bare)) return Book.on() && !/^(?:the )?(?:taxi|cab|god|ai|robot|himma(?:pod)?)$/.test(bare) ? { none: bare, q, shy: true } : null;   // "the clinic": only when the phone contacts have it (book.js)
     const as = bare.split(' ').map(y => (String(raw).match(/[\p{L}\p{M}'’-]+/gu) || []).find(z => Does.norm(z) === y) || y), big = as.every(y => /^\p{Lu}/u.test(y) || !/\p{Ll}/u.test(y)); if (soft && !big) return null;   // "I want to talk to doctors": not a name
-    return { none: as.map(y => y.slice(0, 1).toUpperCase() + y.slice(1)).join(' ').slice(0, 40) };
+    return { none: as.map(y => y.slice(0, 1).toUpperCase() + y.slice(1)).join(' ').slice(0, 40), q };
   },
 
   /* ---- the answer ---- */
@@ -157,7 +157,8 @@ const Call = {
     if (r === 'call') this.mark(ck, 'did', t('klCalling', { name })); else if (r === 'dial') this.mark(ck, 'did', t('klOpen', { name })); else this.mark(ck, 'num', t('klNoCall'));
   },
   tel(n) { location.href = 'tel:' + n; },
-  say(m) { Chat.push({ role: 'bot', local: true, ...m }); if (UI.tab !== 'ask') UI.go('ask'); Himma.leave(); UI.renderAsk(); },
+  say(m) { if (UI.tab !== 'ask') UI.go('ask'); Chat.push({ role: 'bot', local: true, ...m }); Himma.leave();   // first the page: what is in the chat before UI.go is folded away, and STOP must be on the screen
+    UI.renderAsk(); },
   ask(m) { this.asking = m; setTimeout(() => { try { Native.askCall(); } catch (e) { this.answered(false); } }, 60); },
   answered(ok) { const m = this.asking; this.asking = null; State.get().settings.callSelf = !!ok; State.save(); if (!m) { UI.render(); return; } if (window.Lock?.on) return; Soon.voice = false; if (m.id) this.say(this.go(this.one(m.id))); },
 

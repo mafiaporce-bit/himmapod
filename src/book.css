@@ -1,0 +1,9 @@
+/* "Use my phone contacts": the switch, the search box and the names (book.js) */
+.bkcard{margin:14px 0}.bkcard .switch{padding-block:4px}.bkcard .t{min-width:0}.bkcard :is(b,.sub){overflow-wrap:anywhere}
+.bkno{margin:10px 0 12px;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere}
+.bkbox{margin-top:12px}.bkbox .input{width:100%;min-height:54px;font-size:1.05rem;border-radius:18px}.bkbox p{margin:12px 2px 2px;color:var(--ink-2)}
+.bklist{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+.bklist .btn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;width:100%;height:auto;min-height:58px;margin:0;padding:10px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);white-space:normal;text-align:start}
+.bklist :is(b,small){min-width:0;overflow-wrap:anywhere}.bklist b{font-size:1.05rem;line-height:1.25}.bklist small{font-size:.92rem;opacity:.85}
+:root[data-contrast=high] .bklist .btn{border:2px solid currentColor}
+@media(min-width:900px){.bkcard{max-width:640px}}

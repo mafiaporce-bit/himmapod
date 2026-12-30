@@ -30,6 +30,8 @@
 
     <!-- "Call my mom": Himma starts the call after 3 seconds, only when the person allowed it. Without it the phone app opens with the number. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- "Use my phone contacts" (off until someone switches it on): reading only, one name at a time, nothing is copied (Book.kt) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- "Set an alarm for 6:30": opens the phone's own clock, filled in -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
