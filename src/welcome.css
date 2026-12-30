@@ -18,7 +18,7 @@ html:is([lang=ar],[lang=ur],[lang=hi],[lang=ml]) #obRoot.hm-shell .hm-copy h1{le
 #obRoot .wls{display:flex;align-items:center;gap:9px;opacity:0;transition:opacity .45s}
 #obRoot .wls.on{opacity:1}
 #obRoot .wls i{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#0f5a43;color:#b6f8dd;font-style:normal;font-size:12px}
-#obRoot .wls i svg{width:13px;height:13px;stroke-width:3}
+#obRoot .wls i svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3}
 #obRoot .wlask{border-top:1px solid var(--hm-edge);padding-top:7px;font-size:.84rem;color:var(--hm-soft)}
 #obRoot .hm-welcome-actions{margin:12px 0 8px;gap:8px}
 #obRoot.hm-shell .hm-welcome-actions .btn{min-height:48px}
@@ -27,3 +27,5 @@ html:is([lang=ar],[lang=ur],[lang=hi],[lang=ml]) #obRoot.hm-shell .hm-copy h1{le
 :root[data-contrast=high] #obRoot .wlq q{background:#000;border:2px solid #fff}
 body.nomove #obRoot .wls{transition:none}
 @media(prefers-reduced-motion:reduce){#obRoot .wls{transition:none}}
+html[lang=tl] #obRoot.hm-shell .hm-copy h1{font-size:min(1.8rem,8.2vw)}
+:root[data-contrast=high] #obRoot button.wldemo{border:0!important;background:none!important}

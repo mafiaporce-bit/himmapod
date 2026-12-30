@@ -25,7 +25,7 @@ const CMap = {
   WHERE: ['entrance', 'basement', 'outdoor', 'multistorey', 'roof'], F: ['pod', 'entrance', 'lift', 'toilet'], FL: { pod: 'podParking', entrance: 'entrance', lift: 'lift', toilet: 'toilet' },
   el: null, em: null, places: [], state: 'idle', me: null, map: null, layer: null, lf: null, sel: '',
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
-  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/map'; return window.HimmaAndroid ? '' : '/api/map'; },
+  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/map'; return (window.HimmaAndroid ? Agent.HOME : '') + '/api/map'; },
   device() { const st = State.get(); if (!/^[a-z0-9]{8,40}$/.test(st.mapDevice || '')) { st.mapDevice = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24).padEnd(8, 'x'); State.save(); } return st.mapDevice; },
   mine() { const st = State.get(); st.mapMine = st.mapMine || {}; return st.mapMine; },
   verdict(p, f) { const [y, n] = p[f] || [0, 0]; return y > n ? 'yes' : n > y ? 'no' : 'unknown'; },

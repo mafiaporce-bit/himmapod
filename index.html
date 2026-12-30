@@ -3246,7 +3246,7 @@ html:is([lang=ar],[lang=ur],[lang=hi],[lang=ml]) #obRoot.hm-shell .hm-copy h1{le
 #obRoot .wls{display:flex;align-items:center;gap:9px;opacity:0;transition:opacity .45s}
 #obRoot .wls.on{opacity:1}
 #obRoot .wls i{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#0f5a43;color:#b6f8dd;font-style:normal;font-size:12px}
-#obRoot .wls i svg{width:13px;height:13px;stroke-width:3}
+#obRoot .wls i svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3}
 #obRoot .wlask{border-top:1px solid var(--hm-edge);padding-top:7px;font-size:.84rem;color:var(--hm-soft)}
 #obRoot .hm-welcome-actions{margin:12px 0 8px;gap:8px}
 #obRoot.hm-shell .hm-welcome-actions .btn{min-height:48px}
@@ -3255,6 +3255,47 @@ html:is([lang=ar],[lang=ur],[lang=hi],[lang=ml]) #obRoot.hm-shell .hm-copy h1{le
 :root[data-contrast=high] #obRoot .wlq q{background:#000;border:2px solid #fff}
 body.nomove #obRoot .wls{transition:none}
 @media(prefers-reduced-motion:reduce){#obRoot .wls{transition:none}}
+html[lang=tl] #obRoot.hm-shell .hm-copy h1{font-size:min(1.8rem,8.2vw)}
+:root[data-contrast=high] #obRoot button.wldemo{border:0!important;background:none!important}
+
+/* About the person (person.js): their own small night sky, then big, easy fields */
+.ppsky{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:206px;margin:0 0 16px;padding:0 14px 16px;border-radius:26px;overflow:hidden;color:#fff;text-align:center;
+  background:radial-gradient(circle 1px at 22% 26%,#fff 99%,#0000),radial-gradient(circle 1px at 63% 18%,#fff9 99%,#0000),radial-gradient(circle 1.5px at 82% 48%,#fffb 99%,#0000),radial-gradient(circle 1px at 38% 58%,#fff8 99%,#0000),radial-gradient(circle 1px at 8% 80%,#fff9 99%,#0000),radial-gradient(circle 1.500px at 93% 84%,#fff8 99%,#0000),radial-gradient(circle 1px at 50% 8%,#fffa 99%,#0000),
+    radial-gradient(ellipse 58% 62% at 50% 36%,#ffc94a55,#ffb02e1c 48%,#0000 72%),linear-gradient(160deg,#1a2f78,#0f1f58 52%,#1a4a7d)}
+.ppsky .ppstar{display:grid;place-items:center;width:104px;height:104px;margin-bottom:2px;filter:drop-shadow(0 0 16px #ffc84a8c)}
+.ppsky .ppstar>*{width:104px!important;height:104px!important;margin:0!important;position:static!important;object-fit:contain;background-size:contain;transform:none!important}
+#ppSkyName{font-size:1.9rem;line-height:1.15;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 14px #0009}
+#ppSkyName.empty{opacity:.7}
+#ppSkyLine{font-size:.95rem;color:#d8e6ff}
+.ppl{position:absolute;display:grid;place-items:center;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;color:#0c1a44;background:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 65%,transparent);animation:pplin .5s ease-out}
+.ppl svg{width:23px;height:23px}
+@keyframes pplin{from{opacity:0;transform:translateY(14px) scale(.6)}}
+.ppc-mobility{--c:#7cc4ff;--d:#0b5cad}.ppc-vision{--c:#9be7c4;--d:#0b6b49}.ppc-hearing{--c:#ffcf8a;--d:#8a5200}.ppc-autism{--c:#d9b8ff;--d:#6a36b0}.ppc-intellectual{--c:#8fe3ef;--d:#0a6675}.ppc-speech{--c:#ffb3cf;--d:#a22a60}.ppc-chronic{--c:#ffa8a0;--d:#a8322a}.ppc-other{--c:#dbe4f7;--d:#44557c}
+.input.ppname{font-size:1.2rem;font-weight:600;min-height:56px}
+.ppduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ppduo .input{min-height:52px}
+.ppage{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2);overflow:hidden}
+.ppage button{align-self:stretch;border:0;background:none;color:var(--accent-text,var(--ink));font-size:1.5rem;font-weight:600}
+.ppage input{width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700;text-align:center;padding:0;min-height:44px}
+.ppage:focus-within{outline:3px solid var(--focus,#8fc4ff);outline-offset:1px}.ppage input:focus{outline:0}
+.ppq{font-size:1.12rem;margin:6px 0 2px}.ppqs{margin:0 0 12px}
+.ppgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ppn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:104px;padding:13px;border:1.5px solid var(--line);border-radius:22px;background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;font-size:.95rem;line-height:1.25;text-align:start;overflow-wrap:anywhere}
+.ppn i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);transition:background .2s}
+.ppn i svg{width:25px;height:25px}
+.ppn em{position:absolute;top:12px;inset-inline-end:12px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#0c1a44}
+.ppn em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.2}
+.ppn.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,var(--surface-2))}
+.ppn.on i{background:var(--c);color:#0c1a44}.ppn.on em{display:grid}
+:root[data-theme=light] .ppn i{color:var(--d);background:color-mix(in srgb,var(--c) 38%,#fff)}
+:root[data-theme=light] .ppn.on{border-color:var(--d)}:root[data-theme=light] .ppn.on i,:root[data-theme=light] .ppn.on em{background:var(--d);color:#fff}
+:root[data-contrast=high] :is(.ppn,.ppage){border:2px solid var(--line)}:root[data-contrast=high] .ppn.on{border-width:4px}:root[data-contrast=high] .ppsky{background:#000;border:2px solid #fff}
+@media(max-width:340px){.ppduo{grid-template-columns:1fr;gap:0}}
+body.bigtext .ppduo{grid-template-columns:1fr;gap:0}
+body.nomove .ppl{animation:none}
+@media(prefers-reduced-motion:reduce){.ppl{animation:none}}
+.agown{margin-top:4px}.agown summary{padding:14px 2px;color:var(--ink-3);font-size:.9rem;cursor:pointer}
+#sheetFoot .btn{line-height:1.2}
 
 /* The light look of Himma's pages: the first Ask page, the talk, the tasks and the welcome page.
    A calm daytime sky: light blue on top, soft clouds, and the warm paper of the other light pages at the bottom.
@@ -4471,7 +4512,7 @@ Object.assign(STR.en, {
   agree: 'I agree', notNow: 'Not now',
   aiAgent: 'AI agent', aiAllow: 'Allow the AI agent', aiAllowSub: 'Sends the details below to get answers', aiPhotos: 'Read letter photos with the AI', aiPhotosSub: 'More accurate and reads PDFs. Off: photos are read on this phone only.',
   accessCode: 'Access code', accessCodeHelp: 'Only needed if the app owner set one.', agentAddr: 'Agent address', agentAddrHelp: 'Leave empty to use this site. Change it only if the owner gave you an address.', badAddr: 'The address must start with https://',
-  testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'Could not reach the agent. The app still works in basic mode.',
+  agOwner: 'Only for the app owner', testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'I can’t reach my AI right now. Please check the internet. The rest of the app still works.',
   planTitle: 'Your personal plan', planLead: 'Himmapod builds a short list of what to apply for next, with steps for your emirate.', planBuild: 'Build my plan', planRebuild: 'Update', planBuilding: 'Building your plan…',
   planSteps: 'Steps', planDocs: 'Usually asked for', planVerify: 'Confirm first', planAuthority: 'Who handles it', planStepsDone: '{a} of {b} steps done', planApplied: 'I applied', planNeedAgent: 'The plan needs the AI agent. Check Family → AI agent.', planFail: 'Could not build the plan. Please try again.',
   searchPlaces: 'Find a place', searchPh: 'e.g. Yas Mall, Abu Dhabi', search: 'Search', searching: 'Searching…', noResults: 'No places found. Try the name with the city.', searchNeedAgent: 'Live search needs the agent connection. You can still add places by hand.',
@@ -4503,7 +4544,7 @@ Object.assign(STR.ar, {
   agree: 'أوافق', notNow: 'ليس الآن',
   aiAgent: 'الوكيل الذكي', aiAllow: 'السماح للوكيل الذكي', aiAllowSub: 'يرسل التفاصيل المذكورة بالأسفل للحصول على إجابات', aiPhotos: 'قراءة صور الرسائل بالذكاء الاصطناعي', aiPhotosSub: 'أدق ويقرأ ملفات PDF. عند الإيقاف: تُقرأ الصور على هذا الهاتف فقط.',
   accessCode: 'رمز الدخول', accessCodeHelp: 'مطلوب فقط إذا حدده مالك التطبيق.', agentAddr: 'عنوان الوكيل', agentAddrHelp: 'اتركه فارغاً لاستخدام هذا الموقع. غيّره فقط إذا أعطاك المالك عنواناً.', badAddr: 'يجب أن يبدأ العنوان بـ https://',
-  testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
+  agOwner: 'لمالك التطبيق فقط', testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
   planTitle: 'خطتك الشخصية', planLead: 'تبني Himmapod قائمة قصيرة بما تتقدم له بعد ذلك، مع الخطوات حسب إمارتك.', planBuild: 'ابنِ خطتي', planRebuild: 'تحديث', planBuilding: 'جارٍ بناء خطتك…',
   planSteps: 'الخطوات', planDocs: 'المطلوب عادةً', planVerify: 'تأكد أولاً', planAuthority: 'الجهة المسؤولة', planStepsDone: '{a} من {b} خطوات منجزة', planApplied: 'تقدمت بالطلب', planNeedAgent: 'الخطة تحتاج الوكيل الذكي. راجع العائلة ← الوكيل الذكي.', planFail: 'تعذر بناء الخطة. حاول مرة أخرى.',
   searchPlaces: 'ابحث عن مكان', searchPh: 'مثال: ياس مول، أبوظبي', search: 'بحث', searching: 'جارٍ البحث…', noResults: 'لم يتم العثور على أماكن. جرّب الاسم مع المدينة.', searchNeedAgent: 'البحث المباشر يحتاج اتصال الوكيل. يمكنك إضافة الأماكن يدوياً.',
@@ -4531,12 +4572,13 @@ const P2 = {
 
 /* ------------------------------------------------------------ agent client */
 const Agent = {
+  HOME: 'https://himmapod.netlify.app',   // the Android app is not a website: it needs the address of its own server from the first start
   status: 'unknown', info: null, base: null, busy: false, checked: 0, checking: null,
   urls() {
     // a site address like https://himma.netlify.app also works: the agent path is added for you
     let custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, '');
     if (custom && /^https:\/\//i.test(custom) && !/\/(api\/agent|\.netlify\/functions\/agent)$/i.test(custom)) custom += '/api/agent';
-    return [...(custom ? [custom] : []), ...(window.HimmaAndroid || location.protocol === 'file:' ? [] : ['/api/agent', '/.netlify/functions/agent'])];
+    return [...(custom ? [custom] : []), ...(window.HimmaAndroid ? [this.HOME + '/api/agent'] : location.protocol === 'file:' ? [] : ['/api/agent', '/.netlify/functions/agent'])];
   },
   headers() { const code = P2.str(State.get().settings.agentCode, 80); return code ? { 'x-access-code': code } : {}; },
   async fetchT(url, opts, ms) { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(tm); } },
@@ -4836,6 +4878,8 @@ Act['send'] = async () => {
   const asks = !Himma.pending && !Task.waits() && Conn.asks(text), local = asks ? Himma.leave() : Himma.request(text, voice);   // "read my WhatsApp": answered here, honestly, without the AI
   if (asks) return Conn.answer(text, voice);
   if (local) return local;
+  const small = Small.answer(text);   // a hello, a thank you, a joke: she answers by herself, at once
+  if (small) { Chat.push({ role: 'me', local: true, text }); const m = { ...small, local: true }; Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(m); return; }
   Chat.push({ role: 'me', text });
   UI.renderAsk();
   Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said())]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
@@ -5014,8 +5058,8 @@ Act['agent-settings'] = () => {
   UI.sheet(t('aiAgent'), `<div id="agSt" class="alert info" role="status"></div>
     ${sw('agAllow', S.aiConsent, t('aiAllow'), t('aiAllowSub'))}${sw('agPhotos', S.aiPhotos !== false, t('aiPhotos'), t('aiPhotosSub'))}
     <p class="privacy" style="margin:10px 0 14px">${h(t('aiSent'))}<br><br>${h(t('aiNotSent'))} ${h(t('sfPhoto'))}<br><br>${h(t('aiLimits'))}</p>
-    <div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
-    <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div>`,
+    <details class="agown"><summary>${h(t('agOwner'))}</summary><div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
+    <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div></details>`,
     [{ label: t('testConn'), keep: true, onClick: async () => { if (!read()) return false; paint(); await Agent.health(true); paint(); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { if (!read()) return false; Agent.health(true).then(() => { if (!UI.sheetOpen) UI.render(); }); UI.toast(t('saved')); } }]);
   ['agAllow', 'agPhotos'].forEach(id => $(`#${id}`).addEventListener('click', e => { const b = e.currentTarget; b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }));
   paint(); Agent.health().then(paint);
@@ -6558,7 +6602,7 @@ Object.assign(STR.en, {
   famLeave: 'Stop sharing on this phone', famLeaveQ: 'This phone will stop getting updates. The plan stays on this phone. Other phones keep sharing.', famDelete: 'Delete the shared copy for everyone', famDeleteQ: 'Sharing stops on every phone. Each phone keeps its own copy of the plan.',
   famReplaceT: 'Use the family plan on this phone?', famReplaceQ: "This phone's plan will be replaced by the family's plan. Export your data first if you need it (Family → My data).",
   famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.', famErrToken: 'The shared plan no longer matches this phone\'s family code. Stop sharing here, then join again with the current code.',
-  famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Add the site address in Family → AI agent first.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
+  famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Sharing needs the internet. Please try again soon.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
   obJoin: 'I have a family code', obJoinT: 'Join your family', obJoinL: 'Type the family code from the other phone. You get the same plan here.',
 });
 Object.assign(STR.ar, {
@@ -6573,7 +6617,7 @@ Object.assign(STR.ar, {
   famLeave: 'أوقف المشاركة على هذا الهاتف', famLeaveQ: 'لن يستقبل هذا الهاتف التحديثات. تبقى الخطة على هذا الهاتف، وتستمر الهواتف الأخرى في المشاركة.', famDelete: 'احذف النسخة المشتركة للجميع', famDeleteQ: 'تتوقف المشاركة على كل الهواتف. يحتفظ كل هاتف بنسخته من الخطة.',
   famReplaceT: 'استخدام خطة العائلة على هذا الهاتف؟', famReplaceQ: 'ستُستبدل خطة هذا الهاتف بخطة العائلة. صدّر بياناتك أولاً إذا احتجت إليها (العائلة ← بياناتي).',
   famBadCode: 'الرمز مكوّن من 12 حرفاً ورقماً. يرجى التحقق منه.', famNoFamily: 'لا توجد خطة عائلية لهذا الرمز. يرجى التحقق من الرمز.', famErrNet: 'تعذر الوصول إلى خدمة المشاركة. خطتك آمنة على هذا الهاتف.', famErrBig: 'الخطة كبيرة جداً للمشاركة. احذف بعض صور لوحة التحدث أو بعض الرسائل المحفوظة.', famErrCode: 'الخادم يحتاج رمز الدخول (العائلة ← الوكيل الذكي).', famErrLock: 'لم يستطع هذا الهاتف فتح خطة العائلة. يرجى التحقق من الرمز.', famErrToken: 'لم تعد الخطة المشتركة تطابق رمز العائلة في هذا الهاتف. أوقف المشاركة هنا ثم انضم مجدداً بالرمز الحالي.',
-  famNoCrypto: 'المشاركة تحتاج صفحة آمنة (https).', famNoAddr: 'أضف عنوان الموقع أولاً في العائلة ← الوكيل الذكي.', famGone: 'أوقف أحد أفراد العائلة المشاركة. خطتك ما زالت على هذا الهاتف.', famJoined: 'انضممت إلى خطة العائلة.', famStarted: 'المشاركة تعمل. أعطِ الرمز لعائلتك.', famLeft: 'توقفت المشاركة على هذا الهاتف.', famUpdated: 'تم تحديث خطة العائلة.',
+  famNoCrypto: 'المشاركة تحتاج صفحة آمنة (https).', famNoAddr: 'المشاركة تحتاج إلى الإنترنت. حاول بعد قليل.', famGone: 'أوقف أحد أفراد العائلة المشاركة. خطتك ما زالت على هذا الهاتف.', famJoined: 'انضممت إلى خطة العائلة.', famStarted: 'المشاركة تعمل. أعطِ الرمز لعائلتك.', famLeft: 'توقفت المشاركة على هذا الهاتف.', famUpdated: 'تم تحديث خطة العائلة.',
   obJoin: 'لدي رمز العائلة', obJoinT: 'انضم إلى عائلتك', obJoinL: 'اكتب رمز العائلة من الهاتف الآخر لتحصل على نفس الخطة هنا.',
 });
 ICON.family = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.5-3.5 2.7-5 5.5-5s5 1.5 5.5 5M14.5 14.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.3 4.5 4.4"/></svg>';
@@ -6614,7 +6658,7 @@ const Fam = {
   busy: false, keyCache: {}, timer: null, poll: null, applying: false, pending: null,
   cfg() { const st = State.get(); st.sync = st.sync || {}; if (!st.sync.device) st.sync.device = uid(); return st.sync; },
   on() { const st = State.get(); return !!(st && st.sync && st.sync.code); },
-  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/family'; return window.HimmaAndroid ? '' : '/api/family'; },
+  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/family'; return (window.HimmaAndroid ? Agent.HOME : '') + '/api/family'; },
   why() { return !(window.crypto && crypto.subtle) ? 'famNoCrypto' : !this.url() ? 'famNoAddr' : ''; },
   norm(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
   pretty(code) { return this.norm(code).replace(/(.{4})(?=.)/g, '$1-'); },
@@ -6865,7 +6909,7 @@ const CMap = {
   WHERE: ['entrance', 'basement', 'outdoor', 'multistorey', 'roof'], F: ['pod', 'entrance', 'lift', 'toilet'], FL: { pod: 'podParking', entrance: 'entrance', lift: 'lift', toilet: 'toilet' },
   el: null, em: null, places: [], state: 'idle', me: null, map: null, layer: null, lf: null, sel: '',
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
-  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/map'; return window.HimmaAndroid ? '' : '/api/map'; },
+  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/map'; return (window.HimmaAndroid ? Agent.HOME : '') + '/api/map'; },
   device() { const st = State.get(); if (!/^[a-z0-9]{8,40}$/.test(st.mapDevice || '')) { st.mapDevice = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24).padEnd(8, 'x'); State.save(); } return st.mapDevice; },
   mine() { const st = State.get(); st.mapMine = st.mapMine || {}; return st.mapMine; },
   verdict(p, f) { const [y, n] = p[f] || [0, 0]; return y > n ? 'yes' : n > y ? 'no' : 'unknown'; },
@@ -7285,7 +7329,7 @@ Object.assign(STR.en, {
   msAskT: 'Can I do this?', msYes: 'Yes, do it', msNo: 'No',
   msTodoT: 'Only you can do these', msDraftsT: 'Messages for you to send (not sent)',
   msStop: 'Stop', msUndo: 'Undo everything from this task', msUndone: 'Everything from this job was undone.', msListen: 'Listen', msAgain: 'Ask more about this',
-  msFail: 'I could not finish this task. Please try again.', msNeedAgent: 'Tasks need the AI agent. Check Family → AI agent.',
+  msFail: 'I could not finish this task. Please try again.', msNeedAgent: 'Tasks need my AI and the internet. Please try again soon.',
   msRecent: 'Recent tasks', msOpen: 'Open',
   msLook_get_schedule: 'Looked at the plan for the next {n} days', msLook_find_free_time: 'Looked for free times on {date}', msLook_get_benefits: 'Checked the cards and benefits',
   msLook_search_places: 'Searched the map for “{q}”', msLook_check_parking_map: 'Checked the shared parking map for “{q}”', msLook_open_guide: 'Opened the guide: {q}',
@@ -7311,7 +7355,7 @@ Object.assign(STR.ar, {
   msAskT: 'هل أفعل هذا؟', msYes: 'نعم، افعل', msNo: 'لا',
   msTodoT: 'أمور تقوم بها أنت فقط', msDraftsT: 'رسائل لترسلها أنت (لم تُرسل)',
   msStop: 'أوقف', msUndo: 'تراجع عن كل ما فعلته هذه المهمة', msUndone: 'تم التراجع عن كل ما فعلته هذه المهمة.', msListen: 'استمع', msAgain: 'اسأل المزيد عن هذا',
-  msFail: 'لم أستطع إكمال هذه المهمة. حاول مرة أخرى.', msNeedAgent: 'المهام تحتاج المساعد الذكي. تحقق من العائلة ← المساعد الذكي.',
+  msFail: 'لم أستطع إكمال هذه المهمة. حاول مرة أخرى.', msNeedAgent: 'المهام تحتاج إلى الذكاء الاصطناعي والإنترنت. حاول بعد قليل.',
   msRecent: 'مهام حديثة', msOpen: 'افتح',
   msLook_get_schedule: 'نظرت في الخطة للأيام الـ{n} القادمة', msLook_find_free_time: 'بحثت عن أوقات فارغة يوم {date}', msLook_get_benefits: 'راجعت البطاقات والمزايا',
   msLook_search_places: 'بحثت في الخريطة عن «{q}»', msLook_check_parking_map: 'راجعت خريطة المواقف المشتركة عن «{q}»', msLook_open_guide: 'فتحت الدليل: {q}',
@@ -12712,6 +12756,115 @@ const _n = Mission.notifyWait; Mission.notifyWait = function (m) { if (!Task.see
 Mission.topOf = function () { const a = this.active(); if (a?.status === 'waiting') return a; const c = this.todayCheckin(); return c && State.get().checkinHide !== todayKey() && (c.status === 'waiting' || c.status === 'running') ? c : null; };
 Mission.topHTML = function () { const m = this.topOf(); if (!m) return ''; const img = `<img src="${LOGO_FULL}" alt="">`; return m.status === 'running' ? `<section class="gtpan gttop run" role="status">${img}<span>${h(t('msCheckRun'))}</span><span class="spin"></span></section>` : `<section class="gtpan gttop" aria-label="${h(t('gtOne'))}">${img}<div>${Task.askHTML(m)}</div></section>`; };
 
+/* ================= smalltalk.js ================= */
+/* Himmapod — friendly small talk. Himma answers a hello, "how are you", a thank you, a joke and other everyday sentences by herself:
+   at once, happily, with or without the AI and the internet. Nothing is sent. Only a WHOLE sentence counts: "good morning, find
+   parking" is a real request and goes on as before. Always honest: she says that she is an AI. A sad sentence gets a calm answer,
+   never a joke, and words about not wanting to live lead to people and the emergency card.
+   English lines are in voice/sentences.json too (her recorded voice): change both. No names in the answers. */
+const Small = (() => { const HOW = '(?:and )?(?:how (?:are|r) (?:you|u|things)(?: doing)?(?: today| this morning)?|how(?: is| s) it going|how(?: is| s) your day|(?:what(?: is|s| s) up)|كيف (?:حالك|الحال)|كيفك|شحال[كج]|شلون[كج]|آپ کیس[یے] ہیں|आप कैस[ेी] हैं|कैसी हो|kumusta(?: ka)?(?: na)?(?: po)?|kamusta(?: ka)?|സുഖമാണോ|എങ്ങനെയുണ്ട്)', HOWS = new RegExp('(?:^| )' + HOW + '$', 'u');
+return {
+  SAY: {
+    en: { hi: 'Hello! So happy to see you!', how: 'I’m great, thank you for asking!', morning: 'Good morning, sunshine!', noon: 'Good afternoon! Lovely to see you!', evening: 'Good evening! Lovely to see you!', what: 'What shall we do today?',
+      night: 'Good night! Sleep well. I’ll be right here tomorrow.', thanks: 'You’re very welcome! I love helping you.', bye: 'Bye for now! Come back any time.', who: 'I’m Himma, your happy little helper! I’m an AI agent for People of Determination and their families.', real: 'I’m an AI, not a person. But I really like helping you!',
+      age: 'I’m very new! I was born in 2026, so I learn something every day.', maker: 'JPSums made me here in the UAE, with a lot of love.', can: 'Lots of things! I can plan your day, read a letter, find parking, look for benefits and write a message.', love: 'Aww, thank you! You just made my star shine brighter!',
+      good: 'Yay, that makes me happy!', bored: 'Let’s do something fun! We can plan a trip, or play a game in Family Support.', here: 'Yes, I’m here, and I’m listening!', sorry: 'No problem at all! We can always try again.', sing: 'La la la! I sing better as a star than as a singer!', party: 'Thank you! I wish you and your family a wonderful time!',
+      sad: 'I’m sorry you feel this way. I’m here with you. It can help to talk to someone you trust. I can help you write to them.', care: 'I’m glad you told me. You matter, and you don’t have to be alone with this. Please go to someone you trust now, or call them. If you are in danger, use the emergency card.',
+      time: 'It’s {x}.', date: 'Today is {x}.', none: 'That one needs my AI, and it is off right now. But I can still show your day, read a letter or write a message!',
+      jokes: ['Why did the star go to school? To get brighter!', 'What do you call a camel with no humps? Humphrey!', 'Why was the phone wearing glasses? It lost its contacts!'], ask: ['What is my plan today?', 'Tell me a joke'] },
+    ar: { hi: 'أهلاً! سعيدة جداً برؤيتك!', how: 'أنا بأفضل حال، شكراً لسؤالك!', morning: 'صباح النور والسرور!', noon: 'أسعد الله يومك! سعيدة برؤيتك!', evening: 'مساء النور! سعيدة برؤيتك!', what: 'ماذا نفعل اليوم؟',
+      night: 'تصبح على خير! نوماً هنيئاً، وسأكون هنا غداً.', thanks: 'على الرحب والسعة! أحب مساعدتك.', bye: 'إلى اللقاء! عد في أي وقت.', who: 'أنا همّة، مساعدتك السعيدة! أنا وكيل ذكاء اصطناعي لأصحاب الهمم وأسرهم.', real: 'أنا ذكاء اصطناعي ولست إنسانة، لكنني أحب مساعدتك كثيراً!',
+      age: 'أنا جديدة جداً! وُلدت عام 2026، وأتعلم شيئاً كل يوم.', maker: 'صنعني JPSums هنا في الإمارات بكل حب.', can: 'أشياء كثيرة! أنظم يومك، وأقرأ رسالة، وأجد موقفاً، وأبحث عن المزايا، وأكتب رسالة.', love: 'يا سلام، شكراً لك! جعلت نجمتي تلمع أكثر!',
+      good: 'رائع، هذا يسعدني!', bored: 'هيا نفعل شيئاً ممتعاً! نخطط لنزهة، أو نلعب لعبة في دعم الأسرة.', here: 'نعم، أنا هنا وأسمعك!', sorry: 'لا مشكلة أبداً! يمكننا المحاولة مرة أخرى.', sing: 'لا لا لا! أنا نجمة أفضل مني مغنية!', party: 'شكراً لك! أتمنى لك ولأسرتك وقتاً رائعاً!',
+      sad: 'يؤسفني أنك تشعر هكذا. أنا هنا معك. قد يفيدك الحديث مع شخص تثق به. أستطيع مساعدتك في الكتابة إليه.', care: 'أشكرك لأنك أخبرتني. أنت مهم، ولست وحدك في هذا. اذهب الآن إلى شخص تثق به أو اتصل به. وإذا كنت في خطر فاستخدم بطاقة الطوارئ.',
+      time: 'الساعة {x}.', date: 'اليوم {x}.', none: 'هذا يحتاج إلى الذكاء الاصطناعي، وهو متوقف الآن. لكن يمكنني أن أعرض يومك أو أقرأ رسالة أو أكتب رسالة!',
+      jokes: ['لماذا ذهبت النجمة إلى المدرسة؟ لتلمع أكثر!', 'لماذا لبس الهاتف نظارة؟ لأنه لا يرى الرسائل!'], ask: ['ما خطتي اليوم؟', 'احكِ لي نكتة'] },
+    ur: { hi: 'سلام! آپ کو دیکھ کر بہت خوشی ہوئی!', how: 'میں بہت اچھی ہوں، پوچھنے کا شکریہ!', morning: 'صبح بخیر! کیسی پیاری صبح ہے!', noon: 'سلام! آپ کو دیکھ کر خوشی ہوئی!', evening: 'شام بخیر! آپ کو دیکھ کر خوشی ہوئی!', what: 'آج ہم کیا کریں؟',
+      night: 'شب بخیر! اچھی نیند لیں۔ میں کل بھی یہیں ہوں۔', thanks: 'خوش رہیں! مجھے آپ کی مدد کرنا پسند ہے۔', bye: 'اللہ حافظ! جب چاہیں آ جائیں۔', who: 'میں ہمّہ ہوں، آپ کی خوش مزاج مددگار! میں أصحاب الہمم اور ان کے خاندانوں کے لیے اے آئی ایجنٹ ہوں۔', real: 'میں اے آئی ہوں، انسان نہیں۔ لیکن مجھے آپ کی مدد کرنا بہت پسند ہے!',
+      age: 'میں بالکل نئی ہوں! 2026 میں بنی، اور ہر روز کچھ سیکھتی ہوں۔', maker: 'مجھے JPSums نے یہیں امارات میں بہت پیار سے بنایا۔', can: 'بہت کچھ! دن کا پلان، خط پڑھنا، پارکنگ ڈھونڈنا، سہولتیں دیکھنا اور پیغام لکھنا۔', love: 'ارے واہ، شکریہ! آپ نے میرا ستارہ اور چمکا دیا!',
+      good: 'واہ، یہ سن کر خوشی ہوئی!', bored: 'چلیں کچھ مزے کا کریں! سیر کا پلان بنائیں یا فیملی سپورٹ میں گیم کھیلیں۔', here: 'جی، میں یہیں ہوں اور سن رہی ہوں!', sorry: 'کوئی بات نہیں! ہم پھر کوشش کر سکتے ہیں۔', sing: 'لا لا لا! میں گانے سے بہتر چمکتی ہوں!', party: 'شکریہ! آپ اور آپ کے گھر والوں کو بہت مبارک!',
+      sad: 'مجھے افسوس ہے کہ آپ ایسا محسوس کر رہے ہیں۔ میں آپ کے ساتھ ہوں۔ کسی بھروسے کے شخص سے بات کرنا مدد کرتا ہے۔ میں انہیں پیغام لکھنے میں مدد کر سکتی ہوں۔', care: 'اچھا کیا کہ مجھے بتایا۔ آپ اہم ہیں، اور آپ اکیلے نہیں ہیں۔ ابھی کسی بھروسے کے شخص کے پاس جائیں یا انہیں فون کریں۔ خطرہ ہو تو ایمرجنسی کارڈ استعمال کریں۔',
+      time: 'ابھی {x} بجے ہیں۔', date: 'آج {x} ہے۔', none: 'اس کے لیے میری اے آئی چاہیے، جو ابھی بند ہے۔ لیکن میں آپ کا دن دکھا سکتی ہوں، خط پڑھ سکتی ہوں یا پیغام لکھ سکتی ہوں!',
+      jokes: ['ستارہ اسکول کیوں گیا؟ تاکہ اور چمکے!'], ask: ['آج کا پلان کیا ہے؟', 'ایک لطیفہ سنائیں'] },
+    hi: { hi: 'नमस्ते! आपको देखकर बहुत खुशी हुई!', how: 'मैं बहुत बढ़िया हूँ, पूछने के लिए धन्यवाद!', morning: 'सुप्रभात! कितनी प्यारी सुबह है!', noon: 'नमस्ते! आपको देखकर अच्छा लगा!', evening: 'शुभ संध्या! आपको देखकर अच्छा लगा!', what: 'आज हम क्या करें?',
+      night: 'शुभ रात्रि! अच्छी नींद लें। मैं कल भी यहीं हूँ।', thanks: 'आपका स्वागत है! मुझे आपकी मदद करना पसंद है।', bye: 'फिर मिलेंगे! जब चाहें आ जाइए।', who: 'मैं हिम्मा हूँ, आपकी खुशमिज़ाज मददगार! मैं दिव्यांग लोगों और उनके परिवारों के लिए AI एजेंट हूँ।', real: 'मैं AI हूँ, इंसान नहीं। पर मुझे आपकी मदद करना बहुत पसंद है!',
+      age: 'मैं बिल्कुल नई हूँ! 2026 में बनी, और रोज़ कुछ सीखती हूँ।', maker: 'मुझे JPSums ने यहीं यूएई में बहुत प्यार से बनाया।', can: 'बहुत कुछ! दिन की योजना, चिट्ठी पढ़ना, पार्किंग ढूँढना, लाभ देखना और मैसेज लिखना।', love: 'अरे वाह, धन्यवाद! आपने मेरा तारा और चमका दिया!',
+      good: 'वाह, यह सुनकर खुशी हुई!', bored: 'चलिए कुछ मज़ेदार करें! घूमने की योजना बनाएँ या फ़ैमिली सपोर्ट में खेल खेलें।', here: 'हाँ, मैं यहीं हूँ और सुन रही हूँ!', sorry: 'कोई बात नहीं! हम फिर कोशिश कर सकते हैं।', sing: 'ला ला ला! मैं गाने से अच्छा चमकती हूँ!', party: 'धन्यवाद! आपको और आपके परिवार को ढेर सारी शुभकामनाएँ!',
+      sad: 'मुझे दुख है कि आप ऐसा महसूस कर रहे हैं। मैं आपके साथ हूँ। किसी भरोसेमंद व्यक्ति से बात करना मदद करता है। मैं उन्हें मैसेज लिखने में मदद कर सकती हूँ।', care: 'अच्छा किया कि आपने बताया। आप महत्वपूर्ण हैं, और आप अकेले नहीं हैं। अभी किसी भरोसेमंद व्यक्ति के पास जाएँ या उन्हें फ़ोन करें। ख़तरा हो तो इमरजेंसी कार्ड इस्तेमाल करें।',
+      time: 'अभी {x} बजे हैं।', date: 'आज {x} है।', none: 'इसके लिए मेरा AI चाहिए, जो अभी बंद है। पर मैं आपका दिन दिखा सकती हूँ, चिट्ठी पढ़ सकती हूँ या मैसेज लिख सकती हूँ!',
+      jokes: ['तारा स्कूल क्यों गया? ताकि और चमके!'], ask: ['आज का प्लान क्या है?', 'एक चुटकुला सुनाओ'] },
+    tl: { hi: 'Hello! Ang saya kong makita ka!', how: 'Ang saya ko, salamat sa pagtanong!', morning: 'Magandang umaga! Ang ganda ng araw!', noon: 'Magandang hapon! Ang saya kong makita ka!', evening: 'Magandang gabi! Ang saya kong makita ka!', what: 'Ano ang gagawin natin ngayon?',
+      night: 'Good night! Matulog nang mahimbing. Nandito ako bukas.', thanks: 'Walang anuman! Gusto kong tinutulungan ka.', bye: 'Paalam muna! Balik ka anumang oras.', who: 'Ako si Himma, ang masayahin mong katulong! AI agent ako para sa People of Determination at pamilya nila.', real: 'AI ako, hindi tao. Pero gustong-gusto kitang tulungan!',
+      age: 'Bagong-bago ako! Ipinanganak ako noong 2026, at araw-araw akong natututo.', maker: 'Ginawa ako ni JPSums dito sa UAE nang may pagmamahal.', can: 'Marami! Plano ng araw, basahin ang sulat, maghanap ng paradahan at benepisyo, at sumulat ng mensahe.', love: 'Aww, salamat! Mas nagningning ang bituin ko!',
+      good: 'Yehey, ang saya ko naman!', bored: 'Gumawa tayo ng masaya! Magplano ng lakad o maglaro sa Family Support.', here: 'Oo, nandito ako at nakikinig!', sorry: 'Walang problema! Puwede nating subukan ulit.', sing: 'La la la! Mas magaling akong magningning kaysa kumanta!', party: 'Salamat! Masayang pagdiriwang sa iyo at sa pamilya mo!',
+      sad: 'Nalulungkot ako na ganyan ang nararamdaman mo. Nandito ako. Nakakatulong makipag-usap sa taong pinagkakatiwalaan mo. Matutulungan kitang sumulat sa kanila.', care: 'Salamat at sinabi mo sa akin. Mahalaga ka, at hindi ka nag-iisa rito. Lumapit ka ngayon sa taong pinagkakatiwalaan mo o tawagan sila. Kung nasa panganib ka, gamitin ang emergency card.',
+      time: '{x} na.', date: 'Ngayon ay {x}.', none: 'Kailangan nito ang AI ko, at naka-off ito ngayon. Pero kaya ko pa ring ipakita ang araw mo, basahin ang sulat o sumulat ng mensahe!',
+      jokes: ['Bakit pumasok sa school ang bituin? Para lalong magningning!'], ask: ['Ano ang plano ko ngayon?', 'Magpatawa ka'] },
+    ml: { hi: 'ഹലോ! കണ്ടതിൽ ഒരുപാട് സന്തോഷം!', how: 'എനിക്ക് വളരെ സുഖം, ചോദിച്ചതിന് നന്ദി!', morning: 'സുപ്രഭാതം! എത്ര നല്ല രാവിലെ!', noon: 'നമസ്കാരം! കണ്ടതിൽ സന്തോഷം!', evening: 'ശുഭ സായാഹ്നം! കണ്ടതിൽ സന്തോഷം!', what: 'ഇന്ന് നമുക്ക് എന്ത് ചെയ്യാം?',
+      night: 'ശുഭരാത്രി! നന്നായി ഉറങ്ങൂ. നാളെയും ഞാൻ ഇവിടെയുണ്ട്.', thanks: 'സന്തോഷം! സഹായിക്കാൻ എനിക്ക് ഇഷ്ടമാണ്.', bye: 'പിന്നെ കാണാം! എപ്പോൾ വേണമെങ്കിലും വരൂ.', who: 'ഞാൻ ഹിമ്മ, സന്തോഷമുള്ള സഹായി! ഭിന്നശേഷിക്കാർക്കും കുടുംബങ്ങൾക്കുമുള്ള AI ഏജന്റാണ് ഞാൻ.', real: 'ഞാൻ AI ആണ്, മനുഷ്യനല്ല. പക്ഷേ സഹായിക്കാൻ എനിക്ക് ഒരുപാട് ഇഷ്ടമാണ്!',
+      age: 'ഞാൻ പുതിയതാണ്! 2026-ൽ ജനിച്ചു, ദിവസവും പുതിയത് പഠിക്കുന്നു.', maker: 'JPSums ആണ് എന്നെ യുഎഇയിൽ സ്നേഹത്തോടെ ഉണ്ടാക്കിയത്.', can: 'ഒരുപാട്! ദിവസം പ്ലാൻ ചെയ്യാം, കത്ത് വായിക്കാം, പാർക്കിങ് കണ്ടെത്താം, ആനുകൂല്യം നോക്കാം, സന്ദേശം എഴുതാം.', love: 'നന്ദി! എന്റെ നക്ഷത്രം കൂടുതൽ തിളങ്ങി!',
+      good: 'ഹായ്, കേട്ടപ്പോൾ സന്തോഷമായി!', bored: 'രസമുള്ള എന്തെങ്കിലും ചെയ്യാം! യാത്ര പ്ലാൻ ചെയ്യാം, അല്ലെങ്കിൽ ഫാമിലി സപ്പോർട്ടിൽ കളിക്കാം.', here: 'അതെ, ഞാൻ ഇവിടെയുണ്ട്, കേൾക്കുന്നുണ്ട്!', sorry: 'സാരമില്ല! നമുക്ക് വീണ്ടും ശ്രമിക്കാം.', sing: 'ലാ ലാ ലാ! പാടുന്നതിലും നന്നായി ഞാൻ തിളങ്ങും!', party: 'നന്ദി! നിങ്ങൾക്കും കുടുംബത്തിനും ആശംസകൾ!',
+      sad: 'ഇങ്ങനെ തോന്നുന്നതിൽ എനിക്ക് വിഷമമുണ്ട്. ഞാൻ കൂടെയുണ്ട്. വിശ്വാസമുള്ള ഒരാളോട് സംസാരിക്കുന്നത് സഹായിക്കും. അവർക്ക് എഴുതാൻ ഞാൻ സഹായിക്കാം.', care: 'പറഞ്ഞത് നന്നായി. നിങ്ങൾ പ്രധാനമാണ്, ഇതിൽ നിങ്ങൾ ഒറ്റയ്ക്കല്ല. ഇപ്പോൾ വിശ്വാസമുള്ള ഒരാളുടെ അടുത്തേക്ക് പോകൂ, അല്ലെങ്കിൽ വിളിക്കൂ. അപകടത്തിലാണെങ്കിൽ എമർജൻസി കാർഡ് ഉപയോഗിക്കൂ.',
+      time: 'ഇപ്പോൾ {x}.', date: 'ഇന്ന് {x}.', none: 'ഇതിന് എന്റെ AI വേണം, അത് ഇപ്പോൾ ഓഫ് ആണ്. എന്നാലും നിങ്ങളുടെ ദിവസം കാണിക്കാനും കത്ത് വായിക്കാനും സന്ദേശം എഴുതാനും എനിക്ക് കഴിയും!',
+      jokes: ['നക്ഷത്രം എന്തിനാ സ്കൂളിൽ പോയത്? കൂടുതൽ തിളങ്ങാൻ!'], ask: ['ഇന്നത്തെ പ്ലാൻ എന്താണ്?', 'ഒരു തമാശ പറയൂ'] },
+  },
+  /* whole sentences only, after tidy(): small letters, no marks, no "hey Himma" in front, no "please" at the end */
+  KNOW: [
+    ['care', /^(?:i (?:want|wish) to (?:die|be dead|kill myself|end my life|end it all|hurt myself)|i (?:do not|don t|dont) want to (?:live|be alive)(?: anymore| any more)?|i (?:am|m) going to (?:kill|hurt) myself|(?:أريد|اريد|ابي|أبي|بدي) (?:أن )?(?:أموت|اموت|أقتل نفسي|اقتل نفسي)|(?:لا أريد|لا اريد|ما ابي) (?:أن )?(?:أعيش|اعيش)|میں مرنا چاہت[ایے] ہوں|मैं मरना चाहत[ाेी] हूँ|gusto ko nang? mamatay|ayoko nang? mabuhay|എനിക്ക് മരിക്കണം)$/u],
+    ['sad', /^(?:i (?:am|m|feel|am feeling|m feeling) (?:so |very |really |a bit |a little )?(?:sad|lonely|down|upset|scared|afraid|worried|stressed|anxious|angry|bad|not (?:good|ok|okay|happy))(?: today| now)?|(?:أنا|انا) (?:حزين|حزينة|زعلان|زعلانة|خائف|خائفة|وحيد|وحيدة|متضايق|متضايقة)|میں (?:اداس|پریشان) ہوں|मैं (?:दुखी|उदास|परेशान) हूँ|malungkot ako|എനിക്ക് (?:സങ്കടം|വിഷമം)(?: ആണ്| ഉണ്ട്)?)$/u],
+    ['morning', /^(?:(?:a very )?good morning|gd morning|morning|صباح (?:الخير|النور)|صبح بخیر|گڈ مارننگ|सुप्रभात|गुड मॉर्निंग|magandang umaga(?: po)?|സുപ്രഭാതം|ഗുഡ് മോണിങ്|ഗുഡ് മോണിംഗ്)(?: (?:HOW))?$/u],
+    ['noon', /^(?:good (?:afternoon|day)|magandang (?:hapon|araw|tanghali)(?: po)?)(?: (?:HOW))?$/u],
+    ['evening', /^(?:good evening|مساء (?:الخير|النور)|شام بخیر|शुभ संध्या|magandang gabi(?: po)?|ശുഭ സായാഹ്നം)(?: (?:HOW))?$/u],
+    ['night', /^(?:good ?night|night night|sweet dreams|(?:i am|i m|im) going to (?:sleep|bed)|تصبح(?:ين)? على خير|شب بخیر|शुभ रात्रि|गुड नाइट|matutulog na ako|ശുഭരാത്രി|ഗുഡ് നൈറ്റ്)$/u],
+    ['how', /^(?:(?:HI) )?(?:HOW)$/u],
+    ['hi', /^(?:HI)$/u],
+    ['thanks', /^(?:(?:ok|okay|no|yes|great) )?(?:thank (?:you|u)(?: (?:so|very) much| a lot)?|thanks(?: a lot| so much)?|many thanks|thx|شكرا(?: جزيلا| لك| كثيرا)?|مشكور(?:ة)?|شکریہ|(?:बहुत )?(?:धन्यवाद|शुक्रिया)|(?:maraming )?salamat(?: po)?|(?:വളരെ )?നന്ദി)$/u],
+    ['bye', /^(?:(?:good ?)?bye(?: bye)?(?: for now)?|see (?:you|ya)(?: later| soon| tomorrow)?|take care|مع السلامة|إلى اللقاء|الى اللقاء|وداعا|باي|اللہ حافظ|خدا حافظ|अलविदा|फिर मिलेंगे|बाय|paalam(?: na)?|babay|ബൈ|പിന്നെ കാണാം)$/u],
+    ['who', /^(?:who are (?:you|u)|(?:what is|what s|whats) your name|what are you|(?:tell me about|introduce) yourself|من (?:أنت|انت)|من تكون(?:ين)?|ما اسمك|شو اسمك|آپ کون ہیں|آپ کا نام کیا ہے|आप कौन हैं|आपका नाम क्या है|तुम कौन हो|sino ka|ano(?:ng| ang) pangalan mo|നീ ആരാണ്|നിങ്ങൾ ആരാണ്|നിന്റെ പേരെന്താണ്)$/u],
+    ['real', /^(?:are (?:you|u) (?:a |an )?(?:real|human|robot|ai|bot|person|alive|real person|machine)|(?:هل )?(?:أنت|انت) (?:إنسان|انسان|روبوت|حقيقية?|ذكاء اصطناعي)|کیا آپ (?:انسان|روبوٹ) ہیں|क्या आप (?:इंसान|रोबोट) हैं|tao ka ba|robot ka ba)$/u],
+    ['age', /^(?:how old are (?:you|u)|(?:when is|when s|whens) your birthday|when were you born|كم عمرك|آپ کی عمر کیا ہے|आपकी उम्र क्या है|ilang taon ka na)$/u],
+    ['maker', /^(?:who (?:made|created|built|make) (?:you|u)|من (?:صنعك|صممك)|آپ کو کس نے بنایا|आपको किसने बनाया|sino(?:ng)? gumawa sa iyo|നിന്നെ ആരാണ് ഉണ്ടാക്കിയത്)$/u],
+    ['can', /^(?:what (?:can|do) you do(?: for me)?|how can you help(?: me)?|what are you able to do|ماذا (?:يمكنك|تستطيعين) (?:أن )?(?:تفعلي|تفعل|فعله)|كيف (?:يمكنك )?(?:تساعدينني|مساعدتي)|آپ کیا کر سکتی ہیں|आप क्या कर सकती हैं|ano(?:ng| ang) kaya mong gawin|നിനക്ക് എന്ത് ചെയ്യാൻ കഴിയും)$/u],
+    ['joke', /^(?:(?:tell|say) (?:me )?(?:a|another|one more) (?:funny )?joke|(?:a |another )?joke|make me laugh|(?:احك|احكي|قل|قولي)(?: لي)? نكتة|نكتة|ایک لطیفہ سنائیں|لطیفہ|(?:एक )?चुटकुला(?: सुनाओ| सुनाइए)?|magpatawa ka|(?:magkwento ng )?joke(?: naman)?|(?:ഒരു )?തമാശ(?: പറയൂ| പറയാമോ)?)$/u],
+    ['love', /^(?:i (?:really )?(?:love|like) (?:you|u)(?: so much)?|(?:you are|you re|youre|ur) (?:so |very |really )?(?:great|nice|the best|amazing|awesome|cute|beautiful|smart|sweet|kind|funny|good|helpful|wonderful|lovely)|good (?:job|girl)|well done|أحبك|احبك|(?:أنت|انت) (?:رائعة|جميلة|لطيفة|ممتازة)|أحسنت|احسنت|آپ بہت اچھی ہیں|आप बहुत अच्छी हैं|mahal kita|ang (?:galing|bait|cute|ganda) mo)$/u],
+    ['good', /^(?:(?:(?:i am|i m|im|i feel) )?(?:so |very |really )?(?:good|fine|great|happy|okay|ok|well|excited)(?: today| too| thanks| thank you)?|(?:أنا|انا) (?:بخير|سعيد|سعيدة|تمام)(?: الحمد لله)?|الحمد لله|میں (?:ٹھیک|خوش) ہوں|मैं (?:ठीक|खुश) हूँ|(?:mabuti|okay|masaya) (?:naman )?ako|എനിക്ക് സുഖമാണ്)$/u],
+    ['bored', /^(?:(?:i am|i m|im) (?:so |very |really )?bored|(?:أنا |انا )?(?:أشعر بالملل|زهقان|زهقانة|طفشان)|میں بور ہو رہ[اےی] ہوں|मैं बोर हो रह[ाेी] हूँ|(?:naiinip|bored) (?:na )?ako)$/u],
+    ['here', /^(?:(?:can|do) you hear me|are you (?:there|listening|here|ok|okay|awake)|هل تسمعينني|هل تسمعني|(?:أنت|انت) هنا|کیا آپ سن رہی ہیں|क्या आप सुन रही हैं|naririnig mo ba ako|നീ അവിടെയുണ്ടോ)$/u],
+    ['sorry', /^(?:(?:i am |i m |im )?(?:so )?sorry|my (?:bad|mistake)|آسف|آسفة|معاف کریں|माफ़? ?करना|pasensya(?: na)?|ക്ഷമിക്കണം)$/u],
+    ['sing', /^(?:(?:can you )?sing(?: me)?(?: a)?(?: song)?(?: for me)?|غني(?: لي)?|گانا گائیں|गाना गाओ|kumanta ka)$/u],
+    ['party', /^(?:happy (?:new year|eid|holidays?|national day)|eid mubarak|ramadan (?:kareem|mubarak)|merry christmas|عيد مبارك|عيد سعيد|رمضان (?:كريم|مبارك)|كل عام و?(?:أنتم|انتم|أنت|انت) بخير|عید مبارک|ईद मुबारक|नया साल मुबारक|maligayang pasko|manigong bagong taon|പുതുവത്സരാശംസകൾ)$/u],
+    ['time', /^(?:what(?: is|s| s)? the time|what time is it(?: now)?|(?:tell me )?the time|كم الساعة(?: الآن)?|کیا وقت ہوا ہے|कितने बजे हैं|समय क्या है|anong oras na(?: ba)?|സമയം എത്രയായി)$/u],
+    ['date', /^(?:what(?: is|s| s)? (?:the date|today s date|todays date|the day)(?: today)?|what (?:day|date) is (?:it|today)(?: today)?|(?:ما|شو) (?:هو )?(?:تاريخ اليوم|اليوم)|آج کیا تاریخ ہے|आज कौन सा दिन है|आज क्या तारीख है|anong araw(?: na)?(?: ba)? ngayon|ഇന്ന് എന്താ ദിവസം)$/u],
+  ].map(([k, r]) => [k, new RegExp(r.source.replace(/HOW/g, HOW).replace(/HI/g, '(?:hi|hey|hello|hiya|yo|marhaba|salam|مرحبا|اهلا|أهلا|هلا|هاي|السلام عليكم|سلام|ہیلو|नमस्ते|हैलो|नमस्कार|ഹായ്|ഹലോ|നമസ്കാരം|kumusta)(?: there)?'), 'u')]),
+  tidy(text) { return String(text || '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu, '').replace(/['’`.,?!،؟।…:;۔"“”~*_()\-\p{Extended_Pictographic}\ufe0f\s]+/gu, ' ').trim(); },
+  /** which small talk this whole sentence is, or '' */
+  key(text) {
+    if (!text || String(text).length > 96) return ''; let s = this.tidy(text).replace(/ (?:him+ah?|همة|یا همة|ہمہ|हिम्मा|ഹിമ്മ|please|pls|dear|my friend|po)$/u, '').trim(); const find = x => (this.KNOW.find(([, r]) => r.test(x)) || [''])[0];
+    s = s.replace(/^(?:him+ah?|يا همة|همة|ہمہ|हिम्मा|ഹിമ്മ) /u, ''); let k = find(s); if (k) return k;
+    const cut = s.replace(/^(?:(?:hey|hi|hello|ok|okay|oh|well|please|so)(?: there)?(?: him+ah?)? |(?:مرحبا|اهلا|أهلا|هلا|سلام|नमस्ते|ഹായ്)(?: يا همة| همة| ہمہ| हिम्मा| ഹിമ്മ)? )+/u, ''); k = cut === s ? '' : find(cut); return k === 'hi' ? '' : k;
+  },
+  now: 0,
+  say(k) {
+    const S = this.SAY[L()] || this.SAY.en; if (k === 'joke') { const j = S.jokes; return j[this.now++ % j.length]; }
+    if (k === 'time') return S.time.replace('{x}', fmtTime(new Date().toTimeString().slice(0, 5))); if (k === 'date') return S.date.replace('{x}', fmtDate(todayKey(), { abs: true, year: true }));
+    return S[k] || '';
+  },
+  HELLO: { hi: 1, how: 1, morning: 1, noon: 1, evening: 1 },
+  /** a hello on the first page: her happy line, then "What shall we do today?" */
+  hello(text) { const k = this.key(text); return this.HELLO[k] ? k : ''; },
+  lines(k, how) { return [this.say(k), ...(how && k !== 'how' ? [this.say('how')] : []), this.say('what')]; },
+  hasHow(text) { return HOWS.test(this.tidy(text).replace(/ (?:him+ah?|همة|please)$/u, '')); },
+  answer(text) {
+    const k = this.key(text); if (!k) return null; const S = this.SAY[L()] || this.SAY.en; const m = { role: 'bot', small: true, text: this.say(k) };
+    if (this.HELLO[k]) { m.text = this.lines(k, this.hasHow(text)).join(' '); m.choices = S.ask.slice(); }
+    if (k === 'can' || k === 'bored' || k === 'who') m.choices = S.ask.slice();
+    if (k === 'sad') m.choices = [t('mgSugg')];
+    if (k === 'care') m.go = 'open-ecard';
+    return m;
+  },
+}; })();
+Object.keys(Small.SAY).forEach(l => { STR[l].rUnknown = Small.SAY[l].none; });
+
 /* ================= himma.js ================= */
 // The far stars are still. The close light moves with the voice.
 function paintStarField(root) {
@@ -12758,16 +12911,6 @@ const Himma = (() => {
   const shortQuestion = {en:"How can I help you?", ar:"كيف أساعدك؟", ur:"میں آپ کی کیا مدد کر سکتی ہوں؟",
     hi:"मैं आपकी कैसे मदद कर सकती हूँ?", tl:"Ano ang maitutulong ko sa iyo?", ml:"എങ്ങനെ സഹായിക്കാം?"};
   for (const [lang, line] of Object.entries(shortQuestion)) STR[lang].hmNeed = line;
-  const basic = {
-    en: 'I’m in basic mode and can’t do that yet. Tap “{more}” to see what I can do.',
-    ar: 'أنا في الوضع الأساسي ولا أستطيع فعل ذلك الآن. اضغط على «{more}» لمعرفة ما يمكنني فعله.',
-    ur: 'میں بنیادی موڈ میں ہوں اور ابھی یہ کام نہیں کر سکتی۔ میرے کام دیکھنے کے لیے ”{more}“ پر ٹیپ کریں۔',
-    hi: 'मैं बेसिक मोड में हूँ और अभी यह काम नहीं कर सकती। मैं क्या कर सकती हूँ, यह देखने के लिए “{more}” पर टैप करें।',
-    tl: 'Nasa basic mode ako at hindi ko pa iyon magagawa. Pindutin ang “{more}” para makita ang kaya kong gawin.',
-    ml: 'ഞാൻ ഇപ്പോൾ ബേസിക് മോഡിലാണ്. ഇത് ഇപ്പോൾ ചെയ്യാൻ കഴിയില്ല. എനിക്ക് എന്തൊക്കെ ചെയ്യാനാകുമെന്ന് കാണാൻ “{more}” അമർത്തുക.'
-  };
-  for (const [lang, message] of Object.entries(basic))
-    STR[lang].rUnknown = message.replace('{more}', STR[lang].hmMore);
 const icons={
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -12820,23 +12963,19 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     tl:["Kumusta, ayos lang ako.", "Ano ang gusto mong gawin ngayon?", "Kumusta ka?", "Pakinggan ang pagbati"],
     ml:["ഹായ്, എനിക്ക് സുഖമാണ്.", "ഇന്ന് എന്താണ് ചെയ്യാൻ ആഗ്രഹിക്കുന്നത്?", "ഹായ്, സുഖമാണോ?", "അഭിവാദ്യം കേൾക്കൂ"]
   };
-  const greetingLine=()=>greetingText[L()]||greetingText.en;
+  let greetKind='how', greetHow=false;   // which hello it was: she answers "good morning" with a good morning (smalltalk.js)
+  const greetingLine=()=>{ const x=Small.lines(greetKind,greetHow); return [x.slice(0,-1).join(' '), x.at(-1), (greetingText[L()]||greetingText.en)[2]]; };
   let greetingOpen=false, optionsShown=false, greetingSpeaking=false;
   // A complete greeting only. Do not consume "hi" followed by a real task.
-  function isHello(text) {
-    if(!text || text.length>96)return false;
-    const s=String(text).normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'')
-      .replace(/[.,?!،؟।…:;،۔\s]+/gu,' ').trim();
-    return /^(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)?|(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)? )?how (?:are|r) (?:you|u)(?: doing)?(?: today)?(?: him+ah?)?)$/u.test(s) ||
-      /^(?:(?:مرحبا|اهلا|أهلا|هلا|السلام عليكم)(?: يا همة)?(?: (?:كيف حالك|كيفك|شحال[كج]))?|كيف حالك|كيفك|شحال[كج]|(?:سلام )?آپ کیس[یے] ہیں|(?:नमस्ते )?आप कैस[ेी] हैं|(?:hi )?[kK][au]musta(?: ka)?|(?:ഹായ് )?സുഖമാണോ)$/u.test(s);
-  }
+  const isHello = text => Small.hello(text);
   function revealOptions() {
     if(!greetingOpen || optionsShown || !inAsk() || !front || pending || locked() || document.hidden ||
       UI.sheetOpen || Board.isOpen() || FS.isOpen() || Chat.waiting() || Msg.live() || Agent.busy) return;
     optionsShown=true;
     render();
   }
-  function greet(voice) {
+  function greet(voice, text) {
+    greetKind=Small.hello(text)||'how'; greetHow=Small.hasHow(text);
     const message=greetingLine().slice(0,2).join(' ');
     if(!greetingOpen && !Task.step) Overlays.push('hm');
     Task.clear();
@@ -13090,26 +13229,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const plain = !first && front && !pending && !declined && !greetingOpen;
     const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : first ? t('hmAbout') : $('#hmAgent .hm-copy')?.innerText;
     if (!message) return;
-    // Both English clips are fixed local phrases, without names or family data.
-    if (!first && greetingOpen && L() === 'en' && Recorded.on) {
-      playIntro();
-      const clip = demo = new Audio('data:audio/mpeg;base64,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bwhdMWSnIXCVDZpaWdL/YwqhJD/+//NExG4RWZrpnkhFDvcjxmFMGv5/2qX8hGy2QGwXBcfVw6+A////++RELnvUVWqAa5wEzgMazdCiZszqtKYPE1x9r997XGrxwsPJnarIqmR/6wyCkKpMasMYNWAJrWaA//NExHsSMZLZnkoGojYTdnVNZ+erOevpxCD3//h1Fx8GWDEuVgFUCQHdCYgxR/UVyiu+s+XKhVqOhRG61otcNQ/O+U6KpNUMKT2K5eDikRAIraG1V92ilC8z/yAIUYGU//NExIUR8Q68VjMGGixxZz//////Souwig6DtQAIqaN4I8h7QzWjVe1x6ssSDfMkeUSpSrA8hSo1czFJ/oKHkiCTWLM9wekby2QLD4HMSvbA4UFDP/9j5IWMgbV///mB//NExJASKZqkfnmEjCPqDjVUu6Cd/oAMd348C0SmWqubmJPzZkmC3j1T+biHhySZ5Tou51+lEM7eUu7lkASzXf/pvQyCowk6kJjSR3J1PhyYo6ar/93/IkYS9uWtJ3AA//NExJoSETKQTnlM0ACY5WMjY20XSd0bmHONiVydverzuj3qVLJeDcbu/+YgYHIrtetNjqqRZHj//+bWfV5iDg5VcU386ChVTgYr3Tr/yhDbVmgEbxAlC5VZpWSQ1HsI//NExKQSca6WXnmEXOEyqrHSO+f//4VPm3PLLRsbtU+Zyo1GN97/39HU774P56VP89U7slnaMxln8Dsc+YVFnMsK93pqediEERCzsLiC0KNoWxwhXBb5HBSnDQlIvPTN//NExK0SIa59vomGfTiP9y/+E4rgthsNljaylxatKlrXT7wEEyqXlD2IloqVgYhyvqEWj/8nIZ14tykkISrE8ORyiTz3w4HgaB0NESJ0EhwcSCsGq6TuoGoi4NPBUtPV//NExLcSEaZkXNDMPJ1QNA0JSrqsSyvzzv1B0r/6ne0rK7SzVSoImZKsq5qsboUwVO+RCQciV3Bo8KA0FA6CoNSp2DTxEVfEow8p4KlgVDXxKGsFQ11jBEJTvy1XxEJQ//NExMEQ+X5QCNpGBu+sFXSJY8GiCuAwkCJoLRSNChgYRxCyaoct/rFabLJStNV//6bfkE0w1VCtNle0////KqbK/+0RKqmGqxXT/9jEqohdzFVVO1aotNIGr/abKBIT//NExNAQUEY8AsvMAEgY5YJpEUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExOEQ2E4EAEhGIFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExPAT+D0kAjCGQVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV');
-      clip.hmAnswer=greetingOpen;
-      // Let the greeting finish before showing choices. The same clip can be replayed.
-      clip.ontimeupdate = () => {
-        if(clip===demo && clip.hmAnswer && clip.currentTime >= 3) revealOptions();
-      };
-      const end = () => {
-        if (clip !== demo) return;
-        demo = null;
-        if(clip.hmAnswer) revealOptions();
-        paint(); Talk.again();
-      };
-      const fallback = () => { if (clip === demo) { end(); Speech.speak(message); } };
-      clip.onended = end; clip.onerror = fallback;
-      clip.onplaying = clip.onpause = clip.onwaiting = () => { if (clip === demo) paint(); };
-      clip.play().catch(fallback); paint();
-    } else {
+    {
       Speech.speak(message);
       if (!pending && !Task.step) playIntro();
     }
@@ -13223,7 +13343,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const task = !pending && !document.hidden && Task.hear(value,voice);   // a task to do, or the answer to its question
     if (task) return task;
     if (!pending && !document.hidden && !Board.isOpen() && !FS.isOpen() &&
-        !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice);
+        !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice, value);
     // A spoken hello on the main circle uses the greeting already on screen.
     // Keep names out of history. Never intercept a decision or a longer request.
     if (front && !pending && !declined && (voice || window.Hands?.on)) {
@@ -13547,22 +13667,22 @@ Object.entries({ ur: 'ہر ستارہ الگ انداز سے چمکتا ہے', h
    It moves for two rounds, then rests. A tap shows the next example at once and stops it. With "moving pictures" off, or the
    phone's reduced motion, it stands still. Nothing flashes: one line comes up softly at a time. */
 Object.entries({
-  en: { who: 'Himma, an AI agent for People of Determination', a: 'Say it once.', b: 'I get it done.', ex: 'For example', next: 'Show another example', ask: 'I ask you before I move, stop or send anything.',
+  en: { who: 'Himma, an AI agent for People of Determination', a: 'Say it once.', b: 'I get it done.', ex: 'For example', next: 'Show another example', ask: 'I always ask before I move, stop or send.',
     say: 'I’m Himma, an AI agent for People of Determination. Say it once, and I get it done. I ask you before I move, stop or send anything.',
     x: [['Therapy moved to Monday.', 'Changed your plan', 'Moved the dentist', 'Message to Dad is ready'], ['We want to go out on Saturday.', 'Found a place with free entry', 'Checked the parking', 'Put it in your plan'], ['What does this letter say?', 'Read it for you', 'Added the new date', 'Set a reminder']] },
   ar: { who: 'همّة، وكيل ذكاء اصطناعي لأصحاب الهمم', a: 'قلها مرة واحدة.', b: 'وأنا أنجزها.', ex: 'مثال', next: 'أرني مثالاً آخر', ask: 'أسألك قبل أن أنقل أو أوقف أو أرسل أي شيء.',
     say: 'أنا همّة، وكيل ذكاء اصطناعي لأصحاب الهمم. قلها مرة واحدة وأنا أنجزها. أسألك قبل أن أنقل أو أوقف أو أرسل أي شيء.',
     x: [['انتقل العلاج إلى يوم الاثنين.', 'غيّرت خطتك', 'نقلت موعد الأسنان', 'الرسالة إلى بابا جاهزة'], ['نريد الخروج يوم السبت.', 'وجدت مكاناً دخوله مجاني', 'راجعت المواقف', 'أضفته إلى خطتك'], ['ماذا تقول هذه الرسالة؟', 'قرأتها لك', 'أضفت الموعد الجديد', 'ضبطت تذكيراً']] },
-  ur: { who: 'ہمّہ، أصحاب الہمم کے لیے اے آئی ایجنٹ', a: 'ایک بار کہیں۔', b: 'میں کر دیتی ہوں۔', ex: 'مثال', next: 'ایک اور مثال دکھائیں', ask: 'کچھ بدلنے، روکنے یا بھیجنے سے پہلے میں پوچھتی ہوں۔',
+  ur: { who: 'ہمّہ، أصحاب الہمم کے لیے اے آئی ایجنٹ', a: 'ایک بار کہیں۔', b: 'میں کر دیتی ہوں۔', ex: 'مثال', next: 'ایک اور مثال دکھائیں', ask: 'بدلنے یا بھیجنے سے پہلے میں پوچھتی ہوں۔',
     say: 'میں ہمّہ ہوں، أصحاب الہمم کے لیے اے آئی ایجنٹ۔ ایک بار کہیں، میں کر دیتی ہوں۔ کچھ بدلنے، روکنے یا بھیجنے سے پہلے میں پوچھتی ہوں۔',
     x: [['تھراپی پیر کو ہو گئی ہے۔', 'آپ کا پلان بدل دیا', 'ڈینٹسٹ کا وقت بدل دیا', 'ابو کے لیے پیغام تیار ہے'], ['ہم ہفتے کو باہر جانا چاہتے ہیں۔', 'مفت داخلے والی جگہ ملی', 'پارکنگ دیکھ لی', 'آپ کے پلان میں ڈال دیا'], ['اس خط میں کیا لکھا ہے؟', 'آپ کے لیے پڑھ لیا', 'نئی تاریخ ڈال دی', 'یاد دہانی لگا دی']] },
   hi: { who: 'हिम्मा, दिव्यांग लोगों के लिए AI एजेंट', a: 'एक बार कहें।', b: 'मैं कर देती हूँ।', ex: 'उदाहरण', next: 'एक और उदाहरण दिखाएँ', ask: 'कुछ बदलने, रोकने या भेजने से पहले मैं पूछती हूँ।',
     say: 'मैं हिम्मा हूँ, दिव्यांग लोगों के लिए AI एजेंट। एक बार कहें, मैं कर देती हूँ। कुछ बदलने, रोकने या भेजने से पहले मैं पूछती हूँ।',
     x: [['थेरेपी सोमवार को हो गई है।', 'आपका प्लान बदल दिया', 'डेंटिस्ट का समय बदल दिया', 'पापा के लिए मैसेज तैयार है'], ['हम शनिवार को बाहर जाना चाहते हैं।', 'मुफ़्त प्रवेश वाली जगह मिली', 'पार्किंग देख ली', 'आपके प्लान में डाल दिया'], ['इस चिट्ठी में क्या लिखा है?', 'आपके लिए पढ़ दी', 'नई तारीख़ जोड़ दी', 'रिमाइंडर लगा दिया']] },
-  tl: { who: 'Himma, AI agent para sa People of Determination', a: 'Isang sabi lang.', b: 'Ako na ang gagawa.', ex: 'Halimbawa', next: 'Ipakita ang isa pang halimbawa', ask: 'Magtatanong muna ako bago maglipat, maghinto o magpadala.',
+  tl: { who: 'Himma, AI agent para sa People of Determination', a: 'Isang sabi lang.', b: 'Ako na ang gagawa.', ex: 'Halimbawa', next: 'Ipakita ang isa pang halimbawa', ask: 'Nagtatanong muna ako bago kumilos.',
     say: 'Ako si Himma, AI agent para sa People of Determination. Isang sabi lang, ako na ang gagawa. Magtatanong muna ako bago maglipat, maghinto o magpadala.',
     x: [['Lunes na ang therapy.', 'Binago ang plano mo', 'Inilipat ang dentista', 'Handa na ang mensahe kay Tatay'], ['Gusto naming lumabas sa Sabado.', 'May nakitang libreng pasok', 'Tiningnan ang paradahan', 'Inilagay sa plano mo'], ['Ano ang sabi ng sulat na ito?', 'Binasa para sa iyo', 'Idinagdag ang bagong petsa', 'Naglagay ng paalala']] },
-  ml: { who: 'ഹിമ്മ, ഭിന്നശേഷിക്കാർക്കുള്ള AI ഏജന്റ്', a: 'ഒരിക്കൽ പറയൂ.', b: 'ഞാൻ ചെയ്തുതരാം.', ex: 'ഉദാഹരണം', next: 'മറ്റൊരു ഉദാഹരണം കാണിക്കൂ', ask: 'മാറ്റുന്നതിനും നിർത്തുന്നതിനും അയയ്ക്കുന്നതിനും മുമ്പ് ഞാൻ ചോദിക്കും.',
+  ml: { who: 'ഹിമ്മ, ഭിന്നശേഷിക്കാർക്കുള്ള AI ഏജന്റ്', a: 'ഒരിക്കൽ പറയൂ.', b: 'ഞാൻ ചെയ്തുതരാം.', ex: 'ഉദാഹരണം', next: 'മറ്റൊരു ഉദാഹരണം കാണിക്കൂ', ask: 'മാറ്റുന്നതിന് മുമ്പ് ഞാൻ ചോദിക്കും.',
     say: 'ഞാൻ ഹിമ്മ, ഭിന്നശേഷിക്കാർക്കുള്ള AI ഏജന്റ്. ഒരിക്കൽ പറയൂ, ഞാൻ ചെയ്തുതരാം. മാറ്റുന്നതിനും നിർത്തുന്നതിനും അയയ്ക്കുന്നതിനും മുമ്പ് ഞാൻ ചോദിക്കും.',
     x: [['തെറാപ്പി തിങ്കളാഴ്ചയിലേക്ക് മാറി.', 'നിങ്ങളുടെ പ്ലാൻ മാറ്റി', 'ഡെന്റിസ്റ്റിന്റെ സമയം മാറ്റി', 'അച്ഛനുള്ള സന്ദേശം തയ്യാർ'], ['ശനിയാഴ്ച പുറത്തുപോകണം.', 'സൗജന്യ പ്രവേശനമുള്ള സ്ഥലം കണ്ടെത്തി', 'പാർക്കിങ് നോക്കി', 'പ്ലാനിൽ ചേർത്തു'], ['ഈ കത്തിൽ എന്താണ്?', 'നിങ്ങൾക്കായി വായിച്ചു', 'പുതിയ തീയതി ചേർത്തു', 'ഓർമ്മപ്പെടുത്തൽ വെച്ചു']] },
 }).forEach(([l, x]) => Object.assign(STR[l], { wlWho: x.who, wlA: x.a, wlB: x.b, wlEx: x.ex, wlNext: x.next, wlAsk: x.ask, hmAbout: x.say, wlX: x.x }));
@@ -13857,6 +13977,58 @@ const Look = {
 };
 Act['look-open'] = () => Look.open(); Act['look-set'] = el => Look.set(el.dataset.k);
 { const r = UI.render, a = UI.renderAsk; UI.render = function () { const x = r.apply(this, arguments); Look.paint(); return x; }; UI.renderAsk = function () { const x = a.apply(this, arguments); Look.paint(); return x; }; }
+
+/* ================= person.js ================= */
+/* Himmapod — the page about the person. They are the star: their name shines in a small night sky, and every need that is chosen
+   becomes a light around them. The same fields as before (name, age, emirate, needs) are saved, only with Save. All of it stays as it was: nothing new is stored or sent.
+   Autism has the infinity sign, not the puzzle piece, which many autistic people do not like. */
+Object.entries({
+  en: ['{n} years old', '1 year old', 'Their name', 'What should Himma know?', 'Tap all that fit. It helps her choose the right places and benefits.', 'Younger', 'Older', 'Your star'],
+  ar: ['العمر {n}', 'العمر سنة واحدة', 'الاسم', 'ماذا يجب أن تعرف همّة؟', 'اختر كل ما يناسب. هذا يساعدها على اختيار الأماكن والمزايا المناسبة.', 'أصغر', 'أكبر', 'نجمتكم'],
+  ur: ['عمر {n} سال', 'عمر 1 سال', 'نام', 'ہمّہ کو کیا معلوم ہونا چاہیے؟', 'جو بھی ٹھیک ہو اسے چنیں۔ اس سے صحیح جگہیں اور سہولتیں ملتی ہیں۔', 'کم', 'زیادہ', 'آپ کا ستارہ'],
+  hi: ['{n} साल', '1 साल', 'नाम', 'हिम्मा को क्या पता होना चाहिए?', 'जो भी सही हो उसे चुनें। इससे सही जगहें और लाभ चुनने में मदद मिलती है।', 'कम', 'ज़्यादा', 'आपका सितारा'],
+  tl: ['{n} taong gulang', '1 taong gulang', 'Pangalan', 'Ano ang dapat malaman ni Himma?', 'Piliin ang lahat ng tama. Nakakatulong ito sa tamang lugar at benepisyo.', 'Mas bata', 'Mas matanda', 'Ang iyong bituin'],
+  ml: ['{n} വയസ്സ്', '1 വയസ്സ്', 'പേര്', 'ഹിമ്മ എന്തൊക്കെ അറിയണം?', 'ശരിയായവയെല്ലാം തിരഞ്ഞെടുക്കൂ. ശരിയായ സ്ഥലങ്ങളും ആനുകൂല്യങ്ങളും കണ്ടെത്താൻ സഹായിക്കും.', 'കുറയ്ക്കുക', 'കൂട്ടുക', 'നിങ്ങളുടെ നക്ഷത്രം'],
+}).forEach(([l, x]) => ['ppYears', 'ppYear1', 'ppNoName', 'ppKnow', 'ppKnowS', 'ppLess', 'ppMore', 'ppTitle'].forEach((k, i) => { STR[l][k] = x[i]; }));
+
+Object.assign(STR.ur, { agOwner: 'صرف ایپ کے مالک کے لیے' }); Object.assign(STR.hi, { agOwner: 'केवल ऐप मालिक के लिए' }); Object.assign(STR.tl, { agOwner: 'Para lang sa may-ari ng app' }); Object.assign(STR.ml, { agOwner: 'ആപ്പ് ഉടമയ്ക്ക് മാത്രം' });
+
+const Person = {
+  PIC: {
+    mobility: '<circle cx="10" cy="4.300" r="1.900"/><path d="M10 7.500v6h5.200l2.600 5.200"/><path d="M10 10.200h4.200M8 10.800a5.300 5.300 0 1 0 6.300 7.200"/>',
+    vision: '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    hearing: '<path d="M7 9.200a5.200 5.200 0 0 1 10.400 0c0 3.600-3.600 4.200-3.600 7.400a3 3 0 0 1-5.600 1.500"/><path d="M10 9.500a2.200 2.200 0 0 1 4.400 0c0 1.500-1.700 1.800-1.700 3.300"/>',
+    autism: '<path d="M12 12c-1.900-2.900-3.500-4.300-5.500-4.300a4.300 4.300 0 0 0 0 8.600c2 0 3.600-1.400 5.500-4.300s3.500-4.300 5.500-4.300a4.300 4.300 0 0 1 0 8.600c-2 0-3.600-1.400-5.500-4.300z"/>',
+    intellectual: '<path d="M12 6.500C10 5 7 4.500 3.500 4.800v13c3.500-.3 6.500.2 8.500 1.700 2-1.500 5-2 8.500-1.700v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/>',
+    speech: '<path d="M4 5h16a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 16h-8l-5 4v-4H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 5z"/><path d="M7.500 10.500h.01M12 10.500h.01M16.500 10.500h.01" stroke-width="2.600"/>',
+    chronic: '<path d="M12 20S3 14.800 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300C21 14.800 12 20 12 20z"/><path d="M6.500 11.500H10l1.300-2.500 2 5 1.200-2.500h3"/>',
+    other: '<path d="M12 5v14M5 12h14"/>',
+  },
+  /* places of the lights around the star, in % of the sky: near the top corners first */
+  SPOT: [[17, 30], [83, 30], [11, 62], [89, 62], [30, 13], [70, 13], [25, 84], [75, 84]],
+  pic(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${this.PIC[n]}</svg>`; },
+  sky() {
+    const name = $('#ppName').value.trim(), age = parseInt(latin($('#ppAge').value), 10), on = $$('#ppNeeds .on').map(b => b.dataset.n);
+    $('#ppSkyName').textContent = name || t('ppNoName'); $('#ppSkyName').classList.toggle('empty', !name);
+    $('#ppSkyLine').textContent = [age > 0 ? age === 1 ? t('ppYear1') : t('ppYears', { n: age }) : '', emName($('#ppEm').value)].filter(Boolean).join(' · ');
+    const box = $('#ppLights'); $$('i', box).forEach(i => { if (!on.includes(i.dataset.n)) i.remove(); });
+    on.forEach(n => { if (box.querySelector(`[data-n=${n}]`)) return; const used = $$('i', box).map(i => +i.dataset.s), s = this.SPOT.findIndex((x, i) => !used.includes(i)); box.insertAdjacentHTML('beforeend', `<i class="ppl ppc-${n}" data-n="${n}" data-s="${s}" style="left:${this.SPOT[s][0]}%;top:${this.SPOT[s][1]}%">${this.pic(n)}</i>`); });
+  },
+  open() {
+    const P = State.get().person, needs = new Set(P.needs), k = Look.key;
+    UI.sheet(t('ppTitle'), `<div class="ppsky" aria-hidden="true"><div id="ppLights"></div><span class="ppstar">${Look.face(k)}</span><b id="ppSkyName" dir="auto"></b><span id="ppSkyLine" dir="auto"></span></div>
+      <div class="field"><label for="ppName">${h(t('personName'))}</label><input class="input ppname" id="ppName" value="${h(P.name)}" maxlength="40" dir="auto" autocomplete="off"></div>
+      <div class="ppduo"><div class="field"><label for="ppAge">${h(t('personAge'))}</label><div class="ppage"><button type="button" data-d="-1" aria-label="${h(t('ppLess'))}">−</button><input id="ppAge" inputmode="numeric" maxlength="3" value="${h(P.age)}"><button type="button" data-d="1" aria-label="${h(t('ppMore'))}">+</button></div></div>
+      <div class="field"><label for="ppEm">${h(t('emirate'))}</label><select class="input" id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${P.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></div></div>
+      <h3 class="ppq">${h(t('ppKnow'))}</h3><p class="small ppqs">${h(t('ppKnowS'))}</p>
+      <div class="ppgrid" id="ppNeeds" role="group" aria-label="${h(t('ppKnow'))}">${NEEDS.map(n => `<button type="button" class="ppn ppc-${n} ${needs.has(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${needs.has(n)}"><i>${this.pic(n)}</i><span>${h(t('need_' + n))}</span><em>${ICON.check}</em></button>`).join('')}</div>`,
+      [{ label: t('cancel') }, { label: t('save'), cls: 'primary', onClick: () => { P.name = $('#ppName').value.trim().slice(0, 40); P.age = $('#ppAge').value.trim().slice(0, 3); P.emirate = $('#ppEm').value; P.needs = $$('#ppNeeds .on').map(b => b.dataset.n); State.save(); UI.render(); UI.toast(t('saved')); } }]);
+    $$('#ppNeeds .ppn').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); this.sky(); }));
+    $$('.ppage button').forEach(b => b.addEventListener('click', () => { const i = $('#ppAge'), v = parseInt(latin(i.value), 10) || 0; i.value = Math.max(0, Math.min(120, v + +b.dataset.d)) || ''; this.sky(); }));
+    ['#ppName', '#ppAge', '#ppEm'].forEach(q => $(q).addEventListener('input', () => this.sky())); this.sky();
+  },
+};
+Act['edit-person'] = () => Person.open();
 
 </script>
 </body>

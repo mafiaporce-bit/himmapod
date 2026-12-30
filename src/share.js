@@ -15,7 +15,7 @@ Object.assign(STR.en, {
   famLeave: 'Stop sharing on this phone', famLeaveQ: 'This phone will stop getting updates. The plan stays on this phone. Other phones keep sharing.', famDelete: 'Delete the shared copy for everyone', famDeleteQ: 'Sharing stops on every phone. Each phone keeps its own copy of the plan.',
   famReplaceT: 'Use the family plan on this phone?', famReplaceQ: "This phone's plan will be replaced by the family's plan. Export your data first if you need it (Family → My data).",
   famBadCode: 'The code has 12 letters and numbers. Please check it.', famNoFamily: 'No family plan was found for this code. Please check the code.', famErrNet: 'Could not reach the sharing service. Your plan is safe on this phone.', famErrBig: 'The plan is too big to share. Remove some photos from the talk board or some saved letters.', famErrCode: 'The server needs the access code (Family → AI agent).', famErrLock: 'This phone could not open the family plan. Please check the code.', famErrToken: 'The shared plan no longer matches this phone\'s family code. Stop sharing here, then join again with the current code.',
-  famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Add the site address in Family → AI agent first.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
+  famNoCrypto: 'Sharing needs a secure (https) page.', famNoAddr: 'Sharing needs the internet. Please try again soon.', famGone: 'Family sharing was stopped by a family member. Your plan is still on this phone.', famJoined: 'You joined the family plan.', famStarted: 'Sharing is on. Give the code to your family.', famLeft: 'Sharing stopped on this phone.', famUpdated: 'The family plan was updated.',
   obJoin: 'I have a family code', obJoinT: 'Join your family', obJoinL: 'Type the family code from the other phone. You get the same plan here.',
 });
 Object.assign(STR.ar, {
@@ -30,7 +30,7 @@ Object.assign(STR.ar, {
   famLeave: 'أوقف المشاركة على هذا الهاتف', famLeaveQ: 'لن يستقبل هذا الهاتف التحديثات. تبقى الخطة على هذا الهاتف، وتستمر الهواتف الأخرى في المشاركة.', famDelete: 'احذف النسخة المشتركة للجميع', famDeleteQ: 'تتوقف المشاركة على كل الهواتف. يحتفظ كل هاتف بنسخته من الخطة.',
   famReplaceT: 'استخدام خطة العائلة على هذا الهاتف؟', famReplaceQ: 'ستُستبدل خطة هذا الهاتف بخطة العائلة. صدّر بياناتك أولاً إذا احتجت إليها (العائلة ← بياناتي).',
   famBadCode: 'الرمز مكوّن من 12 حرفاً ورقماً. يرجى التحقق منه.', famNoFamily: 'لا توجد خطة عائلية لهذا الرمز. يرجى التحقق من الرمز.', famErrNet: 'تعذر الوصول إلى خدمة المشاركة. خطتك آمنة على هذا الهاتف.', famErrBig: 'الخطة كبيرة جداً للمشاركة. احذف بعض صور لوحة التحدث أو بعض الرسائل المحفوظة.', famErrCode: 'الخادم يحتاج رمز الدخول (العائلة ← الوكيل الذكي).', famErrLock: 'لم يستطع هذا الهاتف فتح خطة العائلة. يرجى التحقق من الرمز.', famErrToken: 'لم تعد الخطة المشتركة تطابق رمز العائلة في هذا الهاتف. أوقف المشاركة هنا ثم انضم مجدداً بالرمز الحالي.',
-  famNoCrypto: 'المشاركة تحتاج صفحة آمنة (https).', famNoAddr: 'أضف عنوان الموقع أولاً في العائلة ← الوكيل الذكي.', famGone: 'أوقف أحد أفراد العائلة المشاركة. خطتك ما زالت على هذا الهاتف.', famJoined: 'انضممت إلى خطة العائلة.', famStarted: 'المشاركة تعمل. أعطِ الرمز لعائلتك.', famLeft: 'توقفت المشاركة على هذا الهاتف.', famUpdated: 'تم تحديث خطة العائلة.',
+  famNoCrypto: 'المشاركة تحتاج صفحة آمنة (https).', famNoAddr: 'المشاركة تحتاج إلى الإنترنت. حاول بعد قليل.', famGone: 'أوقف أحد أفراد العائلة المشاركة. خطتك ما زالت على هذا الهاتف.', famJoined: 'انضممت إلى خطة العائلة.', famStarted: 'المشاركة تعمل. أعطِ الرمز لعائلتك.', famLeft: 'توقفت المشاركة على هذا الهاتف.', famUpdated: 'تم تحديث خطة العائلة.',
   obJoin: 'لدي رمز العائلة', obJoinT: 'انضم إلى عائلتك', obJoinL: 'اكتب رمز العائلة من الهاتف الآخر لتحصل على نفس الخطة هنا.',
 });
 ICON.family = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 19c.5-3.5 2.7-5 5.5-5s5 1.5 5.5 5M14.5 14.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.3 4.5 4.4"/></svg>';
@@ -71,7 +71,7 @@ const Fam = {
   busy: false, keyCache: {}, timer: null, poll: null, applying: false, pending: null,
   cfg() { const st = State.get(); st.sync = st.sync || {}; if (!st.sync.device) st.sync.device = uid(); return st.sync; },
   on() { const st = State.get(); return !!(st && st.sync && st.sync.code); },
-  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/family'; return window.HimmaAndroid ? '' : '/api/family'; },
+  url() { const custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, ''); if (custom && /^https:\/\//i.test(custom)) return custom.replace(/\/(api\/agent|\.netlify\/functions\/agent)$/i, '') + '/api/family'; return (window.HimmaAndroid ? Agent.HOME : '') + '/api/family'; },
   why() { return !(window.crypto && crypto.subtle) ? 'famNoCrypto' : !this.url() ? 'famNoAddr' : ''; },
   norm(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
   pretty(code) { return this.norm(code).replace(/(.{4})(?=.)/g, '$1-'); },

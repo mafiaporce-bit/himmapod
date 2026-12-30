@@ -1,0 +1,38 @@
+/* About the person (person.js): their own small night sky, then big, easy fields */
+.ppsky{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:206px;margin:0 0 16px;padding:0 14px 16px;border-radius:26px;overflow:hidden;color:#fff;text-align:center;
+  background:radial-gradient(circle 1px at 22% 26%,#fff 99%,#0000),radial-gradient(circle 1px at 63% 18%,#fff9 99%,#0000),radial-gradient(circle 1.5px at 82% 48%,#fffb 99%,#0000),radial-gradient(circle 1px at 38% 58%,#fff8 99%,#0000),radial-gradient(circle 1px at 8% 80%,#fff9 99%,#0000),radial-gradient(circle 1.500px at 93% 84%,#fff8 99%,#0000),radial-gradient(circle 1px at 50% 8%,#fffa 99%,#0000),
+    radial-gradient(ellipse 58% 62% at 50% 36%,#ffc94a55,#ffb02e1c 48%,#0000 72%),linear-gradient(160deg,#1a2f78,#0f1f58 52%,#1a4a7d)}
+.ppsky .ppstar{display:grid;place-items:center;width:104px;height:104px;margin-bottom:2px;filter:drop-shadow(0 0 16px #ffc84a8c)}
+.ppsky .ppstar>*{width:104px!important;height:104px!important;margin:0!important;position:static!important;object-fit:contain;background-size:contain;transform:none!important}
+#ppSkyName{font-size:1.9rem;line-height:1.15;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 14px #0009}
+#ppSkyName.empty{opacity:.7}
+#ppSkyLine{font-size:.95rem;color:#d8e6ff}
+.ppl{position:absolute;display:grid;place-items:center;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;color:#0c1a44;background:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 65%,transparent);animation:pplin .5s ease-out}
+.ppl svg{width:23px;height:23px}
+@keyframes pplin{from{opacity:0;transform:translateY(14px) scale(.6)}}
+.ppc-mobility{--c:#7cc4ff;--d:#0b5cad}.ppc-vision{--c:#9be7c4;--d:#0b6b49}.ppc-hearing{--c:#ffcf8a;--d:#8a5200}.ppc-autism{--c:#d9b8ff;--d:#6a36b0}.ppc-intellectual{--c:#8fe3ef;--d:#0a6675}.ppc-speech{--c:#ffb3cf;--d:#a22a60}.ppc-chronic{--c:#ffa8a0;--d:#a8322a}.ppc-other{--c:#dbe4f7;--d:#44557c}
+.input.ppname{font-size:1.2rem;font-weight:600;min-height:56px}
+.ppduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ppduo .input{min-height:52px}
+.ppage{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2);overflow:hidden}
+.ppage button{align-self:stretch;border:0;background:none;color:var(--accent-text,var(--ink));font-size:1.5rem;font-weight:600}
+.ppage input{width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700;text-align:center;padding:0;min-height:44px}
+.ppage:focus-within{outline:3px solid var(--focus,#8fc4ff);outline-offset:1px}.ppage input:focus{outline:0}
+.ppq{font-size:1.12rem;margin:6px 0 2px}.ppqs{margin:0 0 12px}
+.ppgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ppn{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:104px;padding:13px;border:1.5px solid var(--line);border-radius:22px;background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;font-size:.95rem;line-height:1.25;text-align:start;overflow-wrap:anywhere}
+.ppn i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);transition:background .2s}
+.ppn i svg{width:25px;height:25px}
+.ppn em{position:absolute;top:12px;inset-inline-end:12px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#0c1a44}
+.ppn em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.2}
+.ppn.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,var(--surface-2))}
+.ppn.on i{background:var(--c);color:#0c1a44}.ppn.on em{display:grid}
+:root[data-theme=light] .ppn i{color:var(--d);background:color-mix(in srgb,var(--c) 38%,#fff)}
+:root[data-theme=light] .ppn.on{border-color:var(--d)}:root[data-theme=light] .ppn.on i,:root[data-theme=light] .ppn.on em{background:var(--d);color:#fff}
+:root[data-contrast=high] :is(.ppn,.ppage){border:2px solid var(--line)}:root[data-contrast=high] .ppn.on{border-width:4px}:root[data-contrast=high] .ppsky{background:#000;border:2px solid #fff}
+@media(max-width:340px){.ppduo{grid-template-columns:1fr;gap:0}}
+body.bigtext .ppduo{grid-template-columns:1fr;gap:0}
+body.nomove .ppl{animation:none}
+@media(prefers-reduced-motion:reduce){.ppl{animation:none}}
+.agown{margin-top:4px}.agown summary{padding:14px 2px;color:var(--ink-3);font-size:.9rem;cursor:pointer}
+#sheetFoot .btn{line-height:1.2}

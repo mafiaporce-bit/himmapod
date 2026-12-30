@@ -51,7 +51,7 @@ Object.assign(STR.en, {
   agree: 'I agree', notNow: 'Not now',
   aiAgent: 'AI agent', aiAllow: 'Allow the AI agent', aiAllowSub: 'Sends the details below to get answers', aiPhotos: 'Read letter photos with the AI', aiPhotosSub: 'More accurate and reads PDFs. Off: photos are read on this phone only.',
   accessCode: 'Access code', accessCodeHelp: 'Only needed if the app owner set one.', agentAddr: 'Agent address', agentAddrHelp: 'Leave empty to use this site. Change it only if the owner gave you an address.', badAddr: 'The address must start with https://',
-  testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'Could not reach the agent. The app still works in basic mode.',
+  agOwner: 'Only for the app owner', testConn: 'Test connection', connOk: 'Connected. Model: {model}. Place search: {places}.', connNoKey: 'The server answers, but the AI key is missing (ANTHROPIC_API_KEY). Place search still works.', connCode: 'The server needs the correct access code.', connOff: 'I can’t reach my AI right now. Please check the internet. The rest of the app still works.',
   planTitle: 'Your personal plan', planLead: 'Himmapod builds a short list of what to apply for next, with steps for your emirate.', planBuild: 'Build my plan', planRebuild: 'Update', planBuilding: 'Building your plan…',
   planSteps: 'Steps', planDocs: 'Usually asked for', planVerify: 'Confirm first', planAuthority: 'Who handles it', planStepsDone: '{a} of {b} steps done', planApplied: 'I applied', planNeedAgent: 'The plan needs the AI agent. Check Family → AI agent.', planFail: 'Could not build the plan. Please try again.',
   searchPlaces: 'Find a place', searchPh: 'e.g. Yas Mall, Abu Dhabi', search: 'Search', searching: 'Searching…', noResults: 'No places found. Try the name with the city.', searchNeedAgent: 'Live search needs the agent connection. You can still add places by hand.',
@@ -83,7 +83,7 @@ Object.assign(STR.ar, {
   agree: 'أوافق', notNow: 'ليس الآن',
   aiAgent: 'الوكيل الذكي', aiAllow: 'السماح للوكيل الذكي', aiAllowSub: 'يرسل التفاصيل المذكورة بالأسفل للحصول على إجابات', aiPhotos: 'قراءة صور الرسائل بالذكاء الاصطناعي', aiPhotosSub: 'أدق ويقرأ ملفات PDF. عند الإيقاف: تُقرأ الصور على هذا الهاتف فقط.',
   accessCode: 'رمز الدخول', accessCodeHelp: 'مطلوب فقط إذا حدده مالك التطبيق.', agentAddr: 'عنوان الوكيل', agentAddrHelp: 'اتركه فارغاً لاستخدام هذا الموقع. غيّره فقط إذا أعطاك المالك عنواناً.', badAddr: 'يجب أن يبدأ العنوان بـ https://',
-  testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
+  agOwner: 'لمالك التطبيق فقط', testConn: 'اختبار الاتصال', connOk: 'متصل. النموذج: {model}. البحث عن الأماكن: {places}.', connNoKey: 'الخادم يستجيب، لكن مفتاح الذكاء الاصطناعي مفقود. البحث عن الأماكن ما زال يعمل.', connCode: 'الخادم يحتاج رمز الدخول الصحيح.', connOff: 'تعذر الوصول إلى الوكيل. التطبيق ما زال يعمل في الوضع الأساسي.',
   planTitle: 'خطتك الشخصية', planLead: 'تبني Himmapod قائمة قصيرة بما تتقدم له بعد ذلك، مع الخطوات حسب إمارتك.', planBuild: 'ابنِ خطتي', planRebuild: 'تحديث', planBuilding: 'جارٍ بناء خطتك…',
   planSteps: 'الخطوات', planDocs: 'المطلوب عادةً', planVerify: 'تأكد أولاً', planAuthority: 'الجهة المسؤولة', planStepsDone: '{a} من {b} خطوات منجزة', planApplied: 'تقدمت بالطلب', planNeedAgent: 'الخطة تحتاج الوكيل الذكي. راجع العائلة ← الوكيل الذكي.', planFail: 'تعذر بناء الخطة. حاول مرة أخرى.',
   searchPlaces: 'ابحث عن مكان', searchPh: 'مثال: ياس مول، أبوظبي', search: 'بحث', searching: 'جارٍ البحث…', noResults: 'لم يتم العثور على أماكن. جرّب الاسم مع المدينة.', searchNeedAgent: 'البحث المباشر يحتاج اتصال الوكيل. يمكنك إضافة الأماكن يدوياً.',
@@ -111,12 +111,13 @@ const P2 = {
 
 /* ------------------------------------------------------------ agent client */
 const Agent = {
+  HOME: 'https://himmapod.netlify.app',   // the Android app is not a website: it needs the address of its own server from the first start
   status: 'unknown', info: null, base: null, busy: false, checked: 0, checking: null,
   urls() {
     // a site address like https://himma.netlify.app also works: the agent path is added for you
     let custom = P2.str(State.get().settings.agentUrl, 300).replace(/\/+$/, '');
     if (custom && /^https:\/\//i.test(custom) && !/\/(api\/agent|\.netlify\/functions\/agent)$/i.test(custom)) custom += '/api/agent';
-    return [...(custom ? [custom] : []), ...(window.HimmaAndroid || location.protocol === 'file:' ? [] : ['/api/agent', '/.netlify/functions/agent'])];
+    return [...(custom ? [custom] : []), ...(window.HimmaAndroid ? [this.HOME + '/api/agent'] : location.protocol === 'file:' ? [] : ['/api/agent', '/.netlify/functions/agent'])];
   },
   headers() { const code = P2.str(State.get().settings.agentCode, 80); return code ? { 'x-access-code': code } : {}; },
   async fetchT(url, opts, ms) { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(tm); } },
@@ -416,6 +417,8 @@ Act['send'] = async () => {
   const asks = !Himma.pending && !Task.waits() && Conn.asks(text), local = asks ? Himma.leave() : Himma.request(text, voice);   // "read my WhatsApp": answered here, honestly, without the AI
   if (asks) return Conn.answer(text, voice);
   if (local) return local;
+  const small = Small.answer(text);   // a hello, a thank you, a joke: she answers by herself, at once
+  if (small) { Chat.push({ role: 'me', local: true, text }); const m = { ...small, local: true }; Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(m); return; }
   Chat.push({ role: 'me', text });
   UI.renderAsk();
   Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said())]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
@@ -594,8 +597,8 @@ Act['agent-settings'] = () => {
   UI.sheet(t('aiAgent'), `<div id="agSt" class="alert info" role="status"></div>
     ${sw('agAllow', S.aiConsent, t('aiAllow'), t('aiAllowSub'))}${sw('agPhotos', S.aiPhotos !== false, t('aiPhotos'), t('aiPhotosSub'))}
     <p class="privacy" style="margin:10px 0 14px">${h(t('aiSent'))}<br><br>${h(t('aiNotSent'))} ${h(t('sfPhoto'))}<br><br>${h(t('aiLimits'))}</p>
-    <div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
-    <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div>`,
+    <details class="agown"><summary>${h(t('agOwner'))}</summary><div class="field"><label for="agCode">${t('accessCode')} <span class="small">(${t('optional')})</span></label><input class="input" id="agCode" value="${h(S.agentCode || '')}" autocomplete="off" autocapitalize="off" dir="ltr"><div class="help">${t('accessCodeHelp')}</div></div>
+    <div class="field"><label for="agUrl">${t('agentAddr')} <span class="small">(${t('optional')})</span></label><input class="input" id="agUrl" value="${h(S.agentUrl || '')}" inputmode="url" autocomplete="off" autocapitalize="off" dir="ltr" placeholder="https://…/api/agent"><div class="help">${t('agentAddrHelp')}</div></div></details>`,
     [{ label: t('testConn'), keep: true, onClick: async () => { if (!read()) return false; paint(); await Agent.health(true); paint(); return false; } }, { label: t('save'), cls: 'primary', onClick: () => { if (!read()) return false; Agent.health(true).then(() => { if (!UI.sheetOpen) UI.render(); }); UI.toast(t('saved')); } }]);
   ['agAllow', 'agPhotos'].forEach(id => $(`#${id}`).addEventListener('click', e => { const b = e.currentTarget; b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }));
   paint(); Agent.health().then(paint);

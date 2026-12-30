@@ -43,16 +43,6 @@ const Himma = (() => {
   const shortQuestion = {en:"How can I help you?", ar:"كيف أساعدك؟", ur:"میں آپ کی کیا مدد کر سکتی ہوں؟",
     hi:"मैं आपकी कैसे मदद कर सकती हूँ?", tl:"Ano ang maitutulong ko sa iyo?", ml:"എങ്ങനെ സഹായിക്കാം?"};
   for (const [lang, line] of Object.entries(shortQuestion)) STR[lang].hmNeed = line;
-  const basic = {
-    en: 'I’m in basic mode and can’t do that yet. Tap “{more}” to see what I can do.',
-    ar: 'أنا في الوضع الأساسي ولا أستطيع فعل ذلك الآن. اضغط على «{more}» لمعرفة ما يمكنني فعله.',
-    ur: 'میں بنیادی موڈ میں ہوں اور ابھی یہ کام نہیں کر سکتی۔ میرے کام دیکھنے کے لیے ”{more}“ پر ٹیپ کریں۔',
-    hi: 'मैं बेसिक मोड में हूँ और अभी यह काम नहीं कर सकती। मैं क्या कर सकती हूँ, यह देखने के लिए “{more}” पर टैप करें।',
-    tl: 'Nasa basic mode ako at hindi ko pa iyon magagawa. Pindutin ang “{more}” para makita ang kaya kong gawin.',
-    ml: 'ഞാൻ ഇപ്പോൾ ബേസിക് മോഡിലാണ്. ഇത് ഇപ്പോൾ ചെയ്യാൻ കഴിയില്ല. എനിക്ക് എന്തൊക്കെ ചെയ്യാനാകുമെന്ന് കാണാൻ “{more}” അമർത്തുക.'
-  };
-  for (const [lang, message] of Object.entries(basic))
-    STR[lang].rUnknown = message.replace('{more}', STR[lang].hmMore);
 const icons={
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  home:'<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -105,23 +95,19 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     tl:["Kumusta, ayos lang ako.", "Ano ang gusto mong gawin ngayon?", "Kumusta ka?", "Pakinggan ang pagbati"],
     ml:["ഹായ്, എനിക്ക് സുഖമാണ്.", "ഇന്ന് എന്താണ് ചെയ്യാൻ ആഗ്രഹിക്കുന്നത്?", "ഹായ്, സുഖമാണോ?", "അഭിവാദ്യം കേൾക്കൂ"]
   };
-  const greetingLine=()=>greetingText[L()]||greetingText.en;
+  let greetKind='how', greetHow=false;   // which hello it was: she answers "good morning" with a good morning (smalltalk.js)
+  const greetingLine=()=>{ const x=Small.lines(greetKind,greetHow); return [x.slice(0,-1).join(' '), x.at(-1), (greetingText[L()]||greetingText.en)[2]]; };
   let greetingOpen=false, optionsShown=false, greetingSpeaking=false;
   // A complete greeting only. Do not consume "hi" followed by a real task.
-  function isHello(text) {
-    if(!text || text.length>96)return false;
-    const s=String(text).normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'')
-      .replace(/[.,?!،؟।…:;،۔\s]+/gu,' ').trim();
-    return /^(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)?|(?:(?:hey|hi|hello)(?: there)?(?: him+ah?)? )?how (?:are|r) (?:you|u)(?: doing)?(?: today)?(?: him+ah?)?)$/u.test(s) ||
-      /^(?:(?:مرحبا|اهلا|أهلا|هلا|السلام عليكم)(?: يا همة)?(?: (?:كيف حالك|كيفك|شحال[كج]))?|كيف حالك|كيفك|شحال[كج]|(?:سلام )?آپ کیس[یے] ہیں|(?:नमस्ते )?आप कैस[ेी] हैं|(?:hi )?[kK][au]musta(?: ka)?|(?:ഹായ് )?സുഖമാണോ)$/u.test(s);
-  }
+  const isHello = text => Small.hello(text);
   function revealOptions() {
     if(!greetingOpen || optionsShown || !inAsk() || !front || pending || locked() || document.hidden ||
       UI.sheetOpen || Board.isOpen() || FS.isOpen() || Chat.waiting() || Msg.live() || Agent.busy) return;
     optionsShown=true;
     render();
   }
-  function greet(voice) {
+  function greet(voice, text) {
+    greetKind=Small.hello(text)||'how'; greetHow=Small.hasHow(text);
     const message=greetingLine().slice(0,2).join(' ');
     if(!greetingOpen && !Task.step) Overlays.push('hm');
     Task.clear();
@@ -375,26 +361,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const plain = !first && front && !pending && !declined && !greetingOpen;
     const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : first ? t('hmAbout') : $('#hmAgent .hm-copy')?.innerText;
     if (!message) return;
-    // Both English clips are fixed local phrases, without names or family data.
-    if (!first && greetingOpen && L() === 'en' && Recorded.on) {
-      playIntro();
-      const clip = demo = new Audio('@@himma-reply.mp3@@');
-      clip.hmAnswer=greetingOpen;
-      // Let the greeting finish before showing choices. The same clip can be replayed.
-      clip.ontimeupdate = () => {
-        if(clip===demo && clip.hmAnswer && clip.currentTime >= 3) revealOptions();
-      };
-      const end = () => {
-        if (clip !== demo) return;
-        demo = null;
-        if(clip.hmAnswer) revealOptions();
-        paint(); Talk.again();
-      };
-      const fallback = () => { if (clip === demo) { end(); Speech.speak(message); } };
-      clip.onended = end; clip.onerror = fallback;
-      clip.onplaying = clip.onpause = clip.onwaiting = () => { if (clip === demo) paint(); };
-      clip.play().catch(fallback); paint();
-    } else {
+    {
       Speech.speak(message);
       if (!pending && !Task.step) playIntro();
     }
@@ -508,7 +475,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const task = !pending && !document.hidden && Task.hear(value,voice);   // a task to do, or the answer to its question
     if (task) return task;
     if (!pending && !document.hidden && !Board.isOpen() && !FS.isOpen() &&
-        !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice);
+        !Tour.isOpen() && !Overlays.stack.some(o=>o!=='hm') && isHello(value)) return greet(voice, value);
     // A spoken hello on the main circle uses the greeting already on screen.
     // Keep names out of history. Never intercept a decision or a longer request.
     if (front && !pending && !declined && (voice || window.Hands?.on)) {

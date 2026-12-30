@@ -58,13 +58,13 @@ js += "\n/* ================= RECORDED VOICE ================= */\n" + (SRC / "v
 js += "\n/* ================= LONGER TALK ================= */\n" + (SRC / "talk.js").read_text() + "\n"
 js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy.js").read_text() + "\n" + (SRC / "connections.js").read_text() + "\n" + (SRC / "phone.js").read_text() + "\n" + (SRC / "offers.js").read_text() + "\n" + (SRC / "community.js").read_text() + "\n" + (SRC / "knows.js").read_text() + "\n" + (SRC / "dayplan.js").read_text() + "\n" + (SRC / "benefits.js").read_text()
 # The same offline voice control and opening sound go into the website and Android WebView.
-for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css", "magic.css", "welcome.css", "day.css"):
+for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css", "magic.css", "welcome.css", "person.css", "day.css"):
     css += "\n" + (SRC / sheet).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     img = (SRC / "art" / (name + ".webp")).read_bytes()
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
-for source in ("himma-actions.js", "himma-face.js", "task.js", "himma.js", "welcome.js", "parking-voice.js", "quiet.js", "magic.js", "look-art.js", "look.js"):
+for source in ("himma-actions.js", "himma-face.js", "task.js", "smalltalk.js", "himma.js", "welcome.js", "parking-voice.js", "quiet.js", "magic.js", "look-art.js", "look.js", "person.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
 for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
