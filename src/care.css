@@ -1,0 +1,32 @@
+/* how long the medicine lasts, and calm help */
+.cscard{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:20px;background:var(--surface-2,var(--surface));white-space:normal}
+.cscard h3{margin:0 0 8px;font-size:1.12rem;font-weight:660;line-height:1.3;overflow-wrap:anywhere}
+.csr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:5px 0;line-height:1.4}.csr span{color:var(--ink-2)}.csr b{font-weight:620;overflow-wrap:anywhere}
+.csb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.6rem,100%),1fr));gap:9px;margin-top:12px}.csb .btn{width:100%;min-width:0;min-height:54px;margin:0;padding:8px 10px;border-radius:16px;font-size:1rem;font-weight:620;line-height:1.25;white-space:normal;text-align:center;justify-content:center}.csb .btn:not(.primary){border:1px solid var(--line)}.csb .w{grid-column:1/-1}
+.cslinks{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px}.cslinks button{min-height:44px;padding:6px 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:.95rem;font-weight:560}
+.cstd{margin-bottom:14px;padding:17px 16px;text-align:center}.cstd h2{margin:0;font-size:1.3rem;line-height:1.25}.cstd p{margin:6px 0 0;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere}
+#nowcard .csb .btn{white-space:normal}
+#chat .msg .msgq+.choices .choice{min-height:52px}
+/* calm: one big sentence, few buttons */
+body.hm-chat #s-ask #chat .cmsg{white-space:normal;padding-bottom:16px}
+.cmn{display:block;color:var(--ink-2);font-size:.95rem}
+body.hm-chat #chat .cmsg .cmbig{display:block;margin:6px 0 14px;font-size:1.62rem;font-weight:640;line-height:1.3;letter-spacing:-.01em;overflow-wrap:break-word}body.hm-chat #chat .cmsg .cmbig.sm{margin:6px 0 14px;font-size:1.4rem}
+.cmnote{margin:12px 0 0;color:var(--ink-2);line-height:1.4}
+.cmsos{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;padding:10px 14px;border:1px solid #e0596b;border-radius:20px;background:#a3202f;color:#fff;font-size:1.2rem;font-weight:660;line-height:1.25;text-align:center;text-decoration:none}.cmsos svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linejoin:round}
+.cmsos.s{min-height:46px;padding:6px 16px;border-radius:16px;font-size:.95rem}
+.cmbtn{width:100%;min-height:62px;margin-top:10px;border-radius:20px;font-size:1.14rem;font-weight:640;white-space:normal;justify-content:center;line-height:1.25}.cmbtn:not(.primary){min-height:54px;border:1px solid var(--line);font-size:1.02rem}.cmbtn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.900}
+.cmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.4rem,100%),1fr));gap:8px;margin-top:12px}.cmt button{display:flex;align-items:center;gap:9px;min-height:54px;padding:7px 11px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;font-size:.92rem;font-weight:600;line-height:1.2;text-align:start}.cmt svg{flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+.msg .acts.cma{justify-content:space-between;margin-top:8px}
+.cmsrc{margin-top:10px}.cmsrc summary{display:flex;align-items:center;min-height:44px;color:var(--ink-2);font-size:.92rem;cursor:pointer}.cmsrc p{margin:0 0 6px;color:var(--ink-2);font-size:.92rem;line-height:1.45}.cmsrc a{display:flex;align-items:center;min-height:44px;color:var(--accent);overflow-wrap:anywhere}
+:root[data-contrast=high] :is(.cscard,.cmt button,.cmsos,.csb .btn,.cmbtn){border:2px solid currentColor}
+/* the two full screens stay dark in every look: they are for resting the eyes */
+#calmv{position:fixed;inset:0;z-index:60;display:none;overflow:auto;background:#071228;color:#e4efff}#calmv.show{display:block}
+#calmv.q{background:#03060d}#calmv.q button{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;width:100%;padding:0 20px calc(44px + env(safe-area-inset-bottom));border:0;background:none;color:#8494ad;font:inherit;font-size:1.05rem;outline-offset:-6px}
+.cbin{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:16px;min-height:100%;padding:calc(34px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.cbw{margin:0;font-size:1.9rem;font-weight:640;line-height:1.25}.cbo{margin:0;color:#aebfd8}
+.cbc{position:relative;display:grid;place-items:center;flex:none;width:min(70vw,42vh,340px);aspect-ratio:1}.cbc i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 45%,#3f86c8,#1d4c86 62%,#173d70);transform:scale(.5);transition:transform 4s cubic-bezier(.4,0,.6,1);will-change:transform}.cbc b{position:relative;font-size:3.2rem;font-weight:600;color:#fff}
+#calmv.still .cbc i{transform:scale(.8);transition:none}
+.cbb{display:grid;gap:10px;width:100%;max-width:420px}#calmv .cbb .btn{width:100%;min-height:56px;border-radius:18px;font-size:1.06rem;white-space:normal;justify-content:center;background:#142545;color:#e4efff;border:1px solid #ffffff2e}#calmv .cbb .btn.primary{background:#1a4676;border-color:#66c9ff70;color:#d9f0ff}
+@media(max-height:560px){.cbin{padding-top:16px;gap:8px}.cbw{font-size:1.5rem}.cbc b{font-size:2.4rem}}
+/* one of the two cards is enough */
+body:has(#nowcard.show .csb) .cstd{display:none}
