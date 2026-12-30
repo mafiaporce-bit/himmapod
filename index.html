@@ -3973,6 +3973,7 @@ body.hm-chat #chat .fe .feq{margin:10px 0 4px;font-size:1.5rem;font-weight:640;l
 
 /* her question: her sentence, then Yes and No */
 .msask p.hrq{margin-top:2px}
+.msask .acts .btn{min-height:48px}
 
 /* "Did you mean …?" */
 .hrdym{display:grid;gap:10px;margin-top:10px}
@@ -18707,7 +18708,7 @@ Does.setting('ask-tap', 'Listen when I tap Ask', 'Listen when I tap Ask', s => {
                   A website has no way to give words to the browser's microphone, so nothing is sent there.
    4 The AI       context.by_voice and context.other_guesses (at most 2, only clean ones). The rule for it is in agent.mjs.
    5 Repair       Under the last spoken words: "Try again" and "Fix words".
-   6 Safe         Spoken words only: before a call or a new reminder she repeats what she heard and waits for yes. One yes is enough.
+   6 Safe         Spoken words only: before a call, a message or a new reminder she repeats what she heard and waits for yes. One yes is enough.
                   Moving, stopping and medicine were asked already (Actions.apply). Typed and tapped stay as they were. */
 Object.assign(STR.en, {
   hrEngT: 'My English', hrEngS: 'So I understand you better', hrPH: 'Philippines', hrIN: 'India', hrGB: 'UK', hrUS: 'US',
@@ -18804,8 +18805,8 @@ const Heard = {
   /** the public list for the phone's ears: fixed words, the names of pages, official places. At most 150 short ones. NEVER anything of the family. */
   words() {
     const out = [], add = x => { const s = String(x || '').replace(/[^\p{L}\p{M}\p{N}' &-]+/gu, ' ').replace(/\s+/g, ' ').trim(); if (s.length > 1 && s.length <= 40 && !out.some(y => y.toLowerCase() === s.toLowerCase())) out.push(s); };
-    this.KNOWN.forEach(add); try { Does.LIST.forEach(d => { if (d.show !== false) add(d.name); }); } catch (e) { }
-    try { OFFERS.forEach(o => add(P2.arr(o.name)[0])); } catch (e) { }
+    this.KNOWN.forEach(add); try { OFFERS.slice(0, 80).forEach(o => add(P2.arr(o.name)[0])); } catch (e) { }   // the official places
+    try { [false, true].forEach(set => Does.LIST.forEach(d => { if (d.show !== false && (d.g === 'set') === set) add(d.name); })); } catch (e) { }   // pages and games first, settings last
     return out.slice(0, 150);
   },
   /** to the Android app, when it can take it. English words: only while she listens in English. */
@@ -18874,11 +18875,12 @@ const Heard = {
   endDym() { this.dym = null; const st = State.get(), n = st.chat.length; st.chat = st.chat.filter(m => !m.dym); if (st.chat.length !== n) State.save(); },
   /** the answer to it: 'a', 'b', 'none', or '' = something else was said */
   reply(text, d) {
-    const s = Does.norm(text), near = x => { const y = Does.norm(x); return s === y || s.length > 5 && Call.far(s, y) <= 2; };
+    const s = Does.norm(text), near = x => s.length > 5 && Call.far(s, Does.norm(x)) <= 2;
     if (/^(?:(?:the )?(?:first|1st|top)(?: one)?|number one|one|yes|yeah|yep|correct|right)(?: please)?$/.test(s) || Msg.is(text, 'yes')) return 'a';
     if (/^(?:(?:the )?(?:second|2nd|last|other)(?: one)?|number two|two)(?: please)?$/.test(s)) return 'b';
     if (/^(?:neither|none|no|nope|both wrong|not that|wrong|neither one|none of them)(?: of them)?$/.test(s) || Msg.is(text, 'hrNeither') || Msg.is(text, 'no')) return 'none';
-    const a = near(d.a), b = near(d.b); return a && !b ? 'a' : b && !a ? 'b' : s === Does.norm(d.a) ? 'a' : '';
+    if (s === Does.norm(d.a)) return 'a'; if (s === Does.norm(d.b)) return 'b';   // said once more
+    const a = near(d.a), b = near(d.b); return a && !b ? 'a' : b && !a ? 'b' : '';
   },
   /** a tap on one of the three buttons */
   choose(k) {
@@ -19054,12 +19056,14 @@ const Heard = {
   const last = State.get().chat.slice().reverse().find(m => m.role === 'bot'), one = !!(c && last && last.call && last.call.st === 'which' && last.call.ids.length === 1 && last.call.ids[0] === c.id);   // "Do you want to call Mom?" was asked just now: this is the yes
   const m = _g.apply(this, arguments); if (!m || !m.call || m.call.st !== 'go' || !Soon.cur || Soon.cur.ck !== m.ck) return m;   // a number to tap, a question, no phone: as before
   if (one) { Soon.cur.secs = 0; return m; }
-  Soon.end(false); const q = t('hrCallQ', { name: this.name(c) });
+  Soon.end(false); const q = t('hrCallQ', { name: Msg.who(c) || this.name(c) });   // the name and who it is: "Mona (Mom)"
   return { text: '', ck: uid(), priv: 1, stay: 1, say: q, asks: [{ plain: 1, a: { type: 'call', id: c.id }, seal: Heard.seal(c), text: q }] };
 };
   const _dial = Call.dial; Call.dial = function () { Heard.acts++; return _dial.apply(this, arguments); };
   const _sms = Msg.smsGo; Msg.smsGo = function () { Heard.acts++; return _sms.apply(this, arguments); };
   const _open = Msg.open; Msg.open = function () { Heard.acts++; return _open.apply(this, arguments); };
+  /* a spoken message is never opened in WhatsApp right away: she reads the name and the words back and waits for yes (Msg.review). Typed: as the person chose in Settings. */
+  const _f = HelpMore.first; HelpMore.first = function () { return Heard.spoke || _f.apply(this, arguments); };
   /* "the feelings game tomorrow at 9" was spoken: "…, tomorrow at 9 in the morning. Shall I add it?" */
   const _an = Does.answer; Does.answer = function (r, voice) {
     if (!Heard.spoke || !r || !r.d || !r.w || !r.w.time || window.Lock?.on) return _an.apply(this, arguments);
