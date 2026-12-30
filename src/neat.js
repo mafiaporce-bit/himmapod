@@ -32,6 +32,7 @@ Act['old-chat'] = () => {
   const chk = typeof FamCheck !== 'undefined' ? FamCheck.html(FamCheck.of(m), m.id) : '';
   return `<div id="msView" data-id="${id}"><div class="nejob"><p class="nedone">${ICON.check}<span>${h(t('gtDone'))}</span></p>${chk}
     ${f.message ? `<p class="neline" dir="auto">${h(f.message)}${f.check_again ? `<br><span class="small">${h(t('msAgainOn', { date: fmtDate(f.check_again, { abs: true, year: f.check_again.slice(0, 4) !== todayKey().slice(0, 4) }) }))}</span>` : ''}</p>` : ''}
+    ${m.offer && Offers.get(m.offer) ? box('neoffer', t('ofUsed'), Offers.card(Offers.get(m.offer))) : ''}
     ${(m.drafts || []).map((d, j) => Draft.html(d, { attr: `data-id="${id}" data-j="${j}"`, copy: 'ms-copy' })).join('')}
     ${todo ? box('main', t('nePack', { n: f.todo.length }), todo, this.neOpen === m.id) : ''}
     ${f.choices.length ? box('', t('neMore'), `<div class="choices">${f.choices.map(c => `<button class="choice" data-act="ms-choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`) : ''}

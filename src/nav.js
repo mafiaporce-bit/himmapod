@@ -80,7 +80,7 @@ const Overlays = (() => {
       if (UI.sheetOpen) { UI.closeSheet(); push(name); return; }
       if (name === 'hm') { Himma.back(true); return; }
       if (name === 'ez') { Easy.back(true); return; }
-      if (name === 'ob') { Start.back(true); return; }
+      if (name === 'ob') { if (Start.back() === 'stay') push(name); return; }
       if (name === 'sv') { Easy.up(); return; }
       if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
       const v = views[name];
@@ -113,5 +113,7 @@ const Overlays = (() => {
     while (n-- > 0 && stack[stack.length - 1] === name) stack.pop();
     ask();
   }
-  return { stack, push, drop, ask };
+  /** exactly n steps of this kind stay */
+  function keep(name, n) { if (!useHistory()) return; let i = stack.filter(x => x === name).length; while (i > n && stack[stack.length - 1] === name) { stack.pop(); i--; } while (i++ < n) stack.push(name); ask(); }
+  return { stack, push, drop, keep, ask };
 })();

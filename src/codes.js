@@ -55,7 +55,9 @@ const Codes = {
     if (!this.view) return; const f = this.then, first = this.first; this.view = ''; this.then = null; this.el.classList.remove('show'); this.el.replaceChildren(); if (Overlays.stack.includes('cdv')) { Overlays.stack.splice(Overlays.stack.lastIndexOf('cdv'), 1); Overlays.ask(); }
     if (this.back?.isConnected) try { this.back.focus({ preventScroll: true }); } catch (e) { } if (f && (ok || first)) f(); else if (State.get().onboarded && !UI.sheetOpen) UI.render();
   },
-  /** Back: from typing a code to the first page. The first page itself stays. */
+  /** the first page goes away without an answer: Back to the welcome page */
+  hide() { if (!this.view) return; this.view = ''; this.then = null; this.first = false; this.el.classList.remove('show', 'first'); this.el.replaceChildren(); },
+  /** Back: from typing a code to the first page. The first page itself is closed by Start.back (start.js). */
   goBack() { if (!this.view) return false; if (this.first) { if (this.view === 'choose') return false; this.view = 'choose'; this.bad = ''; this.paint(); $('#cdT').focus({ preventScroll: true }); return true; } this.close(); return true; },
   page() {
     const yes = l => l.map(x => `<li>${ICON.check}<span>${x}</span></li>`).join(''), B = (act, k, c = '') => `<button class="btn ${c}" data-act="${act}"><span>${h(t(k))}</span></button>`;
@@ -69,7 +71,7 @@ const Codes = {
   paint() { if (this.view) this.el.scrollTop = 0, this.el.innerHTML = `<div class="cdin ${this.view}">${this.page()}</div>`; },
 
   /** the first start. done() is called once: as a guest, with a code, or at once when this server has no codes (or cannot be reached). */
-  async choose(done) { if (this.on === null) await this.soon(2500); if (this.on !== true || this.has()) { if (done) done(); return; } this.show('choose', done, true); },
+  async choose(done, still) { if (this.on === null) await this.soon(2500); if (this.view || still && !still()) return; if (this.on !== true || this.has()) { if (done) done(false); return; } this.show('choose', done && (() => done(true)), true); },   // still = is the person still on that page?
   enter(then) { this.show('enter', then); if (!/Mobi|Android/i.test(navigator.userAgent)) $('#cdIn').focus(); },
   allText(c) { return c.limit === 'code' ? t('cdAllC', { n: c.max || this.C }) : c.shared ? t('cdAllS') : t('cdAllG', { n: c.max || this.G }); },
   /** "That's all for today": limit = 'guest' or 'code' (or the answer of the server). then = go on with the same thing when a code was added. */
@@ -113,7 +115,7 @@ document.addEventListener('keydown', e => {   // the big page is on top: Tab sta
 }, true);
 document.addEventListener('input', e => { if (e.target.id === 'cdIn') { Codes.text = e.target.value; Codes.bad = ''; const b = $('#cdBad'); if (b) b.textContent = ''; } });
 window.addEventListener('popstate', () => { if (Codes.view && !Codes.first && !Overlays.stack.includes('cdv')) Codes.goBack(); });   // nav.js took the step away
-if (window.HimmaNative) { const b = HimmaNative.back; HimmaNative.back = function () { if (Codes.view && !$('#ecard.show, #lost.show')) return Codes.goBack(); return b.apply(this, arguments); }; }
+if (window.HimmaNative) { const b = HimmaNative.back; HimmaNative.back = function () { if (Codes.view && !Codes.first && !$('#ecard.show, #lost.show')) return Codes.goBack(); return b.apply(this, arguments); }; }
 
 /* ---------- with every question to the server ---------- */
 { const x = Agent.headers; Agent.headers = function () { return { ...x.apply(this, arguments), ...Codes.headers() }; }; }

@@ -4,7 +4,7 @@
 Object.assign(STR.en, {
   gtT: 'Give me a task.', gtS: 'I’ll help you get it done.', gtSee: 'See what I can do', gtWhat: 'What should I do?', gtLetter: 'Do what a letter says', gtVisit: 'Plan a visit', gtWeek: 'Check my week',
   gtShow: 'Show me the letter', gtCam: 'Take a photo', gtPic: 'Choose a photo or PDF', gtSample: 'Try a sample letter', gtPriv: 'The AI reads the photo. Cover anything private first, like ID or phone numbers.',
-  gtRead: 'Reading your letter…', gtSays: 'Here is what it says', gtNew: '{what}: new days', gtFrom: 'It starts on {date}', gtOld: 'The old days end', gtAll: 'Read the whole letter', gtMore: '{n} more in the letter',
+  gtRead: 'Reading your letter…', gtSays: 'Here is what it says', gtNew: '{what}: new days', gtFrom: 'It starts on {date}', gtOld: 'The old days end', gtAll: 'Read the whole letter', ltMiss: 'Not in your plan yet: {what}. Please add it.', ltNoTime: 'The letter has no time. Please check it.', ltAskTime: 'Ask for the time: {what}', ltCheck: 'Check the time. The letter says: {what}',
   gtQSwap: 'Shall I put the new days in your plan and stop the old ones ({when})?', gtQPlan: 'Shall I put this in your plan?', gtNone: 'I found nothing to plan in this letter.', gtKept: 'Okay. Nothing was changed.',
   gtWork: 'Working on it…', gtNext: 'Next step…', gtOne: 'One question', gtClose: 'Two things too close together', gtQMove: 'Can I move {title} to {to}?', gtQStop: 'Can I stop {title} ({when})?', gtQBen: 'Can I update {title}? {what}', gtQAdd: 'Can I add a reminder? {title}, {when}', gtQPlace: 'Can I save {name}?',
   gtDone: 'Done!', gtBad: 'That did not work', gtAgain: 'Try again', gtWhy: 'What I did and why', gtMsg: 'See the message', gtTodo: 'For you to do', gtReady: 'Himma finished your task.',
@@ -122,18 +122,28 @@ const Task = {
   },
   days(l) { return l.map(d => t('days')[d]).join(' · '); },
   row(icon, title, sub, cls = '') { return `<div class="gtfx ${cls}">${icon}<span><b dir="auto">${h(title)}</b>${sub ? `<span dir="auto">${h(sub)}</span>` : ''}</span></div>`; },
-  /** the letter in three short lines. Whatever does not fit is counted, and the whole letter is one tap away. */
+  /** is this date of the letter the regular session itself? Only when the day, the time and the name fit. With any doubt it is a line of its own. */
+  isSession(d, s) {
+    if (!s || !s.days.includes(parseKey(d.date).getDay()) || (s.start && d.date < s.start) || (d.time ? d.time !== s.time : d.date !== s.start)) return false;
+    const a = this.sense(d.what), b = this.sense(s.what); return !a.length || a.some(x => b.includes(x));
+  },
+  /** the words that say what it is: without "new", "class", "for" and without the names of the family */
+  sense(x) {
+    const p = State.get(), names = `${p.person.name || ''} ${p.user.name || ''}`.toLowerCase().split(/\s+/);
+    return String(x || '').toLowerCase().normalize('NFKD').split(/[^\p{L}\p{M}]+/u).filter(a => a.length > 2 && !names.includes(a) && !/^(?:the|and|for|from|our|your|has|have|will|with|first|new|next|start|starts|begin|begins|day|days|time|times|date|regular|weekly|every|therapy|session|sessions|class|classes|lesson|lessons|جلسة|الجلسة|جلسات|الجلسات|علاج|العلاج|أول|اول|الأولى|جديدة|الجديدة|بداية|موعد|مواعيد|حصة)$/.test(a));
+  },
+  /** the letter in short lines. Everything that a yes puts in the plan is here, nothing is only counted. */
   facts() {
     const e = this.ex, s = e.session, out = [], day = d => fmtDate(d, { abs: true });
     if (s) { out.push(['week', t('gtNew', { what: s.what }), `${this.days(s.days)} · ${fmtTime(s.time)}`]); if (s.start) out.push(['week', t('gtFrom', { date: day(s.start) }), s.old ? t('gtOld') : '']); }
-    e.dates.filter(d => !s || !(d.date === s.start || (d.time === s.time && s.days.includes(parseKey(d.date).getDay())))).forEach(d => out.push(['week', d.what || t('ezPlan'), `${day(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`]));
+    e.dates.filter(d => !this.isSession(d, s)).forEach(d => out.push(['week', d.what || t('ezPlan'), `${day(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`]));
     e.todo.forEach(x => out.push(['bag', x, '']));
     return out;
   },
   found() {
     const e = this.ex, all = this.facts(), act = !!(e.session || e.dates.length || e.todo.length);
     const q = !act ? t('gtNone') : this.old ? t('gtQSwap', { when: Mission.rwhen(this.old) }) : t('gtQPlan');
-    return `<div class="gtpan">${all.length ? all.slice(0, 3).map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}${all.length > 3 ? `<p class="gtmore">${h(t('gtMore', { n: all.length - 3 }))}</p>` : ''}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
+    return `<div class="gtpan">${all.length ? all.map(([i, a, b]) => this.row(this.svg(i), a, b)).join('') : `<p class="gtsum" dir="auto">${h(e.summary || e.points[0] || '')}</p>`}<p class="gtq">${h(q)}</p>${act ? this.yn('gt-yes', 'gt-no') : `<div class="gtyn one"><button class="yes" data-act="gt-letter">${h(t('gtAgain'))}</button></div>`}</div><div class="gtlk"><button data-act="gt-all">${h(t('gtAll'))}</button></div>`;
   },
 
   /* ---------- the job at work ---------- */
@@ -186,7 +196,7 @@ const Task = {
     const m = this.step === 'work' ? this.m() : null; const q = this.ask(m);
     if (q) return `${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
     if (m?.status === 'done') return `${t('gtDone')} ${m.final?.message || ''}`.trim();
-    if (this.step === 'found') { const f = this.facts().slice(0, 3).map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
+    if (this.step === 'found') { const f = this.facts().map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
     if (this.step === 'list') return `${this.title()} ${[t('gtLetter'), t('gtVisit'), t('gtWeek')].join(', ')}.`;
     return this.title();
   },
@@ -201,8 +211,8 @@ const Task = {
   sample() { const start = addDays(todayKey(), ((8 - new Date().getDay()) % 7) || 7); return t('msDemoLetter', { start: fmtDate(start, { abs: true, year: true }), name: State.get().person.name || 'Omar' }); },
   async letter({ file, text }) {
     const pdf = file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')), S = State.get().settings;
-    let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); if (ai) ai = await Agent.ensureConsent();
-    if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
+    let ai = (await Agent.health()) === 'online' && !(file && !pdf && S.aiPhotos === false); const no = ai && !(await Agent.ensureConsent()); if (no) ai = false;   // no = "Not now", just said
+    if (!ai) { if (file) { Himma.task(''); Docs.fromFile(file, no); } else UI.toast(t('msNeedAgent'), 4500); return; }   // without the AI the phone reads the photo itself, as before
     if (pdf && file.size > 3e6) { this.src = { err: t('pdfTooBig') }; Himma.task('bad'); return; }
     this.drop(); this.src = { text, name: file?.name, url: file && !pdf ? URL.createObjectURL(file) : '' }; const run = ++this.run; Himma.task('read');
     try {
@@ -222,8 +232,30 @@ const Task = {
   },
   accept() {
     const x = this.src, old = this.old, s = this.ex?.session; if (this.step !== 'found' || !x?.text) return;
-    const ask = t('gtGLetter'), goal = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}\n\nLETTER "${x.title || t('gtLetter')}":\n${x.text.slice(0, 6000)}`;
-    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], from: s.start } : null);
+    const ask = t('gtGLetter'), want = this.want(), head = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}${this.yes(want)}\n\nLETTER "${x.title || t('gtLetter')}":\n`, room = Math.max(1000, Math.min(6000, 8900 - head.length));
+    Mission.start(head + (x.text.length > room ? x.text.slice(0, room) + '\n[The letter is longer. The list above has everything the family said yes to.]' : x.text), `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, { want, ...(old ? { okStop: [old.id], from: s.start } : {}) });
+  },
+  /** what the person said yes to, as plain facts: it goes with the job, and Task.rest checks it at the end */
+  want() { const e = this.ex, s = e.session, tk = todayKey(); return { ...(s ? { session: { what: s.what, days: s.days, time: s.time, start: s.start } } : {}), dates: e.dates.filter(d => d.date >= tk && !this.isSession(d, s)).map(d => ({ what: d.what || t('kind_appointment'), date: d.date, time: d.time, kind: d.kind })), todo: e.todo }; },
+  yes(w) {
+    const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], l = [...(w.session ? [`Every ${w.session.days.map(d => D[d]).join(' and ')} at ${w.session.time}${w.session.start ? `, from ${w.session.start}` : ''}: ${w.session.what}`] : []), ...w.dates.map(d => `${d.date}${d.time ? ' at ' + d.time : ' (no time in the letter)'}: ${d.what}`), ...w.todo.map(x => `To do for the family: ${x}`)];
+    return l.length ? `\n\nTHE FAMILY SAID YES TO ALL OF THIS (put every date in the plan, and every task in family_todo):\n${l.map(x => '- ' + x).join('\n')}` : '';
+  },
+  /** before a letter job is done: nothing that got a yes may be missing. What the agent forgot is added here; what cannot be added is said. Returns the lines for "For you to do". */
+  async rest(m, f) {
+    const w = m.want, miss = [], todo = P2.arr(f.family_todo).map(x => P2.str(x, 200)); if (!w) return todo; const used = new Map(), alike = (a, b) => { const l = this.sense(b); return this.sense(a).some(x => l.includes(x)); };
+    const made = m.trail.flatMap(r => r.calls).filter(c => c.name === 'add_reminder' && /"done":true/.test(String(c.result))).map(c => c.input || {}), add = async (input, say) => { const r = await Mission.exec(m, { name: 'add_reminder', input }); if (!/"done":true/.test(String(r))) miss.push(t('ltMiss', { what: say })); };
+    const s = w.session, has = () => State.get().reminders.some(r => r.active !== false && !r.once && r.time === s.time && s.days.every(d => P2.arr(r.days).includes(d)) && (!r.until || r.until > (s.start || todayKey()))); if (s && !has()) await add({ title: s.what, kind: 'therapy', days: s.days, time: s.time, start: s.start || undefined }, `${s.what}, ${this.days(s.days)}, ${fmtTime(s.time)}`);
+    // one reminder counts for one line of the letter: first the same time and name, then the same time, then the same name at another time
+    const at = (i, d) => !d.time || P2.time(i.time) === d.time; [(i, d) => at(i, d) && alike(i.title, d.what), at, (i, d) => alike(i.title, d.what)].forEach(fits => P2.arr(w.dates).forEach(d => { if ([...used.values()].includes(d)) return; const i = made.find(i => i.date === d.date && !used.has(i) && fits(i, d)); if (i) used.set(i, d); }));
+    for (const d of P2.arr(w.dates)) {
+      if (d.date < todayKey()) continue; const got = [...used].find(x => x[1] === d); if (got) { if (!at(got[0], d)) miss.push(t('ltCheck', { what: `${d.what}, ${fmtDate(d.date, { abs: true })}, ${fmtTime(d.time)}` })); continue; }
+      if (Sched.on(d.date).some(o => o.r.kind !== 'medicine' && !o.r.way && (!d.time || o.time === d.time) && alike(o.r.title, d.what))) continue;
+      const say = `${d.what}, ${fmtDate(d.date, { abs: true })}${d.time ? ', ' + fmtTime(d.time) : ''}`; await add({ title: d.what, kind: d.kind, date: d.date, time: d.time || '09:00', notes: d.time ? '' : t('ltNoTime') }, say); if (!d.time) miss.push(t('ltAskTime', { what: say }));
+    }
+    if (s && has()) for (const id of P2.arr(m.okStop)) { const r = State.get().reminders.find(x => x.id === id); if (r && r.active !== false && !r.until && !m.trail.some(x => x.calls.some(c => c.name === 'stop_reminder' && String(c.input?.occ || '').startsWith(id + '|')))) await Mission.exec(m, { name: 'stop_reminder', input: { occ: `${id}|${todayKey()}`, from: m.from || undefined } }); }
+    const known = new Set([...todo, ...made.map(i => `${i.title || ''} ${i.notes || ''}`)].flatMap(x => this.sense(x))); P2.arr(w.todo).forEach(x => { const l = this.sense(x); if (l.filter(a => known.has(a)).length < Math.max(1, l.length / 2)) todo.push(x); });
+    return [...miss, ...todo];
   },
   visit(text) { text = P2.str(text, 160).trim(); if (text.length < 3) { $('#gtWhere')?.focus(); return; } Mission.start(t('gtGVisit', { text }), `${t('gtVisit')}: ${text}`); },
   week() { Mission.start(t('gtGWeek'), t('gtWeek')); },
@@ -254,7 +286,7 @@ document.addEventListener('submit', e => { if (e.target.closest('.gtform')) e.pr
 Act['gt-yes'] = () => { Speech.stop(); Task.accept(); }; Act['gt-no'] = () => { Speech.stop(); Himma.task(''); UI.toast(t('gtKept')); };
 Act['gt-all'] = () => { const x = Task.src; if (x) { Speech.stop(); Docs.result({ title: x.title || '', text: x.text, explain: Task.ex }); } };
 Act['gt-why'] = el => { Speech.stop(); Mission.sheet(el.dataset.id); };
-Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, from: m.from } : null); };
+Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop || m.want ? { ...(m.okStop ? { okStop: m.okStop, from: m.from } : {}), ...(m.want ? { want: m.want } : {}) } : null); };
 Act['ms-new'] = () => Himma.task('list');
 Mission.newSheet = () => Himma.task('list');
 

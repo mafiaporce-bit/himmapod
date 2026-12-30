@@ -227,9 +227,9 @@ const Mission = {
         }
         const res = await Agent.call({ task: 'mission', v: 2, job: m.id.replace(/\d/g, d => 'ghijklmnop'[d]), mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
         m = this.get(id); if (!m || m.status !== 'running') return;
-        if (res.done || m.trail.length >= this.MAX_ROUNDS + 1) { this.finish(m, res.final || {}); break; }
+        if (res.done || m.trail.length >= this.MAX_ROUNDS + 1) { await this.end(m, res.final || {}); break; }
         const calls = P2.arr(res.calls).filter(cl => cl && [...this.LOOK, ...this.WRITE].includes(cl.name) && cl.input && typeof cl.input === 'object' && !Array.isArray(cl.input)).slice(0, 6).map(cl => ({ name: cl.name, input: cl.input }));
-        if (!calls.length) { this.finish(m, { message: P2.str(res.say, 1200) }); break; }
+        if (!calls.length) { await this.end(m, { message: P2.str(res.say, 1200) }); break; }
         m.cur = { say: P2.str(res.say, 600), calls }; if (m.cur.say) this.log(m, 'say', m.cur.say, ''); this.save(); this.paint(id);
       }
     } catch (e) {
@@ -237,9 +237,11 @@ const Mission = {
       if (m && m.status === 'running') { m.status = 'error'; m.err = e.status === 429 ? t('aiBusy') : e.server ? P2.str(e.message, 200) : t('msFail'); if (!e.server) Agent.reset(); }
     } finally { delete this.loops[id]; this.save(); this.paint(id); m = this.get(id); if (m && m.changes && m.status !== 'running' && !(UI.sheetOpen && !$('#msView'))) UI.render(); }
   },
+  /** a letter job is checked first against what the person said yes to (Task.rest) */
+  async end(m, f) { if (m.want) { const b4 = Actions.snap(); try { f = { ...f, family_todo: await Task.rest(m, f) }; } catch (e) { console.warn('letter check', e); } const ops = Undo.diff(b4); if (ops.length) m.ops = (m.ops || []).concat(ops); } this.finish(m, f); },
   finish(m, f) {
     m.status = 'done'; m.cur = null;
-    m.final = { message: P2.str(f.message, 1200), todo: P2.arr(f.family_todo).slice(0, 6).map(x => ({ text: P2.str(x, 200), done: false })).filter(x => x.text), choices: P2.arr(f.choices).slice(0, 3).map(x => P2.str(x, 40)).filter(Boolean), check_again: isKey(f.check_again) && f.check_again > todayKey() ? f.check_again : '' };
+    m.final = { message: P2.str(f.message, 1200), todo: P2.arr(f.family_todo).slice(0, m.want ? 16 : 6).map(x => ({ text: P2.str(x, 200), done: false })).filter(x => x.text), choices: P2.arr(f.choices).slice(0, 3).map(x => P2.str(x, 40)).filter(Boolean), check_again: isKey(f.check_again) && f.check_again > todayKey() ? f.check_again : '' };
     this.log(m, 'done', m.final.message || t('msDoneS'), '');
   },
   answer(id, yes) {

@@ -173,7 +173,7 @@ const Offers = {
       visit ? [{ label: t('ofPlan'), cls: 'primary', onClick: () => { const g = t('ofPlanGoal', { place: this.name(o) }); setTimeout(() => Mission.start(g, g), 280); } }] : []);
   },
   /** how this offer is reached: apply on a page, go to a store, or go there */
-  way(o) { return o.way || ['darb', 'adtaxi'].includes(o.id) ? 'apply' : o.cat === 'phone' && o.official ? 'store' : 'visit'; },
+  way(o) { return o.way || (['darb', 'adtaxi'].includes(o.id) ? 'apply' : o.cat === 'phone' && o.official ? 'store' : 'visit'); },
   steps(o) {
     const w = this.way(o), page = o.url ? `<a class="btn block primary glink" target="_blank" rel="noopener" href="${h(o.url)}">${ICON.map}<span>${h(t('ofPage'))}</span></a>` : '', B = (act, ic, k, id) => `<button class="btn block" data-act="${act}"${id ? ` data-id="${h(id)}"` : ''}>${ic}<span>${h(t(k))}</span></button>`, ask = B('offer-ask', ICON.msg, 'ofHAsk', o.id), sign = B('hc-open', ICON.speak, 'hcOpen');
     const card = o.card === false ? [] : [{ text: t('ofH1'), html: (MyCard.has.front ? B('mc-open', McIC.pic, 'mcShow') : '') + B('offer-card', ICON.info, 'ofHNo') }]; return [...card, { text: (o.how ? this.tx(o.how) : t('ofShow')) + (o.id === 'adtaxi' ? ' ' + t('ofHApply') : ''), html: page },
