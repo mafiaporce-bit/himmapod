@@ -1,7 +1,7 @@
 /* Himmapod — Himma's voice for new English answers (Deepgram, Thalia, through this app's own server).
    Only for the ADULT assistant, and only after the adult says yes: answers in Ask, jobs, guides and the morning briefing.
    Always the phone's own voice: the talk board, picture routines, "I'm lost", the emergency card, letters and medicine reminders.
-   A text about medicine, with medical details or a phone number is not sent at all: the phone reads the whole text. Fixed sentences: voice.js.
+   Medicine names, medical details and phone numbers are not sent (Natural.safe): she says "It is on the screen", and "Read it to me" uses the phone's own voice. Fixed sentences: voice.js.
    If the internet or the service fails, the phone's own voice says the rest. */
 Object.assign(STR.en, {
   nvT: "Himma's voice for new answers", nvSub: 'An AI voice, for English answers. For adults (18+).', nvAskT: "Use Himma's voice for answers?", nvAskL: 'Then new answers in English sound the same as Himma. It is an AI voice.',
@@ -30,12 +30,14 @@ const Natural = {
   safe(text) {
     const st = State.get(), P = st.person, meds = st.reminders.filter(r => r.kind === 'medicine').map(r => String(r.title || '').trim().toLowerCase()).filter(x => x.length > 2);
     const bits = f => String(f || '').toLowerCase().split(/[,.;\n،؛]+/).map(x => x.trim()).filter(x => x.length > 3), own = bits(P.meds), care = [...bits(P.conditions), ...bits(P.allergies)];
+    // "Ritalin 10 mg (morning)" is also private when only "Ritalin" is said: the name without the dose, the time of day and the people
+    const people = [P.name, st.user.name, ...st.contacts.map(c => c.name)].join(' ').toLowerCase().split(/\s+/), plain = /^(?:\d.*|m[cg]g?|ml|the|and|for|with|from|his|her|my|give|takes?|daily|weekly|every|day|days|hours?|times?|once|twice|morning|noon|afternoon|evening|night|bed|bedtime|sleep|breakfast|lunch|dinner|food|water|school|home|before|after|medic\w*|pills?|tablets?|dos(?:e|es|age)|drops?|syrup|as|prescribed|doctor)$/;
+    const names = [...meds, ...own].map(m => m.replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{M}\d]+/u).filter(w => w && !plain.test(w) && !people.includes(w)).join(' ')).filter(x => x.length > 3);
     const out = []; let last = '';
-    String(text || '').trim().split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
+    hidePhones(String(text || ''), t('spNum')).trim().split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
       const low = s.toLowerCase(); let x = s;
-      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || [...meds, ...own].some(m => low.includes(m))) x = t('spMed');
-      else if (care.some(b => low.includes(b))) x = t('spCare');
-      else x = s.replace(/[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/g, t('spNum'));
+      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || [...meds, ...own, ...names].some(m => low.includes(m))) x = t('spMed');
+      else if (/\ballerg|\bblood (?:type|group)\b/.test(low) || care.some(b => low.includes(b))) x = t('spCare');
       if (x === s || x !== last) out.push(x); last = x === s ? '' : x;
     });
     return out.join(' ');
