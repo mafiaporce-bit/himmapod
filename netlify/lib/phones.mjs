@@ -19,7 +19,13 @@ export function phoneSpots(text, all) {
     };
     for (const m of u.matchAll(/[+(]{0,2}\d(?:[ \t\u00a0().\-\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe0f\u20e3]{0,4}\d){6,}/g)) if (ok(m[0], m.index)) out.push([m.index, m.index + m[0].length]);
     // written with commas, slashes, stars or over two lines: only when it starts like a phone number and has a group of 3 or more
-    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,;\u060c/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    // read out in ones or twos: "0 5 0, 1 2 3, 4 5 6 7", "+ 9 7 1, 5 0 ...", "05, 01, 23, 45, 67". Counting (1, 2, 3 ...) and lists of days (01, 08, 15, 22, 29) stay.
+    for (const m of u.matchAll(/(?<![\d\u00a7]|\d[.:/])(?:\+[ \t]{0,3})?\d{1,3}(?:[ \t\u00a0.,;:\u060c()\-\u2010-\u2015]{1,5}\d{1,3}){4,40}(?![\d\u00a7]|[:/]\d)/g)) {
+      const g = m[0].match(/\d+/g), d = g.join(''), n = d.length, ones = g.filter(x => x.length === 1).length >= g.length - 1;
+      if (g.every((x, i) => !i || +x > +g[i - 1]) && new Set(m[0].match(/\D+/g)).size < 2 || /\d:\d/.test(m[0]) || /\d\.\d/.test(m[0]) && /[ ,]/.test(m[0]) || !(ones || g.every(x => x.length === 2))) continue;
+      if (/^\+|^(?:00)?971/.test(m[0]) ? n >= 10 : /^0/.test(d) ? n >= 9 : ones && (/^5/.test(d) ? n === 9 : /^(?:800|600)/.test(d) ? n >= 7 && n <= 10 : /^\d(?: \d){2}, \d(?: \d){3}$/.test(m[0]))) out.push([m.index, m.index + m[0].length]);
+    }
   }
   // said in words: "zero five zero one two three …"
   const w = 'zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple|plus|صفر|واحد|اثنين|اثنان|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|ثمانية|تسعة|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|sero|isa|dalawa|tatlo|apat|lima|anim|pito|walo|siyam|പൂജ്യം|ഒന്ന്|രണ്ട്|മൂന്ന്|നാല്|അഞ്ച്|ആറ്|ഏഴ്|എട്ട്|ഒമ്പത്';

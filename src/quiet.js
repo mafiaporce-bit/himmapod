@@ -24,7 +24,7 @@ const Quiet = {
     const bar = $('.topbar'), show = UI.tab === 'ask' && document.body.classList.contains('hm-chat'); let b = $('#chatVoice'); if (!b) { if (!show || !bar) return; b = document.createElement('button'); b.type = 'button'; b.id = 'chatVoice'; b.dataset.act = 'chat-voice'; bar.append(b); }
     b.hidden = !show; if (show) { this.mark(b); const x = this.inside(); if (b._x !== x) { b.innerHTML = x; b._x = x; } }
   },
-  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) Speech.stop(); buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
+  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) { if (window.Hands?.on && !Mic.active) window.Hands.hush(); else Speech.stop(); } buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
 };
 { const say = Chat.say; Chat.say = function (m, tapped) { if (!tapped && Quiet.on) return; return say.apply(this, arguments); }; }
 { const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }

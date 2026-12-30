@@ -240,6 +240,6 @@ Mission.LOOK.push('find_offers'); STR.en.msLook_find_offers = STR.en.ofLook; STR
 Act['offer-help'] = el => Offers.help(el.dataset.id); Act['offer-say'] = () => Speech.toggle(Offers.said || '');
 Act['offer-card'] = () => { const g = Guide.build('card'); if (g) Guide.open(g); };
 Act['offer-park'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = o.spot || P2.arr(o.name)[0] || Offers.name(o); UI.closeSheet(); setTimeout(() => { Park.open({ ask: q }); }, 280); };
-Act['offer-ask'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = t('ofHGoal', { place: Offers.name(o), what: Offers.what(o) }); UI.closeSheet(); setTimeout(() => { UI.go('ask'); const i = $('#askInput'); if (i) { i.value = q; Chat.voice = false; Offers.asked = { q, id: o.id }; Act.send(); } }, 280); };
+Act['offer-ask'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = t('ofHGoal', { place: Offers.name(o), what: Offers.what(o) }); UI.closeSheet(); setTimeout(() => { UI.go('ask'); Offers.asked = { q, id: o.id }; Chat.put(q); }, 280); };
 /* without the AI: the steps themselves, not "I cannot do that" */
 { const _l = Chat.local; Chat.local = function (text, voice) { const a = Offers.asked, o = a && a.q === text && Offers.get(a.id); Offers.asked = null; if (!o) return _l.apply(this, arguments); const msg = { role: 'bot', local: true, text: Offers.steps(o).slice(0, 2).map((s, i) => `${i + 1}. ${s.text}`).join('\n') }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg); }; }

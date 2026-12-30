@@ -168,21 +168,33 @@ const Speech = {
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
-  async speak(text, onDone, reply) {
-    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
+  /** secret: true = the whole text is private (emergency card, reminders, letters, talk board). Other texts are private when a part of them is (Natural.secret).
+      A browser may use a voice on the internet and send it the words. A private text is only read by a voice that is on this device. */
+  async speak(text, onDone, reply, secret) {
+    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run, own = secret === true || Natural.secret(text);
     this.reply = reply || null; this.speaking = true; this.paint();
-    try { this.phone(text, speechTag(text), run); }
-    catch (_) { this.phoneError(run); }
+    try {
+      if (own && window.speechSynthesis && !speechSynthesis.getVoices().length) { await this.voices(); if (run !== this.run) return; }
+      if (!own || !window.speechSynthesis || this.own(speechTag(text))) this.phone(text, speechTag(text), run, own);
+      else {   // no voice of its own: only what is not private is said. The rest stays on the screen.
+        const open = secret === true || L() !== 'en' ? '' : Natural.safe(text); if (!open || Natural.secret(open)) this.stop(); else this.phone(open, speechTag(open), run);
+        voiceNotice('own');
+      }
+    } catch (_) { this.phoneError(run); }
   },
+  /** a voice for this language that is installed on the device */
+  own(tag) { const l = tag.split('-')[0].toLowerCase(), all = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.localService === true && v.lang && (v.lang.toLowerCase().startsWith(l) || l === 'fil' && v.lang.toLowerCase().startsWith('tl'))); return all.find(v => /natural|enhanced|premium/i.test(v.name)) || all[0] || null; },
+  /** some browsers bring the list of voices a moment later */
+  voices() { return new Promise(res => { const at = Date.now(), look = setInterval(() => { if (speechSynthesis.getVoices().length || Date.now() - at > 1000) { clearInterval(look); res(); } }, 50); }); },
   phoneError(run) {
     if (run !== this.run || !this.speaking) return;
     this.stop(); // Don't read the rest of a failed multi-part reply out of context.
     voiceNotice('playback');
   },
-  phone(text, lang, run) {
+  phone(text, lang, run, own) {
     if (!window.speechSynthesis) { this.phoneError(run); return; }
     const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
-    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
+    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = own ? this.own(tag) : vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
     const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
     let active = -1;
     parts.forEach((x, i) => {
@@ -219,7 +231,7 @@ const Speech = {
     });
   },
   stop() { this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
-  toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
+  toggle(text, secret) { if (this.speaking) this.stop(); else this.speak(text, null, null, secret); },
   paint() {
     // One reply owns the Stop button, including the brief wait for a voice.
     if (!this.speaking && this.preparingRun !== this.run) this.reply = null;
@@ -644,8 +656,8 @@ const Act = {
   'close-sheet': () => UI.closeSheet(),
   'lang-toggle': () => Act['set-lang']({ dataset: { v: L() === 'ar' ? 'en' : 'ar' } }),
   'set-lang': (el) => { State.get().settings.lang = el.dataset.v; State.save(); Speech.stop(); UI.applySettings(); UI.render(); if (!State.get().onboarded) Onboard.render(); },
-  'read-screen': () => Speech.toggle(UI.screenText()),
-  'speak-next': () => { const n = Sched.next(); if (n) Speech.toggle(`${n.r.title}. ${fmtTime(n.time)}. ${n.r.notes || ''}`); },
+  'read-screen': () => Speech.toggle(UI.screenText(), UI.tab === 'today' || UI.tab === 'family'),   // the plan and the people
+  'speak-next': () => { const n = Sched.next(); if (n) Speech.toggle(`${n.r.title}. ${fmtTime(n.time)}. ${n.r.notes || ''}`, true); },
   'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
   'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
   'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
@@ -663,14 +675,14 @@ const Act = {
   'doc-cam': () => { UI.closeSheet(); $('#camFile').click(); },
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
-  'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
+  'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value, true); },
   'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
-  'ecard-speak': () => Speech.toggle(ECard.text()),
+  'ecard-speak': () => Speech.toggle(ECard.text(), true),
   /* ask */
-  'ask-suggest': (el) => { $('#askInput').value = el.dataset.text; Act.send(); },
+  'ask-suggest': (el) => { Chat.put(el.dataset.text); },
   'send': () => { const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; inp.value = ''; inp.style.height = 'auto'; const st = State.get(); st.chat.push({ role: 'me', text }); const r = Ask.route(text); st.chat.push({ role: 'bot', text: r.text, go: r.go }); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
   'mic': (el) => { Mic.listen(txt => { $('#askInput').value = txt; Act.send(); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); },
   'go-benefits': () => UI.go('benefits'),

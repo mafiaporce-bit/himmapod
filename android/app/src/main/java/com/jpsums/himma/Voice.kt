@@ -37,6 +37,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     private var ready = false
     private var failed = false
     private var pending: Triple<String, String, String>? = null
+    private var pendingLocal = false   // the waiting text is private: only a voice on this phone
     private var tts: TextToSpeech? = try { TextToSpeech(act, this) } catch (_: Exception) { null }
     private var rec: SpeechRecognizer? = null
     private var lastLevelAt = 0L
@@ -62,8 +63,10 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             override fun onError(utteranceId: String?) { failedSpeech(utteranceId) }
             override fun onError(utteranceId: String?, errorCode: Int) { failedSpeech(utteranceId) }
         })
-        pending?.let { speak(it.first, it.second, it.third) }
-        pending = null
+        val wait = pending
+        val local = pendingLocal
+        pending = null; pendingLocal = false
+        if (wait != null) { if (local) speakLocal(wait.first, wait.second, wait.third) else speak(wait.first, wait.second, wait.third) }
     }
 
     // Only the request id and numeric positions travel back to the page.
@@ -94,7 +97,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         val t = tts
         if (failed || t == null) { failedSpeech(id); return }
         act.js("HimmaNative.onSpeakQueued && HimmaNative.onSpeakQueued(${JSONObject.quote(id)})")
-        if (!ready) { pending = Triple(text, lang, id); return }
+        if (!ready) { pending = Triple(text, lang, id); pendingLocal = false; return }
         try { speakReady(t, text, lang, id) } catch (_: Exception) { failedSpeech(id) }
     }
 
@@ -130,16 +133,19 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         }
     }
 
-    /** Child routine titles may contain private text. Do not fall back to the default engine voice. */
+    /** Private text (medicine, reminders, the emergency card, child routines). Do not fall back to the default engine voice. */
     fun speakLocal(text: String, lang: String, id: String) {
         val engine = tts
+        if (!ready && !failed && engine != null) { pending = Triple(text, lang, id); pendingLocal = true; return }   // the engine is still starting
         val spoken = try {
             if (!ready || engine == null || text.isBlank()) false else {
-                val local = engine.voices?.firstOrNull { voice ->
+                val mine = engine.voices.orEmpty().filter { voice ->
                     !voice.isNetworkConnectionRequired &&
                         !voice.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
                         (voice.locale.language == lang || (lang == "fil" && voice.locale.language == "tl"))
                 }
+                val usual = engine.defaultVoice?.name
+                val local = mine.firstOrNull { it.name == usual } ?: mine.firstOrNull { lang == "en" && it.locale.country == "US" } ?: mine.firstOrNull()
                 if (local == null || engine.setVoice(local) != TextToSpeech.SUCCESS ||
                     engine.voice?.name != local.name || engine.voice?.isNetworkConnectionRequired != false) false
                 else {
@@ -166,7 +172,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         return out
     }
 
-    fun stopSpeaking() { pending = null; try { tts?.stop() } catch (_: Exception) { } }
+    fun stopSpeaking() { pending = null; pendingLocal = false; try { tts?.stop() } catch (_: Exception) { } }
 
     /** A short beep so someone who can't see knows Himma is listening now. */
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }

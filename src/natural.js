@@ -14,7 +14,7 @@ Object.assign(STR.ar, {
   nvYes: 'نعم، استخدمه', nvNo: 'لا، استخدم صوت الهاتف', nvMed: 'الدواء',
 });
 const Natural = {
-  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false,
+  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false, now: '',   // now: what she is saying, so "stop" from the person is not taken for her own word
   url() { const u = CMap.url(); return u ? u.replace(/\/api\/map$/, '/api/voice') : ''; },
   adult() { const st = State.get(); const a = parseInt(st.person.age, 10); return !(st.user.role === 'self' && a > 0 && a < 18); },
   /** is the voice switched on at the server? (asked at most every 10 minutes, and only when it could be used) */
@@ -31,15 +31,18 @@ const Natural = {
     const st = State.get(), P = st.person, meds = st.reminders.filter(r => r.kind === 'medicine').map(r => String(r.title || '').trim().toLowerCase()).filter(x => x.length > 2);
     const bits = f => String(f || '').toLowerCase().split(/[,.;\n،؛]+/).map(x => x.trim()).filter(x => x.length > 3), own = bits(P.meds), care = [...bits(P.conditions), ...bits(P.allergies)];
     const out = []; let last = '';
-    String(text || '').trim().split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
+    // numbers first, in the whole text: one that is read out digit by digit, with commas or full stops, must not be cut in two
+    hidePhones(String(text || '').trim(), t('spNum')).split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
       const low = s.toLowerCase(); let x = s;
-      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || [...meds, ...own].some(m => low.includes(m))) x = t('spMed');
+      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || /دواء|أدوية|جرعة|حبوب|أنسولين|दवा|गोली|دوا|گولی|മരുന്ന്|ഗുളിക/.test(low) || Meds.has(s) || [...meds, ...own].some(m => low.includes(m))) x = t('spMed');
       else if (care.some(b => low.includes(b))) x = t('spCare');
-      else x = s.replace(/[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/g, t('spNum'));
       if (x === s || x !== last) out.push(x); last = x === s ? '' : x;
     });
     return out.join(' ');
   },
+  /** is a part of it private? Then only a voice on this device may read it */
+  secret(text) { const s = [t('spMed'), t('spCare')].reduce((x, y) => x.split(y).join(' '), String(text || '')).replace(/\s+/g, ' ').trim();   // her own sentence "This part is about medicine" tells nothing
+    return !!s && this.safe(s).replace(/\s+/g, ' ') !== s; },
   /** would she leave something out? Then the answer gets a "Read it to me" button */
   hides(text) { const s = String(text || '').trim(); return !!s && L() === 'en' && State.get().settings.liveVoice === true && this.safe(s).replace(/\s+/g, ' ') !== s.replace(/\s+/g, ' '); },
   split(text) {
@@ -48,6 +51,7 @@ const Natural = {
     return out;   // the first piece is short, so the voice starts quickly
   },
   async get(text, lang) {
+    text = hidePhones(Meds.hide(text), t('spNum'));   // the last gate, also when a new caller forgets safe()
     const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
     const c = this.ctl; const tm = setTimeout(() => c.abort(), 15000);
     try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang, by: 'deepgram' }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
@@ -77,18 +81,18 @@ const Natural = {
       try { a.play()?.catch(e => end(rej, e)); } catch (e) { end(rej, e); }
     });
   },
-  halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
+  halt() { this.playing = false; this.now = ''; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
   async say(text, lang, done, reply) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
     const run = ++Speech.run; this.ctl = new AbortController(); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
-    const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
+    const parts = this.split(text); this.now = parts[0] || ''; const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
-      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
+      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
       catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
-    this.playing = false; Speech.speaking = false; this.paint();
+    this.playing = false; this.now = ''; Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
   },
   /** the first tap on the microphone: a good moment to ask once */

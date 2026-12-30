@@ -9,7 +9,7 @@ SCHEME = sys.argv[1] if len(sys.argv) > 1 else "light"; PORT = 8797; BASE = f"ht
 LEAF = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
 srv = subprocess.Popen(["node", str(ROOT / "test" / "dev_server.mjs"), str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE); time.sleep(1.2)
 CSP = tomllib.loads((ROOT / "netlify.toml").read_text())["headers"][0]["values"]["Content-Security-Policy"]
-SPEECH = "window.__said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); }, getVoices() { return []; }, speaking: false } }); window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));"
+SPEECH = "window.__said = []; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); }, getVoices() { return ['en-US', 'ar-SA', 'ur-PK', 'hi-IN', 'fil-PH', 'ml-IN'].map(lang => ({ lang, name: lang, localService: true })); }, speaking: false } }); window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));"
 errors = []; asked = []
 def shot(p, n, full=False): p.screenshot(path=str(OUT / f"{SCHEME}-fix2-{n}.png"), full_page=full)
 def overflow(p, sel):

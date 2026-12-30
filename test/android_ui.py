@@ -117,10 +117,10 @@ try:
         # --- back button: closes the talk, then the card, then goes Today, then leaves
         assert p.evaluate("HimmaNative.back()") is True; assert p.evaluate("HimmaNative.back()") is True and p.locator("#ecard.show").count() == 0
         assert p.evaluate("HimmaNative.back()") is True and p.locator(".tab.active[data-tab=today]").count() == 1; assert p.evaluate("HimmaNative.back()") is False
-        # --- Listen button uses the phone voice and gives the mic back when done
-        clear(p); p.click("#readBtn"); p.wait_for_timeout(200); sp = last(p, "speak"); assert sp; p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(100); assert calls(p, "endConversation")
+        # --- Listen on Today (the plan is private) uses a voice on this phone and gives the mic back when done
+        clear(p); p.click("#readBtn"); p.wait_for_timeout(200); sp = last(p, "local"); assert sp and not last(p, "speak"); [p.evaluate("id => HimmaNative.onSpeakDone(id)", last(p, "local")[3]) for _ in range(12) if p.evaluate("Speech.speaking")]; p.wait_for_timeout(100); assert calls(p, "endConversation")
         # Arabic text goes to the Arabic voice
-        p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); clear(p); p.click("#readBtn"); p.wait_for_timeout(200); assert last(p, "speak")[2] == "ar"; p.click("#readBtn"); p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
+        p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); clear(p); p.click("#readBtn"); p.wait_for_timeout(200); assert last(p, "local")[2] == "ar"; p.click("#readBtn"); p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300)
         # --- Family: wake-word settings work
         p.click(".tab[data-tab=family]"); p.wait_for_timeout(300)
         assert p.locator("[data-act=set-voice]").count() == 0; p.evaluate("Easy.open('set-help')"); assert "2.1.7" in p.inner_text("#s-family [data-act=about]"); assert p.evaluate("HimmaNative.back()") and p.evaluate("Easy.sub") == "settings" and p.evaluate("HimmaNative.back()") and p.evaluate("[Easy.sub, UI.tab]") == ["", "family"], "the phone's Back button goes up one page"; p.evaluate("Easy.open('set-voice')")

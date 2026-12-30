@@ -758,10 +758,12 @@ const Live = {
     if (this.kept.going) return;
     if (!isOnline()) { if (this.note !== t('lwKept')) { this.note = t('lwKept'); this.draw(); } return; }
     // Back again. A finished sentence of less than two minutes ago goes by itself; anything else waits for a tap.
-    if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept === k && !Mic.active) this.give(); }, 1100); }
+    if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy && !this.typing()) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept !== k) return; if (Mic.active || this.typing()) { k.going = false; return; } this.give(); }, 1100); }
     else if (this.note !== t('lwRest')) { this.note = t('lwRest'); this.draw(); }
   },
-  give() { const text = this.text(), host = this.host; this.end(); if (!text) return; Agent.reset(); if (host) { host.send(text); return; } $('#askInput').value = text; Chat.voice = true; Act.send(); },
+  give() { const text = this.text(), host = this.host; this.end(); if (!text) return; Agent.reset(); if (host) { host.send(text); return; } Chat.put(text, true); },
+  /** someone is writing: the spoken words wait for a tap */
+  typing() { return !this.host && !!$('#askInput').value.trim(); },
   end() { clearInterval(this.timer); this.timer = 0; this.el?.remove(); this.el = null; this.kept = this.host = null; this.now = this.note = ''; document.body.classList.remove('lw-on'); }
 };
 setInterval(() => { if (Live.kept && !Live.el && Live.place()) Live.draw(); }, 700);   // back on Ask: the kept words are there again
@@ -769,7 +771,7 @@ Act['live-send'] = () => { if (Mic.active) Mic.take?.(); else if (isOnline()) Li
 Act['live-stop'] = () => {
   const text = Live.text(), host = Live.host; Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Live.end();
   if (host) { if (text) host.edit(text); return; }
-  if (text) { Act['hm-type'](); const i = $('#askInput'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
+  if (text) { Act['hm-type'](); const i = $('#askInput'), d = i.value.trimEnd(); i.value = d ? d + '\n' + text : text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
 };
 {
   const listen = Mic.listen; Mic.listen = function (onText, onEnd) {

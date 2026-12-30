@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]; OUT = ROOT / "test" / "shots"; OUT.mkdir(parents=True, exist_ok=True)
 SCHEME = sys.argv[1] if len(sys.argv) > 1 else "light"; PORT = 8796
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "-d", str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
-SPEECH = "window.__said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); }, getVoices() { return []; }, speaking: false } });"
+SPEECH = "window.__said = []; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); }, getVoices() { return ['en-US', 'ar-SA', 'ur-PK', 'hi-IN', 'fil-PH', 'ml-IN'].map(lang => ({ lang, name: lang, localService: true })); }, speaking: false } });"
 BRIDGE = """window.__calls = []; window.__locked = true; const rec = (n) => (...a) => { window.__calls.push([n, ...a]); };
 window.HimmaAndroid = { speak: rec('speak'), stopSpeaking: rec('stopSpeaking'), listen: rec('listen'), stopListening: rec('stopListening'), beep: rec('beep'), endConversation: rec('endConversation'),
   wakeStatus: () => '{}', canOverlay: () => true, batteryOk: () => true, micAllowed: () => true, version: () => '3.1', isLocked: () => window.__locked, unlock: () => { window.__calls.push(['unlock']); } };"""

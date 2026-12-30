@@ -4248,21 +4248,33 @@ const Speech = {
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
   chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
-  async speak(text, onDone, reply) {
-    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run;
+  /** secret: true = the whole text is private (emergency card, reminders, letters, talk board). Other texts are private when a part of them is (Natural.secret).
+      A browser may use a voice on the internet and send it the words. A private text is only read by a voice that is on this device. */
+  async speak(text, onDone, reply, secret) {
+    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run, own = secret === true || Natural.secret(text);
     this.reply = reply || null; this.speaking = true; this.paint();
-    try { this.phone(text, speechTag(text), run); }
-    catch (_) { this.phoneError(run); }
+    try {
+      if (own && window.speechSynthesis && !speechSynthesis.getVoices().length) { await this.voices(); if (run !== this.run) return; }
+      if (!own || !window.speechSynthesis || this.own(speechTag(text))) this.phone(text, speechTag(text), run, own);
+      else {   // no voice of its own: only what is not private is said. The rest stays on the screen.
+        const open = secret === true || L() !== 'en' ? '' : Natural.safe(text); if (!open || Natural.secret(open)) this.stop(); else this.phone(open, speechTag(open), run);
+        voiceNotice('own');
+      }
+    } catch (_) { this.phoneError(run); }
   },
+  /** a voice for this language that is installed on the device */
+  own(tag) { const l = tag.split('-')[0].toLowerCase(), all = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.localService === true && v.lang && (v.lang.toLowerCase().startsWith(l) || l === 'fil' && v.lang.toLowerCase().startsWith('tl'))); return all.find(v => /natural|enhanced|premium/i.test(v.name)) || all[0] || null; },
+  /** some browsers bring the list of voices a moment later */
+  voices() { return new Promise(res => { const at = Date.now(), look = setInterval(() => { if (speechSynthesis.getVoices().length || Date.now() - at > 1000) { clearInterval(look); res(); } }, 50); }); },
   phoneError(run) {
     if (run !== this.run || !this.speaking) return;
     this.stop(); // Don't read the rest of a failed multi-part reply out of context.
     voiceNotice('playback');
   },
-  phone(text, lang, run) {
+  phone(text, lang, run, own) {
     if (!window.speechSynthesis) { this.phoneError(run); return; }
     const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
-    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
+    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = own ? this.own(tag) : vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
     const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
     let active = -1;
     parts.forEach((x, i) => {
@@ -4299,7 +4311,7 @@ const Speech = {
     });
   },
   stop() { this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
-  toggle(text) { if (this.speaking) this.stop(); else this.speak(text); },
+  toggle(text, secret) { if (this.speaking) this.stop(); else this.speak(text, null, null, secret); },
   paint() {
     // One reply owns the Stop button, including the brief wait for a voice.
     if (!this.speaking && this.preparingRun !== this.run) this.reply = null;
@@ -4724,8 +4736,8 @@ const Act = {
   'close-sheet': () => UI.closeSheet(),
   'lang-toggle': () => Act['set-lang']({ dataset: { v: L() === 'ar' ? 'en' : 'ar' } }),
   'set-lang': (el) => { State.get().settings.lang = el.dataset.v; State.save(); Speech.stop(); UI.applySettings(); UI.render(); if (!State.get().onboarded) Onboard.render(); },
-  'read-screen': () => Speech.toggle(UI.screenText()),
-  'speak-next': () => { const n = Sched.next(); if (n) Speech.toggle(`${n.r.title}. ${fmtTime(n.time)}. ${n.r.notes || ''}`); },
+  'read-screen': () => Speech.toggle(UI.screenText(), UI.tab === 'today' || UI.tab === 'family'),   // the plan and the people
+  'speak-next': () => { const n = Sched.next(); if (n) Speech.toggle(`${n.r.title}. ${fmtTime(n.time)}. ${n.r.notes || ''}`, true); },
   'day-prev': () => { UI.day = addDays(UI.day, -1); UI.renderToday(); },
   'day-next': () => { UI.day = addDays(UI.day, 1); UI.renderToday(); },
   'new-reminder': (el) => Rem.form(null, el && el.dataset && el.dataset.date),
@@ -4743,14 +4755,14 @@ const Act = {
   'doc-cam': () => { UI.closeSheet(); $('#camFile').click(); },
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
-  'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
+  'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value, true); },
   'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
-  'ecard-speak': () => Speech.toggle(ECard.text()),
+  'ecard-speak': () => Speech.toggle(ECard.text(), true),
   /* ask */
-  'ask-suggest': (el) => { $('#askInput').value = el.dataset.text; Act.send(); },
+  'ask-suggest': (el) => { Chat.put(el.dataset.text); },
   'send': () => { const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; inp.value = ''; inp.style.height = 'auto'; const st = State.get(); st.chat.push({ role: 'me', text }); const r = Ask.route(text); st.chat.push({ role: 'bot', text: r.text, go: r.go }); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); State.save(); UI.renderAsk(); if (r.auto && Act[r.go]) setTimeout(() => Act[r.go]({ dataset: {} }), 450); },
   'mic': (el) => { Mic.listen(txt => { $('#askInput').value = txt; Act.send(); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); },
   'go-benefits': () => UI.go('benefits'),
@@ -4922,6 +4934,7 @@ APP.version = '5.0.1'; APP.build = 'himma-five-1';
 // The four carer dictionaries load later, so choose the language when the notice appears.
 function voiceNotice(kind) {
   const messages = {
+    own: { en: 'This device has no voice of its own for this. Please read it on the screen.' },
     playback: {
       en: 'I can’t read aloud right now.', ar: 'لا أستطيع القراءة بصوت عالٍ الآن.',
       ur: 'میں ابھی آواز میں نہیں پڑھ سکتی۔', hi: 'मैं अभी बोलकर नहीं पढ़ सकती।',
@@ -5013,7 +5026,7 @@ Object.assign(STR.ar, {
 
 /* ------------------------------------------------------------ small helpers */
 const P2 = {
-  str: (v, n) => String(v ?? '').trim().slice(0, n),
+  str: (v, n) => cut(String(v ?? '').trim(), n),
   arr: (v) => Array.isArray(v) ? v : [],
   tri: (v) => v === 'yes' || v === true ? 'yes' : v === 'no' || v === false ? 'no' : 'unknown',
   time: (v) => { const m = isTime(v) ? toMin(v) : null; return m == null ? '' : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; },
@@ -5055,10 +5068,10 @@ const Agent = {
     try { this.status = await this.checking; } finally { this.checking = null; this.checked = Date.now(); }
     return this.status;
   },
-  /** every request goes through here: no yes, no personal detail; and phone numbers are taken out of all texts */
+  /** every request goes through here: no yes, no personal detail; phone numbers and the names of medicines are taken out of all texts (goesOut in safe.js) */
   async call(payload, ms = 65000) {
     if (payload.task !== 'places' && !State.get().settings.aiConsent) { const e = new Error('consent'); e.noConsent = true; throw e; }
-    payload = hideDeep(payload);
+    payload = goesOut(payload);
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
     const onLine = this.onLine; this.onLine = null; if (onLine) payload.stream = true;   // the answer while it is being written (flow.js)
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
@@ -5201,7 +5214,7 @@ const Actions = {
         } else if (a.type === 'save_place') {
           const p = Places.upsert(a); if (p) ok(`${t('aPlace')}: ${p.name}`);
         } else if (a.type === 'draft_message') {
-          const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
+          const text = P2.str(a.text, 6000); if (text) drafts.push({ to: P2.str(a.to, 60), text });
         } else if (a.type === 'open') {
           if (a.what === 'emergency') emergency = true; else go = ({ letter: 'read-letter', benefits: 'go-benefits', offers: 'go-offers', community: 'go-community', services: 'go-services', parking_map: 'pk-open', mycard: 'mc-open', helpsign: 'hc-open', places: 'go-places', today: 'go-today' })[a.what] || go;
         }
@@ -5223,7 +5236,12 @@ const Chat = {
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
     return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(this.words(m) + done) }; });
   },
-  ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
+  ask(text) { UI.go('ask'); this.put(text); },
+  /** sends words that were spoken or tapped. What someone is typing in the box is never erased: it is there again afterwards. */
+  put(text, voice = false) {
+    const i = $('#askInput'), d = i.value; i.value = text; this.voice = voice; const r = Act.send(); if (!d.trim() || d === text) return r;
+    i.value = i.value.trim() ? d.trimEnd() + '\n' + i.value : d; i.dispatchEvent(new Event('input', { bubbles: true })); return r;
+  },
   /** the change that is waiting for a yes, if the last thing said was that question */
   waiting() { const c = State.get().chat; for (let i = c.length - 1; i >= 0; i--) { const m = c[i]; if (m.asks) { const j = m.asks.findIndex(x => !x.done); return j < 0 ? null : { i, j, m, q: m.asks[j] }; } if (!m.askR) return null; } return null; },
   /** yes or no to one change. The plan may have changed since: then nothing is done. Returns what happened. */
@@ -5333,7 +5351,7 @@ const Draft = {
 Act['draft-edit'] = (el) => {
   const job = el.dataset.id ? Mission.get(el.dataset.id) : null, m = job || State.get().chat[+el.dataset.i], j = +el.dataset.j, d = m?.drafts?.[j]; if (!d) return;
   const back = () => { if (job) setTimeout(() => Mission.sheet(job.id), 290); };
-  UI.sheet(t('dfChange'), `<textarea id="dfText" class="input" rows="8" dir="auto" maxlength="1500" aria-label="${h(t('dfAny'))}">${h(d.text)}</textarea>`, [{ label: t('cancel'), onClick: back }, { label: t('save'), cls: 'primary', onClick: () => { const v = $('#dfText').value.trim(); if (!v) return false; const x = (job ? Mission.get(job.id) : m)?.drafts?.[j]; if (x) { x.text = v; State.save(); if (UI.tab === 'ask') UI.renderAsk(); } back(); } }]);
+  UI.sheet(t('dfChange'), `<textarea id="dfText" class="input" rows="8" dir="auto" aria-label="${h(t('dfAny'))}">${h(d.text)}</textarea>`, [{ label: t('cancel'), onClick: back }, { label: t('save'), cls: 'primary', onClick: () => { const v = $('#dfText').value.trim(); if (!v) return false; const long = Msg.long(v); if (long && v.length > d.text.length) { UI.toast(long.text, 6000); return false; } const x = (job ? Mission.get(job.id) : m)?.drafts?.[j]; if (x) { x.text = v; State.save(); if (UI.tab === 'ask') UI.renderAsk(); } back(); } }]);
 };
 Act['msg-speak'] = (el) => {
   const m = State.get().chat[+el.dataset.i];
@@ -5357,7 +5375,7 @@ Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.
 Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
-Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
+Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; Chat.put(txt, true); }, paint); paint(); };
 Act['send'] = async () => {
   const voice = Chat.voice, talk = voice || !!window.Hands?.on; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
@@ -5495,7 +5513,7 @@ Docs.result = function (doc) {
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
 };
-Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
+Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. '), true); };
 /** adds the same date only once, however fast the taps are */
 Docs.addOnce = (el, title, date, time) => { const has = State.get().reminders.some(r => r.active !== false && r.once && r.date === date && r.time === time && r.title.toLowerCase() === title.toLowerCase()); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
 Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
@@ -6366,12 +6384,18 @@ const Board = {
     if (it.w) return `${ar ? 'أريد' : 'I want'} ${ar ? it.ar[1] : it.en[1]}`;
     return ar ? ((this.cfg().girl && it.f) || it.ar[1]) : it.en[1];
   },
-  /** fast speech for the board: the phone's own voice, no loading */
-  say(text) {
-    text = String(text || '').trim(); if (!text) return;
-    if (window.HimmaAndroid || !window.speechSynthesis) { Speech.speak(text); return; }
-    try { const ss = window.speechSynthesis; ss.cancel(); const ar = isArabicText(text); const u = new SpeechSynthesisUtterance(text); u.lang = ar ? 'ar-SA' : 'en-US'; const v = ss.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(ar ? 'ar' : 'en')); if (v) u.voice = v; u.rate = .95; ss.speak(u); }
-    catch (e) { Speech.speak(text); }
+  /** fast speech for the board, reminders and "I'm lost": a voice that is on this device, no loading. open: a fixed sentence without anything private, any voice may say it */
+  say(text, open) {
+    text = String(text || '').trim(); if (!text) return; const ss = window.speechSynthesis;
+    if (window.HimmaAndroid || !ss) { Speech.speak(text, null, null, !open); return; }
+    const n = this.said = (this.said || 0) + 1, run = Speech.run, tag = speechTag(text), pre = tag.split('-')[0];
+    const go = () => {
+      const v = Speech.own(tag) || (open ? ss.getVoices().find(x => x.lang && (x.lang.toLowerCase().startsWith(pre) || pre === 'fil' && x.lang.toLowerCase().startsWith('tl'))) : null);
+      if (!v && !open) { if (Date.now() - (this.told || 0) > 15000) { this.told = Date.now(); voiceNotice('own'); } return; }   // the words stay on the screen
+      const u = new SpeechSynthesisUtterance(text); u.lang = tag === 'ar-AE' ? 'ar-SA' : tag; if (v) u.voice = v; u.rate = .95; ss.speak(u);
+    };
+    try { ss.cancel(); if (open || ss.getVoices().length) go(); else Speech.voices().then(() => { if (n === this.said && run === Speech.run) go(); }); }
+    catch (e) { Speech.speak(text, null, null, !open); }
   },
   open(view) {
     if (!this.el) {
@@ -6388,7 +6412,7 @@ const Board = {
     Speech.stop(); Pro.collapse(); this.render(); this.el.scrollTop = 0;
   },
   close() {
-    if (!this.el) return;
+    if (!this.el) return; this.said = (this.said || 0) + 1;
     this.el.classList.remove('show'); document.body.classList.remove('board-open');
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { }
     if (window.HimmaAndroid) Speech.stop();
@@ -6706,7 +6730,7 @@ ICON.msg = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const Lost = {
   el: null, pos: null, state: 'idle', watch: null,
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
-  say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
+  say(text, open) { Board.say(text, open); },
   name() { return P2.str(State.get().person.name, 40).split(/\s+/)[0] || ''; },
   girl() { return !!(State.get().board && State.get().board.girl); },
   fem(x) { return this.girl() ? x.replace(/تائه(?!ة)/g, 'تائهة') : x; },   // Arabic wording for a girl (set in the Talk board settings)
@@ -6722,7 +6746,7 @@ const Lost = {
     this.el.setAttribute('aria-label', t('lostTitle'));
     if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); this.el.classList.add('show'); this.el.scrollTop = 0; this.render(); this.locate();
     buzz([60, 40, 60]);
-    setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm')); }, 350);
+    setTimeout(() => { if (this.isOpen()) this.say(t('lostCalm'), true); }, 350);
   },
   close() { if (!this.el) return; this.el.classList.remove('show'); this.pos = null; this.state = 'idle'; try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); },
   locate() {
@@ -6916,7 +6940,7 @@ const Pro = {
   canSpeak() { return !!(window.HimmaAndroid || !navigator.userActivation || navigator.userActivation.hasBeenActive); },
   /** the briefing may use the natural voice (medicine names are taken out first); reminders always use the phone's own voice */
   sayBrief(tapped) { const s = this.build().speech; if (State.get().settings.liveVoice === false || (!tapped && State.get().settings.liveVoice !== true) || !Natural.adult()) return this.say(s); Natural.ready().then(on => { if (on) Speech.nice(s, null, tapped); else this.say(s); }); },
-  say(text) { if (typeof Board !== 'undefined') Board.say(text); else Speech.speak(text); },
+  say(text) { Board.say(text); },
   chime() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = this.ac || (this.ac = new AC()); const now = ac.currentTime; [[660, 0], [880, .16]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.25, now + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + .32); o.connect(g).connect(ac.destination); o.start(now + d); o.stop(now + d + .34); }); } catch (e) { } },
 
   /* ---------- morning briefing ---------- */
@@ -7408,7 +7432,7 @@ const CMap = {
   verdict(p, f) { const [y, n] = p[f] || [0, 0]; return y > n ? 'yes' : n > y ? 'no' : 'unknown'; },
   dist(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dl = r(b.lat - a.lat), dn = r(b.lon - a.lon); const h1 = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h1)); },
   async call(method, body, em) {
-    const base = this.url(); if (!base) throw new Error('off'); let r;
+    const base = this.url(); if (!base) throw new Error('off'); let r; if (body) body = hideMeds(body);   // Community, offers and the map are public
     try { r = await Agent.fetchT(base + (method === 'GET' ? `?em=${encodeURIComponent(em)}` : ''), { method, headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     let j = null; try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error((j && j.error) || 'off'); e.server = !!(j && j.error); e.why = j && j.why; e.status = r.status; throw e; } return j;
   },
@@ -7622,7 +7646,7 @@ const Nav = {
   url(k, s) {
     const at = `${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}`, id = s.gid ? `&destination_place_id=${encodeURIComponent(s.gid)}` : '';
     if (k === 'waze') return `https://waze.com/ul?ll=${encodeURIComponent(at)}&navigate=yes`; if (k === 'apple') return `https://maps.apple.com/?daddr=${at}&dirflg=d`;
-    if (k === 'device') return `geo:${at}?q=${at}(${encodeURIComponent(Park.title(s).slice(0, 60))})`; return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}${id}&travelmode=driving&dir_action=navigate`;
+    if (k === 'device') return `geo:${at}?q=${at}(${encodeURIComponent(cut(Park.title(s), 60))})`; return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}${id}&travelmode=driving&dir_action=navigate`;
   },
   /** the door out of the app: tests put their own here */
   leave(url, k, s) {
@@ -7661,7 +7685,7 @@ const Park = {
   get r() { if (this.tmp) return this.tmp; const n = State.get().settings.parkR; return this.R.includes(n) ? n : 1000; },
   url() { return CMap.url().replace(/map$/, 'parking'); },
   async call(query, body) {
-    const base = this.url(); if (!base) throw new Error('off'); let r, j = null;
+    const base = this.url(); if (!base) throw new Error('off'); let r, j = null; if (body) body = hideMeds(body);
     try { r = await Agent.fetchT(base + (query || ''), { method: body ? 'POST' : 'GET', headers: { ...Agent.headers(), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }, 20000); } catch (e) { throw new Error('off'); }
     try { j = await r.json(); } catch (e) { } if (!r.ok || !j || !j.ok) { const e = new Error(j?.error || 'off'); e.server = !!j?.error; e.why = j?.why; e.near = j?.near; e.status = r.status; throw e; } return j;
   },
@@ -7679,7 +7703,7 @@ const Park = {
     const j = await this.call(`?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}&r=${this.FAR}`); this.osm = j.osm || null; this.google = j.google === true; this.total = +j.total || 0;
     return P2.arr(j.spots).map(s => this.clean(s)).filter(Boolean).map(s => ({ ...s, km: CMap.dist(p, s) })).sort((a, b) => a.km - b.km);
   },
-  async find(q) { const j = await this.call('?q=' + encodeURIComponent(q.slice(0, 80))); return P2.arr(j.results).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && CMap.inUae(x)).slice(0, 5).map(x => ({ name: P2.str(x.name, 80), area: P2.str(x.area, 80), lat: x.lat, lon: x.lon })).sort((a, b) => this.same(b.name, q) - this.same(a.name, q)).filter((x, i, l) => !l.slice(0, i).some(y => CMap.dist(x, y) < .4 && (Know.norm(x.name).includes(Know.norm(y.name)) || Know.norm(y.name).includes(Know.norm(x.name))))); },   // the exact name first; the mall and its own car park are one place
+  async find(q) { const j = await this.call('?q=' + encodeURIComponent(cut(goesOut(q), 80))); return P2.arr(j.results).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && CMap.inUae(x)).slice(0, 5).map(x => ({ name: P2.str(x.name, 80), area: P2.str(x.area, 80), lat: x.lat, lon: x.lon })).sort((a, b) => this.same(b.name, q) - this.same(a.name, q)).filter((x, i, l) => !l.slice(0, i).some(y => CMap.dist(x, y) < .4 && (Know.norm(x.name).includes(Know.norm(y.name)) || Know.norm(y.name).includes(Know.norm(x.name))))); },   // the exact name first; the mall and its own car park are one place
   /** what is shown: inside the distance, or the nearest ones when there is nothing */
   shown() { const inside = this.all.filter(s => s.km * 1000 <= this.r); return inside.length ? { l: inside, wide: false } : { l: this.all.slice(0, 5), wide: this.all.length > 0 }; },
 
@@ -7705,7 +7729,7 @@ const Park = {
     if (!l.length) { this.state = this.at ? 'ok' : ''; this.paint(); UI.toast(t('pkQnf', { place: q }), 5000); return; } if (l.length === 1 || this.same(l[0].name, q)) { this.load(l[0]); return; } this.opts = l; this.state = 'opts'; this.paint();
   },
   /** an emergency or "I am lost", also here: the help screen, and the words are not sent anywhere */
-  help(x) { if (!Chat.isEmergency(x) && !Lost.heard(x)) return false; this.close(); UI.go('ask'); $('#askInput').value = x; Chat.voice = false; Act.send(); return true; },
+  help(x) { if (!Chat.isEmergency(x) && !Lost.heard(x)) return false; this.close(); UI.go('ask'); Chat.put(x); return true; },
   same(a, b) { return Know.norm(a) === Know.norm(b); },
 
   icon(s) { return `<i class="pki ${s.kind}" aria-hidden="true">${s.kind === 'bay' ? PkI.chair : PkI.build}</i>`; },
@@ -7991,7 +8015,7 @@ const Mission = {
         return R({ done: false, reason: 'A name is needed.' });
       }
       case 'draft_message': {
-        const text = P2.str(inp.text, 1500); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
+        const text = P2.str(inp.text, 6000); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
         m.drafts = m.drafts || []; if (m.drafts.length < 4) m.drafts.push({ to, text }); this.log(m, 'act', t('msDo_draft', { to: to || '—' }), why, { n: 'draft', to }); return R({ done: true, note: 'Saved as a draft for the family to send. It was not sent.' });
       }
     }
@@ -9909,14 +9933,6 @@ UI.renderFamily = function () { _renderFamilyLang.call(this); const b = $('#s-fa
 const _obRenderLang = Onboard.render;
 Onboard.render = function () { _obRenderLang.call(this); if (this.step === 0) { const b = $('#obRoot .seg [data-act=set-lang]'); if (b) b.closest('.seg').insertAdjacentHTML('afterend', langMoreHTML()); } };
 
-/* ---------- the quick voice (briefing, reminders, "I'm lost") in the right language ---------- */
-if (typeof Board !== 'undefined') {
-  const _boardSay = Board.say;
-  Board.say = function (text) {
-    const tag = speechTag(text); if (/^(en|ar)/.test(tag) || window.HimmaAndroid || !window.speechSynthesis) return _boardSay.call(this, text);
-    try { const ss = window.speechSynthesis; ss.cancel(); const u = new SpeechSynthesisUtterance(String(text)); u.lang = tag; const pre = tag.split('-')[0]; const v = ss.getVoices().find(x => x.lang && (x.lang.toLowerCase().startsWith(pre) || (pre === 'fil' && x.lang.toLowerCase().startsWith('tl')))); if (v) u.voice = v; u.rate = .95; ss.speak(u); } catch (e) { Speech.speak(text); }
-  };
-}
 /* "I'm lost", said or typed in a carer language */
 if (typeof Lost !== 'undefined') { const _lostHeard = Lost.heard; Lost.heard = (s) => _lostHeard(s) || (String(s || '').length <= 70 && /(naliligaw ako|nawawala ako|मैं खो गय|मैं खो गई|میں کھو گی|വഴി തെറ്റി)/i.test(String(s || ''))); }
 Object.assign(STR.ur, { rTrip: 'یہ آپ کی محفوظ جگہیں اور ان کی خصوصی پارکنگ ہیں۔', rBenefits: 'یہ آپ کی سہولتوں کی فہرست ہے۔ اگلا قدم دیکھنے کے لیے کسی ایک کو دبائیں۔' });
@@ -9966,7 +9982,13 @@ function phoneSpots(text, all) {
     };
     for (const m of u.matchAll(/[+(]{0,2}\d(?:[ \t\u00a0().\-\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe0f\u20e3]{0,4}\d){6,}/g)) if (ok(m[0], m.index)) out.push([m.index, m.index + m[0].length]);
     // written with commas, slashes, stars or over two lines: only when it starts like a phone number and has a group of 3 or more
-    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    for (const m of u.matchAll(/(?<![\d\u00a7])(?:\+|00)?(?:971|0)(?:[ \t\u00a0().,;\u060c/_*\-]{0,4}(?:\r?\n[ \t]{0,4})?\d){7,10}(?!\d)/g)) { const n = m[0].replace(/\D/g, '').replace(/^00/, '').length; if (n >= 9 && n <= 12 && /\d{3}/.test(m[0])) out.push([m.index, m.index + m[0].length]); }
+    // read out in ones or twos: "0 5 0, 1 2 3, 4 5 6 7", "+ 9 7 1, 5 0 ...", "05, 01, 23, 45, 67". Counting (1, 2, 3 ...) and lists of days (01, 08, 15, 22, 29) stay.
+    for (const m of u.matchAll(/(?<![\d\u00a7]|\d[.:/])(?:\+[ \t]{0,3})?\d{1,3}(?:[ \t\u00a0.,;:\u060c()\-\u2010-\u2015]{1,5}\d{1,3}){4,40}(?![\d\u00a7]|[:/]\d)/g)) {
+      const g = m[0].match(/\d+/g), d = g.join(''), n = d.length, ones = g.filter(x => x.length === 1).length >= g.length - 1;
+      if (g.every((x, i) => !i || +x > +g[i - 1]) && new Set(m[0].match(/\D+/g)).size < 2 || /\d:\d/.test(m[0]) || /\d\.\d/.test(m[0]) && /[ ,]/.test(m[0]) || !(ones || g.every(x => x.length === 2))) continue;
+      if (/^\+|^(?:00)?971/.test(m[0]) ? n >= 10 : /^0/.test(d) ? n >= 9 : ones && (/^5/.test(d) ? n === 9 : /^(?:800|600)/.test(d) ? n >= 7 && n <= 10 : /^\d(?: \d){2}, \d(?: \d){3}$/.test(m[0]))) out.push([m.index, m.index + m[0].length]);
+    }
   }
   // said in words: "zero five zero one two three …"
   const w = 'zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple|plus|صفر|واحد|اثنين|اثنان|ثلاثة|أربعة|اربعة|خمسة|ستة|سبعة|ثمانية|تسعة|शून्य|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|ایک|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|sero|isa|dalawa|tatlo|apat|lima|anim|pito|walo|siyam|പൂജ്യം|ഒന്ന്|രണ്ട്|മൂന്ന്|നാല്|അഞ്ച്|ആറ്|ഏഴ്|എട്ട്|ഒമ്പത്';
@@ -9988,6 +10010,69 @@ function hideDeep(v, key = '') {
   return v;
 }
 //#end
+/* ---------- names of medicines ----------
+   The names of the saved medicines (medicine reminders and the emergency card) never leave the phone: everything that goes out says "medicine".
+   Whole words only. Ordinary words ("Daily medicine", "Vitamins") and the names of people are not names of medicines. The screen keeps the real names. */
+const Meds = {
+  GEN: /^(?:med(?:icine|ication|s)?s?|tab(?:let)?s?|pills?|cap(?:sule)?s?|drops?|syrups?|injections?|inhalers?|creams?|doses?|vitamins?|دواء|أدوية|حبة|حبوب|gamot|दवा|دوا|മരുന്ന്)$/iu,
+  CUT: new RegExp('^(?:after|before|with|without|for|to|from|at|until|by|on|in|because|dr|doctor|بعد|قبل|مع|من|في|إلى|الى)$', 'iu'),
+  WORDS: new Set(`a an the and or of in on at to for from by with without after before until about no not none nil na nothing unknown yes ok my our your his her their its it is are be was as if when then than so only also plus per each every all both any some more less extra other another same new old last next first second third half quarter one two three four five six seven eight nine ten once twice thrice times time daily weekly monthly hourly day days week weeks weekday weekdays weekend month months year years hour hours minute minutes morning mornings noon midday afternoon evening evenings night nights nightly bedtime bed sleep today tomorrow monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun
+january february march april may june july august september october november december am pm early late now soon always sometimes needed need regular normal usual long short term slow fast release strong strength mild low high small big little large
+medicine medicines medication medications meds med drug drugs tablet tablets tab tabs pill pills capsule capsules cap caps drop drops syrup syrups suspension solution liquid powder sachet sachets injection injections shot shots needle pen patch patches inhaler inhalers puff puffs pump spray sprays nebuliser nebulizer cream creams ointment gel lotion dose doses dosage spoon spoons teaspoon tablespoon cup bottle box pack packet strip refill refills prescription prescribed prescriptions pharmacy pharmacist chemist doctor dr nurse clinic hospital treatment therapy remedy supplement supplements vitamin vitamins multivitamin multivitamins minerals antibiotic antibiotics painkiller painkillers list names name reminder check mg mcg ml gram grams unit units percent
+take takes taking taken give gives giving given drink drinks swallow chew apply use used using put inject keep buy bring get order collect ask remember remind dont do stop start finish continue see show call school home work bus car park mall shop place travel trip visit going out class session appointment lunch lunchtime breakfast dinner supper snack meal meals food eat eating empty full stomach water milk juice yoghurt yogurt honey bread rice fruit apple banana egg eggs cheese sugar salt oil fish cod chicken meat nuts nut soy tea coffee chocolate
+eye eyes ear ears nose nasal mouth skin head hair hand hands foot feet leg legs arm arms back chest throat tooth teeth heart blood pressure lung lungs bone bones muscle tummy belly body left right side pain ache headache fever cold flu cough allergy allergies asthma epilepsy seizure seizures diabetes sugar attention focus calm anxiety mood behaviour behavior infection swelling itch rash reflux constipation
+red blue green yellow white pink orange purple brown black grey gray round
+child children kid kids baby boy girl son daughter mum mom mother dad father sister brother family friend teacher carer nanny driver him her them me us you we i he she they
+done due missed skipped planned moved upcoming pending active applied todo renewal goal task chat
+دواء أدوية ادوية حبة حبتان حبتين حبات حبوب قرص أقراص كبسولة كبسولات جرعة جرعات شراب قطرة قطرات بخاخ بخة بخات كريم مرهم إبرة ابرة حقنة ملعقة فيتامين فيتامينات مكمل مضاد حيوي مسكن وصفة صيدلية طبيب دكتور دكتورة صباح صباحا صباحي مساء مساءا مسائي ظهر ظهرا عصر مغرب عشاء ليل ليلا ليلة نوم يوم يوميا يومي أيام كل مرة مرتين مرات ساعة ساعات أسبوع اسبوع شهر أكل اكل طعام فطور إفطار افطار غداء وجبة ماء حليب عصير بعد قبل مع بدون من في على إلى الى عند و أو او تناول حسب خذ أخذ اخذ إعطاء اعطاء أعط اعط وقت موعد تذكير عين أذن انف أنف ضغط سكر ألم حرارة لا يوجد شيء ملغ ملغم مل غرام وحدة الاحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت أحد اثنين ثلاثاء أربعاء خميس جمعة سبت
+gamot gamutan tableta kapsula patak bitamina umaga tanghali hapon gabi araw arawan linggo inumin uminom painumin ng sa mga ang ni at bago pagkatapos kumain kain pagkain tubig wala oras
+दवा दवाई दवाइयाँ गोली गोलियाँ सिरप बूँदें विटामिन सुबह दोपहर शाम रात रोज़ रोज दिन बार खाने खाना के की का को से बाद पहले साथ में और दें लें पानी दूध नहीं कोई
+دوا دوائی دوائیں گولی گولیاں شربت قطرے وٹامن صبح دوپہر شام رات روز روزانہ دن بار کھانے کھانا کے کی کا کو سے بعد پہلے ساتھ میں اور دیں لیں پانی دودھ نہیں کوئی
+മരുന്ന് മരുന്നുകൾ ഗുളിക ഗുളികകൾ സിറപ്പ് തുള്ളി വിറ്റാമിൻ രാവിലെ ഉച്ചയ്ക്ക് ഉച്ച വൈകുന്നേരം വൈകിട്ട് രാത്രി ദിവസവും ദിവസം ഭക്ഷണത്തിന് ഭക്ഷണം ശേഷം മുമ്പ് വെള്ളം പാൽ ഇല്ല`.split(/\s+/)),
+  common(w) { const x = w.toLowerCase().replace(/\u064b/g, ''); return this.WORDS.has(x) || /^[\u0600-\u06ff]+$/.test(x) && [/^ال/, /^لل/, /^[وفبلك]/, /^[وفبك]ال/].some(p => p.test(x) && this.WORDS.has(x.replace(p, ''))) || /^[a-z]?\d+[a-z]{0,4}$/.test(x) || x.replace(/[\p{M}]/gu, '').length < 3; },   // "5mg", "B12"
+  /** the names in one saved text: "Give DemoMedX 5 mg to Sami after lunch" gives "DemoMedX" */
+  pick(text, people, out) {
+    latin(text).normalize('NFC').split(/[:()\[\]\n,;،؛•+&|/]| [-\u2010-\u2015] /).forEach(part => {
+      let run = [], seen = false, off = false; const end = () => { const l = run; run = []; while (l.length && this.common(l[0])) l.shift(); while (l.length && this.common(l[l.length - 1])) l.pop(); if (!l.length) return; seen = true; if (l.length > 1) out.add(l.join(' ')); l.filter(w => !this.common(w)).forEach(w => out.add(w)); };
+      part.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).forEach(w => {
+        if (this.CUT.test(w)) { end(); if (seen) off = true; return; }
+        if (off || people.has(w.toLowerCase())) { end(); return; }
+        if (this.GEN.test(w)) { end(); seen = true; return; }
+        if (this.common(w) && !run.length) return; run.push(w);
+      }); end();
+    });
+  },
+  key: '', list: null, rx: null,
+  /** one pattern for all saved names, or null */
+  find() {
+    const st = State.get(); if (!st) return null; const own = st.reminders.filter(r => r && r.kind === 'medicine');
+    const from = [own.map(r => [r.title, r.notes]), st.person.meds, st.person.name, st.user.name, st.contacts.map(c => c.name), own.map(r => r.who)], key = JSON.stringify(from); if (key === this.key) return this.rx; this.key = key;
+    const people = new Set([st.person.name, st.user.name, ...st.contacts.map(c => c.name), ...own.map(r => r.who)].join(' ').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)), out = new Set();
+    own.forEach(r => { this.pick(r.title || '', people, out); for (const m of latin(r.notes || '').matchAll(/([\p{L}][\p{L}\p{M}\d-]{2,})\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|iu|ملغ|مل)(?![\p{L}\p{M}])/giu)) this.pick(m[1], people, out); }); this.pick(st.person.meds || '', people, out);   // in a note only what stands before a strength: "DemoMedX 5 mg"
+    this.list = [...out].sort((a, b) => b.length - a.length);
+    const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    this.rx = this.list.length ? new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:[وفبلك]?(?:ال)?(?=[\\u0600-\\u06ff]))?(?:${this.list.map(n => n.split(' ').map(esc).join('[\\s_.\\u2010-\\u2015-]*')).join('|')})(?:[\\s-]*\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|µg|ml|iu|ملغ|ملغم|مل)|\\d+)?(?![\\p{L}\\p{M}_])`, 'giu') : null;
+    return this.rx;
+  },
+  has(text) { const rx = this.find(); return !!rx && String(text ?? '').normalize('NFC').search(rx) >= 0; },
+  word(x) { return /[\u0600-\u06ff]/.test(x) ? L() === 'ur' ? 'دوا' : 'الدواء' : /[\u0900-\u097f]/.test(x) ? 'दवा' : /[\u0d00-\u0d7f]/.test(x) ? 'മരുന്ന്' : 'medicine'; },
+  hide(text) { const s = String(text ?? ''), rx = this.find(); return rx ? s.normalize('NFC').replace(rx, x => this.word(x)) : s; },
+};
+/** the names of medicines in everything of a request. Words that belong to the program (kinds, ids, days) stay whole. */
+function hideMeds(v, key = '') {
+  if (typeof v === 'string') return /^(?:occ|id|key|offer|task|mode|lang|kind|status|role|em|cats|has|device|job|date|time|now|weekday|repeat|where|vote|image|pdf)$/.test(key) && !/\s\S+\s/.test(v) ? v : Meds.hide(v);
+  if (Array.isArray(v)) return v.map(x => hideMeds(x, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'image' || k === 'pdf' ? x : hideMeds(x, k)]));
+  return v;
+}
+/** the one gate for everything that leaves the phone in plain words: no phone number, no name of a medicine */
+const goesOut = v => hideMeds(hideDeep(v));
+/** the first n letters, and never half an emoji (half of one breaks a WhatsApp link) */
+function cut(s, n) {
+  s = String(s ?? ''); if (!(s.length > n)) return s; let k = 0; const a = Math.max(0, n - 80);
+  if (window.Intl && Intl.Segmenter) for (const x of new Intl.Segmenter().segment(s.slice(a, n + 40))) { const e = a + x.index + x.segment.length; if (e > n) break; k = e; }
+  if (!k) k = /[\ud800-\udbff]/.test(s[n - 1]) ? n - 1 : n; return s.slice(0, k);
+}
 /** a number the phone can dial: digits, and + in front */
 function dial(s) { const d = latin(s).replace(/[^\d+]/g, ''); return d.replace(/(?!^)\+/g, ''); }
 /** a phone number as it is saved: only what belongs to a number, in digits every phone understands */
@@ -10592,6 +10677,10 @@ const Msg = {
   stop(x) { return this.is(x, 'cancel') || this.STOP.test(this.norm(x)); },
   live() { if (this.cur && Date.now() - this.cur.at > 600000) this.cur = null; return this.cur; },
 
+  MAX: 1500,   // letters in one message, the same as in the box "Change"
+  /** too long: nothing is cut. She says how much, and the words stay in the box (back). */
+  long(text) { const n = String(text || '').length - this.MAX; return n > 0 ? { text: t('sfLong', { what: t('dfAny'), n }), back: true } : null; },
+
   /* ---- each step returns what Himmapod says: { text, say, choices, drafts, open } ---- */
   ask(step, out) { this.cur = { ...(this.cur || {}), step, at: Date.now(), miss: 0 }; return out; },
   end(text) { this.cur = null; return { text }; },
@@ -10601,7 +10690,8 @@ const Msg = {
     if (window.Lock && window.Lock.on) return this.end(t('lockNoChange'));   // a locked phone never reads out or uses the family's contacts
     if (save) { this.cur = { save: { kin: save.kin, name: save.name, phone: '' }, at: Date.now() }; if (save.num) this.cur.save.phone = this.phone(save.num); return this.saveNext(); }
     if (send.who && !send.who.list.length && send.who.kin && !this.KIN.find(k => k[0] === send.who.kin)[3]) return null;   // "message the coach" with nobody saved: the AI can still write it
-    this.cur = { text: P2.str(send.text, 1000), at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
+    const long = this.long(send.text); if (long) { this.cur = null; return long; }
+    this.cur = { text: send.text, at: Date.now() }; return send.who ? this.pick(send.who) : this.askWho();
   },
   askWho(key = 'mgWho', list) { const l = (list || State.get().contacts).filter(c => this.callable(c)).slice(0, 4); this.cur.list = list ? l.map(c => c.id) : null; return this.ask('who', { text: t(key), choices: l.length > 1 || !list ? [...l.map(c => this.who(c)), ...(l.length < 4 ? [t('cancel')] : [])] : [] }); },
   pick(r) {
@@ -10636,7 +10726,7 @@ const Msg = {
       const p = this.person(text); if (p.name && p.name.split(' ').length <= 2) return this.pick({ list: [], kin: p.kin, name: p.name });
       if (c.miss++) { this.cur = null; return null; } return this.askWho();
     }
-    if (c.step === 'what') { c.text = P2.str(this.words(text) || String(text).trim(), 1000); return this.review(); }
+    if (c.step === 'what') { const w = this.words(text) || String(text).trim(), long = this.long(w); if (long) return long; c.text = w; return this.review(); }
     if (c.step === 'review') {
       if (this.is(text, 'sendWa') || /^(?:(?:yes |use |by |on |open )*whats ?app|واتساب|واتس ?اب)$/iu.test(this.norm(text))) return this.wa();
       if (this.yes(text)) {
@@ -10648,7 +10738,7 @@ const Msg = {
       }
       if (this.is(text, 'mgRepeat') || this.AGAIN.test(this.norm(text))) return this.review();
       if (this.no(text)) return this.ask('change', { text: t('mgChange'), choices: [t('mgText'), t('mgOther'), t('cancel')] });
-      const m = /^(?:no[, ]+)?(?:change it to|say|write|غيّرها إلى|غيرها الى|قل)\s+(.+)$/isu.exec(text); if (m) { c.text = P2.str(this.words(m[1]), 1000); return this.review(); }
+      const m = /^(?:no[, ]+)?(?:change it to|say|write|غيّرها إلى|غيرها الى|قل)\s+(.+)$/isu.exec(text); if (m) { const w = this.words(m[1]), long = this.long(w); if (long) return long; c.text = w; return this.review(); }
       return again('mgSay');
     }
     if (c.step === 'offer') {
@@ -10679,7 +10769,7 @@ const Msg = {
   },
   /** the AI wrote a message while the person is talking hands-free: read it back and ask, like any other message */
   fromDraft(d) {
-    this.cur = { text: P2.str(d.text, 1000), at: Date.now() }; const c = this.find(d.to); if (c && this.callable(c)) { this.cur.id = c.id; return this.review(); }
+    this.cur = { text: String(d.text || '').trim(), at: Date.now() }; const c = this.find(d.to); if (c && this.callable(c)) { this.cur.id = c.id; return this.review(); }
     const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
   },
   post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
@@ -10694,7 +10784,9 @@ Act['send'] = function () {
   const last = State.get().chat.slice(-1)[0]; const aiButton = !!(last && last.ai && P2.arr(last.choices).includes(text));
   const was = Msg.live(); const step = was && was.step; const r = was ? (Msg.step(text) || Msg.start(text)) : aiButton || Conn.asks(text) ? null : Msg.start(text);
   if (!r) return _sendMsg.apply(this, arguments);
-  const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto';
+  const voice = Chat.voice; Chat.voice = false;
+  if (r.back) { Msg.post(r); UI.render(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); return; }   // the words stay in the box
+  inp.value = ''; inp.style.height = 'auto';
   // a phone number is shown only once, in the question "is it right?"
   const hide = step === 'snum' || /[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/.test(text); Chat.push({ role: 'me', local: true, text: hide ? '•••' + Msg.digits(text).slice(-3) : text });
   Msg.post(r); UI.render(); const hands = window.Hands && window.Hands.on;
@@ -10769,8 +10861,27 @@ if (InApp) (() => {
     HimmaNative.onSpeakStart(id);
     Speech.cue('boundary', '', start);
   };
-  Speech.speak = function (text, onDone, reply) {
+  // Private words (Natural.secret, or secret = the whole text): only a voice that is installed on the phone, in pieces that speakLocal takes.
+  // An old app without speakLocal cannot say which voice it uses: it reads them as before.
+  const speakOwn = function (text, onDone, reply, all) {
+    this.run++; clearVoice(); const run = this.run, parts = Natural.split(text), lang = speechTag(text).split('-')[0]; let i = 0;
+    this.reply = reply || null; this.speaking = true;
+    const missing = () => {   // no such voice: only what is not private is said, the rest stays on the screen
+      const open = all || L() !== 'en' ? '' : Natural.safe(parts.slice(i).join(' ')); if (open && !Natural.secret(open)) Speech.speak(open, onDone, reply);
+      else if (Hands.on) Hands.stop(); else Speech.stop();   // nothing was heard, so nothing goes on by itself
+      voiceNotice('own');
+    };
+    const next = () => {
+      if (run !== Speech.run) return; const id = 'step' + (++seq), p = parts[i];
+      utterance = { id, onDone, said: text, text: p, size: p.length, onMissing: missing, next: i + 1 < parts.length ? () => { i++; next(); } : null };
+      utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
+      try { Native.speakLocal(p, lang, id); } catch (e) { HimmaNative.noLocalStep(id); }
+    };
+    next(); this.paint(); Hands.paint();
+  };
+  Speech.speak = function (text, onDone, reply, secret) {
     text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
+    if (typeof Native.speakLocal === 'function' && (secret === true || Natural.secret(text))) { speakOwn.call(this, text, onDone, reply, secret === true); return; }
     this.run++; clearVoice();
     const id = 's' + (++seq);
     utterance = { id, onDone, said: text, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
@@ -10794,7 +10905,7 @@ if (InApp) (() => {
     if (id !== utterance?.id || !utterance.onMissing) return;
     const missing = utterance.onMissing;
     clearVoice(); Speech.speaking = false; missing();
-    if (!Hands.on) Native.endConversation();
+    if (!Hands.on && !Speech.speaking) Native.endConversation();
   };
   Speech.stop = function () {
     this.run++; const was = this.speaking; this.speaking = false; clearVoice();
@@ -10803,6 +10914,7 @@ if (InApp) (() => {
   };
   HimmaNative.onSpeakDone = (id) => {
     if (!utterance || utterance.id !== id) return;
+    if (utterance.next) { const go = utterance.next; clearVoice(); go(); return; }   // the next piece of a private text
     const cb = utterance.onDone; clearVoice();
     Speech.speaking = false; Speech.paint(); Hands.paint();
     if (cb) cb(); else if (!Hands.on) Native.endConversation();
@@ -10892,10 +11004,10 @@ if (InApp) (() => {
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { Nav.cancel(); State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
-      const mark = State.get().chat.slice(-1)[0]; const input = $('#askInput'); input.value = text; Chat.voice = false;
+      const mark = State.get().chat.slice(-1)[0];
       this.thinking = true; this.paint();
       let response;
-      try { response = await Act.send(); } catch (e) { }
+      try { response = await Chat.put(text); } catch (e) { }
       this.thinking = false; this.paint();
       if (!this.on) return;
       // A local navigation question stays off the chat record and uses only the phone voice.
@@ -10924,6 +11036,8 @@ if (InApp) (() => {
     },
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
     cutIn() { Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    /** her voice was switched off in the middle: she is quiet, and the talk goes on with listening */
+    hush() { if (Msg.pending) { this.stop(); return; } Flow.off(); Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
     ears() {
       const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return;
@@ -10953,7 +11067,7 @@ if (InApp) (() => {
       }
       this.ears();
       const show = this.on; this.bar.hidden = !show;
-      if (show) { const key = Speech.speaking ? 'hfSpeaking' : this.thinking ? 'hfThinking' : 'hfListening'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
+      if (show) { const key = Speech.speaking ? 'hfSpeaking' : Mic.active ? 'hfListening' : 'hfThinking'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });
     },
   };
@@ -10964,7 +11078,7 @@ if (InApp) (() => {
     if (!Hands.on || !Speech.speaking) return; if (!Speech.voicing) { Hands.open = false; Hands.ears(); return; }   // she has not started to talk yet
     const wasBusy = Hands.thinking; Hands.cutIn(); if (wasBusy) return; const at = Date.now(), look = setInterval(() => { if (Mic._w) { clearInterval(look); Hands.false_ = 0; } else if (Date.now() - at > 5000 || !Hands.on) { clearInterval(look); if (Hands.on) Hands.false_++; } }, 250);
   };
-  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
+  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now || Natural.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };
@@ -11113,7 +11227,7 @@ Object.assign(STR.ar, {
   nvYes: 'نعم، استخدمه', nvNo: 'لا، استخدم صوت الهاتف', nvMed: 'الدواء',
 });
 const Natural = {
-  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false,
+  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false, now: '',   // now: what she is saying, so "stop" from the person is not taken for her own word
   url() { const u = CMap.url(); return u ? u.replace(/\/api\/map$/, '/api/voice') : ''; },
   adult() { const st = State.get(); const a = parseInt(st.person.age, 10); return !(st.user.role === 'self' && a > 0 && a < 18); },
   /** is the voice switched on at the server? (asked at most every 10 minutes, and only when it could be used) */
@@ -11130,15 +11244,18 @@ const Natural = {
     const st = State.get(), P = st.person, meds = st.reminders.filter(r => r.kind === 'medicine').map(r => String(r.title || '').trim().toLowerCase()).filter(x => x.length > 2);
     const bits = f => String(f || '').toLowerCase().split(/[,.;\n،؛]+/).map(x => x.trim()).filter(x => x.length > 3), own = bits(P.meds), care = [...bits(P.conditions), ...bits(P.allergies)];
     const out = []; let last = '';
-    String(text || '').trim().split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
+    // numbers first, in the whole text: one that is read out digit by digit, with commas or full stops, must not be cut in two
+    hidePhones(String(text || '').trim(), t('spNum')).split(/(?<=[.!?؟])\s+|\n+/).forEach(s => {
       const low = s.toLowerCase(); let x = s;
-      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || [...meds, ...own].some(m => low.includes(m))) x = t('spMed');
+      if (/\b(medicines?|medications?|pills?|tablets?|dos(?:e|es|age)|insulin|inhalers?|syrup|drugs?|prescri\w*|\d+\s?(?:mg|mcg|ml))\b/.test(low) || /دواء|أدوية|جرعة|حبوب|أنسولين|दवा|गोली|دوا|گولی|മരുന്ന്|ഗുളിക/.test(low) || Meds.has(s) || [...meds, ...own].some(m => low.includes(m))) x = t('spMed');
       else if (care.some(b => low.includes(b))) x = t('spCare');
-      else x = s.replace(/[+\d\u0660-\u0669][\d\u0660-\u0669\s-]{6,}[\d\u0660-\u0669]/g, t('spNum'));
       if (x === s || x !== last) out.push(x); last = x === s ? '' : x;
     });
     return out.join(' ');
   },
+  /** is a part of it private? Then only a voice on this device may read it */
+  secret(text) { const s = [t('spMed'), t('spCare')].reduce((x, y) => x.split(y).join(' '), String(text || '')).replace(/\s+/g, ' ').trim();   // her own sentence "This part is about medicine" tells nothing
+    return !!s && this.safe(s).replace(/\s+/g, ' ') !== s; },
   /** would she leave something out? Then the answer gets a "Read it to me" button */
   hides(text) { const s = String(text || '').trim(); return !!s && L() === 'en' && State.get().settings.liveVoice === true && this.safe(s).replace(/\s+/g, ' ') !== s.replace(/\s+/g, ' '); },
   split(text) {
@@ -11147,6 +11264,7 @@ const Natural = {
     return out;   // the first piece is short, so the voice starts quickly
   },
   async get(text, lang) {
+    text = hidePhones(Meds.hide(text), t('spNum'));   // the last gate, also when a new caller forgets safe()
     const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
     const c = this.ctl; const tm = setTimeout(() => c.abort(), 15000);
     try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang, by: 'deepgram' }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
@@ -11176,18 +11294,18 @@ const Natural = {
       try { a.play()?.catch(e => end(rej, e)); } catch (e) { end(rej, e); }
     });
   },
-  halt() { this.playing = false; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
+  halt() { this.playing = false; this.now = ''; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
   async say(text, lang, done, reply) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
     const run = ++Speech.run; this.ctl = new AbortController(); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
-    const parts = this.split(text); const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
+    const parts = this.split(text); this.now = parts[0] || ''; const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
-      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
+      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
       catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
-    this.playing = false; Speech.speaking = false; this.paint();
+    this.playing = false; this.now = ''; Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
   },
   /** the first tap on the microphone: a good moment to ask once */
@@ -11353,6 +11471,7 @@ const Talk = (() => {
   const words = s => String(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   /** which words are not hers? null = nothing that counts */
   function mine(text) {
+    if (mic(text) && !plain(saying).includes(plain(text))) return text;
     const hers = new Set(words(saying)), all = words(text), first = all.findIndex(w => !hers.has(w)); if (first < 0) return null;
     const rest = all.slice(first), fresh = rest.filter(w => !hers.has(w)).length;
     if (stops(rest.join(' '))) return rest.join(' ');
@@ -11368,8 +11487,9 @@ const Talk = (() => {
       if (!o.cut) { o.cut = true; const keepOn = on; o.sending = true; Speech.stop(); o.sending = false; on = keepOn; }   // quiet at once
       if (!list.every(x => x.isFinal !== false)) return;
       over = null; try { r.onend = null; r.abort(); } catch (err) { }
+      if (mic(said)) { heard(said); return; }                                // "stop listening": the talk is over
       if (stops(said)) { Nav.cancel(); again(120); return; }                 // "stop" while she talks: only be quiet, and listen
-      $('#askInput').value = said; Chat.voice = true; on = true; Act.send();
+      on = true; Chat.put(said, true);
     };
     r.onerror = r.onend = () => { if (over !== o) return; over = null; if (o.cut) again(120); };
     try { r.start(); } catch (e) { over = null; }
@@ -12117,7 +12237,7 @@ Mission.LOOK.push('find_offers'); STR.en.msLook_find_offers = STR.en.ofLook; STR
 Act['offer-help'] = el => Offers.help(el.dataset.id); Act['offer-say'] = () => Speech.toggle(Offers.said || '');
 Act['offer-card'] = () => { const g = Guide.build('card'); if (g) Guide.open(g); };
 Act['offer-park'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = o.spot || P2.arr(o.name)[0] || Offers.name(o); UI.closeSheet(); setTimeout(() => { Park.open({ ask: q }); }, 280); };
-Act['offer-ask'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = t('ofHGoal', { place: Offers.name(o), what: Offers.what(o) }); UI.closeSheet(); setTimeout(() => { UI.go('ask'); const i = $('#askInput'); if (i) { i.value = q; Chat.voice = false; Offers.asked = { q, id: o.id }; Act.send(); } }, 280); };
+Act['offer-ask'] = el => { const o = Offers.get(el.dataset.id); if (!o) return; const q = t('ofHGoal', { place: Offers.name(o), what: Offers.what(o) }); UI.closeSheet(); setTimeout(() => { UI.go('ask'); Offers.asked = { q, id: o.id }; Chat.put(q); }, 280); };
 /* without the AI: the steps themselves, not "I cannot do that" */
 { const _l = Chat.local; Chat.local = function (text, voice) { const a = Offers.asked, o = a && a.q === text && Offers.get(a.id); Offers.asked = null; if (!o) return _l.apply(this, arguments); const msg = { role: 'bot', local: true, text: Offers.steps(o).slice(0, 2).map((s, i) => `${i + 1}. ${s.text}`).join('\n') }; this.push(msg); UI.renderAsk(); if (voice) this.saySoon(msg); }; }
 
@@ -12153,6 +12273,7 @@ Object.assign(STR.hi, {"cmyPriv": "आपका नाम कोई नहीं
 Object.assign(STR.tl, {"cmyPriv": "Walang makakakita ng pangalan mo. Huwag maglagay ng numero ng telepono. Sinusuri muna ng AI.", "cmyB_card": "PoD card", "cmyB_parking": "Parking permit", "cmyB_salik": "Salik", "cmyB_nol": "Bus card"});
 Object.assign(STR.ml, {"cmyPriv": "നിങ്ങളുടെ പേര് ആരും കാണില്ല. ഫോൺ നമ്പർ എഴുതരുത്. AI ആദ്യം പരിശോധിക്കും.", "cmyB_card": "PoD കാർഡ്", "cmyB_parking": "പാർക്കിംഗ് പെർമിറ്റ്", "cmyB_salik": "സാലിക്", "cmyB_nol": "ബസ് കാർഡ്"});
 const CMI = Object.fromEntries(Object.entries({ free: '<path d="M4 12h16v8H4zM3 8h18v4H3zM12 8v12M12 8C9 8 7 7 7 5.300A1.900 1.900 0 0 1 10.500 4.500C11.500 5.700 12 8 12 8zM12 8c3 0 5-1 5-2.700a1.900 1.900 0 0 0-3.500-.800C12.500 5.700 12 8 12 8z"/>', disc: '<path d="M12 3h8v8l-9 9-8-8z"/><circle cx="15.800" cy="8.200" r="1.300"/>', play: '<path d="M4 21V4h5v17M4 9.500h5M4 15h5M9 5c4.500 1 3.500 14 12 14"/>', food: '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M16.500 21v-7H14c0-6 1-10 2.500-11z"/>', quiet: '<path d="M19 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9 10z"/>', park: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16.500V8h3a2.500 2.500 0 0 1 0 5h-3"/>', help: '<path d="M12 20S4.500 15.500 4.500 9.800A4 4 0 0 1 12 8a4 4 0 0 1 7.500 1.800C19.500 15.500 12 20 12 20z"/>', shops: '<path d="M5 9h14l-1 11H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/>', access: '<circle cx="11" cy="4.500" r="1.800"/><path d="M11 8v6h5l2.500 5M11 10.500h4M9 11.500a4.800 4.800 0 1 0 5.500 7"/>', cards: '<rect x="3" y="5.500" width="18" height="13" rx="3"/><circle cx="8.500" cy="11" r="1.800"/><path d="M5.700 15.500a3 3 0 0 1 5.600 0M14 10.500h4M14 14h3"/>', steps: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5.500l1.500-.800V8M4 11h2l-2 2.500h2M4 16.500h2l-1.200 1.300A1 1 0 1 1 4 19.300"/>', papers: '<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>', time: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', fam: '<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.400"/><path d="M2.500 19.500c0-3.700 2.200-5.800 5.500-5.800s5.500 2.100 5.500 5.800zM16 14.200c3.300-.200 5.500 1.800 5.500 5.300h-4.500"/>', new: '<path d="M12 3.500l2 6.500 6.500 2-6.500 2-2 6.500-2-6.500-6.500-2 6.500-2z"/>', who: '<circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c0-4 3-6.500 7.500-6.500s7.500 2.500 7.500 6.500"/>', note: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.600v.100"/>' }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+Object.assign(STR.en, { cmyMed: 'Everyone can read this. The name of a medicine is now "medicine". Tap "{b}" again.' });
 const Comm = {
   posts: [], state: 'idle', at: 0, busy: null, cat: '', area: '', text: '', draft: null, edit: '', wait: false, bad: '', shown: 12,
   CATS: ['free', 'disc', 'play', 'food', 'shops', 'quiet', 'park', 'access', 'help', 'cards'], F: ['title', 'shop', 'area', 'who', 'note'], NEED: ['title', 'shop', 'area'], LEN: { title: 70, shop: 60, area: 60, who: 80, note: 160, steps: 400, papers: 160, time: 60 },
@@ -12236,10 +12357,12 @@ const Comm = {
   /** the microphone on the feed: the same floating box as on Ask. Arrow = Himma sorts the words, square = the words go into the text box. */
   mic() {
     if (Mic.active) { Live.end(); Mic.listen(); this.paint(); return; }
-    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-community .cmbox1', send: x => this.said(x), edit: x => { this.text = x; Easy.open('cm-share'); } };
+    Speech.stop(); Talk.end(); Live.host = { ok: () => this.is('community'), anchor: '#s-community .cmbox1', send: x => this.said(x), edit: x => { this.text = this.add(x); Easy.open('cm-share'); } };
     Mic.listen(x => this.said(x), () => setTimeout(() => this.paint(), 0)); if (!Mic.active && !Live.kept) Live.host = null; this.paint();
   },
-  said(x) { if (Talk.stops(x)) return; if (!this.is('cm-share')) this.kind = this.topic = this.from = ''; this.text = x; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
+  /** spoken words come after what was typed, they never replace it */
+  add(x) { return this.typed && this.text.trim() ? this.text.trim() + '\n' + x : x; },
+  said(x) { if (Talk.stops(x)) return; if (!this.is('cm-share')) this.kind = this.topic = this.from = ''; this.text = this.add(x); this.typed = false; this.bad = ''; if (!this.is('cm-share')) Easy.open('cm-share'); this.sort(); },
   async sort() {
     const text = this.text.trim(); if (!text || this.wait) return; if (Mic.active) Mic.listen(); this.wait = true; this.bad = ''; this.paint(); const card = this.kind === 'cards', preset = card && this.topic && this.topic !== 'other' ? t('cmyB_' + this.topic) : ''; let d = card ? { title: preset, steps: P2.str(text, 400), papers: '', time: '', em: '', cats: ['cards'] } : this.read(text);
     try { if (State.get().settings.aiConsent && (await Agent.health()) === 'online') { const p = (await Agent.call({ task: 'share_post', text, ...(card ? { kind: 'cards' } : {}) }, 25000)).post; if (p) { const o = { em: EMIRATES.includes(p.em) ? p.em : '', cats: P2.arr(p.cats).filter(c => this.CATS.includes(c)).slice(0, 2) }; this.fieldsOf(card ? 'cards' : 'place').forEach(k => { o[k] = P2.str(p[k], this.LEN[k]); }); o.has = P2.arr(p.has); if (!o.cats.length || card) o.cats = d.cats; if (card) { o.title = preset || o.title; o.steps = o.steps || d.steps; } d = o; } } } catch (e) { }
@@ -12247,6 +12370,7 @@ const Comm = {
   },
   async post() {
     const d = this.draft; if (!d || this.wait || this.missing().length) return; this.bad = ''; const F = this.fieldsOf(d.kind); if (F.some(k => phoneSpots(d[k] || '', true).length)) { this.bad = t('cmyNoC'); this.paint(); return; }
+    if (F.some(k => Meds.has(d[k]))) { F.forEach(k => { d[k] = Meds.hide(d[k] || ''); }); this.bad = t('cmyMed', { b: t('cmySend') }); this.paint(); return; }   // shown first, then posted with a second tap
     this.wait = true; this.paint();
     try {
       const o = this.clean((await this.api('POST', { ...Object.fromEntries(F.map(k => [k, d[k] || ''])), kind: d.kind, has: d.has, em: d.em, cats: d.cats })).post); this.wait = false;
@@ -12266,7 +12390,7 @@ const Comm = {
   },
 };
 Object.assign(Easy.PARENT, { 'cm-check': 'cm-share' });
-document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'cmText') { Comm.text = e.target.value; Comm.typed = !!Comm.text.trim(); const b = $('[data-act=cm-sort]'); if (b) b.disabled = !Comm.text.trim() || Comm.wait; } else if (e.target.id === 'cmOne' && Comm.draft && Comm.edit) Comm.draft[Comm.edit] = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'cmEm' && Comm.draft) Comm.draft.em = e.target.value; if (e.target.id === 'cmCat' && Comm.draft && Comm.CATS.includes(e.target.value)) Comm.draft.cats = [e.target.value]; });
 Object.entries({ en: 'What kind of place?', ar: 'ما نوع المكان؟', ur: 'کس قسم کی جگہ؟', hi: 'किस तरह की जगह?', tl: 'Anong uri ng lugar?', ml: 'ഏതുതരം സ്ഥലം?' }).forEach(([l, x]) => { STR[l].cmyF_cat = x; });
 Object.assign(Act, {
@@ -12292,7 +12416,7 @@ Object.assign(Act, {
 addEventListener('scroll', () => { const m = $('#cmMore'); if (m && Comm.is('community') && m.getBoundingClientRect().top < innerHeight + 500) { Comm.shown += 12; Comm.paint(); } }, { passive: true });
 { const o = Offers.repaint; Offers.repaint = function () { o.apply(this, arguments); if (Comm.is('community')) Comm.paint(); }; }
 /* words that were kept without internet are not lost when the person opens another page: they wait in the box to share */
-{ const go = UI.go; UI.go = function () { if (Live.host) { const x = Live.text(); if (Mic.active) Mic.listen(); Live.end(); if (x) Comm.text = x; } return go.apply(this, arguments); }; }
+{ const go = UI.go; UI.go = function () { if (Live.host) { const x = Live.text(); if (Mic.active) Mic.listen(); Live.end(); if (x) Comm.text = Comm.add(x); } return go.apply(this, arguments); }; }
 UI.renderCommunity = () => Comm.render();
 
 /* Himmapod — what Himma knows from the app itself: Community, offers, the shared parking map and the checked guides.
@@ -14148,10 +14272,12 @@ const Live = {
     if (this.kept.going) return;
     if (!isOnline()) { if (this.note !== t('lwKept')) { this.note = t('lwKept'); this.draw(); } return; }
     // Back again. A finished sentence of less than two minutes ago goes by itself; anything else waits for a tap.
-    if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept === k && !Mic.active) this.give(); }, 1100); }
+    if (this.kept.whole && Date.now() - this.kept.at < 120000 && !Agent.busy && !this.typing()) { this.kept.going = true; this.note = t('lwGoing'); this.draw(); const k = this.kept; setTimeout(() => { if (this.kept !== k) return; if (Mic.active || this.typing()) { k.going = false; return; } this.give(); }, 1100); }
     else if (this.note !== t('lwRest')) { this.note = t('lwRest'); this.draw(); }
   },
-  give() { const text = this.text(), host = this.host; this.end(); if (!text) return; Agent.reset(); if (host) { host.send(text); return; } $('#askInput').value = text; Chat.voice = true; Act.send(); },
+  give() { const text = this.text(), host = this.host; this.end(); if (!text) return; Agent.reset(); if (host) { host.send(text); return; } Chat.put(text, true); },
+  /** someone is writing: the spoken words wait for a tap */
+  typing() { return !this.host && !!$('#askInput').value.trim(); },
   end() { clearInterval(this.timer); this.timer = 0; this.el?.remove(); this.el = null; this.kept = this.host = null; this.now = this.note = ''; document.body.classList.remove('lw-on'); }
 };
 setInterval(() => { if (Live.kept && !Live.el && Live.place()) Live.draw(); }, 700);   // back on Ask: the kept words are there again
@@ -14159,7 +14285,7 @@ Act['live-send'] = () => { if (Mic.active) Mic.take?.(); else if (isOnline()) Li
 Act['live-stop'] = () => {
   const text = Live.text(), host = Live.host; Live.end(); Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); Live.end();
   if (host) { if (text) host.edit(text); return; }
-  if (text) { Act['hm-type'](); const i = $('#askInput'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
+  if (text) { Act['hm-type'](); const i = $('#askInput'), d = i.value.trimEnd(); i.value = d ? d + '\n' + text : text; i.dispatchEvent(new Event('input', { bubbles: true })); } Himma.paintVoice();
 };
 {
   const listen = Mic.listen; Mic.listen = function (onText, onEnd) {
@@ -14389,7 +14515,7 @@ const Quiet = {
     const bar = $('.topbar'), show = UI.tab === 'ask' && document.body.classList.contains('hm-chat'); let b = $('#chatVoice'); if (!b) { if (!show || !bar) return; b = document.createElement('button'); b.type = 'button'; b.id = 'chatVoice'; b.dataset.act = 'chat-voice'; bar.append(b); }
     b.hidden = !show; if (show) { this.mark(b); const x = this.inside(); if (b._x !== x) { b.innerHTML = x; b._x = x; } }
   },
-  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) Speech.stop(); buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
+  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) { if (window.Hands?.on && !Mic.active) window.Hands.hush(); else Speech.stop(); } buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
 };
 { const say = Chat.say; Chat.say = function (m, tapped) { if (!tapped && Quiet.on) return; return say.apply(this, arguments); }; }
 { const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }
