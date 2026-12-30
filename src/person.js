@@ -4,7 +4,7 @@
 Object.assign(STR.en, {
   ppAdd: 'Add a person', ppEdit: 'Edit profile', ppEditB: 'Edit', ppName2: 'Name', ppAge2: 'Age', ppLives: 'Lives in', ppFits: 'What fits {name}? Tap one or more', ppFits0: 'What fits? Tap one or more', ppPic: 'Change picture',
   pp_autism: 'Autism', pp_mobility: 'Wheelchair', pp_vision: 'Vision', pp_hearing: 'Hearing', pp_intellectual: 'Learning', pp_speech: 'Speech', pp_chronic: 'Health', pp_other: 'Other',
-  ppL_autism: 'Has autism', ppL_mobility: 'Uses a wheelchair', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
+  ppL_autism: 'Has autism', ppL_mobility: 'Needs help to move', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
 });
 Object.entries({
   en: ['{n} years old', '1 year old', 'Their name', 'What should Himma know?', 'Tap all that fit. It helps her choose the right places and benefits.', 'Younger', 'Older', 'Your star'],

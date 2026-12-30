@@ -3429,6 +3429,10 @@ body.hm-chat.ne-old #hmAgent{display:none!important}
 .nejob details>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg)}.nejob details[open]>summary::after{transform:rotate(-135deg)}.nejob details>:last-child{margin-bottom:14px}
 .nejob details.main{background:var(--night-fill,var(--accent-soft));border-color:var(--night-edge,var(--line))}.nejob .choice{white-space:normal;overflow-wrap:anywhere}
 .nejob .mslog .mi{display:none}
+/* the next thing on the plan: words on top, the two buttons under them, on every phone */
+@media(max-width:899px){#s-today .hero{display:block!important;padding:16px!important;text-align:start}#s-today .hero .big{margin:2px 0;overflow-wrap:break-word}#s-today .hero .acts{display:flex;gap:10px;margin-top:12px}#s-today .hero .acts .btn,#s-today .hero .acts .btn.primary{flex:1 1 0;min-width:0;min-height:52px;flex-direction:row;gap:8px;max-width:none}#s-today .hero .acts .btn svg{width:20px;height:20px}}
+/* the voice switch in the top bar keeps its shape */
+.topbar #readBtn.vsw.vsw.vsw.vsw{flex:none;min-width:58px;max-width:none}
 
 /* Himmapod 5.0 — the family check (four white pictures) and "What kind of help?" */
 .fchk{margin-top:12px;padding:15px 14px 13px;border:1px solid var(--line);border-radius:22px;background:var(--surface-2,var(--surface));white-space:normal;text-align:start}
@@ -14234,7 +14238,7 @@ Act['look-open'] = () => Look.open(); Act['look-set'] = el => Look.set(el.datase
 Object.assign(STR.en, {
   ppAdd: 'Add a person', ppEdit: 'Edit profile', ppEditB: 'Edit', ppName2: 'Name', ppAge2: 'Age', ppLives: 'Lives in', ppFits: 'What fits {name}? Tap one or more', ppFits0: 'What fits? Tap one or more', ppPic: 'Change picture',
   pp_autism: 'Autism', pp_mobility: 'Wheelchair', pp_vision: 'Vision', pp_hearing: 'Hearing', pp_intellectual: 'Learning', pp_speech: 'Speech', pp_chronic: 'Health', pp_other: 'Other',
-  ppL_autism: 'Has autism', ppL_mobility: 'Uses a wheelchair', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
+  ppL_autism: 'Has autism', ppL_mobility: 'Needs help to move', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
 });
 Object.entries({
   en: ['{n} years old', '1 year old', 'Their name', 'What should Himma know?', 'Tap all that fit. It helps her choose the right places and benefits.', 'Younger', 'Older', 'Your star'],
