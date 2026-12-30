@@ -83,12 +83,11 @@
   & #chatVoice{background:#ffffffe6;border:1.5px solid #2f78c8;color:#0b4a99}
 
   /* Himma on a bright page. Her light grains are half see-through: a copy of the same shape in a stronger colour lies under them,
-     so the star is gold, the heart is rose and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
+     so the star is gold and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
      (the ear uses it as a second copy, because its grains are the thinnest). */
   & .hm-stage canvas.hm-orb{filter:brightness(1) saturate(1.15) drop-shadow(0 0 0 #f5ad33) drop-shadow(0 7px 9px #8a5a1f38);transition:filter .35s}
-  & .hm-stage canvas.hm-orb[data-mode=speaking]{filter:brightness(1) saturate(1.2) drop-shadow(0 0 0 #e8557c) drop-shadow(0 7px 9px #8a2f4a33)}
   & .hm-stage canvas.hm-orb[data-mode=listening]{filter:brightness(.84) saturate(2) drop-shadow(0 0 0 #1272b0) drop-shadow(0 0 0 #1272b0)}
-  & body.look-own .hm-stage canvas.hm-orb:not([data-mode=speaking],[data-mode=listening]){filter:brightness(1) saturate(1.08) drop-shadow(0 0 1px #2c4a7c99) drop-shadow(0 8px 12px #14406e4d)}
+  & body.look-own .hm-stage canvas.hm-orb:not([data-mode=listening]){filter:brightness(1) saturate(1.08) drop-shadow(0 0 1px #2c4a7c99) drop-shadow(0 8px 12px #14406e4d)}
   & body:is(.nomove,.still) .hm-stage canvas.hm-orb{transition:none}
 
   /* the star in the bar and the small picture of her look */

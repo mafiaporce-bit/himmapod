@@ -33,7 +33,7 @@ def moods(b):
     r = p.evaluate("""()=>{const wait=lab('ready',0,2,0),hear=lab('listening',wait.t,1,.9),think=lab('thinking',hear.t,1,0),talk=lab('speaking',think.t,2.4,t=>.5+.5*Math.sin(t*9)),rest=lab('ready',talk.t,3,0);const e=x=>x.out.at(-1);return {wait:e(wait),think:e(think),talk:e(talk),rest:e(rest)};}""")
     assert r['wait']['all'] > 1500 and r['wait']['far'] < 420 and r['wait']['ring'] < 12, ('waiting is a figure without a ring', r['wait'])
     assert r['think']['all'] > 1500 and r['think']['far'] < 420 and r['think']['ring'] < 12, ('the first moment of thinking: still the figure, without a ring', r['think'])
-    assert abs(r['talk']['all'] - r['wait']['all']) < .35 * r['wait']['all'] + 700 and r['talk']['ring'] > 150, ('speaking is a heart of about the same size, inside a ring', r['wait'], r['talk'])
+    assert abs(r['talk']['all'] - r['wait']['all']) < .2 * r['wait']['all'] and r['talk']['ring'] < 12, ('speaking is the same figure, without a ring', r['wait'], r['talk'])
     assert r['rest']['far'] < 420 and r['rest']['ring'] < 12, ('afterwards the ring is gone', r['rest'])
     # Both colours come, and never quickly: at most one change in 0.8 seconds, and no jump in brightness
     f = p.evaluate("()=>lab('speaking',100,12,t=>(Math.floor(t*7)%2?.95:.05),30).out")
@@ -44,7 +44,7 @@ def moods(b):
 
 
 def screen(b):
-    # The Ask page is dark blue, or a morning sky in the light look (day.css: --mo1 at the top to --mo4 at the bottom); the text can be read; the ring fits; the other pages keep their theme
+    # The Ask page is dark blue, or a morning sky in the light look (day.css: --mo1 at the top to --mo4 at the bottom); the text can be read; the figure fits; the other pages keep their theme
     contrast = """q=>{const e=document.querySelector(q),P=s=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=s;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data]},L=c=>{const f=c.slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};const G=[1,2,3,4].map(i=>P(getComputedStyle(document.documentElement).getPropertyValue('--mo'+i).trim())),A=[0,.42,.74,1],y=Math.min(1,Math.max(0,e.getBoundingClientRect().top/innerHeight)),i=Math.max(1,A.findIndex(x=>y<=x)),f=(y-A[i-1])/(A[i]-A[i-1]);let n=e,b=document.documentElement.dataset.theme==='light'?G[i-1].map((v,k)=>v+(G[i][k]-v)*f):[11,21,52,255];while(n){const c=P(getComputedStyle(n).backgroundColor);if(c[3]>200){b=c;break}n=n.parentElement}const a=L(P(getComputedStyle(e).color)),d=L(b);return (Math.max(a,d)+.05)/(Math.min(a,d)+.05)}"""
     for w, h, size in [(390, 844, 1), (320, 640, 3), (768, 1024, 1), (1440, 900, 1)]:
         p = ask(page(b, w=w, h=h), f"State.get().settings.textSize={size};UI.applySettings();UI.render()")
@@ -54,8 +54,8 @@ def screen(b):
             assert p.evaluate(contrast, q) >= 4.5, (w, q, p.evaluate(contrast, q))
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), w
         p.evaluate("Speech.speaking=Speech.voicing=true;Himma.paintVoice()"); p.wait_for_timeout(700)
-        r = p.evaluate("(()=>{const c=document.querySelector('#hmAgent .hm-orb').getBoundingClientRect(),t=document.querySelector('#hmAgent h1').getBoundingClientRect();return [c.left,c.right,c.top+c.height*.022,t.bottom]})()")
-        assert r[0] >= -1 and r[1] <= w + 1 and r[2] >= r[3] - 6, ('the ring stays on the screen and under the title', w, r)
+        r = p.evaluate("(()=>{const c=document.querySelector('#hmAgent .hm-stage').getBoundingClientRect(),t=document.querySelector('#hmAgent h1').getBoundingClientRect();return [c.left,c.right,c.top+c.height*.022,t.bottom]})()")
+        assert r[0] >= -1 and r[1] <= w + 1 and r[2] >= r[3] - 6, ('she stays on the screen and under the title', w, r)
         p.screenshot(path=str(SHOTS / f'look-{SCHEME}-{w}.png'))
         p.evaluate("Speech.speaking=Speech.voicing=false;Himma.paintVoice()")
         p.evaluate("()=>{const s=State.get();s.chat.push({role:'me',text:'What is my plan today?'},{role:'bot',ai:true,text:'You have speech therapy at 4 PM.'});State.saveNow();UI.render()}"); p.wait_for_timeout(200)
@@ -72,7 +72,7 @@ def screen(b):
 def phones(b):
     # Without 3D graphics: a simple ball, and everything works
     p = ask(page(b, 'window.noGL=true;')); assert not p.evaluate('gls.length'); p.evaluate(LAB)
-    r = p.evaluate("()=>{const a=lab('ready',0,1,0),b=lab('speaking',a.t,2,.8);return [a.out.at(-1).all,b.out.at(-1).ring]}"); assert r[0] > 600 and r[1] > 100, r
+    r = p.evaluate("()=>{const a=lab('ready',0,1,0),b=lab('speaking',a.t,2,.8);return [a.out.at(-1).all,b.out.at(-1).all]}"); assert r[0] > 600 and r[1] > 600, r
     p.click('#bigMic'); p.close()
     # Long work: the cube takes the place of the figure, and the figure comes back (style_ui.py checks the cube itself)
     p = ask(page(b)); p.evaluate("Agent.busy=true;Himma.paintVoice()"); assert not p.evaluate('Cube.on'), 'not at once'; p.wait_for_function('Cube.on'); p.evaluate("Agent.busy=false;Himma.paintVoice()"); p.wait_for_function('!Cube.on'); p.close()
