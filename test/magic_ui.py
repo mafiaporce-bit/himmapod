@@ -13,8 +13,8 @@ def fresh(b, lang="en", w=360, size=1, theme="dark", hc=False, extra=None, clock
     c = b.new_context(viewport={"width": w, "height": 780}, device_scale_factor=2, **k); p = c.new_page(); p.set_default_timeout(9000); p.on("pageerror", lambda e: errors.append(str(e)[:200]))
     if clock: p.clock.install()
     p.route("**/api/agent", lambda r: r.fulfill(status=503, body="{}")); p.route("https://**", lambda r: r.abort()); p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.evaluate(CHAT, [lang, size, theme, hc, extra or {}]); p.reload(); show(p, clock); return p
-def show(p, clock=False):
-    p.evaluate("Pro.hide();UI.go('ask');document.body.classList.remove('hm-front');UI.render();0"); p.clock.run_for(600) if clock else p.wait_for_timeout(400)
+def show(p, clock=False):   # the first page shows only a button for the earlier chat: the person opens it
+    p.evaluate("Pro.hide();UI.go('ask');document.querySelector('#oldChat').click();0"); assert p.evaluate("!document.body.classList.contains('hm-front')&&!!document.querySelector('.pcard .plsave')?.offsetParent"), "the earlier chat is open"; p.clock.run_for(600) if clock else p.wait_for_timeout(400)
     p.evaluate("document.querySelector('.pcard .placts').scrollIntoView({block:'center'});0"); p.clock.run_for(100) if clock else p.wait_for_timeout(100)
 SAVE = ".pcard .plsave"; n = lambda p: p.evaluate("State.get().places.length"); saved = lambda p: p.evaluate("document.querySelector('.pcard .plsave').classList.contains('is-saved')")
 try:

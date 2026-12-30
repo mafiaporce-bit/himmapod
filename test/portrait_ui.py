@@ -153,7 +153,7 @@ def chat(p):
         Agent.health = async () => 'online';
         Agent.call = () => new Promise(resolve => {window.finishReply = resolve});
     }""")
-    p.fill('#askInput', 'What can you do?')
+    p.fill('#askInput', 'Which card can my son get?')
     p.click('#composer [data-act=send]')
     orb = p.locator('#hmAgent canvas.hm-orb:visible')
     p.wait_for_function('!!window.finishReply')
