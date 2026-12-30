@@ -143,9 +143,9 @@ try:
         shot(p, "09-agent-settings", True); p.click("#agAllow"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(600)
         assert state(p)["settings"]["aiConsent"] is False; n = len(posts); p.click(".tab[data-tab=ask]"); say(p, "plan a trip", 600)
         assert "Before the AI agent helps" in p.inner_text("#sheetTitle") and len(posts) == n; p.click("#sheetFoot .btn:has-text('Not now')"); p.wait_for_timeout(1100)
-        assert len(posts) == n and p.locator(".tab.active[data-tab=places]").count() == 1, "declined consent falls back to basic mode"
+        assert len(posts) == n , "declined consent: nothing is sent"
         # --- Arabic
-        p.click("[data-act=lang-toggle]"); p.wait_for_timeout(300); p.click(".tab[data-tab=ask]"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.dir") == "rtl"; shot(p, "10-ar-ask", True)
+        p.evaluate("UI.go('today')"); p.wait_for_timeout(200); p.click(".topbar [data-act=lang-toggle]"); p.wait_for_timeout(300); p.click(".tab[data-tab=ask]"); p.wait_for_timeout(300); assert p.evaluate("document.documentElement.dir") == "rtl"; shot(p, "10-ar-ask", True)
         p.click(".tab[data-tab=today]"); p.evaluate("UI.go('benefits')"); p.wait_for_timeout(300); shot(p, "11-ar-plan", True); p.evaluate("UI.go('places')"); p.wait_for_timeout(300); shot(p, "12-ar-places", True)
         p.reload(); p.wait_for_timeout(700); assert state(p)["guides"]["ai:Priority access"]["step"] == 4, "guide progress persists"
         b.close()

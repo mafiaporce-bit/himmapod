@@ -1,7 +1,7 @@
 # Himmapod: map of the app
 
 Read this first, before changing anything. Keep it under 150 lines and update it after a big change.
-Version 4.16.1 (not uploaded, not tested yet): 64 new official benefits, "Help me get it", Cancel under the today answer, simpler share page, 3 seconds of silence. Live: 4.16.0 Parking Finder, 4.15 Himma listens longer; before that 4.14: Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
+Version 4.17.0: seven looks for Himma, a small magic for Save place, a light Ask page, Activities buttons, family code; 64 new official benefits, "Help me get it", Cancel under the today answer, simpler share page, 3 seconds of silence. 4.16.0 Parking Finder, 4.15 Himma listens longer; before that 4.14: Settings > Connections (coming soon); "Give me a task" on the Ask page, a letter becomes a plan with live steps, her question first on Today; also sharing topics in Community. Details for people are in `README.md`; this file is the quick map.
 
 ## What it is
 - An AI agent app for People of Determination (PoD) and their families in the UAE: plans, reminders, letters, benefits, offers, accessible places, talk board, emergency card. Made for Dubai's Create AI Agents Championship.
@@ -123,14 +123,14 @@ English and Arabic in full; Urdu, Hindi, Tagalog, Malayalam for the main screens
 - `parking_ui.py`, `parking_real_ui.py` (real server code), `parking_admin_ui.py` = Parking Finder. `test/osm_live.mjs` reads the real OpenStreetMap and prints the count. `map_ui.py`, `parking_*` and `fixes2_ui.py` need Leaflet's `dist` folder as a second argument (`npm pack leaflet`, same version as `CMap.LEAFLET`).
 - No test uses the real AI, a real microphone, WhatsApp, SMS or a real phone. Say so to Jim.
 - `test/design_ui.py dark` opens about 45 screens and measures letters, contrast, cut-off and overlapping text, button sizes and repeated options; fails on serious problems. `design_ui.py all <folder> phone,pc` takes pictures of every screen and writes findings.json. Run it after every change of the design and look at the pictures.
-- `test/greeting_ui.py` checks the local greeting and choices with simulated web and Android speech. `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
+- `test/ask_ui.py` checks the Ask page: first page, consent, tasks, Back, the seven looks, six languages (`test/old/` = old pages, not used). `test/voice_ui.py` checks the recorded voice: texts match, no network, never two voices in one text.
 - `day_ui.py` (Cancel, share page, 3 s), `offerhelp_ui.py` ("Help me get it"). `test/connections_ui.py` checks that every switch stays off, nothing is saved or sent, and the honest answer in six languages. `test/phone_ui.py` checks phone reminders with a pretend Android bridge: switch, plan, answers, card, lock, website, old app, six languages (it sets light or dark itself). `test/listen_ui.py` checks the longer listening on a computer, a phone browser and in the app.
 - `test/task_ui.py dark <folder>` plays "Give me a task" from the letter to Undo with a pretend AI, six languages, small phones, and saves pictures.
 - `test/talk_ui.py` checks the longer talk on a phone and a computer, interrupting, sleep, wake, the pulse and the Android calls. `test/portrait_ui.py` checks the voice circle, keyboard and touch, simulated voice, basic replies, error messages, interrupted speech, Canvas fallback and reduced motion.
 - `test/learn_ui.py` plays every game at every level, and checks the voice, own pictures, privacy, six languages and screen sizes. `test/paper_ui.py` checks all 48 play steps, the board shortcut, reminders, offline speech and large letters in the six app languages.
-- `heart_ui.py`, `look_ui.py` and `talk_ui.py` still expect version 4.10 (always a heart, same size): update them when Jim asks for tests. `tour_ui`, `himma_ui`, `task_ui` and `fixes2_ui` have old texts too (seen 30 Dec 2026).
+- The tests were updated to today's pages on 30 Dec 2026. `magic_ui.py` checks Save place. A new text name must not exist in another file (a double name once broke the WhatsApp text).
 - `test/heart_ui.py` checks the heart's shape and size, taps with sound and vibration, hidden chat, repeats on Family, and the one-time change to dark. `test/look_ui.py` checks the agent of grains: moods, no flashing, slow phones, no WebGL, lost graphics, battery, and the dark blue Ask page at four sizes.
-- `test/himma_ui.py` covers opening the agent, Home, choices, the local guide, speech through the fake Android bridge, stale prompts, consent and six languages. The circle and short sounds are embedded by build.py. No downloaded voice model.
+- The circle and short sounds are embedded by build.py. No downloaded voice model.
 
 ## Release steps
 1. Change `src/`, run `python3 build.py`, add or update a test.

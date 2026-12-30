@@ -62,7 +62,7 @@ try:
         p.click("[data-act=lost-close]"); p.click("#s-family [data-act=qr-open]"); p.wait_for_timeout(300); assert p.locator("#qrCanvas").count() == 0 and "first" in p.locator("#ecardIn").inner_text().lower()
         p.click("[data-act=close-ecard]")
         # Arabic screen
-        p.evaluate("Demo.load && 0"); p.evaluate("State.get().settings.lang='ar'; State.get().person.name='Zenji'; UI.applySettings(); UI.render(); Lost.open()"); p.wait_for_timeout(500); assert "أنا تائه" in p.locator("#lost h1").inner_text(); shot(p, "05-lost-ar", True)
+        p.evaluate("Demo.load && 0"); p.evaluate("State.get().settings.lang='ar'; State.get().person.name='Sami'; UI.applySettings(); UI.render(); Lost.open()"); p.wait_for_timeout(500); assert "أنا تائه" in p.locator("#lost h1").inner_text(); shot(p, "05-lost-ar", True)
         b.close()
 finally:
     srv.terminate()

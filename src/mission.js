@@ -257,7 +257,7 @@ const Mission = {
   /** start a job the person asked for */
   async start(goal, ask, more) {
     const s = await Agent.health(); if (s !== 'online') { UI.toast(s === 'code' ? t('connCode') : t('msNeedAgent'), 4500); return; }
-    if (!(await Agent.ensureConsent())) return;
+    if (!(await Agent.ensureConsent())) { setTimeout(() => { if (UI.tab === 'ask' && !UI.sheetOpen && !document.body.classList.contains('hm-front') && !document.querySelector('#chat .msg')) Act['hm-back'](); }, 320); return; }   // "Not now": back to the first page, never an empty one
     const busy = this.active(); if (busy) { UI.toast(t('msBusy'), 4000); this.open(busy.id); return; }
     const m = this.new('goal', goal, ask); if (more) Object.assign(m, more); this.open(m.id); this.run(m.id);
   },

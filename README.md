@@ -91,7 +91,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
-## What is new in version 4.16.1
+## What is new in version 4.17.0
 - 64 more official benefits in all emirates, each with its official link and the date it was checked. Groups: Fun, Shops, Car, Travel, Services.
 - "Help me get it" on every offer: one step at a time, read aloud, with the official page, parking near the place, and Himma.
 - "What is on today?" shows each reminder with Cancel (only that day) and Undo. Medicine has no Cancel button there.
@@ -287,8 +287,7 @@ python3 build.py
 node test/agent.test.mjs          # the server function, with every outside service mocked
 python3 test/smoke.py light       # the app without the agent (basic mode)
 python3 test/portrait_ui.py light # voice circle, simulated speech, graphics fallback and reduced motion
-python3 test/greeting_ui.py light # greeting, three choices, typing and stopping speech
-python3 test/himma_ui.py light    # agent launch, parking, the card guide, voice and consent
+python3 test/ask_ui.py light      # the Ask page: tasks, consent, looks, six languages
 python3 test/agent_ui.py light    # the app talking to a mocked agent
 python3 test/android_ui.py light  # the page as the Android app drives it (fake phone voice and mic)
 python3 test/board_ui.py light    # talk board and picture schedule
