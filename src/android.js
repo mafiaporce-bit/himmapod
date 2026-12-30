@@ -174,7 +174,7 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } if (phoneOnly) Speech.speak(text, f, reply); else Speech.nice(text, f, false, reply); },   // messages, names and numbers: only the phone's own voice
+    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
     async heard(text, fromTap) {
       if (!this.on) return; this.misses = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
@@ -204,7 +204,7 @@ if (InApp) (() => {
         // SMS: say it, let the phone send it (or ask for the permission), then say how it went
         Msg.pending = act; this.say(Msg.speech(last), async () => { Msg.pending = null; this.thinking = true; this.paint(); const r = await Msg.after(act); this.thinking = false; this.paint(); if (r) { Msg.post(r); UI.renderAsk(); } if (!this.on) return; if (r) tell(State.get().chat.slice(-1)[0]); else this.listen(); }, true, last); return;
       }
-      let reply = last ? last.text : t('rUnknown');
+      let reply = last ? Chat.words(last) : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
       const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next

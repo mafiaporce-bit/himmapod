@@ -1,5 +1,5 @@
 /* Himmapod — Parking Finder: accessible parking near the person or near a place, nearest first. One tap opens the navigation app.
-   Where it comes from (netlify/PARKING.md): OpenStreetMap, files Jim imports, families. Google's places only in their own list (Google's rules).
+   Where it comes from (netlify/PARKING.md): OpenStreetMap, files the owner imports, families. Google's places only in their own list (Google's rules).
    Two kinds, never mixed up: "bay" = the exact bay, "place" = a building or car park, NOT the exact bay.
    Nobody can see here if a space is free now, and the page says so. The position leaves the phone only rounded to about 100 m. */
 const PkI = (() => { const s = (d, v = '0 0 24 24') => `<svg viewBox="${v}" aria-hidden="true">${d}</svg>`; return {

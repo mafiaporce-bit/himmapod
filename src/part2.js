@@ -299,7 +299,7 @@ const Chat = {
     // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
     const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
-    return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(m.text + done) }; });
+    return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(this.words(m) + done) }; });
   },
   ask(text) { UI.go('ask'); $('#askInput').value = text; Act.send(); },
   /** the change that is waiting for a yes, if the last thing said was that question */
@@ -339,11 +339,19 @@ const Chat = {
       b.innerHTML = this.speechLabel(active);
     });
   },
+  /** an answer in words: the line, the short steps, the question. What is behind "More" is not read by itself. */
+  words(m) { return [m.text, ...P2.arr(m.steps).map((x, i) => `${i + 1}. ${x}.`), m.q].filter(Boolean).join(' '); },
+  /** the question sits big and right above the buttons. An older answer has it at the end of its text: then it is taken from there. */
+  cut(m) {
+    let text = String(m.text || ''), q = m.q || '';
+    if (!q && !m.local && !m.asks?.some(x => !x.done) && m.choices?.length) { const x = /^([\s\S]*?[.!…؟?\n])\s*([^.!?؟\n]{4,160}[?؟])\s*$/.exec(text); if (x) { text = x[1].trim(); q = x[2].trim(); } }
+    return { text, q };
+  },
   say(m, tapped) {
-    if (m.local) return Speech.speak(tapped ? m.say || m.text : Msg.speech(m), null, m);
-    if (!m.ai) return Speech.speak(m.text, null, m);
+    if (m.local) return Speech.nice(tapped ? m.say || m.text : Msg.speech(m), null, tapped, m);
+    if (!m.ai) return Speech.nice(m.text, null, tapped, m);
     const q = !tapped && m.asks?.find(x => !x.done);
-    return Speech.nice(q ? [m.text, t('msAskT'), q.text].join(' ') : m.text, null, tapped, m);
+    return Speech.nice(q ? [this.words(m), t('msAskT'), q.text].join(' ') : this.words(m), null, tapped, m);
   },
   saySoon(m) {
     const run = Speech.run;
@@ -355,18 +363,18 @@ const Chat = {
   },
   html(m, i) {
     if (m.role === 'me') return `<div class="msg me" dir="auto">${h(m.text)}</div>`;
-    const st = State.get(); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(m.text)}</span>`;
+    const st = State.get(), newest = i === st.chat.length - 1 && !Agent.busy, cut = this.cut(m); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(cut.text)}</span>`;
+    if (m.steps?.length) x += `<ol class="msgsteps">${m.steps.map(s => `<li dir="auto"><span>${h(s)}</span></li>`).join('')}</ol>`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
     (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     if (m.day) x += Day.html(m);
     P2.arr(m.posts).forEach(p => { x += Know.card(p); });
     P2.arr(m.parks).forEach((p, j) => { x += Park.chatCard(p, i, j); });
     (m.places || []).forEach((p, j) => { x += Places.card(p, `data-src="chat" data-i="${i}" data-j="${j}"`); });
-    (m.drafts || []).forEach((d, j) => {
-      const c = d.id ? st.contacts.find(k => k.id === d.id) : Msg.find(d.to);
-      x += `<div class="draft"><div class="to">${h(d.to ? t('draftFor', { to: d.to }) : t('draftAny'))}</div><div class="tx" dir="auto">${h(d.text)}</div>${d.wait ? '</div>' : `<div class="acts"><a class="btn sm ok" target="_blank" rel="noopener" href="https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}">${t('sendWa')}</a><button class="btn sm" data-act="draft-copy" data-i="${i}" data-j="${j}">${t('copy')}</button>${navigator.share ? `<button class="btn sm" data-act="draft-share" data-i="${i}" data-j="${j}">${t('share')}</button>` : ''}${d.id && c ? `<a class="btn sm" href="sms:${h(dial(c.phone))}?&body=${encodeURIComponent(d.text)}">${t('lostSms')}</a>` : ''}</div></div>`}`;
-    });
+    (m.drafts || []).forEach((d, j) => { x += Draft.html(d, { wait: d.wait, attr: `data-i="${i}" data-j="${j}"`, copy: 'draft-copy', newest: i === st.chat.length - 1 }); });
     if (m.tail) x += `<div style="margin-top:10px">${h(m.tail)}</div>`;
+    if (m.more) x += `<details class="msgmore"><summary>${h(t('msgMore'))}</summary><p dir="auto">${h(m.more)}</p></details>`;
+    if (cut.q) x += `<p class="msgq" dir="auto">${h(cut.q)}</p>`;
     // tap answers: only under the newest message, so old questions can't be answered by mistake
     if (m.choices && m.choices.length && i === st.chat.length - 1 && !Agent.busy) x += `<div class="choices" role="group" aria-label="${h(t('tapAnswer'))}">${m.choices.map((c, k) => `<button class="choice ${k === 0 ? 'first' : ''}" data-act="choice" data-text="${h(c)}" dir="auto">${h(c)}</button>`).join('')}</div>`;
     const acts = [];
@@ -374,6 +382,7 @@ const Chat = {
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}">${h(t('openIt'))}</button>`);
     const active = Speech.reply === m;
     if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
+    if (m.text && Natural.hides(this.words(m))) acts.push(`<button type="button" class="btn sm" data-act="msg-phone" data-i="${i}">${ICON.speak}<span>${h(t('spRead'))}</span></button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
@@ -381,6 +390,27 @@ const Chat = {
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
+/** the whole answer with the phone's own voice, for what may not leave the phone */
+Act['msg-phone'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (!m || window.Lock?.on) return; if (window.Hands?.on) window.Hands.stop(); if (Mic.active) Mic.listen(); Speech.stop(); Speech.speak(m.local ? Msg.speech(m) : Chat.words(m)); };
+/** A message to send looks like a chat: who it is for, "Not sent yet", the green bubble, and three small buttons in one row. The person always presses send in WhatsApp. */
+Object.assign(STR.en, { dfNot: 'Not sent yet', dfChange: 'Change', dfMore: 'More', msgMore: 'More about this', dfAny: 'Your message', dfTip: 'WhatsApp opens with the message ready. You press send.' });
+const Draft = {
+  WA: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+  link(d) { const c = d.id ? State.get().contacts.find(k => k.id === d.id) : Msg.find(d.to); return { c, href: `https://wa.me/${c ? P2.wa(c.phone) : ''}?text=${encodeURIComponent(d.text)}` }; },
+  html(d, o) {
+    const { c, href } = this.link(d), who = d.to || t('dfAny'), a = [];
+    if (!o.wait) {
+      a.push(`<a class="dfb wa" target="_blank" rel="noopener" href="${href}">${this.WA}<span>WhatsApp</span></a>`, `<button class="dfb" data-act="draft-edit" ${o.attr}>${h(t('dfChange'))}</button>`, `<button class="dfb" data-act="${o.copy}" ${o.attr}>${h(t('copy'))}</button>`);
+      if (d.id && c) a.push(`<a class="dfb" href="sms:${h(dial(c.phone))}?&body=${encodeURIComponent(d.text)}">${h(t('lostSms'))}</a>`);
+    }
+    return `<div class="draft df"><div class="dfto"><i aria-hidden="true">${h([...who][0].toUpperCase())}</i><span><b dir="auto">${h(who)}</b><small>${h(t('dfNot'))}</small></span></div><div class="tx" dir="auto">${h(d.text)}</div>${a.length ? `<div class="dfa">${a.join('')}</div><p class="dfn">${h(t('dfTip'))}</p>` : ''}</div>`;
+  },
+};
+Act['draft-edit'] = (el) => {
+  const job = el.dataset.id ? Mission.get(el.dataset.id) : null, m = job || State.get().chat[+el.dataset.i], j = +el.dataset.j, d = m?.drafts?.[j]; if (!d) return;
+  const back = () => { if (job) setTimeout(() => Mission.sheet(job.id), 290); };
+  UI.sheet(t('dfChange'), `<textarea id="dfText" class="input" rows="8" dir="auto" maxlength="1500" aria-label="${h(t('dfAny'))}">${h(d.text)}</textarea>`, [{ label: t('cancel'), onClick: back }, { label: t('save'), cls: 'primary', onClick: () => { const v = $('#dfText').value.trim(); if (!v) return false; const x = (job ? Mission.get(job.id) : m)?.drafts?.[j]; if (x) { x.text = v; State.save(); if (UI.tab === 'ask') UI.renderAsk(); } back(); } }]);
+};
 Act['msg-speak'] = (el) => {
   const m = State.get().chat[+el.dataset.i];
   if (!m || m.role !== 'bot' || window.Lock?.on) return;
@@ -426,9 +456,9 @@ Act['send'] = async () => {
   if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
-    const res = await Agent.call({ task: 'chat', message: text, history: Chat.history(), context: Agent.context() });
+    const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
-    const msg = { role: 'bot', ai: true, text: [P2.str(res.message, 1500), ...P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300))].filter(Boolean).join('\n\n') || t('aiFail'), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
+    const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
     if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;

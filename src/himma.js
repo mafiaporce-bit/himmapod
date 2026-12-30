@@ -360,7 +360,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : first ? t('hmAbout') : $('#hmAgent .hm-copy')?.innerText;
     if (!message) return;
     {
-      Speech.speak(message);
+      Speech.himma(message);
       if (!pending && !Task.step) playIntro();
     }
   }
@@ -442,7 +442,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const copy = $('#hmAgent .hm-copy');
     copy.tabIndex = -1; copy.focus({preventScroll:true});
     const message = prompt.title + ' ' + prompt.question;
-    if (speak && !window.Hands?.on && !Quiet.on) Speech.speak(message);
+    if (speak && !window.Hands?.on && !Quiet.on) Speech.himma(message);
     return { himma: message };
   }
   function offerPage(key, voice) {
@@ -459,7 +459,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       if (!HimmaActions.accept(key)) UI.toast(t('sfOld'));
     } else {
       $('#bigMic').focus({preventScroll:true});
-      if (voice && !window.Hands?.on && !Quiet.on) Speech.speak(t('hmElse'));
+      if (voice && !window.Hands?.on && !Quiet.on) Speech.himma(t('hmElse'));
     }
     return { himma: t('hmElse') };
   }

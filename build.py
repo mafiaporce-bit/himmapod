@@ -60,12 +60,18 @@ js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy
 # The same offline voice control and opening sound go into the website and Android WebView.
 for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css", "magic.css", "welcome.css", "person.css", "day.css"):
     css += "\n" + (SRC / sheet).read_text()
+# 5.0: one file for each new part, loaded last and in this order
+NEW = ("neat", "check", "openapps", "codes", "tiles", "aurora", "cube", "hand", "start", "intro")
+for name in NEW:
+    if (SRC / (name + ".css")).exists(): css += "\n" + (SRC / (name + ".css")).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.
 for name in ("routine", "needs", "day", "feelings", "hurt", "people"):
     img = (SRC / "art" / (name + ".webp")).read_bytes()
     css += f'\n.paper-art.pa-{name}{{background-image:url(data:image/webp;base64,{base64.b64encode(img).decode()})}}'
 for source in ("himma-actions.js", "himma-face.js", "task.js", "smalltalk.js", "himma.js", "welcome.js", "parking-voice.js", "quiet.js", "magic.js", "look-art.js", "look.js", "person.js"):
     js += f"\n/* ================= {source} ================= */\n" + (SRC / source).read_text()
+for name in NEW:
+    if (SRC / (name + ".js")).exists(): js += f"\n/* ================= {name}.js ================= */\n" + (SRC / (name + ".js")).read_text()
 for asset, mime in [("himma-intro.mp3", "audio/mpeg"), ("himma-reply.mp3", "audio/mpeg")]:
     uri = f"data:{mime};base64," + base64.b64encode((SRC / asset).read_bytes()).decode()
     js = js.replace("@@" + asset + "@@", uri)

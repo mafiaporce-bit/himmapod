@@ -306,4 +306,4 @@ python3 test/mission_ui.py light  # jobs: the agent loop, approvals, undo, the d
 npm test                          # the seven server test files
 ```
 
-Copyright © 2026 Jim Porce Sumicad. All rights reserved. Developed by **JPSums**
+Developed by **JPSums**

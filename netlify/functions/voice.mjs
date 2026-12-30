@@ -11,7 +11,7 @@
 //   POST /api/voice { text, lang: en|ar }    → audio/mpeg
 //
 // Settings: ELEVENLABS_API_KEY; optional ELEVENLABS_VOICE_EN, ELEVENLABS_VOICE_AR (voice ids), ELEVENLABS_MODEL,
-//           VOICE_CHARS_PER_DAY (default 12000 letters a day for everyone together, so the plan is not used up by surprise).
+//           VOICE_CHARS_PER_DAY (default 40000 letters a day for everyone together, so the plan is not used up by surprise).
 // Nothing is stored or logged here. ElevenLabs keeps its own history of the texts, as its plan allows.
 import { env, json, cors as corsFor, gate, burst, daily, num, spend } from '../lib/guard.mjs';
 
@@ -35,7 +35,7 @@ export default async (req) => {
   const text = String((b && b.text) || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim(); const lang = b && b.lang === 'ar' ? 'ar' : 'en';
   if (!text) return json(400, { ok: false, error: 'Nothing to say' }, c); if (text.length > MAX_TEXT) return json(413, { ok: false, error: 'Text too long' }, c);
   { const over = await daily(req, 'voice', num('VOICE_DAILY_PER_IP', 200), 0, c); if (over) return over; }
-  if (!(await spend('voice-chars', text.length, num('VOICE_CHARS_PER_DAY', 12000)))) return json(429, { ok: false, error: 'The natural voice has reached its limit for today.' }, c);
+  if (!(await spend('voice-chars', text.length, num('VOICE_CHARS_PER_DAY', 40000)))) return json(429, { ok: false, error: 'The natural voice has reached its limit for today.' }, c);
   const own = env(lang === 'ar' ? 'ELEVENLABS_VOICE_AR' : 'ELEVENLABS_VOICE_EN').trim(); const voice = ID.test(own) ? own : VOICES[lang];
   try {
     const r = await (dg ? (fetchOverride || fetch)('https://api.deepgram.com/v1/speak?model=aura-2-thalia-en&encoding=mp3&bit_rate=48000&mip_opt_out=true', { method: 'POST', headers: { authorization: 'Token ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(20000) })

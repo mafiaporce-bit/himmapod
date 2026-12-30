@@ -225,7 +225,7 @@ const Mission = {
           const seen = !!$('#msView'); const ok = this.asked === id && await Agent.ensureConsent(); this.asked = ''; m = this.get(id); if (!m || m.status !== 'running') return;
           if (!ok) { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); if (seen && !UI.sheetOpen) setTimeout(() => { if (!UI.sheetOpen) this.open(id); }, 0); break; } if (seen && !UI.sheetOpen) this.open(id);
         }
-        const res = await Agent.call({ task: 'mission', mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
+        const res = await Agent.call({ task: 'mission', v: 2, mode: m.mode, goal: m.mode === 'goal' ? m.goal : '', trail: m.trail, context: this.context(m) }, 70000);
         m = this.get(id); if (!m || m.status !== 'running') return;
         if (res.done || m.trail.length >= this.MAX_ROUNDS + 1) { this.finish(m, res.final || {}); break; }
         const calls = P2.arr(res.calls).filter(cl => cl && [...this.LOOK, ...this.WRITE].includes(cl.name) && cl.input && typeof cl.input === 'object' && !Array.isArray(cl.input)).slice(0, 6).map(cl => ({ name: cl.name, input: cl.input }));
