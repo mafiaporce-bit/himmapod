@@ -23,6 +23,7 @@ try:
         shot(p, "01-onboard")
         # 5.0: short pages (start.js): name, look, what to turn on, ready. Who Himma helps is asked later on Today.
         p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
+        assert p.locator("[data-act=hr-eng]").count() == 4, "5.4: the language and My English come first"; shot(p, "02-language"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         p.fill("#obU", "Mariam"); shot(p, "02-name"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         shot(p, "03-look"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         p.click("[data-act=ob-big]"); p.wait_for_timeout(150); shot(p, "04-turn-on"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
