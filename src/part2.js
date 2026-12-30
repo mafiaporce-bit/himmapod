@@ -146,10 +146,18 @@ const Agent = {
     if (payload.task !== 'places' && !State.get().settings.aiConsent) { const e = new Error('consent'); e.noConsent = true; throw e; }
     payload = hideDeep(payload);
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
+    const onLine = this.onLine; this.onLine = null; if (onLine) payload.stream = true;   // the answer while it is being written (flow.js)
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
-    let j = null; try { j = await r.json(); } catch (e) { }
-    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.status; err.server = !!(j && j.error); if (j && j.limit) Object.assign(err, { limit: j.limit, max: j.max, shared: j.shared === true }); throw err; }
+    let j = null; try { j = onLine && /ndjson/.test(r.headers.get('content-type') || '') ? await this.lines(r, onLine, ms) : await r.json(); } catch (e) { }
+    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.ok && j && j.status || r.status; err.server = !!(j && j.error); if (j && j.limit) Object.assign(err, { limit: j.limit, max: j.max, shared: j.shared === true }); throw err; }
     return j;
+  },
+  /** one JSON object in each line; the last one is the whole answer */
+  async lines(r, onLine, ms) {
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', last = null; const tm = setTimeout(() => rd.cancel().catch(() => { }), ms);
+    const one = x => { if (!x.trim()) return; let o; try { o = JSON.parse(x); } catch (e) { return; } if ('ok' in o) last = o; else try { onLine(o); } catch (e) { console.warn('line', e); } };
+    try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { one(buf.slice(0, k)); buf = buf.slice(k + 1); } } one(buf); } finally { clearTimeout(tm); }
+    return last;
   },
   /** One-time consent before any personal detail leaves the phone. */
   ensureConsent() {
@@ -354,6 +362,7 @@ const Chat = {
     return Speech.nice(q ? [this.words(m), t('msAskT'), q.text].join(' ') : this.words(m), null, tapped, m);
   },
   saySoon(m) {
+    if (Flow.on) { if (UI.tab !== 'ask' || document.hidden || window.Lock?.on || $('#ecard').classList.contains('show')) return Flow.off(); return this.say(m, false); }   // she has already started
     const run = Speech.run;
     setTimeout(() => {
       if (run !== Speech.run || UI.tab !== 'ask' || Himma.front || window.Lock?.on || $('#ecard').classList.contains('show')) return;
@@ -436,7 +445,7 @@ Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
-  const voice = Chat.voice; Chat.voice = false;
+  const voice = Chat.voice, talk = voice || !!window.Hands?.on; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
   inp.value = ''; inp.style.height = 'auto'; const st = State.get();
   // Emergencies never wait: not for the network, and not for an answer that is still coming.
@@ -452,12 +461,12 @@ Act['send'] = async () => {
   if (small) { Chat.push({ role: 'me', local: true, text }); const m = { ...small, local: true }; Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(m); return; }
   Chat.push({ role: 'me', text });
   UI.renderAsk();
-  Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said())]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
+  Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said(), Flow.wait(text))]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
   let useAI = health === 'online'; if (useAI) useAI = await Agent.ensureConsent();
   if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
-    const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
+    Agent.onLine = Flow.open(talk); const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
     const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
     if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
@@ -471,7 +480,7 @@ Act['send'] = async () => {
     const r = Ask.route(text), msg = { role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go };
     Chat.push(msg);
     if (voice && r.go !== 'open-ecard') Chat.saySoon(msg);
-  } finally { Agent.busy = false; UI.render(); }
+  } finally { Agent.busy = false; Flow.early = ''; UI.render(); }
 };
 
 UI.renderAsk = function () {
@@ -481,7 +490,7 @@ UI.renderAsk = function () {
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
   $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
-    + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
+    + (!Agent.busy ? '' : `<div class="msg bot" role="status" dir="auto">${Flow.early ? `<span>${h(Flow.early)}</span> ` : ''}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>${Flow.early ? '' : ` <span class="small">${h(t('thinking'))}</span>`}</div>`);
   if (UI.tab === 'ask' && st.chat.length) setTimeout(() => {
     Himma.revealReply();
   }, 30);

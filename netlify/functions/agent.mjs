@@ -8,6 +8,7 @@
 // Environment variables (Netlify → Site configuration → Environment variables):
 //   ANTHROPIC_API_KEY     required for chat, explain_letter and benefits_plan
 //   ANTHROPIC_MODEL       optional, default "claude-sonnet-5-6"
+//   ANTHROPIC_FAST_MODEL  optional, default "claude-haiku-5-5" for simple questions; "off" = always ANTHROPIC_MODEL
 //   AGENT_ACCESS_CODE     strongly recommended; the app must send the same code (Family → AI agent).
 //                         Without it only browser requests from this site / the Android app are accepted,
 //                         which a script can fake, so set it to protect your API credit.
@@ -24,6 +25,7 @@ import { env, json, cors as corsFor, gate, burst, daily, num } from '../lib/guar
 import { who, countTask } from '../lib/codes.mjs';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-6'; const FALLBACK_MODEL = 'claude-sonnet-5-5';   // used only if the key cannot use the default model yet
+const FAST_MODEL = 'claude-haiku-5-5';   // simple questions in the talk. ANTHROPIC_FAST_MODEL changes it, "off" switches it off
 const MAX_BODY = 5_500_000;
 const TASKS = new Set(['chat', 'explain_letter', 'benefits_plan', 'places', 'mission', 'share_post']);
 const UA = 'HimmapodApp/1.0 (accessibility assistant; contact via app owner)';
@@ -301,15 +303,39 @@ async function fetchT(url, opts = {}, ms = 8000) { const c = new AbortController
 
 // Netlify stops a function after 60 seconds, so every request works against a 50-second budget.
 const BUDGET_MS = 50000;
-async function callClaude({ apiKey, model, system, messages, tools, toolChoice, maxTokens = 4000, effort = 'low', deadline }) {
+/** Claude's answer while it is being written (server-sent events), put together to the same object as a normal answer.
+    onText gets the whole text so far. Thinking parts stay in it, because the next round of a tool needs them. */
+async function readStream(r, onText) {
+  const out = { content: [], stop_reason: null }, dec = new TextDecoder(); let buf = '', text = '';
+  const one = (line) => {
+    if (!line.startsWith('data:')) return; let e; try { e = JSON.parse(line.slice(5)); } catch (x) { return; }
+    if (e.type === 'error') { const x = new Error((e.error && e.error.message) || 'AI service error'); x.status = e.error && e.error.type === 'rate_limit_error' ? 429 : 502; throw x; }
+    if (e.type === 'content_block_start') { out.content[e.index] = { ...e.content_block }; if (e.content_block.type === 'tool_use') out.content[e.index]._j = ''; }
+    else if (e.type === 'content_block_delta') { const b = out.content[e.index], d = e.delta; if (!b) return;
+      if (d.type === 'text_delta') { b.text = (b.text || '') + d.text; text += d.text; onText(text); } else if (d.type === 'input_json_delta') b._j += d.partial_json; else if (d.type === 'thinking_delta') b.thinking = (b.thinking || '') + d.thinking; else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature; }
+    else if (e.type === 'content_block_stop') { const b = out.content[e.index]; if (b && b._j !== undefined) { try { b.input = b._j ? JSON.parse(b._j) : {}; } catch (x) { b.input = {}; } delete b._j; } }
+    else if (e.type === 'message_delta' && e.delta && e.delta.stop_reason) out.stop_reason = e.delta.stop_reason;
+  };
+  for await (const chunk of r.body) { buf += dec.decode(chunk, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { one(buf.slice(0, k).trim()); buf = buf.slice(k + 1); } }
+  one(buf.trim()); out.content = out.content.filter(Boolean); if (!out.stop_reason) { const x = new Error('The AI service stopped in the middle.'); x.status = 502; throw x; } return out;
+}
+/** the finished "message" of an answer that is still being written, or '' */
+export function readyMessage(text) { const m = /^\s*(?:```(?:json)?\s*)?\{\s*"message"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(text); if (!m) return ''; try { return JSON.parse(m[1]).trim(); } catch (e) { return ''; } }
+/** a simple question for the quick model: short, English, and not a job, an official rule, money, health, danger or a feeling that needs care.
+    The words before count too, so "Yes" or "Saturday" in the middle of a plan stays with the strong model. */
+const JOB = /\b(add|remind\w*|plan(?:ning)?|schedul\w*|book\w*|move|chang\w*|cancel\w*|delet\w*|remov\w*|stop|skip\w*|mark|set|sav\w*|writ\w*|draft\w*|send|messag\w*|tell|letter|report|find|search|near\w*|where|park\w*|visit\w*|trip|route|way to|clinic|hospital|doctor|emergenc\w*|hurt\w*|pain\w*|sick|fever|seizure\w*|breath\w*|medic\w*|dose\w*|pill\w*|allerg\w*|water|pool|fee|fees|cost\w*|price\w*|how much|pay\w*|money|apply\w*|renew\w*|expir\w*|eligib\w*|cards?|permit\w*|benefit\w*|offer\w*|discount\w*|law|legal|rules?|visa|therap\w*|diagnos\w*|autis\w*|sad|scared|afraid|cry\w*|angry|alone|tired|stress\w*|die|dying|kill|suicid\w*|hopeless|abus\w*|hit|unsafe)\b/i;
+export const simple = (message, history, lang) => lang === 'en' && message.length <= 160 && !/[^\u0000-\u024f\u2000-\u206f\u{1f000}-\u{1ffff}]/u.test(message) && !JOB.test(message) && !(Array.isArray(history) ? history.slice(-3) : []).some(m => m && JOB.test(String(m.text || '')));
+
+async function callClaude({ apiKey, model, system, messages, tools, toolChoice, maxTokens = 4000, effort = 'low', deadline, cache, onText }) {
   const left = (deadline || Date.now() + BUDGET_MS) - Date.now();
   if (left < 4000) { const e = new Error('The AI service took too long to answer.'); e.name = 'AbortError'; throw e; }
   // Sonnet 5.x always thinks first and thinking counts toward max_tokens, so the limits leave room for it; low effort keeps talking fast
-  const body = { model, max_tokens: maxTokens, system, messages }; if (/^claude-(sonnet|opus|fable)-5-[56]/.test(model)) body.output_config = { effort };
+  const body = { model, max_tokens: maxTokens, system: cache ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] : system, messages, ...(onText ? { stream: true } : {}) }; if (/^claude-(?:(?:sonnet|opus|fable)-5-[56]|haiku-5-5)/.test(model)) body.output_config = { effort };
   if (tools) { body.tools = tools; if (toolChoice) body.tool_choice = toolChoice; }
   const r = await fetchT(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(body) }, left);
+  if (r.ok && onText && (r.headers.get('content-type') || '').includes('event-stream')) return readStream(r, onText);
   const data = await r.json().catch(() => ({}));
-  if (r.status === 404 && model === DEFAULT_MODEL) return callClaude({ apiKey, model: FALLBACK_MODEL, system, messages, tools, toolChoice, maxTokens, effort, deadline });
+  if (r.status === 404 && model === DEFAULT_MODEL) return callClaude({ apiKey, model: FALLBACK_MODEL, system, messages, tools, toolChoice, maxTokens, effort, deadline, cache, onText });
   if (!r.ok) { const err = new Error((data && data.error && data.error.message) || `AI service error ${r.status}`); err.status = r.status; throw err; }
   return data;
 }
@@ -353,13 +379,15 @@ async function findPlaces(query, lang) {
 }
 
 /* ------------------------------------------------------------ agent loop */
-async function runChat({ apiKey, model, messages, lang, deadline, short }) {
+async function runChat({ apiKey, model, messages, lang, deadline, short, tellMe }) {
+  const onText = tellMe ? (x) => { const m = readyMessage(x); if (m) tellMe({ say: m }); } : undefined;
   const found = []; const ROUNDS = 3;
   for (let round = 0; round < ROUNDS; round++) {
     const last = round === ROUNDS - 1 || deadline - Date.now() < 22000;
-    const data = await callClaude({ apiKey, model, system: short ? CHAT + SHORT : CHAT, messages, tools: TOOLS, toolChoice: last ? { type: 'none' } : undefined, maxTokens: 5000, deadline });
+    const data = await callClaude({ apiKey, model, system: short ? CHAT + SHORT : CHAT, messages, tools: TOOLS, toolChoice: last ? { type: 'none' } : undefined, maxTokens: 5000, deadline, cache: short, onText });
     const uses = (data.content || []).filter(c => c.type === 'tool_use');
     if (!last && data.stop_reason === 'tool_use' && uses.length) {
+      if (tellMe) tellMe({ doing: 'look' });
       messages.push({ role: 'assistant', content: data.content });
       const results = [];
       for (const u of uses) {
@@ -411,7 +439,17 @@ export default async (req) => {
   const lang = ctx.lang === 'ar' ? 'ar' : 'en';
   const ctxText = `CONTEXT (JSON):\n${JSON.stringify(ctx).slice(0, 40000)}`;
 
-  const deadline = Date.now() + BUDGET_MS;
+  // a newer app reads the answer while it is being written: one JSON object in each line. { say } is her sentence, the last line is the whole answer.
+  if (body.stream === true && task === 'chat' && apiKey && String(body.message || '')) {
+    const enc = new TextEncoder();
+    return new Response(new ReadableStream({ async start(ctl) {
+      let told = ''; const line = (o) => { try { ctl.enqueue(enc.encode(JSON.stringify(o) + '\n')); } catch (e) { } };
+      const r = await work((x) => { if (x.say) { if (told) return; told = x.say; } line(x); }); line({ ...(await r.json()), status: r.status }); try { ctl.close(); } catch (e) { }
+    } }), { status: 200, headers: { ...c, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+  }
+  return work();
+  async function work(tellMe) {
+  const deadline = Date.now() + (tellMe ? 28000 : BUDGET_MS);
   try {
     if (task === 'places') { const places = await findPlaces(body.query, lang); return json(200, { ok: true, places }, c); }
     if (!apiKey) return json(500, { ok: false, error: 'ANTHROPIC_API_KEY is not set on the Netlify site.' }, c);
@@ -423,14 +461,16 @@ export default async (req) => {
       while (messages.length && messages[0].role === 'assistant') messages.shift();
       let earlier = ''; if (messages.length && messages[messages.length - 1].role === 'user') earlier = messages.pop().content;
       messages.push({ role: 'user', content: `${earlier ? `EARLIER FROM THE PERSON:\n${earlier}\n\n` : ''}THE PERSON SAYS:\n${message}\n\n${ctxText}\n\nReply with the JSON object only.` });
-      const short = body.v >= 2, out = await runChat({ apiKey, model, messages, lang, deadline, short });
+      const short = body.v >= 2, fast = env('ANTHROPIC_FAST_MODEL') || FAST_MODEL, quick = tellMe && short && fast !== 'off' && simple(message, body.history, ctx.lang); let used = quick ? fast : model, out;
+      try { out = await runChat({ apiKey, model: used, messages: messages.slice(), lang, deadline, short, tellMe }); if (quick && !extractJSON(out.text)) throw new Error('not clean'); }
+      catch (e) { if (!quick || e.status === 401 || e.status === 429) throw e; used = model; out = await runChat({ apiKey, model, messages, lang, deadline, short, tellMe }); }   // the quick model could not do it: the strong one
       let parsed = extractJSON(out.text);
       if (!parsed) parsed = { message: out.text.slice(0, 1200) || (lang === 'ar' ? 'عذراً، لم أستطع إكمال ذلك.' : 'Sorry, I could not finish that.'), actions: [] };
       const seen = new Set(); const places = out.found.filter(p => { const k = (p.name + '|' + p.address).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
       // an older app would add it: medicine is never added by the AI
       const all = (Array.isArray(parsed.actions) ? parsed.actions : []).filter(a => a && typeof a === 'object').slice(0, 12); const actions = all.filter(a => !(a.type === 'add_reminder' && String(a.kind || '').trim().toLowerCase() === 'medicine'));
       const noMed = actions.length < all.length ? (lang === 'ar' ? ' لا أضيف الأدوية أبداً. يرجى إضافتها بنفسك في خطتي.' : ' I never add medicine. Please add it yourself in My plan.') : '';
-      return json(200, { ok: true, message: String(parsed.message || '') + noMed, actions, questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], choices: (Array.isArray(parsed.choices) ? parsed.choices : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4), places, model, ...(short ? { steps: (Array.isArray(parsed.steps) ? parsed.steps : []).map(x => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 4), more: String(parsed.more || '').trim().slice(0, 900) } : {}) }, c);
+      return json(200, { ok: true, message: String(parsed.message || '') + noMed, actions, questions: Array.isArray(parsed.questions) ? parsed.questions.slice(0, 2) : [], choices: (Array.isArray(parsed.choices) ? parsed.choices : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4), places, model: used, ...(short ? { steps: (Array.isArray(parsed.steps) ? parsed.steps : []).map(x => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 4), more: String(parsed.more || '').trim().slice(0, 900) } : {}) }, c);
     }
 
 
@@ -443,7 +483,7 @@ export default async (req) => {
       const last = trail.length >= M_ROUNDS - 1;
       // these models cannot be forced to use one tool, so the last step asks for it in words
       if (last) { const m = messages[messages.length - 1]; const note = { type: 'text', text: 'This was the last step. Do not use any other tool. Call finish_mission now with what was done and what the family still has to do.' }; m.content = Array.isArray(m.content) ? [...m.content, note] : [{ type: 'text', text: m.content }, note]; }
-      const data = await callClaude({ apiKey, model, system: body.v >= 2 ? MISSION + SHORT_JOB : MISSION, messages, tools: M_TOOLS.filter(x => (ctx.app || x.name !== 'find_offers') && (ctx.community === true || x.name !== 'find_community')), toolChoice: { type: 'auto' }, maxTokens: 8000, effort: 'medium', deadline });
+      const data = await callClaude({ apiKey, model, system: body.v >= 2 ? MISSION + SHORT_JOB : MISSION, cache: body.v >= 2, messages, tools: M_TOOLS.filter(x => (ctx.app || x.name !== 'find_offers') && (ctx.community === true || x.name !== 'find_community')), toolChoice: { type: 'auto' }, maxTokens: 8000, effort: 'medium', deadline });
       const uses = (data.content || []).filter(x => x.type === 'tool_use' && M_NAMES.has(x.name));
       const fin = uses.find(x => x.name === 'finish_mission');
       const say = textOf(data).trim().slice(0, 600);
@@ -485,6 +525,7 @@ export default async (req) => {
     const status = e.status === 429 ? 429 : 502;
     const msg = e.status === 401 ? 'The ANTHROPIC_API_KEY on Netlify is not valid.' : e.status === 429 ? 'The AI service is busy. Try again in a moment.' : e.name === 'AbortError' ? 'The AI service took too long to answer.' : (e.message || 'Agent failed');
     return json(e.status === 401 ? 500 : status, { ok: false, error: msg }, c);
+  }
   }
 };
 

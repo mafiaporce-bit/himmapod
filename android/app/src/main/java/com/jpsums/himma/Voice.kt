@@ -3,8 +3,13 @@ package com.jpsums.himma
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.media.ToneGenerator
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
@@ -22,6 +27,7 @@ import android.speech.tts.UtteranceProgressListener
 import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * The phone's own voice (Android text-to-speech) and ears (Android speech recognition).
@@ -165,7 +171,72 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     /** A short beep so someone who can't see knows Himma is listening now. */
     fun beep() { try { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 140) } catch (_: Exception) { } }
 
+    /* ---------- talking over her ----------
+       While she speaks, the microphone only measures how loud it is, with the echo canceller of the phone. A voice that is clearly
+       louder than what is left of her own voice, for about a quarter of a second, is told to the page (HimmaNative.onVoice).
+       Nothing is recorded, kept or sent. careful = how often it was wrong before. */
+    @Volatile private var earsGen = 0
+    private var earsThread: Thread? = null
+
+    fun earsStart(careful: Int) {
+        if (listening || earsThread?.isAlive == true) return
+        if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        WakeWordService.current?.let { it.bargeStop(); it.pause() }
+        val my = ++earsGen
+        earsThread = Thread { try { earsLoop(my, careful.coerceIn(0, 3)) } catch (_: Throwable) { } }.also { it.isDaemon = true; it.start() }
+    }
+
+    /** Waits a moment until the microphone is free for the speech recognizer. */
+    fun earsStop() {
+        earsGen++
+        val t = earsThread ?: return
+        earsThread = null
+        try { t.join(300) } catch (_: Exception) { }
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun earsLoop(my: Int, careful: Int) {
+        val size = maxOf(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 3200)
+        val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+        var echo: AcousticEchoCanceler? = null
+        var noise: NoiseSuppressor? = null
+        try {
+            if (mic.state != AudioRecord.STATE_INITIALIZED || !AcousticEchoCanceler.isAvailable()) return   // without it she would hear herself
+            echo = AcousticEchoCanceler.create(mic.audioSessionId)?.also { it.enabled = true } ?: return
+            try { if (NoiseSuppressor.isAvailable()) noise = NoiseSuppressor.create(mic.audioSessionId)?.also { it.enabled = true } } catch (_: Throwable) { }
+            mic.startRecording()
+            val buf = ShortArray(320)                 // a fiftieth of a second
+            val floor = 700.0 * (1 + careful * 0.8)
+            val times = 3.2 * (1 + careful * 0.5)
+            var usual = 0.0                           // how loud it normally is while she speaks
+            var frames = 0
+            var hits = 0
+            while (my == earsGen) {
+                val n = mic.read(buf, 0, buf.size)
+                if (n < 0) break
+                if (n == 0) continue
+                var sum = 0.0
+                for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
+                val loud = sqrt(sum / n)
+                frames++
+                if (frames <= 25) { usual = maxOf(usual * 0.9, loud); continue }   // the first half second: learn
+                if (loud > maxOf(floor, usual * times)) hits += 1
+                else { hits = maxOf(0, hits - 2); usual += (loud - usual) * 0.03 }
+                if (hits >= 12) {
+                    if (my == earsGen) act.runOnUiThread { if (my == earsGen) act.js("HimmaNative.onVoice && HimmaNative.onVoice()") }
+                    return
+                }
+            }
+        } finally {
+            try { mic.stop() } catch (_: Exception) { }
+            try { echo?.release() } catch (_: Exception) { }
+            try { noise?.release() } catch (_: Exception) { }
+            try { mic.release() } catch (_: Exception) { }
+        }
+    }
+
     fun listen(lang: String) {
+        earsStop()
         kept = ""; partial = ""; talkLang = lang
         try { startListening(lang, !online()) } catch (_: Exception) {
             listening = false
@@ -321,6 +392,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
     }
 
     fun destroy() {
+        earsStop()
         hush(false)
         try { tts?.shutdown() } catch (_: Exception) { }
         try { rec?.destroy() } catch (_: Exception) { }

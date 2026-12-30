@@ -231,7 +231,7 @@ const Speech = {
    NEVER cut a person off: "finished" means that the VOICE was quiet for PAUSE (3 seconds, or 5 or 8 in Settings), not only that no new
    words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more. */
 const Wait = {
-  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [],
+  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [], call: false,
   /** quiet seconds after a finished sentence: 1 = quick, like a phone call. 5 and 8 (and 3, chosen after 5.0) are for people who speak slowly. */
   get PAUSE() { const S = State.get()?.settings || {}, n = S.micPause; return (n === 5 || n === 8 || n === 3 && S.micPauseV === 2 ? n : 1) * 1000; },
   OPEN: /(?:^| )(?:and|or|but|so|because|cause|to|the|a|an|my|our|his|her|your|for|with|at|in|on|of|from|about|i|we|he|she|they|is|are|am|was|um+|uh+|er+|hmm+|like|then|if|when|that|want|need|would|can|could|please|و|او|أو|لان|لأن|الى|إلى|في|من|مع|على|عن|ان|أن|يعني|اريد|أريد|اور|یا|لیکن|کیونکہ|کو|میں|سے|کا|کی|और|या|लेकिन|क्योंकि|को|में|से|का|की|at|o|pero|kasi|sa|ng|ang|para|gusto|എന്നിട്ട്|പിന്നെ|കാരണം|എനിക്ക്)$/u,
@@ -248,7 +248,7 @@ const Wait = {
     this.last.push([n, level]); while (this.last.length && n - this.last[0][0] > 900) this.last.shift();
     if (level >= 3 && level >= this.floor + 2.500 && level >= this.near - 1.500) this.loud = n;
   },
-  get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
+  get ms() { const n = State.get()?.settings.micWait; return Math.max([10, 15, 30].includes(n) ? n : 10, this.call ? 20 : 0) * 1000; },   // in the middle of a talk she stays with the person longer
   /** send = the person has stopped talking. expire = nobody spoke. */
   start(send, expire) {
     this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = this.loud = this.near = 0; this.floor = null; this.last = []; this.text = '';

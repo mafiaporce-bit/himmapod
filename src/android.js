@@ -161,7 +161,7 @@ if (InApp) (() => {
   const Hands = {
     on: false, misses: 0, bar: null,
     start() {
-      if (this.on) return; this.on = true; this.misses = 0;
+      if (this.on) return; this.on = true; this.misses = 0; Wait.call = false; Flow.warm();
       if (UI.sheetOpen) UI.closeSheet();
       if (UI.tab !== 'ask') UI.go('ask');
       this.paint(); this.listen();
@@ -176,7 +176,7 @@ if (InApp) (() => {
     },
     say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
     async heard(text, fromTap) {
-      if (!this.on) return; this.misses = 0;
+      if (!this.on) return; this.misses = 0; Wait.call = true;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
@@ -214,9 +214,17 @@ if (InApp) (() => {
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
     cutIn() { Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
-    ears() { const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return; this.open = want; try { if (want) Native.bargeStart && Native.bargeStart(); else Native.bargeStop && Native.bargeStop(); } catch (e) { } },
+    ears() {
+      const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return;
+      // any voice that is louder than her own echo (Voice.kt). Two false alarms: only the words "stop", "wait" and "cancel" then.
+      const any = typeof Native.earsStart === 'function' && this.false_ < 2 && State.get().settings.cutIn !== false; if (want && any && !Speech.voicing) return;   // it learns how loud she is, so she must be heard first
+      this.open = want;
+      try {
+        if (want) { this.any = any; if (any) Native.earsStart(this.false_); else if (Native.bargeStart) Native.bargeStart(); } else { if (this.any) Native.earsStop(); else if (Native.bargeStop) Native.bargeStop(); }
+      } catch (e) { } },
+    false_: 0,
     stop() {
-      const was = this.on; this.on = false; this.thinking = false;
+      const was = this.on; this.on = false; this.thinking = false; Wait.call = false; Flow.off();
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
       if (Speech.speaking || Speech.reply) Speech.stop();
@@ -239,6 +247,12 @@ if (InApp) (() => {
     },
   };
   window.Hands = Hands;
+  { const c = Speech.cue; Speech.cue = function (kind) { const v = c.apply(this, arguments); if (kind === 'start') setTimeout(() => Hands.ears(), 0); return v; }; }
+  /** a voice while she talks: she is quiet at once and listens. No words after it: it was not a voice for her, be less sensitive. */
+  HimmaNative.onVoice = () => {
+    if (!Hands.on || !Speech.speaking) return; if (!Speech.voicing) { Hands.open = false; Hands.ears(); return; }   // she has not started to talk yet
+    const wasBusy = Hands.thinking; Hands.cutIn(); if (wasBusy) return; const at = Date.now(), look = setInterval(() => { if (Mic._w) { clearInterval(look); Hands.false_ = 0; } else if (Date.now() - at > 5000 || !Hands.on) { clearInterval(look); if (Hands.on) Hands.false_++; } }, 250);
+  };
   HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said

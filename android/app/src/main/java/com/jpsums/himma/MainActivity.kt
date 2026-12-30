@@ -415,6 +415,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        voice.earsStop()
         inForeground = false
         // another app or a call: the microphone closes. A short pause while the screen wakes up ("Hey Himma") does not count.
         web.postDelayed({ if (!inForeground && !gone && voice.listening) { voice.stopListening(); js("HimmaNative.onListenEnd('closed')") } }, 900)

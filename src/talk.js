@@ -27,7 +27,7 @@ const Talk = (() => {
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
   const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
-  function end() { on = auto = false; clearTimeout(timer); deaf(); }
+  function end() { on = auto = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
   /** listen again, a moment after she has finished */
   function again(ms = 380) {
     if (!on || app) return; clearTimeout(timer);
@@ -35,7 +35,7 @@ const Talk = (() => {
       if (!on || Speech.speaking || Mic.active) return;
       if (Agent.busy) return;                                   // the answer comes later and is spoken then
       if (!here() || !keep() || $('#askInput').value.trim()) { end(); return; }
-      auto = true; Act.mic();
+      auto = Wait.call = true; Act.mic();
     }, ms);
   }
   /** words that end the talk. The same words can also be the answer to a question she just asked. */

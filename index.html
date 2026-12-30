@@ -4311,7 +4311,7 @@ const Speech = {
    NEVER cut a person off: "finished" means that the VOICE was quiet for PAUSE (3 seconds, or 5 or 8 in Settings), not only that no new
    words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more. */
 const Wait = {
-  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [],
+  tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [], call: false,
   /** quiet seconds after a finished sentence: 1 = quick, like a phone call. 5 and 8 (and 3, chosen after 5.0) are for people who speak slowly. */
   get PAUSE() { const S = State.get()?.settings || {}, n = S.micPause; return (n === 5 || n === 8 || n === 3 && S.micPauseV === 2 ? n : 1) * 1000; },
   OPEN: /(?:^| )(?:and|or|but|so|because|cause|to|the|a|an|my|our|his|her|your|for|with|at|in|on|of|from|about|i|we|he|she|they|is|are|am|was|um+|uh+|er+|hmm+|like|then|if|when|that|want|need|would|can|could|please|و|او|أو|لان|لأن|الى|إلى|في|من|مع|على|عن|ان|أن|يعني|اريد|أريد|اور|یا|لیکن|کیونکہ|کو|میں|سے|کا|کی|और|या|लेकिन|क्योंकि|को|में|से|का|की|at|o|pero|kasi|sa|ng|ang|para|gusto|എന്നിട്ട്|പിന്നെ|കാരണം|എനിക്ക്)$/u,
@@ -4328,7 +4328,7 @@ const Wait = {
     this.last.push([n, level]); while (this.last.length && n - this.last[0][0] > 900) this.last.shift();
     if (level >= 3 && level >= this.floor + 2.500 && level >= this.near - 1.500) this.loud = n;
   },
-  get ms() { const n = State.get()?.settings.micWait; return ([10, 15, 30].includes(n) ? n : 10) * 1000; },
+  get ms() { const n = State.get()?.settings.micWait; return Math.max([10, 15, 30].includes(n) ? n : 10, this.call ? 20 : 0) * 1000; },   // in the middle of a talk she stays with the person longer
   /** send = the person has stopped talking. expire = nobody spoke. */
   start(send, expire) {
     this.stop(); this.t0 = Date.now(); this.changed = this.talk = this.hushed = this.loud = this.near = 0; this.floor = null; this.last = []; this.text = '';
@@ -5060,10 +5060,18 @@ const Agent = {
     if (payload.task !== 'places' && !State.get().settings.aiConsent) { const e = new Error('consent'); e.noConsent = true; throw e; }
     payload = hideDeep(payload);
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
+    const onLine = this.onLine; this.onLine = null; if (onLine) payload.stream = true;   // the answer while it is being written (flow.js)
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
-    let j = null; try { j = await r.json(); } catch (e) { }
-    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.status; err.server = !!(j && j.error); if (j && j.limit) Object.assign(err, { limit: j.limit, max: j.max, shared: j.shared === true }); throw err; }
+    let j = null; try { j = onLine && /ndjson/.test(r.headers.get('content-type') || '') ? await this.lines(r, onLine, ms) : await r.json(); } catch (e) { }
+    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.ok && j && j.status || r.status; err.server = !!(j && j.error); if (j && j.limit) Object.assign(err, { limit: j.limit, max: j.max, shared: j.shared === true }); throw err; }
     return j;
+  },
+  /** one JSON object in each line; the last one is the whole answer */
+  async lines(r, onLine, ms) {
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', last = null; const tm = setTimeout(() => rd.cancel().catch(() => { }), ms);
+    const one = x => { if (!x.trim()) return; let o; try { o = JSON.parse(x); } catch (e) { return; } if ('ok' in o) last = o; else try { onLine(o); } catch (e) { console.warn('line', e); } };
+    try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let k; while ((k = buf.indexOf('\n')) >= 0) { one(buf.slice(0, k)); buf = buf.slice(k + 1); } } one(buf); } finally { clearTimeout(tm); }
+    return last;
   },
   /** One-time consent before any personal detail leaves the phone. */
   ensureConsent() {
@@ -5268,6 +5276,7 @@ const Chat = {
     return Speech.nice(q ? [this.words(m), t('msAskT'), q.text].join(' ') : this.words(m), null, tapped, m);
   },
   saySoon(m) {
+    if (Flow.on) { if (UI.tab !== 'ask' || document.hidden || window.Lock?.on || $('#ecard').classList.contains('show')) return Flow.off(); return this.say(m, false); }   // she has already started
     const run = Speech.run;
     setTimeout(() => {
       if (run !== Speech.run || UI.tab !== 'ask' || Himma.front || window.Lock?.on || $('#ecard').classList.contains('show')) return;
@@ -5350,7 +5359,7 @@ Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
 Act['send'] = async () => {
-  const voice = Chat.voice; Chat.voice = false;
+  const voice = Chat.voice, talk = voice || !!window.Hands?.on; Chat.voice = false;
   const inp = $('#askInput'); const text = inp.value.trim(); if (!text) return; const help = Chat.isEmergency(text); if (Agent.busy && !help) return;
   inp.value = ''; inp.style.height = 'auto'; const st = State.get();
   // Emergencies never wait: not for the network, and not for an answer that is still coming.
@@ -5366,12 +5375,12 @@ Act['send'] = async () => {
   if (small) { Chat.push({ role: 'me', local: true, text }); const m = { ...small, local: true }; Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(m); return; }
   Chat.push({ role: 'me', text });
   UI.renderAsk();
-  Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said())]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
+  Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said(), Flow.wait(text))]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
   let useAI = health === 'online'; if (useAI) useAI = await Agent.ensureConsent();
   if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
-    const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
+    Agent.onLine = Flow.open(talk); const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
     const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, 40)).filter(Boolean) };
     if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
@@ -5385,7 +5394,7 @@ Act['send'] = async () => {
     const r = Ask.route(text), msg = { role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go };
     Chat.push(msg);
     if (voice && r.go !== 'open-ecard') Chat.saySoon(msg);
-  } finally { Agent.busy = false; UI.render(); }
+  } finally { Agent.busy = false; Flow.early = ''; UI.render(); }
 };
 
 UI.renderAsk = function () {
@@ -5395,7 +5404,7 @@ UI.renderAsk = function () {
   const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
   $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
-    + (Agent.busy ? `<div class="msg bot" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="small">${h(t('thinking'))}</span></div>` : '');
+    + (!Agent.busy ? '' : `<div class="msg bot" role="status" dir="auto">${Flow.early ? `<span>${h(Flow.early)}</span> ` : ''}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>${Flow.early ? '' : ` <span class="small">${h(t('thinking'))}</span>`}</div>`);
   if (UI.tab === 'ask' && st.chat.length) setTimeout(() => {
     Himma.revealReply();
   }, 30);
@@ -10863,7 +10872,7 @@ if (InApp) (() => {
   const Hands = {
     on: false, misses: 0, bar: null,
     start() {
-      if (this.on) return; this.on = true; this.misses = 0;
+      if (this.on) return; this.on = true; this.misses = 0; Wait.call = false; Flow.warm();
       if (UI.sheetOpen) UI.closeSheet();
       if (UI.tab !== 'ask') UI.go('ask');
       this.paint(); this.listen();
@@ -10878,7 +10887,7 @@ if (InApp) (() => {
     },
     say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
     async heard(text, fromTap) {
-      if (!this.on) return; this.misses = 0;
+      if (!this.on) return; this.misses = 0; Wait.call = true;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
@@ -10916,9 +10925,17 @@ if (InApp) (() => {
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent. */
     cutIn() { Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; } Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
-    ears() { const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return; this.open = want; try { if (want) Native.bargeStart && Native.bargeStart(); else Native.bargeStop && Native.bargeStop(); } catch (e) { } },
+    ears() {
+      const want = this.on && Speech.speaking && !Lock.on; if (want === !!this.open) return;
+      // any voice that is louder than her own echo (Voice.kt). Two false alarms: only the words "stop", "wait" and "cancel" then.
+      const any = typeof Native.earsStart === 'function' && this.false_ < 2 && State.get().settings.cutIn !== false; if (want && any && !Speech.voicing) return;   // it learns how loud she is, so she must be heard first
+      this.open = want;
+      try {
+        if (want) { this.any = any; if (any) Native.earsStart(this.false_); else if (Native.bargeStart) Native.bargeStart(); } else { if (this.any) Native.earsStop(); else if (Native.bargeStop) Native.bargeStop(); }
+      } catch (e) { } },
+    false_: 0,
     stop() {
-      const was = this.on; this.on = false; this.thinking = false;
+      const was = this.on; this.on = false; this.thinking = false; Wait.call = false; Flow.off();
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
       if (Speech.speaking || Speech.reply) Speech.stop();
@@ -10941,6 +10958,12 @@ if (InApp) (() => {
     },
   };
   window.Hands = Hands;
+  { const c = Speech.cue; Speech.cue = function (kind) { const v = c.apply(this, arguments); if (kind === 'start') setTimeout(() => Hands.ears(), 0); return v; }; }
+  /** a voice while she talks: she is quiet at once and listens. No words after it: it was not a voice for her, be less sensitive. */
+  HimmaNative.onVoice = () => {
+    if (!Hands.on || !Speech.speaking) return; if (!Speech.voicing) { Hands.open = false; Hands.ears(); return; }   // she has not started to talk yet
+    const wasBusy = Hands.thinking; Hands.cutIn(); if (wasBusy) return; const at = Date.now(), look = setInterval(() => { if (Mic._w) { clearInterval(look); Hands.false_ = 0; } else if (Date.now() - at > 5000 || !Hands.on) { clearInterval(look); if (Hands.on) Hands.false_++; } }, 250);
+  };
   HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
@@ -11283,7 +11306,7 @@ const Talk = (() => {
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
   const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
-  function end() { on = auto = false; clearTimeout(timer); deaf(); }
+  function end() { on = auto = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
   /** listen again, a moment after she has finished */
   function again(ms = 380) {
     if (!on || app) return; clearTimeout(timer);
@@ -11291,7 +11314,7 @@ const Talk = (() => {
       if (!on || Speech.speaking || Mic.active) return;
       if (Agent.busy) return;                                   // the answer comes later and is spoken then
       if (!here() || !keep() || $('#askInput').value.trim()) { end(); return; }
-      auto = true; Act.mic();
+      auto = Wait.call = true; Act.mic();
     }, ms);
   }
   /** words that end the talk. The same words can also be the answer to a question she just asked. */
@@ -15866,6 +15889,55 @@ const Intro = {
   const run = () => { if (window.HimmaAndroid && document.readyState !== 'complete') addEventListener('load', () => setTimeout(() => Intro.start(), 90)); else Intro.start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 }
+
+/* ================= flow.js ================= */
+/* Himmapod 5.1 — a talk that flows like a phone call.
+   The answer comes in while the AI is still writing it (agent.mjs, "stream"). Her first sentence is spoken at once, the steps, cards and
+   question follow. When the AI needs longer she says so in two words, so nobody waits in silence.
+   Flow.open(talk) starts it for one question, Agent.call feeds it, and the finished answer goes through Speech.nice as always: here only
+   the part that was not said yet is spoken. Stopped or interrupted: the rest of that answer stays silent (it is on the screen). */
+Object.assign(STR.en, { flLook: 'Let me look.', flWait: 'One moment.' });
+const Flow = (() => {
+  const nice = Speech.nice, eq = s => String(s || '').replace(/\s+/g, ' ').trim();
+  return {
+    on: false, early: '', said: '', cut: false, q: [], busy: false, end: null, id: 0, timer: 0, look: 0,
+    /** the lists about parking and offers are only worth waiting for when the question is about them */
+    wait(text) { return Know.PARK.test(text) || Know.PROMO.test(text) ? 2500 : 300; },
+    /** the microphone opened: wake the server and read the lists now, not after the question */
+    warm() { try { if (navigator.onLine === false || !State.get()?.settings.aiConsent) return; Agent.health(); Know.load(''); if (State.get().settings.liveVoice === true && L() === 'en') Natural.ready(); } catch (e) { } },
+    open(talk) {
+      this.off(); this.early = ''; const my = ++this.id; this.on = !!talk && !Quiet.on && !window.Lock?.on; this.cut = false;
+      if (this.on && L() === 'en') this.timer = setTimeout(() => this.small(my, 'flWait'), 2600);
+      return x => { if (my !== this.id) return; if (x.say) this.hear(eq(x.say)); else if (x.doing) this.small(my, 'flLook'); };
+    },
+    small(my, k) { if (my !== this.id || !this.on || this.said || this.busy || L() !== 'en') return; clearTimeout(this.timer); this.play(t(k)); },
+    hear(text) { clearTimeout(this.timer); if (!text) return; this.early = text; if (Agent.busy && UI.tab === 'ask') UI.renderAsk(); if (!this.on || this.said) return; this.said = text; if (this.busy) this.q.push(text); else this.play(text); },
+    /** speaks one part and notices how it ended: read to the end, or stopped by the person */
+    play(text) {
+      const my = this.id, run0 = Speech.run, at = Date.now(); let run = -1; this.busy = true; clearInterval(this.look); nice.call(Speech, text, null, false, null);
+      this.look = setInterval(() => {
+        if (my !== this.id) { clearInterval(this.look); return; }
+        if (run < 0) { if (Speech.speaking) run = Speech.run; else if (Speech.run > run0 + 1 || Date.now() - at > 7000) this.over(false); return; }
+        if (Speech.run !== run) { if (Speech.speaking && Speech.run === run + 1 && !this.cut) { run = Speech.run; return; } this.over(false); }   // the phone's voice took over the same words
+        else if (!Speech.speaking) this.over(true);
+      }, 50);
+    },
+    over(whole) { clearInterval(this.look); this.busy = false; if (!whole) { this.cut = true; this.q = []; } if (this.q.length) { this.play(this.q.shift()); return; } const e = this.end; this.end = null; if (e) e(); },
+    /** the whole answer is here: say what is missing */
+    rest(text, done, reply) {
+      const said = this.said, full = eq(text), left = said && full.startsWith(said) ? full.slice(said.length).trim() : full, me = this;
+      clearTimeout(this.timer); this.on = false; this.said = '';
+      const go = () => { if (me.cut) { me.cut = false; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) return nice.call(Speech, left, done, false, reply); if (done) done(); else Talk.again(120); };
+      if (this.busy) { this.end = go; if (reply) { Speech.reply = reply; Chat.paintSpeech(); } } else go();
+    },
+    off() { clearTimeout(this.timer); clearInterval(this.look); this.id++; this.on = this.busy = this.cut = false; this.said = ''; this.q = []; this.end = null; },
+  };
+})();
+{ const nice = Speech.nice; Speech.nice = function (text, done, tapped, reply) { if (Flow.on && !tapped) return Flow.rest(text, done, reply); if (Flow.busy || Flow.end) Flow.off(); return nice.apply(this, arguments); }; }
+/* the first tap on the microphone */
+{ const l = Mic.listen; Mic.listen = function () { const r = l.apply(this, arguments); if (this.active) Flow.warm(); return r; }; }
+/* leaving Ask ends it */
+{ const g = UI.go; UI.go = function (tab) { if (tab !== 'ask') Flow.off(); return g.apply(this, arguments); }; }
 
 </script>
 </body>
