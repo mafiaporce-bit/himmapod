@@ -6,7 +6,7 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
-# the review form (and my results at #results), the judges page and the old long form at short addresses
+# the review form (and my results at #results), the judges page, what the app can do and the old long form at short addresses
 [[redirects]]
   from = "/feedback"
   to = "/feedback.html"
@@ -14,6 +14,10 @@
 [[redirects]]
   from = "/reviews"
   to = "/reviews.html"
+  status = 200
+[[redirects]]
+  from = "/showcase"
+  to = "/showcase.html"
   status = 200
 [[redirects]]
   from = "/feedback-long"

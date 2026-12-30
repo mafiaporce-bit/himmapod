@@ -115,9 +115,9 @@ html = f"""<!doctype html>
 offers = [dict(id=m[1], name=re.search(r'"?name"?: \[(["\'])(.+?)\1', ln)[2], url=re.search(r'"?url"?: ["\'](https://[^"\']+)', ln)[1]) for ln in (SRC / "offers.js").read_text(encoding="utf8").splitlines() if (m := re.match(r'  \{ ?"?id"?: ["\']([a-z0-9]+)["\'], "?cat', ln))]
 (ROOT / "netlify" / "lib" / "offers-list.mjs").write_text("// Made by build.py from src/offers.js. Do not edit.\nexport default " + json.dumps(offers, ensure_ascii=False, indent=1) + ";\n", encoding="utf8"); print("offers-list.mjs", len(offers), "offers")
 
-# the pages for reviews: the short form with my results, the judges page, and the old long form (its own small pages, same letters)
+# the pages for reviews: the short form with my results, the judges page, the old long form and what the app can do (its own small pages, same letters)
 SHARED = (("<!--ICON-->", MARK_URI), ("/*FONT*/", FONT_CSS), ("/*SHARED*/", (SRC / "reviews-shared.css").read_text()), ("/*SHAREDJS*/", (SRC / "reviews-shared.js").read_text()), ("/*KIDCSS*/", (SRC / "kid.css").read_text()), ("/*KIDJS*/", (SRC / "kid.js").read_text()))
-for page in ("feedback.html", "reviews.html", "feedback-long.html"):
+for page in ("feedback.html", "reviews.html", "feedback-long.html", "showcase.html"):
     fb = (SRC / page).read_text()
     for a, b in SHARED: fb = fb.replace(a, b)
     (ROOT / page).write_text(fb); print(page, len(fb), "bytes")
