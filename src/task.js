@@ -147,7 +147,7 @@ const Task = {
       .map(({ e, i }) => { const [a, b] = this.line(e); return `<li data-i="${i}">${e.k === 'no' ? this.off : this.ok}<span><b dir="auto">${h(a)}</b>${b ? `<span dir="auto">${h(b)}</span>` : ''}</span></li>`; }).join('');
   },
   /** another thing within an hour of the one that has to move */
-  near(o) { const a = toMin(o.time) ?? 0; return Sched.on(o.date).filter(x => x.occ !== o.occ && x.r.id !== o.r.id && x.r.kind !== 'medicine' && Math.abs((toMin(x.time) ?? 0) - a) <= 60).sort((x, y) => Math.abs(toMin(x.time) - a) - Math.abs(toMin(y.time) - a))[0] || null; },
+  near(o) { const a = toMin(o.time) ?? 0; return Sched.on(o.date).filter(x => x.occ !== o.occ && x.r.id !== o.r.id && x.r.kind !== 'medicine' && x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - a) <= 60).sort((x, y) => Math.abs(toMin(x.time) - a) - Math.abs(toMin(y.time) - a))[0] || null; },
   /** the question the agent waits with: { text, two } */
   ask(m) {
     const cl = m?.status === 'waiting' && m.cur?.calls.find(x => x.result == null); if (!cl) return null; const i = cl.input || {};
@@ -158,16 +158,18 @@ const Task = {
     if (cl.name === 'save_place') return { text: t('gtQPlace', { name: P2.str(i.name, 80) }), why: i.why };
     return { text: Mission.ask(cl), why: i.why };
   },
+  /** the plan changed after she asked: said in one line, above the new question */
+  again(m) { return m?.status === 'waiting' && m.cur?.calls.find(x => x.result == null)?.again || 0; },
   askHTML(m) {
     const q = this.ask(m); if (!q) return '';
-    return `${q.two ? `<p class="gtclash">${h(t('gtClose'))}</p><div class="gttwo">${q.two.map(([a, b]) => `<div><b dir="auto">${h(a)}</b><span>${h(b)}</span></div>`).join('')}</div>` : q.why ? `<p class="gtwhy" dir="auto">${h(P2.str(q.why, 160))}</p>` : ''}<p class="gtq" dir="auto">${h(q.text)}</p>${this.yn('ms-yes', 'ms-no', m.id)}`;
+    return `${this.again(m) ? `<p class="gtwhy">${h(t('sfAgain'))}</p>` : ''}${q.two ? `<p class="gtclash">${h(t('gtClose'))}</p><div class="gttwo">${q.two.map(([a, b]) => `<div><b dir="auto">${h(a)}</b><span>${h(b)}</span></div>`).join('')}</div>` : q.why ? `<p class="gtwhy" dir="auto">${h(P2.str(q.why, 160))}</p>` : ''}<p class="gtq" dir="auto">${h(q.text)}</p>${this.yn('ms-yes', 'ms-no', m.id)}`;
   },
   work() {
     const m = this.m(); if (!m) return ''; const lk = (a, x) => `<button data-act="${a}" data-id="${h(m.id)}">${h(x)}</button>`;
     if (m.status === 'waiting') return `<div class="gtpan" role="group" aria-label="${h(t('gtOne'))}">${this.askHTML(m)}</div>`;
     if (m.status === 'running') return `<div class="gtpan"><ol class="gtst">${this.steps(m)}<li class="now"><i></i><span><b>${h(t('gtNext'))}</b></span></li></ol></div><div class="gtlk">${lk('ms-stop', t('msStop'))}</div>`;
     const f = m.final, d = (m.drafts || []).length, todo = f ? f.todo.filter(x => !x.done) : [], acts = m.undone ? '' : this.steps(m, true), under = Mission.canUndo(m) ? lk('ms-undo', t('undo')) : '';
-    const say = m.undone ? t('msUndone') : m.status === 'error' ? m.err || t('msFail') : !acts ? f?.message || t('gtKept') : '';
+    const say = m.undone ? Undo.said(m.kept, 'msUndone') : m.status === 'error' ? m.err || t('msFail') : !acts ? f?.message || t('gtKept') : '';
     return `<div class="gtpan">${say ? `<p class="gtsum" dir="auto">${h(say)}</p>` : `<ol class="gtst">${acts}</ol>`}${todo.length && !m.undone ? `<button class="gtfx tap" data-act="gt-why" data-id="${h(m.id)}">${this.svg('bag')}<span><b dir="auto">${h(todo[0].text)}</b><span>${h(t('gtTodo'))}${todo.length > 1 ? ' · +' + (todo.length - 1) : ''}</span></span>${ICON.chev}</button>` : ''}${m.status === 'error' ? `<div class="gtyn one"><button class="yes" data-act="gt-again" data-id="${h(m.id)}">${h(t('gtAgain'))}</button></div>` : d && !m.undone ? `<div class="gtyn one"><button class="yes" data-act="gt-why" data-id="${h(m.id)}">${h(t('gtMsg'))}</button></div>` : ''}</div><div class="gtlk">${lk('gt-why', t('gtWhy'))}${under}</div>`;
   },
   /** draws the view. While a job runs only the new steps are added, so each one appears once, calmly after the other. */
@@ -184,7 +186,7 @@ const Task = {
   /** words for the voice */
   say() {
     const m = this.step === 'work' ? this.m() : null; const q = this.ask(m);
-    if (q) return `${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
+    if (q) return `${this.again(m) ? t('sfAgain') + ' ' : ''}${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
     if (m?.status === 'done') return `${t('gtDone')} ${m.final?.message || ''}`.trim();
     if (this.step === 'found') { const f = this.facts().slice(0, 3).map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
     if (this.step === 'list') return `${this.title()} ${[t('gtLetter'), t('gtVisit'), t('gtWeek')].join(', ')}.`;
@@ -209,7 +211,7 @@ const Task = {
       const put = text ? { text: text.slice(0, 20000) } : pdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', .82).split(',')[1] } };
       const r = await Agent.call({ task: 'explain_letter', context: Agent.context('lite'), ...put }); if (run !== this.run || this.step !== 'read') return;
       const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty');
-      ex.session = this.session(r.session); this.src.text = text || P2.str(r.text, 20000) || ex.summary; this.src.title = P2.str(r.title, 80); this.ex = ex; this.old = this.before(ex.session);
+      ex.session = this.session(r.session); this.src.text = text || P2.str(r.text, 20000) || ex.summary; this.src.title = P2.str(r.title, 80); this.ex = ex; this.old = this.before(ex.session); this.oldSig = Mission.sig(this.old);
       Himma.task('found'); this.tell();
     } catch (e) { if (run !== this.run || this.step !== 'read') return; console.warn('letter failed', e); this.src.err = e.limit ? e.message : e.status === 429 ? t('aiBusy') : t('explainFail'); Himma.task('bad'); }
   },
@@ -222,8 +224,9 @@ const Task = {
   },
   accept() {
     const x = this.src, old = this.old, s = this.ex?.session; if (this.step !== 'found' || !x?.text) return;
+    if (old && Mission.sig(State.get().reminders.find(r => r.id === old.id && r.active !== false)) !== this.oldSig) { this.old = this.before(s); this.oldSig = Mission.sig(this.old); UI.toast(t('sfAgain'), 5000); Himma.task('found'); return false; }   // not the days that were shown: ask again
     const ask = t('gtGLetter'), goal = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}\n\nLETTER "${x.title || t('gtLetter')}":\n${x.text.slice(0, 6000)}`;
-    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], from: s.start } : null);
+    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], okSig: this.oldSig, from: s.start } : null);
   },
   visit(text) { text = P2.str(text, 160).trim(); if (text.length < 3) { $('#gtWhere')?.focus(); return; } Mission.start(t('gtGVisit', { text }), `${t('gtVisit')}: ${text}`); },
   week() { Mission.start(t('gtGWeek'), t('gtWeek')); },
@@ -235,7 +238,7 @@ const Task = {
   hear(text, voice) {
     const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && !Quiet.on && r) Speech.himma(r); return { himma: r }; };
     if (m?.status === 'waiting') { if (!yn) return on(this.ask(m).text); Mission.answer(m.id, yn === 'yes'); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
-    if (this.step === 'found' && yn) { if (yn === 'yes') this.accept(); else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
+    if (this.step === 'found' && yn) { if (yn === 'yes') { if (this.accept() === false) return on(`${t('sfAgain')} ${$('#gtView .gtq')?.textContent || ''}`.trim()); } else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (Agent.status !== 'online') return null;
     const k = Object.keys(this.WORDS).find(x => this.WORDS[x].test(s));
     if (this.step === 'visit' && !yn && k !== 'letter' && k !== 'week') { this.visit(s); return { himma: t('gtWork') }; }
@@ -254,7 +257,7 @@ document.addEventListener('submit', e => { if (e.target.closest('.gtform')) e.pr
 Act['gt-yes'] = () => { Speech.stop(); Task.accept(); }; Act['gt-no'] = () => { Speech.stop(); Himma.task(''); UI.toast(t('gtKept')); };
 Act['gt-all'] = () => { const x = Task.src; if (x) { Speech.stop(); Docs.result({ title: x.title || '', text: x.text, explain: Task.ex }); } };
 Act['gt-why'] = el => { Speech.stop(); Mission.sheet(el.dataset.id); };
-Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, from: m.from } : null); };
+Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, okSig: m.okSig, from: m.from } : null); };
 Act['ms-new'] = () => Himma.task('list');
 Mission.newSheet = () => Himma.task('list');
 
@@ -263,7 +266,7 @@ Mission.sheet = Mission.open; Mission.open = function (id) { const m = this.get(
 { const _p = Mission.paint; Mission.paint = function (id) {
   _p.apply(this, arguments); const m = this.get(id); if (!m || m.mode !== 'goal') return;
   if (Task.step === 'work' && Task.id === id && UI.tab === 'ask' && Himma.front) Himma.render();
-  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) : ''}`; if (Task.told === key || m.status === 'running' || m.undone) return; Task.told = key;
+  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) + '.' + Task.again(m) : ''}`; if (Task.told === key || m.status === 'running' || m.undone) return; Task.told = key;
   if (!['waiting', 'done'].includes(m.status)) { if (window.Hands?.on && Task.id === id) Hands.stop(); return; }
   if (Task.seen(id)) Task.tell(); else if (m.status === 'done' && State.get().onboarded && !UI.sheetOpen) UI.toast(t('gtReady'), 5000, { label: t('msOpen'), fn: () => this.open(id) });
 };

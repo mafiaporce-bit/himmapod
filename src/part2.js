@@ -181,7 +181,7 @@ const Agent = {
     const up = [];
     for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.kind === 'medicine' ? 'Medicine' : o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
     c.upcoming = up;
-    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
+    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${(st.moves[`${r.id}|${r.date}`] || r).date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
     c.places = st.places.slice(0, 25).map(p => ({ name: p.name, area: p.area || undefined, pod: p.pod, spots: p.spots || undefined, entrance: p.entrance, lift: p.lift, toilet: p.toilet, quiet: p.quiet || undefined }));
     c.contacts = st.contacts.slice(0, 8).map(x => ({ name: first(x.name), relation: x.relation || undefined }));
     c.docs = st.docs.slice(-6).map(x => ({ title: x.title, dates: (x.dates || []).slice(0, 4).map(y => y.key + (y.time ? ' ' + y.time : '')) }));
@@ -236,55 +236,82 @@ const Actions = {
   snap() { const st = State.get(); return JSON.stringify({ reminders: st.reminders, status: st.status, moves: st.moves, benefits: st.benefits, places: st.places }); },
   /** an AI never adds medicine: also not when it calls it something else, or hides it in the notes */
   isMed(title, kind, notes = '') {
-    if (kind === 'medicine') return true; const x = latin(title || '').toLowerCase().trim(), y = `${x} . ${latin(notes || '').toLowerCase()}`;
+    if (kind === 'medicine') return true; const x = latin(title || '').toLowerCase().trim(), z = latin(notes || '').toLowerCase(), y = `${x} . ${z}`;
     if (State.get().reminders.some(r => r.kind === 'medicine' && r.title.trim().length > 2 && x.includes(r.title.trim().toLowerCase()))) return true;
+    if (this.named(y)) return true;
     // a strength or an amount: "10 mg", "2 tablets" (a bottle of water is not medicine)
+    if (/\b(?:mg|mcg)\b|\b(?:one|two|three|four|half(?: an?)?)\s+(?:tablets?|pills?|capsules?|doses?|drops?|puffs?|spoons?|teaspoons?)\b/i.test(y)) return true;
     if (/\d\s*(?:mg|mcg|µg|iu|tablets?|pills?|capsules?|caps?|drops?|puffs?|sachets?|units?|ملغ|ملغم|حبة|حبات|حبوب|قطرات|قطرة|بخات|गोली|गोलियाँ|मिग्रा|گولی|گولیاں|ഗുളിക)(?![\p{L}\p{M}])/iu.test(y)) return true;
     if (/\d\s*(?:ml|مل)(?![\p{L}\p{M}])/iu.test(y) && !/water|juice|milk|ماء|حليب|عصير/i.test(y)) return true;
     const med = "(?:medicines?|medications?|meds|tablets?|pills?|capsules?|doses?|syrup|insulin|inhaler|nebuli[sz]er|antibiotics?|paracetamol|panadol|adol|ibuprofen|brufen|ritalin|concerta|melatonin|ventolin|keppra|depakine|epilim|tegretol|risperidone|risperdal|(?:eye|ear) drops|gamot)(?!\\s+(?:list|names?|report|bag|card|papers?))";
     if (new RegExp(`\\b(?:give|take|taking|swallow|drink|apply|inject|inumin|uminom|painumin)\\b[^.;\\n]{0,40}\\b${med}\\b`, 'i').test(y) || /(?:أعط|إعطاء|اعطاء|تناول|خذ|يأخذ|تأخذ)[^.،\n]{0,40}(?:دواء|أدوية|جرعة|حبوب|أنسولين)/.test(y)) return true;   // giving it, whoever is named too
+    if (z.split(/[.;\n]+/).some(p => /\b(?:tablets?|pills?|capsules?|doses?|dosage|syrup)\b|جرعة|حبوب|أقراص/i.test(p) && !/\b(?:bring|buy|pick up|collect|get|refill|order|renew|ask|call|talk|discuss|show|tell|review|pack|carry|pharmacy|list)\b|أحضر|احضر|اسأل|شراء|قائمة/i.test(p))) return true;   // "Tablet after breakfast" in the notes; "Ask about the dose" is an errand
     if (/^(?:buy|pick up|collect|get|refill|order|renew|ask|call|bring|pharmacy|doctor|dr\b)|\b(?:pharmacy|review|appointment|clinic|visit|check-?up)\b|صيدلية|شراء|استلام|موعد|مراجعة|عيادة|^طبيب|^الطبيب/i.test(x)) return false;   // an errand, not a dose
     return new RegExp(`\\b${med}\\b`, 'i').test(x) || /دواء|أدوية|جرعة|حبة|حبوب|أنسولين|दवा|गोली|دوا|گولی|മരുന്ന്|ഗുളിക/.test(x);
   },
+  /** words around a medicine name that say nothing: they are not looked for in other texts */
+  PLAIN: new Set(('a an the of for with and or in on at to as per my his her our your is it daily every day days week weekly once twice time times morning noon midday afternoon evening night bedtime breakfast lunch dinner food meal meals water milk juice before after when if needed doctor doctors prescribed prescription take taking give giving medicine medicines medication medications meds med tablet tablets pill pills capsule capsules dose doses syrup drop drops spray inhaler injection cream ointment gel patch puff puffs sachet sachets spoon spoons teaspoon ml mg mcg iu g gram grams unit units half one two three four blue red white yellow green pink orange purple brown black big small little new old first second third last left right eye eyes ear ears nose skin heart blood pressure sugar stomach head pain fever cough cold allergy sleep asthma epilepsy diabetes thyroid emergency only none nil no not nothing school home hospital clinic pharmacy therapy speech visit appointment am pm please remind reminder box bottle bag card list routine ' +
+    'gamot sa ng ang umaga gabi tanghali araw bago pagkatapos kumain pang دواء الدواء ادوية أدوية الأدوية صباح الصباح صباحا صباحاً مساء المساء مساءً ليل الليل يومي اليومي يوميا يومياً يوم كل بعد قبل مع عند في من الى إلى الفطور الإفطار الغداء العشاء الأكل حبة حبتان حبوب جرعة شراب قطرة قطرات بخاخ حسب وصفة الطبيب ملغ ملغم مل لا يوجد').split(' ')),
+  /** the medicine names of this family, from the reminders and the emergency card, also without the strength: "DemoMedX 5 mg" = "demomedx" */
+  medNames() {
+    const st = State.get(), P = st.person || {}, W = s => latin(s).toLowerCase().match(/[\p{L}\p{M}][\p{L}\p{M}\p{N}-]*/gu) || [], people = new Set([P.name, st.user?.name, ...st.contacts.flatMap(c => [c.name, c.relation]), ...st.reminders.map(r => r.who)].flatMap(W)), out = new Set();
+    [...st.reminders.filter(r => r.kind === 'medicine').map(r => r.title), ...String(P.meds || '').split(/[,;\n،؛•()+/]|\band\b/i)].forEach(s => {
+      const w = W(s).filter(x => /^[a-z]/.test(x) || L() === 'ar').filter(x => !this.PLAIN.has(x) && !people.has(x)); if (!w.length) return;
+      const all = latin(s).toLowerCase().trim(); if (all.length > 3) out.add(all); if (w.join(' ').length > 3) out.add(w.join(' ')); if (w[0].length > 3) out.add(w[0]);
+    });
+    return [...out];
+  },
+  /** does a text name one of them? */
+  named(text) { const y = latin(text || '').toLowerCase(); return this.medNames().some(n => /^[a-z]/.test(n) ? new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'u').test(y) : y.includes(n)); },
+  /** a medicine, also when the person saved it as another kind */
+  med(r) { return this.isMed(r.title, r.kind); },
   /** where an occurrence is now: "2026-12-28|10:00" */
   at(o) { const m = State.get().moves[o.occ]; return `${m ? m.date : o.occ.split('|')[1]}|${o.time}`; },
-  occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`; return { r, occ, time: (st.moves[occ] || {}).time || r.time }; },
+  occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`, mv = st.moves[occ] || {}; return Sched.on(mv.date || date).some(x => x.occ === occ) ? { r, occ, time: mv.time || r.time } : null; },   // only what is really in the plan
+  /** everything that was on the screen when a yes was asked for: a yes counts only for exactly this */
+  seal(o) { return JSON.stringify([o.r.id, o.r.title, o.r.kind, this.at(o), State.get().status[o.occ] || '', o.r.time, (o.r.days || []).join(), o.r.until || '']); },
+  /** the same one-time thing is there already on that day (a cancelled one, or one that was moved away, does not count) */
+  has(title, date, time) { return Sched.on(date).some(o => o.r.once && o.status !== 'skipped' && o.time === time && o.r.title.toLowerCase() === title.toLowerCase()); },
   when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
   /** Validates and applies each action. Anything unsafe or unclear is skipped and reported.
       ask: moving, skipping, or marking a medicine is not done but returned in `asks`, for a clear yes (the chat). */
   apply(list, { ask = false } = {}) {
-    const asks = []; const wait = (a, o, text) => asks.push({ a, at: this.at(o), text });
+    const asks = []; const wait = (a, o, text) => asks.push({ a, seal: this.seal(o), text });
     const st = State.get(); const cards = [], drafts = []; let changed = false, go = '', emergency = false; const tk = todayKey();
     const ok = (text) => { cards.push({ ok: true, text }); changed = true; }; const no = (text) => cards.push({ ok: false, text });
     P2.arr(list).slice(0, 12).forEach(a => {
       if (!a || typeof a !== 'object') return;
       try {
         if (a.type === 'add_reminder') {
-          const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || '09:00';
+          const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || (kind === 'renewal' ? '09:00' : '');
           const days = [...new Set(P2.arr(a.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(); const once = !days.length;
-          if (this.isMed(title, kind, a.notes)) { go = go || 'new-reminder'; return no(`${title}: ${t('sfNoMedAdd')}`); }
+          if (this.isMed(title, kind, `${a.notes || ''} . ${a.who || ''}`)) { go = go || 'new-reminder'; return no(`${title}: ${t('sfNoMedAdd')}`); }
           if (once && !isKey(a.date)) return no(`${title}: ${t('needDate')}`);
           if (once && a.date < tk) return no(`${title}: ${t('aPast')}`);
-          const same = st.reminders.some(r => r.active !== false && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (once ? r.once && r.date === a.date : !r.once && (r.days || []).join() === days.join()));
-          if (same) return no(`${title}: ${t('aExists')}`);
-          st.reminders.push({ id: uid(), title, kind, time, once, days, date: once ? a.date : '', who: P2.str(a.who, 60), notes: P2.str(a.notes, 300), active: true, start: tk });
-          ok(`${t('aAdded')}: ${title} · ${once ? this.when(a.date, time) : `${days.length === 7 ? t('everyDay') : days.map(d => t('days')[d]).join(' ')} · ${fmtTime(time)}`}`);
+          if (!time) return no(`${title}: ${t('aNoTime')}`);   // never a time that nobody said
+          // the same class twice: only when both are in the plan at the same time. One that ends is followed by the new one.
+          const same = once ? [] : st.reminders.filter(r => r.active !== false && !r.once && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (r.days || []).join() === days.join());
+          if (once ? this.has(title, a.date, time) : same.some(r => !r.until)) return no(`${title}: ${t('aExists')}`);
+          const start = [tk, !once && isKey(a.start) ? a.start : tk, ...same.map(r => r.until)].sort().pop();
+          st.reminders.push({ id: uid(), title, kind, time, once, days, date: once ? a.date : '', who: P2.str(a.who, 60), notes: P2.str(a.notes, 300), active: true, start });
+          ok(`${t('aAdded')}: ${title} · ${once ? this.when(a.date, time) : `${days.length === 7 ? t('everyDay') : days.map(d => t('days')[d]).join(' ')} · ${fmtTime(time)}${start > tk ? ` · ${t('gtFrom', { date: fmtDate(start, { abs: true }) })}` : ''}`}`);
         } else if (a.type === 'move_reminder') {
-          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (o.r.kind === 'medicine') return no(t('aNoMed'));
+          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (this.med(o.r)) return no(t('aNoMed'));
           if (!isKey(a.date) || a.date < tk) return no(`${o.r.title}: ${t('aPast')}`); const time = P2.time(a.time) || o.time;
           if (ask) { const [d0, t0] = this.at(o).split('|'); if (d0 === a.date && t0 === time) return; return wait({ type: a.type, occ: o.occ, date: a.date, time }, o, t('msAsk_move', { title: o.r.title, from: this.when(d0, t0), to: this.when(a.date, time) })); }
           Sched.move(o.occ, a.date, time); ok(`${t('aMoved')}: ${o.r.title} → ${this.when(a.date, time)}`);
         } else if (a.type === 'mark') {
           const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); const s = a.status === 'skipped' ? 'skipped' : a.status === 'done' ? 'done' : '';
-          if (!s) return; if (s === 'skipped' && o.r.kind === 'medicine') return no(t('aNoMed'));
-          if (ask && (s === 'skipped' || o.r.kind === 'medicine')) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
+          const med = this.med(o.r); if (!s) return; if (s === 'skipped' && med) return no(t('aNoMed'));
+          if (ask && (s === 'skipped' || med || a.again)) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
           Sched.setStatus(o.occ, s); ok(`${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title}`);
         } else if (a.type === 'set_benefit') {
           const title = P2.str(a.title, 80); let b = (BENEFIT_KEYS.includes(a.key) && st.benefits.find(x => x.key === a.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase()));
-          if (!b) { if (!title) return; b = { id: uid(), key: '', title, status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); }
+          if (!b) { if (!title) return; if (this.isMed('', '', title)) return no(`${title}: ${t('sfNoMedAdd')}`); b = { id: uid(), key: '', title, status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); }
           if (['todo', 'applied', 'active', 'na'].includes(a.status)) b.status = a.status; if (isKey(a.expiry)) b.expiry = a.expiry;
           ok(`${t('aBenefit')}: ${Benefits.title(b)} · ${t('st_' + b.status)}${b.expiry ? ` · ${t('expiry')}: ${fmtDate(b.expiry, { abs: true, year: true })}` : ''}`);
         } else if (a.type === 'save_place') {
+          if (this.isMed('', '', [a.name, a.notes, a.spots, a.quiet].filter(Boolean).join(' . '))) return no(`${P2.str(a.name, 80)}: ${t('sfNoMedAdd')}`);
           const p = Places.upsert(a); if (p) ok(`${t('aPlace')}: ${p.name}`);
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
@@ -317,7 +344,10 @@ const Chat = {
     const st = State.get(), m = st.chat[i], q = m && m.asks && m.asks[j]; if (!q || q.done) return ''; if (window.Lock && window.Lock.on) return t('lockNoChange');
     let card; const o = Actions.occ(q.a.occ);
     if (!yes) { q.done = 'no'; card = { ok: false, text: t('msNoSaid', { what: q.text }) }; }
-    else if (!o || o.r.active === false || Actions.at(o) !== q.at) { q.done = 'old'; card = { ok: false, text: t('sfOld') }; }
+    else if (!o || Actions.seal(o) !== q.seal) {   // not exactly what was shown: nothing is done, and the question comes again with what is in the plan now
+      q.done = 'old'; const r = st.reminders.find(x => x.id === String(q.a.occ).split('|')[0]), occ = r && r.once ? `${r.id}|${r.date}` : q.a.occ;
+      const out = st.status[occ] ? { asks: [], cards: [] } : Actions.apply([{ ...q.a, occ, again: true }], { ask: true }); m.asks.push(...out.asks); card = out.asks.length ? { ok: false, text: t('sfAgain') } : out.cards[0] || { ok: false, text: t('sfOld') };
+    }
     else { const b4 = Actions.snap(); card = Actions.apply([q.a]).cards[0] || { ok: false, text: t('sfOld') }; q.done = card.ok ? 'yes' : 'old'; const ops = Undo.diff(b4); if (ops.length) { if (!(st.undo && st.undo.id === m.undoId && st.undo.ops)) { m.undoId = uid(); st.undo = { id: m.undoId, ops: [] }; } st.undo.ops.push(...ops); } }
     m.cards = [...(m.cards || []), card]; State.save(); Notify.schedule(); return card.text;
   },
@@ -440,7 +470,7 @@ Act['msg-speak'] = (el) => {
 };
 Act['chat-yes'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, true); UI.renderAsk(); };
 Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.renderAsk(); };
-Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
+Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; const kept = Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(Undo.said(kept, 'undone'), kept.length ? 6000 : 2800); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
@@ -561,7 +591,7 @@ Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visi
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
 Docs.cur = null;
-Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && d.kind !== 'medicine') }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
+Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && !Actions.isMed(d.what, d.kind)) }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
   return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
 Docs.result = function (doc) {
@@ -577,14 +607,20 @@ Docs.result = function (doc) {
       <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
     [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
     { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
-  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
+  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}"${d.check ? ' data-check="1"' : ''}>${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
 };
 Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
 /** adds the same date only once, however fast the taps are */
-Docs.addOnce = (el, title, date, time) => { const has = State.get().reminders.some(r => r.active !== false && r.once && r.date === date && r.time === time && r.title.toLowerCase() === title.toLowerCase()); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
-Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
+/** the time for a date of a letter. The letter gives none, or only "2 o'clock": asked right above the button, and the letter stays open. '' = still waiting for the answer. */
+Docs.time = (el) => {
+  const box = el.parentElement, was = P2.time(el.dataset.time), q = $('.dtime', box); if (was && !el.dataset.check) return was;
+  if (!q) { el.insertAdjacentHTML('beforebegin', `<div class="dtime"><label>${h(t(was ? 'rdSure' : 'rdTime'))}<input class="input" type="time" value="${h(was)}"></label></div>`); $('.dtime input', box).focus(); return ''; }
+  const v = P2.time($('input', q).value); if (!v) { UI.toast(t('needTime')); $('input', q).focus(); return ''; } q.remove(); return v;
+};
+Docs.addOnce = (el, title, date, time) => { const has = Actions.has(title, date, time); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
+Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = Docs.time(el); if (!time) return; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
 Act['doc-explain'] = async () => {
   const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
   if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
