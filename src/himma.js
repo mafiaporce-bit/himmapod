@@ -189,12 +189,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const read = $('#readBtn');
     if (read) {
       const local = ask && front;
-      const label = local ? t(Quiet.on ? 'qOff' : 'qOn') : t('readScreen');
-      if (local) html(read,(Quiet.on ? Quiet.MUTE : ico('sound')) + '<span>' + h(t('qName')) + '</span>');   // her voice off or on
-      read.setAttribute('aria-label',label);
-      if (local) read.title = label; else read.removeAttribute('title');
-      read.classList.toggle('hm-playing', local && playing && !Quiet.on); read.classList.toggle('muted', local && Quiet.on);
-      if (local) read.setAttribute('aria-pressed', String(Quiet.on)); else read.removeAttribute('aria-pressed');
+      if (local) { html(read, Quiet.inside()); Quiet.mark(read); read.title = t(Quiet.on ? 'qOff' : 'qOn'); $('#hmAgent')?.style.setProperty('--vsw', read.offsetWidth + 'px'); }   // her voice off or on
+      else { Quiet.unmark(read); read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title'); }
+      read.classList.toggle('hm-playing', local && playing && !Quiet.on);
+      Quiet.chat();
     }
     const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
     if (!button || locked()) return;

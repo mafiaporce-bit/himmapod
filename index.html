@@ -3113,12 +3113,26 @@ body.hm-chat #chat .choices:not(.hm-pair){gap:8px;margin-top:10px}body.hm-chat #
 #famDev{margin:6px 0 14px}.fammore{border:1px solid var(--line);border-radius:20px;padding:0 14px}.fammore[open]{padding-bottom:14px}.fammore summary{display:flex;align-items:center;gap:11px;min-height:54px;font-weight:600;cursor:pointer;list-style:none}.fammore summary::-webkit-details-marker{display:none}.fammore summary span{flex:1}.fammore summary .chev{flex:none}.fammore summary svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fammore[open] summary>:last-child{transform:rotate(90deg)}
 /* the look of Himma: the small round button beside the speaker, the choice, and the button in the bottom bar */
 .lkstar{display:block;width:100%;height:100%;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cdefs%3E%3ClinearGradient id=%22a%22 x1=%22.1%22 y1=%22.1%22 x2=%22.9%22 y2=%22.95%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe48a%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%23ffd05a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23f7a24a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M50.0 8.0L53.5 9.1L56.5 12.0L58.9 16.0L60.7 20.0L62.3 23.3L63.9 25.8L65.5 27.6L67.4 29.1L69.3 30.4L71.6 31.4L74.4 32.1L78.1 32.6L82.5 33.1L87.0 34.2L90.7 36.1L92.8 39.1L92.8 42.7L91.0 46.5L88.0 50.0L84.7 53.0L82.0 55.5L80.2 57.8L78.9 59.9L78.1 62.1L77.5 64.4L77.2 66.9L77.4 69.8L78.1 73.4L78.9 77.7L79.3 82.3L78.6 86.5L76.5 89.4L73.0 90.6L68.8 90.0L64.6 88.2L60.7 86.0L57.5 84.3L54.8 83.2L52.3 82.6L50.0 82.5L47.7 82.6L45.2 83.2L42.5 84.3L39.3 86.0L35.4 88.2L31.2 90.0L27.0 90.6L23.5 89.4L21.4 86.5L20.7 82.3L21.1 77.7L21.9 73.4L22.6 69.8L22.8 66.9L22.5 64.4L21.9 62.1L21.1 59.9L19.8 57.8L18.0 55.5L15.3 53.0L12.0 50.0L9.0 46.5L7.2 42.7L7.2 39.1L9.3 36.1L13.0 34.2L17.5 33.1L21.9 32.6L25.6 32.1L28.4 31.4L30.7 30.4L32.6 29.1L34.5 27.6L36.1 25.8L37.7 23.3L39.3 20.0L41.1 16.0L43.5 12.0L46.5 9.1Z%22 fill=%22url(%23a)%22 stroke=%22%23ffeeb0%22 stroke-width=%222%22 stroke-linejoin=%22round%22/%3E%3Cg fill=%22%233b2410%22%3E%3Cellipse cx=%2240.5%22 cy=%2249%22 rx=%223.4%22 ry=%224.8%22/%3E%3Cellipse cx=%2259.500%22 cy=%2249%22 rx=%223.4%22 ry=%224.8%22/%3E%3C/g%3E%3Cpath d=%22M42.500 57.500q7.500 8 15 0%22 fill=%22none%22 stroke=%22%233b2410%22 stroke-width=%222.8%22 stroke-linecap=%22round%22/%3E%3Cg fill=%22%23ff7a6e%22 opacity=%22.5%22%3E%3Cellipse cx=%2233.500%22 cy=%2257%22 rx=%223.800%22 ry=%222.500%22/%3E%3Cellipse cx=%2266.500%22 cy=%2257%22 rx=%223.800%22 ry=%222.500%22/%3E%3C/g%3E%3C/svg%3E") center/92% no-repeat}
-.hm-hero #lookBtn{position:absolute;inset-block-start:calc(clamp(10px,1.8dvh,18px) + env(safe-area-inset-top));inset-inline-end:calc(var(--hm-pad) + 54px);width:46px;height:46px;min-height:0;padding:0;border:0;background:none!important;box-shadow:none!important;display:grid;place-items:center;border-radius:50%;z-index:2}.hm-hero #lookBtn>*{box-sizing:border-box;width:38px;height:38px;border-radius:50%;border:1.5px solid #8fd0ff;background-color:#13265a;object-fit:contain;padding:1px}
+.hm-hero #lookBtn{position:absolute;inset-block-start:calc(clamp(10px,1.8dvh,18px) + env(safe-area-inset-top));inset-inline-end:calc(var(--hm-pad) + var(--vsw,46px) + 8px);width:46px;height:46px;min-height:0;padding:0;border:0;background:none!important;box-shadow:none!important;display:grid;place-items:center;border-radius:50%;z-index:2}.hm-hero #lookBtn>*{box-sizing:border-box;width:38px;height:38px;border-radius:50%;border:1.5px solid #8fd0ff;background-color:#13265a;object-fit:contain;padding:1px}
 body[data-tab=ask]:not(.hm-front) .hm-hero #lookBtn{display:none}
 @media(max-height:730px){.hm-hero #lookBtn{inset-block-start:calc(8px + env(safe-area-inset-top))}}
 .lkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.lkgrid button{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;min-height:126px;padding:9px 4px 11px;border:1px solid var(--line);border-radius:20px;background:#102757;color:#fff;font-weight:650;font-size:.95rem;line-height:1.2;overflow-wrap:anywhere}.lkgrid button>:first-child{width:min(88px,24vw);height:min(88px,24vw)}.lkgrid button:first-child{grid-column:1/-1;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:14px;min-height:84px}.lkgrid button:first-child>:first-child{width:66px;height:66px}
 .lkgrid [aria-pressed=true]{border:3px solid #ffd98a}.lkgrid em{position:absolute;top:7px;inset-inline-end:8px;width:25px;height:25px;border-radius:50%;background:#ffd98a;color:#14244a;display:grid;place-items:center}.lkgrid em svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3}
 .askstar.own{background:radial-gradient(circle at 50% 30%,#27508f,#122450 75%)!important;display:grid;place-items:center}.askstar.own img{width:92%;height:92%;object-fit:contain}
+/* her voice: a switch that says what it is */
+.vsw.vsw.vsw.vsw{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;height:46px!important;padding:0 10px 0 12px!important;border-radius:24px!important;font-size:.86rem;font-weight:600;white-space:nowrap}
+.vsw.vsw.vsw.vsw .vst{display:inline!important;position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-size:.86rem}
+.vsw svg{flex:none;width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vsk{flex:none;position:relative;width:36px;height:22px;border-radius:12px;background:#2fbf8f;transition:background .2s}
+.vsk::after{content:"";position:absolute;top:3px;inset-inline-end:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006}
+.vsw.muted .vsk{background:#6b7894}.vsw.muted .vsk::after{inset-inline-end:17px}
+#chatVoice{border:1px solid var(--line);background:var(--surface);color:var(--ink);margin-inline-start:auto}
+#chatVoice[hidden]{display:none!important}
+#chatVoice.muted{border:1.5px solid #ffd98a;color:#ffd98a}
+@media(max-width:430px){#chatVoice .vst{display:none!important}}
+body.bigtext #hmAgent .vsw .vst{display:none!important}
+:root[data-contrast=high] .vsk{background:#fff}:root[data-contrast=high] .vsk::after{background:#000}:root[data-contrast=high] .vsw.muted .vsk{background:#000;outline:2px solid #fff}:root[data-contrast=high] .vsw.muted .vsk::after{background:#fff}
+body.hm-chat .topbar #chatVoice{order:8;margin-inline-start:auto}body.hm-chat .topbar [data-act=hm-more]{order:9;margin-inline-start:0}
 
 /* "Give me a task" on the Ask page (task.js): one simple view at a time. The same glass as every other card. */
 body.hm-front #hmAgent#hmAgent:not(.hm-prompt,.hm-suggestions) .hm-choices button.gtsee{opacity:1;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;min-height:48px!important;padding:6px 22px!important;border-radius:24px!important;background:var(--surface)!important;font-size:1rem!important;font-weight:550}
@@ -3346,7 +3360,9 @@ body.nomove .ppl{animation:none}
   & .lkgrid button{background:linear-gradient(#cfe6fb,#eaf4fe);border:1.5px solid #2f78c8;color:#14254a}
   & .lkgrid button>img{filter:drop-shadow(0 0 1px #2c4a7c) drop-shadow(0 4px 6px #14406e4d)}
   & .lkgrid [aria-pressed=true]{border:3px solid #0059c1}& .lkgrid em{background:#0059c1;color:#fff}
-  & #readBtn.muted{border-color:#9a6200!important;color:#7a4e00!important}
+  & :is(#readBtn,#chatVoice).muted{border-color:#9a6200!important;color:#7a4e00!important}
+  & .vsk{background:#0b7a58}& .vsw.muted .vsk{background:#7d879b}
+  & #chatVoice{background:#ffffffe6;border:1.5px solid #2f78c8;color:#0b4a99}
 
   /* Himma on a bright page. Her light grains are half see-through: a copy of the same shape in a stronger colour lies under them,
      so the star is gold, the heart is rose and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
@@ -13057,12 +13073,10 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const read = $('#readBtn');
     if (read) {
       const local = ask && front;
-      const label = local ? t(Quiet.on ? 'qOff' : 'qOn') : t('readScreen');
-      if (local) html(read,(Quiet.on ? Quiet.MUTE : ico('sound')) + '<span>' + h(t('qName')) + '</span>');   // her voice off or on
-      read.setAttribute('aria-label',label);
-      if (local) read.title = label; else read.removeAttribute('title');
-      read.classList.toggle('hm-playing', local && playing && !Quiet.on); read.classList.toggle('muted', local && Quiet.on);
-      if (local) read.setAttribute('aria-pressed', String(Quiet.on)); else read.removeAttribute('aria-pressed');
+      if (local) { html(read, Quiet.inside()); Quiet.mark(read); read.title = t(Quiet.on ? 'qOff' : 'qOn'); $('#hmAgent')?.style.setProperty('--vsw', read.offsetWidth + 'px'); }   // her voice off or on
+      else { Quiet.unmark(read); read.setAttribute('aria-label', t('readScreen')); read.removeAttribute('title'); }
+      read.classList.toggle('hm-playing', local && playing && !Quiet.on);
+      Quiet.chat();
     }
     const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
     if (!button || locked()) return;
@@ -13836,20 +13850,32 @@ function navRow() { const d = document.createElement('div'); d.className = 'ezli
    A tap on "Listen" still reads one answer. Reminders that are due, the emergency card and "I am lost" always keep their voice.
    On the other pages the same button reads the page aloud, as before. */
 Object.entries({
-  en: ["Himma's voice is on. Tap to turn it off.", "Himma's voice is off. Tap to turn it on.", 'Himma is quiet now. Tap Listen to hear an answer.', 'Himma talks again.', "Himma's voice"],
-  ar: ['صوت همّة يعمل. اضغط لإيقافه.', 'صوت همّة متوقف. اضغط لتشغيله.', 'همّة صامتة الآن. اضغط «استمع» لسماع الإجابة.', 'همّة تتكلم من جديد.', 'صوت همّة'],
-  ur: ['ہمّہ کی آواز آن ہے۔ بند کرنے کے لیے دبائیں۔', 'ہمّہ کی آواز بند ہے۔ آن کرنے کے لیے دبائیں۔', 'ہمّہ اب خاموش ہے۔ جواب سننے کے لیے سنیں دبائیں۔', 'ہمّہ پھر سے بولے گی۔', 'ہمّہ کی آواز'],
-  hi: ['हिम्मा की आवाज़ चालू है। बंद करने के लिए दबाएँ।', 'हिम्मा की आवाज़ बंद है। चालू करने के लिए दबाएँ।', 'हिम्मा अब चुप है। जवाब सुनने के लिए सुनें दबाएँ।', 'हिम्मा फिर से बोलेगी।', 'हिम्मा की आवाज़'],
-  tl: ['Naka-on ang boses ni Himma. Pindutin para patayin.', 'Naka-off ang boses ni Himma. Pindutin para buksan.', 'Tahimik na si Himma. Pindutin ang Listen para marinig ang sagot.', 'Magsasalita na ulit si Himma.', 'Boses ni Himma'],
-  ml: ['ഹിമ്മയുടെ ശബ്ദം ഓണാണ്. ഓഫ് ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മയുടെ ശബ്ദം ഓഫാണ്. ഓൺ ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മ ഇപ്പോൾ മിണ്ടാതിരിക്കും. ഉത്തരം കേൾക്കാൻ കേൾക്കൂ അമർത്തൂ.', 'ഹിമ്മ വീണ്ടും സംസാരിക്കും.', 'ഹിമ്മയുടെ ശബ്ദം'],
-}).forEach(([l, x]) => Object.assign(STR[l], { qOn: x[0], qOff: x[1], qNow: x[2], qBack: x[3], qName: x[4] }));
+  en: ["Himma's voice is on. Tap to turn it off.", "Himma's voice is off. Tap to turn it on.", 'Himma is quiet now. Tap Listen to hear an answer.', 'Himma talks again.', "Himma's voice", 'Voice on', 'Voice off'],
+  ar: ['صوت همّة يعمل. اضغط لإيقافه.', 'صوت همّة متوقف. اضغط لتشغيله.', 'همّة صامتة الآن. اضغط «استمع» لسماع الإجابة.', 'همّة تتكلم من جديد.', 'صوت همّة', 'الصوت يعمل', 'الصوت مغلق'],
+  ur: ['ہمّہ کی آواز آن ہے۔ بند کرنے کے لیے دبائیں۔', 'ہمّہ کی آواز بند ہے۔ آن کرنے کے لیے دبائیں۔', 'ہمّہ اب خاموش ہے۔ جواب سننے کے لیے سنیں دبائیں۔', 'ہمّہ پھر سے بولے گی۔', 'ہمّہ کی آواز', 'آواز آن', 'آواز بند'],
+  hi: ['हिम्मा की आवाज़ चालू है। बंद करने के लिए दबाएँ।', 'हिम्मा की आवाज़ बंद है। चालू करने के लिए दबाएँ।', 'हिम्मा अब चुप है। जवाब सुनने के लिए सुनें दबाएँ।', 'हिम्मा फिर से बोलेगी।', 'हिम्मा की आवाज़', 'आवाज़ चालू', 'आवाज़ बंद'],
+  tl: ['Naka-on ang boses ni Himma. Pindutin para patayin.', 'Naka-off ang boses ni Himma. Pindutin para buksan.', 'Tahimik na si Himma. Pindutin ang Listen para marinig ang sagot.', 'Magsasalita na ulit si Himma.', 'Boses ni Himma', 'May boses', 'Walang boses'],
+  ml: ['ഹിമ്മയുടെ ശബ്ദം ഓണാണ്. ഓഫ് ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മയുടെ ശബ്ദം ഓഫാണ്. ഓൺ ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മ ഇപ്പോൾ മിണ്ടാതിരിക്കും. ഉത്തരം കേൾക്കാൻ കേൾക്കൂ അമർത്തൂ.', 'ഹിമ്മ വീണ്ടും സംസാരിക്കും.', 'ഹിമ്മയുടെ ശബ്ദം', 'ശബ്ദം ഓൺ', 'ശബ്ദം ഓഫ്'],
+}).forEach(([l, x]) => Object.assign(STR[l], { qOn: x[0], qOff: x[1], qNow: x[2], qBack: x[3], qName: x[4], qIsOn: x[5], qIsOff: x[6] }));
 const Quiet = {
   get on() { return State.get().settings.quiet === true; },
   MUTE: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>',
+  SOUND: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a5.500 5.500 0 0 1 0 8M19 5a9.600 9.600 0 0 1 0 14"/></svg>',
+  /** a real switch, not only a loudspeaker: the picture, the words "Voice on" or "Voice off", and the knob */
+  inside() { return `${this.on ? this.MUTE : this.SOUND}<span class="vst">${h(t(this.on ? 'qIsOff' : 'qIsOn'))}</span><i class="vsk" aria-hidden="true"></i>`; },
+  mark(b) { b.classList.add('vsw'); b.classList.toggle('muted', this.on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!this.on)); b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', t('qName')); },
+  unmark(b) { b.classList.remove('vsw', 'muted'); b.removeAttribute('role'); b.removeAttribute('aria-checked'); },
+  /** the same switch in the head of the chat, so a silent Himma is never a surprise */
+  chat() {
+    const bar = $('.topbar'), show = UI.tab === 'ask' && document.body.classList.contains('hm-chat'); let b = $('#chatVoice'); if (!b) { if (!show || !bar) return; b = document.createElement('button'); b.type = 'button'; b.id = 'chatVoice'; b.dataset.act = 'chat-voice'; bar.append(b); }
+    b.hidden = !show; if (show) { this.mark(b); const x = this.inside(); if (b._x !== x) { b.innerHTML = x; b._x = x; } }
+  },
   toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) Speech.stop(); buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
 };
 { const say = Chat.say; Chat.say = function (m, tapped) { if (!tapped && Quiet.on) return; return say.apply(this, arguments); }; }
 { const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }
+Act['chat-voice'] = () => { Quiet.toggle(); Quiet.chat(); Himma.paintVoice?.(); };
+{ const r = UI.renderAsk; UI.renderAsk = function () { const x = r.apply(this, arguments); Quiet.chat(); return x; }; const g = UI.go; UI.go = function () { const x = g.apply(this, arguments); Quiet.chat(); return x; }; }
 
 /* ================= magic.js ================= */
 /* Himmapod — the small magic when something is saved ("Save place").

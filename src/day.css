@@ -47,7 +47,9 @@
   & .lkgrid button{background:linear-gradient(#cfe6fb,#eaf4fe);border:1.5px solid #2f78c8;color:#14254a}
   & .lkgrid button>img{filter:drop-shadow(0 0 1px #2c4a7c) drop-shadow(0 4px 6px #14406e4d)}
   & .lkgrid [aria-pressed=true]{border:3px solid #0059c1}& .lkgrid em{background:#0059c1;color:#fff}
-  & #readBtn.muted{border-color:#9a6200!important;color:#7a4e00!important}
+  & :is(#readBtn,#chatVoice).muted{border-color:#9a6200!important;color:#7a4e00!important}
+  & .vsk{background:#0b7a58}& .vsw.muted .vsk{background:#7d879b}
+  & #chatVoice{background:#ffffffe6;border:1.5px solid #2f78c8;color:#0b4a99}
 
   /* Himma on a bright page. Her light grains are half see-through: a copy of the same shape in a stronger colour lies under them,
      so the star is gold, the heart is rose and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
