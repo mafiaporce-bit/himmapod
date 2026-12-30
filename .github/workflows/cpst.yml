@@ -1,0 +1,67 @@
+name: CPST (all checks and the smoke test)
+
+# Runs only for the test branch "cpst". It changes nothing: no website, no Android app, no release. It has no keys.
+on:
+  push:
+    branches: [ cpst ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpst
+  cancel-in-progress: true
+
+jobs:
+  server:
+    if: github.repository == 'mafiaporce-bit/himmapod'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { TZ: Asia/Dubai }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: npm test
+      - name: index.html is really built from src
+        run: |
+          pip install -q pillow
+          strip() { sed -E 's#data:(image|audio|video|font)/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+##g' "$1"; }   # pictures are packed a little differently on each computer
+          strip index.html > /tmp/a; strip feedback.html > /tmp/b; python3 build.py; strip index.html > /tmp/a2; strip feedback.html > /tmp/b2; cmp /tmp/a /tmp/a2; cmp /tmp/b /tmp/b2
+
+  screens:
+    if: github.repository == 'mafiaporce-bit/himmapod'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    env: { TZ: Asia/Dubai, PLAYWRIGHT_BROWSERS_PATH: /tmp/browsers }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - name: Tools for the tests
+        run: |
+          pip install -q playwright==1.63.0 pillow numpy opencv-python-headless openpyxl
+          python3 -m playwright install --with-deps chromium > /dev/null; sudo apt-get install -y -q poppler-utils > /dev/null
+          mkdir -p /tmp/leaf && cd /tmp/leaf && npm pack -s leaflet@1.9.4 && tar xzf leaflet-1.9.4.tgz
+      - name: Run this share
+        run: python3 test/cpst.py run ${{ matrix.part }} 18
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'part-${{ matrix.part }}', path: cpst-out, retention-days: 5 }
+
+  result:
+    needs: screens
+    if: always() && github.repository == 'mafiaporce-bit/himmapod'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - run: python3 test/cpst.py report parts
