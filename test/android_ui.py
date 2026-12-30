@@ -82,7 +82,7 @@ try:
         p.evaluate("id=>HimmaNative.onSpeakDone(id)", greeting[3])
         assert p.evaluate("Hands.on && Mic.active")
         # --- something heard -> answered out loud -> listens again
-        clear(p); p.evaluate("HimmaNative.onHeard('what is the weather')"); p.wait_for_timeout(1500)
+        clear(p); p.evaluate("HimmaNative.onHeard('which school is good for him')"); p.wait_for_timeout(1500)
         sp = last(p, "speak"); assert sp and sp[2] == "en" and len(sp[1]) > 10, sp
         assert "needs my ai" in sp[1].lower(), sp[1]
         assert "Speaking" in p.inner_text("#handsBar"); p.screenshot(path=str(OUT / f"{SCHEME}-and-02-speaking.png"))

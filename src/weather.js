@@ -49,7 +49,7 @@ const Weather = (() => {
     /** for the AI: only when it is here already, no waiting */
     context() { const w = fresh(mine()); if (!w) return undefined; const f = d => d && { min: d.min, max: d.max, sky: d.sky, rain: d.rain, parts: Object.fromEntries(Object.entries(d.parts).map(([k, p]) => [k, `${p.max} C, ${p.sky}${p.rain ? ', rain' : ''}`])) }; return { city: w.em, now: `${w.now.t} C, ${w.now.sky}`, today: f(w.days[0]), tomorrow: f(w.days[1]), day_after: f(w.days[2]) }; } };
 })();
-{ const _c = Agent.context; Agent.context = function (kind = 'full') { const c = _c.apply(this, arguments); if (kind === 'full' && c) { const w = Weather.context(); if (w) c.weather = w; c.said = Easier.now ? { time: Easier.say(Easier.now()), day: Easier.day(todayKey(), true) } : undefined; c.phone = Does.LIST.filter(d => d.ai === false && d.say && d.show !== false).map(d => ({ what: d.name, say: d.say })).slice(0, 40); } return c; }; }
+{ const _c = Agent.context; Agent.context = function (kind = 'full') { const c = _c.apply(this, arguments); if (kind === 'full' && c) { const w = Weather.context(); if (w) c.weather = w; c.said = Easier.now ? { time: Easier.say(Easier.now()), day: Easier.day(todayKey(), true) } : undefined; c.can = Does.LIST.filter(d => d.ai === false && d.say && d.show !== false).map(d => ({ what: d.name, say: d.say })).slice(0, 40); } return c; }; }
 { const _w = Flow.warm; Flow.warm = function () { try { if (State.get()?.onboarded) Weather.load(); } catch (e) { } return _w.apply(this, arguments); }; }
 
 /* ---------- the short answers: time, day, weather, who are you ---------- */

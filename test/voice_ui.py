@@ -10,7 +10,7 @@ PHONE = """window.ph=[];window.SpeechSynthesisUtterance=class{constructor(t){thi
 APP = """window.calls=[];const rec=n=>(...a)=>{calls.push([n,...a])};window.HimmaAndroid=Object.fromEntries(['speak','stopSpeaking','listen','stopListening','beep','endConversation','askMic','pauseWake','bargeStart','bargeStop'].map(n=>[n,rec(n)]));
 Object.assign(HimmaAndroid,{wakeStatus:()=>JSON.stringify({state:'ready',percent:100,wanted:true,running:true}),micAllowed:()=>true,canOverlay:()=>true,batteryOk:()=>true,version:()=>'2.1.9'});"""
 # The Android app asks its server, when it opens, what is switched on. That is all: plain questions without a text.
-STATUS = [('GET', 'https://himmapod.netlify.app/api/' + x, None) for x in ('agent', 'codes', 'codes?me=1', 'voice?by=deepgram')]
+STATUS = [('GET', 'https://himmapod.netlify.app/api/' + x, None) for x in ('agent', 'codes', 'codes?me=1', 'voice?by=deepgram', 'weather?em=Abu%20Dhabi')]
 
 
 def page(b, extra=PHONE):
