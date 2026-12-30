@@ -148,7 +148,7 @@ const Agent = {
     if (!this.base) { await this.health(true); if (!this.base) throw new Error('offline'); }
     const r = await this.fetchT(this.base, { method: 'POST', headers: { 'content-type': 'application/json', ...this.headers() }, body: JSON.stringify(payload) }, ms);
     let j = null; try { j = await r.json(); } catch (e) { }
-    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.status; err.server = !!(j && j.error); throw err; }
+    if (!r.ok || !j || !j.ok) { const err = new Error((j && j.error) || `HTTP ${r.status}`); err.status = r.status; err.server = !!(j && j.error); if (j && j.limit) Object.assign(err, { limit: j.limit, max: j.max, shared: j.shared === true }); throw err; }
     return j;
   },
   /** One-time consent before any personal detail leaves the phone. */

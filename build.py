@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble Himmapod's single-file index.html from src/."""
-import json, pathlib, urllib.parse, base64, io
+import json, pathlib, urllib.parse, base64, io, re
 from PIL import Image, ImageDraw
 ROOT = pathlib.Path(__file__).parent; SRC = ROOT / "src"; ASSETS = ROOT / "assets"; ASSETS.mkdir(exist_ok=True)
 
@@ -110,6 +110,10 @@ html = f"""<!doctype html>
 </html>
 """
 (ROOT / "index.html").write_text(html); print("index.html", len(html), "bytes")
+
+# the official offers for the weekly check on the server (netlify/functions/offers-check.mjs): only id, name and link
+offers = [dict(id=m[1], name=re.search(r'"?name"?: \[(["\'])(.+?)\1', ln)[2], url=re.search(r'"?url"?: ["\'](https://[^"\']+)', ln)[1]) for ln in (SRC / "offers.js").read_text(encoding="utf8").splitlines() if (m := re.match(r'  \{ ?"?id"?: ["\']([a-z0-9]+)["\'], "?cat', ln))]
+(ROOT / "netlify" / "lib" / "offers-list.mjs").write_text("// Made by build.py from src/offers.js. Do not edit.\nexport default " + json.dumps(offers, ensure_ascii=False, indent=1) + ";\n", encoding="utf8"); print("offers-list.mjs", len(offers), "offers")
 
 # the tester form (its own small page, same letters and the same child)
 fb = (SRC / "feedback.html").read_text()

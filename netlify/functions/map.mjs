@@ -13,6 +13,7 @@
 // Uses the same optional settings as the agent: ALLOWED_ORIGIN, AGENT_ACCESS_CODE.
 import { createHash } from 'node:crypto';
 import { hidePhones } from '../lib/phones.mjs';
+import { needCode } from '../lib/codes.mjs';
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText } from '../lib/guard.mjs';
 
 const STORE = 'himmapod-map';
@@ -132,6 +133,7 @@ export default async (req) => {
     const where = String(body.where || ''); if (!WHERE.has(where)) return json(400, { ok: false, error: 'Bad answer' }, c);
     const mine = await store.getMetadata(blobKey);
     if (mine === null) { const over = await daily(req, 'map-reports', num('MAP_DAILY_PER_IP', 20), num('MAP_DAILY_LIMIT', 0), c); if (over) return over; }
+    if (mine === null && !(await store.list({ prefix: `r/${slug}/${key}/` })).blobs.length) { const no = await needCode(req, c); if (no) return no; }   // a new place. Saying what is right or wrong about a place that is there stays free
     if (mine === null) { const { blobs } = await store.list({ prefix: `r/${slug}/` }); if (blobs.length >= MAX_REPORTS) return json(507, { ok: false, error: 'The map is full for now.' }, c); }
     const rep = { name, area, lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4, ...ans, where: ans.pod === 'yes' ? where : '', ts: new Date().toISOString(), ip: hashText(clientIp(req), 'himmapod.map.ip').slice(0, 16) };   // ip: a one-way hash, never sent out
     await store.set(blobKey, JSON.stringify(rep));
