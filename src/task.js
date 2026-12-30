@@ -18,7 +18,7 @@ Object.assign(STR.en, {
 Object.assign(STR.ar, {
   gtT: 'أعطني مهمة.', gtS: 'سأساعدك على إنجازها.', gtSee: 'ماذا يمكنني أن أفعل؟', gtWhat: 'ماذا تريدني أن أفعل؟', gtLetter: 'تنفيذ ما في الرسالة', gtVisit: 'التخطيط لزيارة', gtWeek: 'مراجعة أسبوعي',
   gtShow: 'أرني الرسالة', gtCam: 'التقط صورة', gtPic: 'اختر صورة أو ملف PDF', gtSample: 'جرّب رسالة تجريبية', gtPriv: 'يقرأ الذكاء الاصطناعي الصورة. غطِّ أولاً أي شيء خاص، مثل رقم الهوية أو الهاتف.',
-  gtRead: 'أقرأ رسالتك…', gtSays: 'هذا ما تقوله الرسالة', gtNew: '{what}: أيام جديدة', gtFrom: 'تبدأ يوم {date}', gtOld: 'تنتهي الأيام القديمة', gtAll: 'قراءة الرسالة كاملة', gtMore: '{n} أخرى في الرسالة',
+  gtRead: 'أقرأ رسالتك…', gtSays: 'هذا ما تقوله الرسالة', gtNew: '{what}: أيام جديدة', gtFrom: 'تبدأ يوم {date}', gtOld: 'تنتهي الأيام القديمة', gtAll: 'قراءة الرسالة كاملة',
   gtQSwap: 'هل أضع الأيام الجديدة في خطتك وأوقف القديمة ({when})؟', gtQPlan: 'هل أضع هذا في خطتك؟', gtNone: 'لم أجد في هذه الرسالة شيئاً لإضافته إلى الخطة.', gtKept: 'حسناً. لم يتغير شيء.',
   gtWork: 'أعمل على ذلك…', gtNext: 'الخطوة التالية…', gtOne: 'سؤال واحد', gtClose: 'موعدان متقاربان جداً', gtQMove: 'هل أنقل {title} إلى {to}؟', gtQStop: 'هل أوقف {title} ({when})؟', gtQBen: 'هل أحدّث {title}؟ {what}', gtQAdd: 'هل أضيف تذكيراً؟ {title}، {when}', gtQPlace: 'هل أحفظ {name}؟',
   gtDone: 'تم!', gtBad: 'لم ينجح ذلك', gtAgain: 'حاول مرة أخرى', gtWhy: 'ماذا فعلت ولماذا', gtMsg: 'عرض الرسالة', gtTodo: 'مطلوب منك', gtReady: 'أنهت همّة مهمتك.',
@@ -31,7 +31,7 @@ Object.assign(STR.ar, {
 Object.assign(STR.ur, {
   gtT: 'مجھے کوئی کام دیں۔', gtS: 'میں اسے پورا کرنے میں مدد کروں گی۔', gtSee: 'دیکھیں میں کیا کر سکتی ہوں', gtWhat: 'میں کیا کروں؟', gtLetter: 'خط کے مطابق کام کریں', gtVisit: 'کہیں جانے کا منصوبہ', gtWeek: 'میرا ہفتہ دیکھیں',
   gtShow: 'مجھے خط دکھائیں', gtCam: 'تصویر لیں', gtPic: 'تصویر یا PDF چنیں', gtSample: 'نمونے کا خط آزمائیں', gtPriv: 'AI تصویر پڑھتا ہے۔ پہلے نجی چیزیں ڈھانپ دیں، جیسے شناختی یا فون نمبر۔',
-  gtRead: 'آپ کا خط پڑھ رہی ہوں…', gtSays: 'خط میں یہ لکھا ہے', gtNew: '{what}: نئے دن', gtFrom: '{date} سے شروع', gtOld: 'پرانے دن ختم ہوں گے', gtAll: 'پورا خط پڑھیں', gtMore: 'خط میں {n} اور باتیں',
+  gtRead: 'آپ کا خط پڑھ رہی ہوں…', gtSays: 'خط میں یہ لکھا ہے', gtNew: '{what}: نئے دن', gtFrom: '{date} سے شروع', gtOld: 'پرانے دن ختم ہوں گے', gtAll: 'پورا خط پڑھیں',
   gtQSwap: 'کیا میں نئے دن آپ کے منصوبے میں ڈال دوں اور پرانے ({when}) بند کر دوں؟', gtQPlan: 'کیا میں یہ آپ کے منصوبے میں ڈال دوں؟', gtNone: 'اس خط میں منصوبے کے لیے کچھ نہیں ملا۔', gtKept: 'ٹھیک ہے۔ کچھ نہیں بدلا۔',
   gtWork: 'کام کر رہی ہوں…', gtNext: 'اگلا قدم…', gtOne: 'ایک سوال', gtClose: 'دو کام بہت قریب ہیں', gtQMove: 'کیا میں {title} کو {to} پر کر دوں؟', gtQStop: 'کیا میں {title} ({when}) بند کر دوں؟', gtQBen: 'کیا میں {title} بدل دوں؟ {what}', gtQAdd: 'کیا میں یاد دہانی شامل کروں؟ {title}، {when}', gtQPlace: 'کیا میں {name} محفوظ کروں؟',
   gtDone: 'ہو گیا!', gtBad: 'یہ نہیں ہو سکا', gtAgain: 'دوبارہ کوشش کریں', gtWhy: 'میں نے کیا کیا اور کیوں', gtMsg: 'پیغام دیکھیں', gtTodo: 'آپ کے کرنے کا کام', gtReady: 'ہمّہ نے آپ کا کام مکمل کر لیا۔',
@@ -44,7 +44,7 @@ Object.assign(STR.ur, {
 Object.assign(STR.hi, {
   gtT: 'मुझे कोई काम दें।', gtS: 'मैं उसे पूरा करने में मदद करूँगी।', gtSee: 'देखें मैं क्या कर सकती हूँ', gtWhat: 'मैं क्या करूँ?', gtLetter: 'पत्र के अनुसार काम करें', gtVisit: 'कहीं जाने की योजना', gtWeek: 'मेरा हफ़्ता देखें',
   gtShow: 'मुझे पत्र दिखाएँ', gtCam: 'फ़ोटो लें', gtPic: 'फ़ोटो या PDF चुनें', gtSample: 'नमूना पत्र आज़माएँ', gtPriv: 'AI फ़ोटो पढ़ता है। पहले निजी चीज़ें ढक दें, जैसे पहचान या फ़ोन नंबर।',
-  gtRead: 'आपका पत्र पढ़ रही हूँ…', gtSays: 'पत्र में यह लिखा है', gtNew: '{what}: नए दिन', gtFrom: '{date} से शुरू', gtOld: 'पुराने दिन बंद होंगे', gtAll: 'पूरा पत्र पढ़ें', gtMore: 'पत्र में {n} और बातें',
+  gtRead: 'आपका पत्र पढ़ रही हूँ…', gtSays: 'पत्र में यह लिखा है', gtNew: '{what}: नए दिन', gtFrom: '{date} से शुरू', gtOld: 'पुराने दिन बंद होंगे', gtAll: 'पूरा पत्र पढ़ें',
   gtQSwap: 'क्या मैं नए दिन आपकी योजना में डालूँ और पुराने ({when}) बंद कर दूँ?', gtQPlan: 'क्या मैं इसे आपकी योजना में डालूँ?', gtNone: 'इस पत्र में योजना के लिए कुछ नहीं मिला।', gtKept: 'ठीक है। कुछ नहीं बदला।',
   gtWork: 'काम कर रही हूँ…', gtNext: 'अगला कदम…', gtOne: 'एक सवाल', gtClose: 'दो काम बहुत पास-पास हैं', gtQMove: 'क्या मैं {title} को {to} पर कर दूँ?', gtQStop: 'क्या मैं {title} ({when}) बंद कर दूँ?', gtQBen: 'क्या मैं {title} बदल दूँ? {what}', gtQAdd: 'क्या मैं रिमाइंडर जोड़ दूँ? {title}, {when}', gtQPlace: 'क्या मैं {name} सहेज दूँ?',
   gtDone: 'हो गया!', gtBad: 'यह नहीं हो पाया', gtAgain: 'फिर कोशिश करें', gtWhy: 'मैंने क्या किया और क्यों', gtMsg: 'संदेश देखें', gtTodo: 'आपको करना है', gtReady: 'हिम्मा ने आपका काम पूरा कर दिया।',
@@ -57,7 +57,7 @@ Object.assign(STR.hi, {
 Object.assign(STR.tl, {
   gtT: 'Bigyan mo ako ng gawain.', gtS: 'Tutulungan kitang matapos ito.', gtSee: 'Tingnan ang kaya kong gawin', gtWhat: 'Ano ang gagawin ko?', gtLetter: 'Gawin ang sabi ng sulat', gtVisit: 'Magplano ng pagbisita', gtWeek: 'Tingnan ang linggo ko',
   gtShow: 'Ipakita ang sulat', gtCam: 'Kumuha ng litrato', gtPic: 'Pumili ng litrato o PDF', gtSample: 'Subukan ang sample na sulat', gtPriv: 'Babasahin ng AI ang litrato. Takpan muna ang pribado, tulad ng ID o numero ng telepono.',
-  gtRead: 'Binabasa ang sulat mo…', gtSays: 'Ito ang sabi ng sulat', gtNew: '{what}: bagong araw', gtFrom: 'Magsisimula sa {date}', gtOld: 'Matatapos ang lumang araw', gtAll: 'Basahin ang buong sulat', gtMore: '{n} pa sa sulat',
+  gtRead: 'Binabasa ang sulat mo…', gtSays: 'Ito ang sabi ng sulat', gtNew: '{what}: bagong araw', gtFrom: 'Magsisimula sa {date}', gtOld: 'Matatapos ang lumang araw', gtAll: 'Basahin ang buong sulat',
   gtQSwap: 'Ilalagay ko ba ang bagong araw sa plano mo at ititigil ang luma ({when})?', gtQPlan: 'Ilalagay ko ba ito sa plano mo?', gtNone: 'Wala akong nakitang ilalagay sa plano mula sa sulat na ito.', gtKept: 'Sige. Walang binago.',
   gtWork: 'Ginagawa ko na…', gtNext: 'Susunod na hakbang…', gtOne: 'Isang tanong', gtClose: 'Magkalapit ang dalawang bagay', gtQMove: 'Ililipat ko ba ang {title} sa {to}?', gtQStop: 'Ititigil ko ba ang {title} ({when})?', gtQBen: 'Babaguhin ko ba ang {title}? {what}', gtQAdd: 'Magdadagdag ba ako ng paalala? {title}, {when}', gtQPlace: 'Ise-save ko ba ang {name}?',
   gtDone: 'Tapos na!', gtBad: 'Hindi ito gumana', gtAgain: 'Subukan ulit', gtWhy: 'Ano ang ginawa ko at bakit', gtMsg: 'Tingnan ang mensahe', gtTodo: 'Gagawin mo', gtReady: 'Natapos ni Himma ang gawain mo.',
@@ -70,7 +70,7 @@ Object.assign(STR.tl, {
 Object.assign(STR.ml, {
   gtT: 'എനിക്ക് ഒരു ജോലി തരൂ.', gtS: 'അത് ചെയ്തുതീർക്കാൻ ഞാൻ സഹായിക്കാം.', gtSee: 'എനിക്ക് ചെയ്യാനാകുന്നത് കാണൂ', gtWhat: 'ഞാൻ എന്ത് ചെയ്യണം?', gtLetter: 'കത്തിൽ പറയുന്നത് ചെയ്യുക', gtVisit: 'യാത്ര പ്ലാൻ ചെയ്യുക', gtWeek: 'എന്റെ ആഴ്ച നോക്കുക',
   gtShow: 'കത്ത് കാണിക്കൂ', gtCam: 'ഫോട്ടോ എടുക്കുക', gtPic: 'ഫോട്ടോയോ PDF-ഓ തിരഞ്ഞെടുക്കുക', gtSample: 'സാമ്പിൾ കത്ത് പരീക്ഷിക്കുക', gtPriv: 'AI ഫോട്ടോ വായിക്കും. ഐഡി, ഫോൺ നമ്പർ പോലുള്ള സ്വകാര്യ കാര്യങ്ങൾ ആദ്യം മറയ്ക്കുക.',
-  gtRead: 'കത്ത് വായിക്കുന്നു…', gtSays: 'കത്തിൽ പറയുന്നത്', gtNew: '{what}: പുതിയ ദിവസങ്ങൾ', gtFrom: '{date}-ന് തുടങ്ങും', gtOld: 'പഴയ ദിവസങ്ങൾ അവസാനിക്കും', gtAll: 'കത്ത് മുഴുവൻ വായിക്കുക', gtMore: 'കത്തിൽ {n} കാര്യങ്ങൾ കൂടി',
+  gtRead: 'കത്ത് വായിക്കുന്നു…', gtSays: 'കത്തിൽ പറയുന്നത്', gtNew: '{what}: പുതിയ ദിവസങ്ങൾ', gtFrom: '{date}-ന് തുടങ്ങും', gtOld: 'പഴയ ദിവസങ്ങൾ അവസാനിക്കും', gtAll: 'കത്ത് മുഴുവൻ വായിക്കുക',
   gtQSwap: 'പുതിയ ദിവസങ്ങൾ പ്ലാനിൽ ചേർത്ത് പഴയത് ({when}) നിർത്തട്ടേ?', gtQPlan: 'ഇത് നിങ്ങളുടെ പ്ലാനിൽ ചേർക്കട്ടേ?', gtNone: 'ഈ കത്തിൽ പ്ലാൻ ചെയ്യാൻ ഒന്നും കണ്ടില്ല.', gtKept: 'ശരി. ഒന്നും മാറ്റിയില്ല.',
   gtWork: 'ചെയ്തുകൊണ്ടിരിക്കുന്നു…', gtNext: 'അടുത്ത പടി…', gtOne: 'ഒരു ചോദ്യം', gtClose: 'രണ്ട് കാര്യങ്ങൾ വളരെ അടുത്താണ്', gtQMove: '{title} {to}-ലേക്ക് മാറ്റട്ടേ?', gtQStop: '{title} ({when}) നിർത്തട്ടേ?', gtQBen: '{title} പുതുക്കട്ടേ? {what}', gtQAdd: 'ഓർമ്മപ്പെടുത്തൽ ചേർക്കട്ടേ? {title}, {when}', gtQPlace: '{name} സേവ് ചെയ്യട്ടേ?',
   gtDone: 'കഴിഞ്ഞു!', gtBad: 'അത് നടന്നില്ല', gtAgain: 'വീണ്ടും ശ്രമിക്കുക', gtWhy: 'ഞാൻ ചെയ്തതും കാരണവും', gtMsg: 'സന്ദേശം കാണുക', gtTodo: 'നിങ്ങൾ ചെയ്യേണ്ടത്', gtReady: 'ഹിമ്മ നിങ്ങളുടെ ജോലി പൂർത്തിയാക്കി.',

@@ -79,7 +79,7 @@ try:
         wa = p.locator("#chat .draft a").last.get_attribute("href"); assert wa.startswith("https://wa.me/971500000002?text="), wa
         # 5.0: a planned visit shows the family check instead of the place card: only known facts, and one more reminder one hour before
         fc = p.locator("#chat .fchk"); assert fc.count() == 1 and "Yas Mall" in fc.inner_text() and p.locator("#chat .pcard").count() == 0
-        assert [[b.get_attribute("data-k"), b.get_attribute("data-v")] for b in fc.locator(".fcg button").all()] == [["time", "n"], ["quiet", "y"], ["park", "y"], ["door", "y"]], ("Occupational therapy is at the same time, and Omar likes quiet places", fc.inner_html())
+        assert [[b.get_attribute("data-k"), b.get_attribute("class")] for b in fc.locator(".fcg button").all()] == [["time", "n"], ["quiet", "y"], ["park", "y"], ["door", "y"]], ("Occupational therapy is at the same time, and Omar likes quiet places", fc.inner_html())
         go1 = [r for r in st["reminders"] if r.get("way")]; assert len(go1) == 1 and go1[0]["title"] == "Time to go: Yas Mall" and go1[0]["date"] == "2026-12-12" and go1[0]["time"] == "09:00", go1
         assert p.locator("#chat [data-act=ai-undo]").count() == 1
         shot(p, "03-chat", True)

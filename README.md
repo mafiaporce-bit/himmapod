@@ -58,6 +58,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
 | `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-6`. |
+| `ANTHROPIC_FAST_MODEL` | Optional | Default is `claude-haiku-5-5`, for simple questions in the talk. `off` = always the strong model. |
 | `AI_DAILY_PER_IP` / `AI_DAILY_LIMIT` | Optional | AI requests per connection per day (default 150). A total per day is off unless you set `AI_DAILY_LIMIT` (a total lets a few people switch the AI off for everyone). Kept in Netlify Blobs. |
 | `MAP_DAILY_PER_IP` / `FAMILY_NEW_PER_IP` | Optional | New map reports (default 20) and new family plans (default 5) per connection per day. `FAMILY_MAX_ROOMS` is off unless set. |
 
@@ -94,6 +95,10 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
+
+## What is new in version 5.1.0
+- The talk is like a phone call: her first sentence comes while the rest is still being written, you can talk over her, and she listens again after each answer. Simple questions go to a quicker AI, jobs and everything about health, cards and feelings stay with the strong one.
+- 43 findings of an outside review are fixed, each with its own check. Medicine: an old Yes never changes another medicine, "All done" only when nothing is open. Data: family sharing, letters and notes lose nothing, joining a family asks first. Privacy: medicine names and phone numbers are taken out of everything that leaves the phone. Visits: "Time to go" follows its visit.
 
 ## What is new in version 5.0.1
 - Himma answers about 1 second after you finish a sentence. A sentence that stops in the middle gets 3 seconds. Noise in the room does not keep her waiting. Slow speakers can choose 3, 5 or 8 seconds in Settings.
