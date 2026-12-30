@@ -5,7 +5,7 @@
 import json, os, pathlib, shutil, subprocess, sys, threading, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / 'cpst-out'; WORKERS = int(os.environ.get('WORKERS', '2')); LEAF = os.environ.get('LEAFLET', '/tmp/leaf/package/dist')
 # seconds a test took before, so the shares are equally long. A new test counts as 90.
-SEC = dict(atc_ui=400, does_ui=110, listen_ui=380, ask_ui=264, phone_ui=245, offerhelp_ui=212, fs_ui=119, parking_ui=118, offers_ui=114, fixes_ui=113, style_ui=108, design_ui=106, learn_ui=102, review_pages_ui=102, magic_ui=164, review_data_ui=100, flow_ui=99, review_plan_ui=98,
+SEC = dict(atc_ui=400, does_ui=110, calls_ui=110, care_ui=110, stage_ui=110, listen_ui=380, ask_ui=264, phone_ui=245, offerhelp_ui=212, fs_ui=119, parking_ui=118, offers_ui=114, fixes_ui=113, style_ui=108, design_ui=106, learn_ui=102, review_pages_ui=102, magic_ui=164, review_data_ui=100, flow_ui=99, review_plan_ui=98,
            look_ui=74, review_voice_ui=72, openapps_ui=68, fixes2_ui=66, messages_ui=61, task_ui=61, natural_ui=55, connections_ui=52, talk_ui=50, proactive_ui=48, smoke=46, heart_ui=44, map_ui=43, easy_ui=41, family_ui=39, benefits_ui=34, mycard_ui=34, day_ui=30, parking_real_ui=28, android_ui=26, parking_admin_ui=26, tour_ui=25, mission_ui=24, portrait_ui=23, board_ui=21, safety_ui=15, scene_ui=15, feedback_ui=15, voice_ui=14, agent_ui=9, more_ui=6, paper_ui=4)
 ONCE = {'style_ui'}   # looks at both colours by itself
 
