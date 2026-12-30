@@ -1,0 +1,10 @@
+/* While the cube is there it has its own light and shadow: the glow of the star is not needed (and a filter would cost time in every picture) */
+:root body.cube-on .hm-stage.hm-stage.hm-stage canvas.hm-orb.hm-orb.hm-orb[data-mode]{filter:none;transition:none}
+:root[data-theme=light]:not([data-contrast=high]):not([data-style=aurora]) body.cube-on .hm-stage.hm-stage.hm-stage canvas.hm-orb.hm-orb.hm-orb[data-mode]{filter:none}
+/* the soft light around the cube: a still layer behind the canvas, so it costs nothing */
+.hm-stage::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;opacity:0;transition:opacity .5s;pointer-events:none;background:radial-gradient(closest-side,#5aa0ff5e,#5aa0ff00)}
+body.cube-on .hm-stage::after{opacity:1}
+:root[data-style=aurora] .hm-stage::after{background:radial-gradient(closest-side,#7f9dff73,#6e78ff33 50%,#6e78ff00)}
+:root[data-theme=light] .hm-stage::after{background:radial-gradient(closest-side,#ffffffb8,#fff0)}
+:root[data-contrast=high] .hm-stage::after{display:none}
+@media(prefers-reduced-motion:reduce){.hm-stage::after{transition:none}}

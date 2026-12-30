@@ -197,6 +197,8 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
 const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0, I: 1, J: 0, K: 0, jug: 0 };
 /** one soft swell. size 0-1; job 1 = with a light, for a finished job */
 function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
+/* what is drawn: the grains, or in 5.0 the orb (aurora.js) and the cube (cube.js). gap(mode) = the time between two pictures, or null for the usual one */
+const Figure = { draw: grainSky, gap: () => null };
 const NAP = 25;   // seconds without a touch or a word before it dozes off
 function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
@@ -222,7 +224,7 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
   go('H', m.hue, 7); go('P', talk ? still ? .6 : Math.min(1, .15 + level) : 0, level > m.P ? 12 : 5);
   go('ring', talk ? 1 : 0, talk ? 4 : 3); if (talk) m.turn = still ? 1 : Math.min(1, m.turn + dt * 1.15); else if (m.ring < .02) m.turn = 0;
-  grainSky(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share);
+  Figure.draw(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share, mode, still);
 }
 
 /* Small hearts that fly out of the heart with every word, float up, and burst softly into dots.
@@ -297,7 +299,7 @@ const HimmaFace = (() => {
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
     const mode = canvas.dataset.mode, fixed = still();
-    if (force || time - drawn >= (mode === 'ready' ? agentMood.nap > .9 ? 80 : 40 : 32)) {
+    if (force || time - drawn >= (Figure.gap(mode) ?? (mode === 'ready' ? agentMood.nap > .9 ? 80 : 40 : 32))) {
       drawn = time;
       try {
         const loud = strength(time, mode); drawVoiceOrb(canvas, time / 1000, mode, loud, fixed, share); if (mode === 'speaking' && !fixed) words(time, loud);
