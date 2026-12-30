@@ -15,6 +15,9 @@ const off = await import('../netlify/functions/offers.mjs'); stores.offers = fak
 const com = await import('../netlify/functions/community.mjs'); stores.community = fakeStore(); com.useStore(stores.community); routes['/api/community'] = com.default;
 // Parking Finder: everything outside is pretend. The spots are made up ("Test bay 1"), nothing here is a real parking place.
 const prk = await import('../netlify/functions/parking.mjs'), osm = await import('../netlify/lib/osm.mjs'); stores.parking = fakeStore(); prk.useStore(stores.parking); prk.useMapStore(stores.map); routes['/api/parking'] = prk.default;
+// HimmaPOD codes: only with TEST_CODES=1, so the other screen tests see the app without codes. Owner key = the admin key below.
+if (!process.env.TEST_CODES) process.env.CODES_OFF = '1'; else process.env.OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '000000000000';
+const cdl = await import('../netlify/lib/codes.mjs'); stores.codes = fakeStore(); cdl.useCodeStore(stores.codes); routes['/api/codes'] = (await import('../netlify/functions/codes.mjs')).default; (await import('../netlify/functions/offers-check.mjs')).useFetch(async () => new Response('<p>Free entry for People of Determination and one companion. ' + 'Sample text. '.repeat(20)));
 process.env.PARKING_ADMIN_KEY = 'test-admin-key-123456'; routes['/api/parking-admin'] = (await import('../netlify/functions/parking-admin.mjs')).default;
 osm.useFetch(async () => {
   const bay = (id, lat, lon, tags) => ({ type: 'node', id, lat, lon, tags: { amenity: 'parking_space', parking_space: 'disabled', ...tags } }), park = (id, lat, lon, tags) => ({ type: 'way', id, center: { lat, lon }, tags: { amenity: 'parking', ...tags } });

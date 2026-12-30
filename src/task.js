@@ -211,7 +211,7 @@ const Task = {
       const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty');
       ex.session = this.session(r.session); this.src.text = text || P2.str(r.text, 20000) || ex.summary; this.src.title = P2.str(r.title, 80); this.ex = ex; this.old = this.before(ex.session);
       Himma.task('found'); this.tell();
-    } catch (e) { if (run !== this.run || this.step !== 'read') return; console.warn('letter failed', e); this.src.err = e.status === 429 ? t('aiBusy') : t('explainFail'); Himma.task('bad'); }
+    } catch (e) { if (run !== this.run || this.step !== 'read') return; console.warn('letter failed', e); this.src.err = e.limit ? e.message : e.status === 429 ? t('aiBusy') : t('explainFail'); Himma.task('bad'); }
   },
   /** new regular days in the letter, checked here again */
   session(s) { if (!s || typeof s !== 'object') return null; const days = [...new Set(P2.arr(s.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(), time = P2.time(s.time), what = P2.str(s.what, 60); return days.length && time && what && !Actions.isMed(what, '', '') ? { what, days, time, start: isKey(s.start) ? s.start : '', old: s.replaces_old === true } : null; },

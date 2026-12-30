@@ -12,6 +12,7 @@
 // Store "himmapod-parking": osm = the copy · ds/<id> = an imported list, dsr/<id>/<batch>/<part> = its rows · s/<id> = a family's spot ·
 // v/<spot>/<phone hash> = an answer · h/<id> = hidden or put back by the owner · geo/<hash> = a place search (30 days) · lock/… · idx = a shortcut
 import { json, cors as corsFor, gate, burst, daily, spend, num, clientIp, hashText, env } from '../lib/guard.mjs';
+import { needCode } from '../lib/codes.mjs';
 import { phoneSpots } from '../lib/phones.mjs';
 import { UA, inUAE, round6, refreshIfOld } from '../lib/osm.mjs';
 import { cleanText, buildList, EMIRATES } from './map.mjs';
@@ -196,6 +197,7 @@ export default async (req, context) => {
     const now = async (id) => { const { list } = await load(store, true), m = merge(list), s = m.spots.find(x => x.id === (m.alias[id] || id)) || list.find(x => x.id === id); return s ? out(s) : null; };
 
     if (body.add === true) {
+      { const no = await needCode(req, c); if (no) return no; }   // answers about a spot ("wrong", "gone") stay free
       const em = String(body.em || ''), kind = String(body.kind || ''), where = String(body.where || ''), lat = Number(body.lat ?? NaN), lon = Number(body.lon ?? NaN);
       if (!Object.hasOwn(EMIRATES, em)) return fail(400, 'Unknown emirate'); if (kind !== 'bay' && kind !== 'place' || where && !WHERE.has(where)) return fail(400, 'Bad answer');
       if (!inUAE(lat, lon)) return fail(400, 'The place must be in the UAE.');

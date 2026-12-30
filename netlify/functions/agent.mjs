@@ -11,7 +11,8 @@
 //   AGENT_ACCESS_CODE     strongly recommended; the app must send the same code (Family → AI agent).
 //                         Without it only browser requests from this site / the Android app are accepted,
 //                         which a script can fake, so set it to protect your API credit.
-//   AI_DAILY_PER_IP       optional; AI requests per connection per day (default 150)
+//   AI_DAILY_PER_IP       optional; AI requests per connection per day (default 150). With HimmaPOD codes (lib/codes.mjs) it counts only
+//                         older apps, place searches and sorting a post; the tasks of newer apps are counted for each phone or code
 //   AI_DAILY_LIMIT        optional; AI requests per day in total (off unless set; also set a spending limit on the key)
 //   ALLOWED_ORIGIN        optional; your site's address, e.g. https://himma.netlify.app
 //                         (several allowed, comma-separated; the Android app is https://appassets.androidplatform.net)
@@ -20,6 +21,7 @@
 
 import { hideDeep } from '../lib/phones.mjs';
 import { env, json, cors as corsFor, gate, burst, daily, num } from '../lib/guard.mjs';
+import { who, countTask } from '../lib/codes.mjs';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-6'; const FALLBACK_MODEL = 'claude-sonnet-5-5';   // used only if the key cannot use the default model yet
 const MAX_BODY = 5_500_000;
@@ -395,13 +397,16 @@ export default async (req) => {
   if (req.method === 'GET') return json(200, { ok: true, service: 'himma-agent', hasKey: !!apiKey, model, places: env('GOOGLE_MAPS_API_KEY') ? 'google' : 'osm' }, c);
   if (req.method !== 'POST') return json(405, { ok: false, error: 'Use POST' }, c);
   if (burst(req, 'ai', 40)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
-  { const over = await daily(req, 'ai', num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
 
   let body;
   try { const raw = await req.text(); if (raw.length > MAX_BODY) return json(413, { ok: false, error: 'Request too large' }, c); body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { ok: false, error: 'Invalid JSON body' }, c);
-  body = hideDeep(body);   // no phone number goes to the AI, also not from an older app
+  const job = body.job; body = hideDeep(body);   // no phone number goes to the AI, also not from an older app
   const task = String(body.task || ''); if (!TASKS.has(task)) return json(400, { ok: false, error: 'Unknown task' }, c);
+  // a newer app: tasks are counted for this phone or its code. Everything else, and older apps: requests per connection, as before.
+  const me = await who(req), tasks = (me.kind === 'guest' || me.kind === 'code') && task !== 'places' && task !== 'share_post'; let undo = null;
+  { const over = await daily(req, 'ai', tasks ? 0 : num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
+  if (tasks && apiKey) { const r = await countTask(req, me, { task, mode: body.mode, job }, c); if (r.over) return r.over; undo = r.undo; }
   const ctx = body.context && typeof body.context === 'object' ? body.context : {};
   const lang = ctx.lang === 'ar' ? 'ar' : 'en';
   const ctxText = `CONTEXT (JSON):\n${JSON.stringify(ctx).slice(0, 40000)}`;
@@ -476,6 +481,7 @@ export default async (req) => {
     }
     return json(400, { ok: false, error: 'Unknown task' }, c);
   } catch (e) {
+    if (undo) await undo();   // the AI did not answer: this was not a task
     const status = e.status === 429 ? 429 : 502;
     const msg = e.status === 401 ? 'The ANTHROPIC_API_KEY on Netlify is not valid.' : e.status === 429 ? 'The AI service is busy. Try again in a moment.' : e.name === 'AbortError' ? 'The AI service took too long to answer.' : (e.message || 'Agent failed');
     return json(e.status === 401 ? 500 : status, { ok: false, error: msg }, c);

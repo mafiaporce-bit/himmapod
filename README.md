@@ -44,6 +44,10 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Yes | The Claude API key. Without it the app still works in basic mode. |
 | `PARKING_ADMIN_KEY` | For the import page `/parking-admin` | A long password that you make yourself, 16 letters or more. Without it the page is switched off. |
+| `OWNER_KEY` | For HimmaPOD codes and the offers check | A long password that you make yourself, 16 letters or more. You type it once in the app: Family, Settings, Help and about, Only for the app owner. When it is not set, `PARKING_ADMIN_KEY` is used. **Without both there are no codes: everybody has the old limits, the voice and posting.** |
+| `OWNER_WHATSAPP` | For "Ask on WhatsApp" | Your WhatsApp number, digits with the country code. It is sent to a phone only after a tap on that button. |
+| `GUEST_TASKS_PER_DAY` / `CODE_TASKS_PER_DAY` / `CODE_PHONES` | Optional | Tasks a day for a guest (10), for a code (50, all its phones together), and phones for one code (3). `GUEST_TASKS_PER_IP` (60) = all guests on one internet connection. |
+| `CODES_OFF` | Optional | `1` = no codes, although a key is set. |
 | `GOOGLE_PLACES_KEY` | For "More places from Google" | A Google Places API (New) key. Without it the button is hidden. `GOOGLE_PLACES_DAILY` = most calls in one day (150). |
 | `DEEPGRAM_API_KEY` | For Himma's voice for new answers | Your Deepgram key. English only, voice Thalia. Without it the phone's own voice reads new answers. |
 | `ELEVENLABS_API_KEY` | For the natural voice | Your ElevenLabs key (Text to Speech only, with a monthly credit limit). Without it the phone's own voice is used. ElevenLabs asks for its written approval before an app for people under 18 uses it. |

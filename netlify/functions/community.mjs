@@ -13,6 +13,7 @@
 // Afterwards: a report hides a new post at once; a post that three families confirmed is hidden by two reports. The owner decides.
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText, env } from '../lib/guard.mjs';
+import { needCode } from '../lib/codes.mjs';
 import { phoneSpots } from '../lib/phones.mjs';
 import { cleanText } from './map.mjs';
 import { readAll } from './offers.mjs';
@@ -26,7 +27,7 @@ const KINDS = { place: { f: ['title', 'shop', 'area', 'who', 'note'], need: ['ti
 export const HAS = ['pod', 'entrance', 'lift', 'toilet'];
 const ID = /^c[a-f0-9]{14}$/, DEVICE = /^[a-z0-9]{8,40}$/, MAX_POSTS = 2000;
 const LINK = /https?:|www\.|\S+@\S+|\b[\w-]+\.(?:com|net|org|ae|io|me|co|shop|store)\b/i;
-const cors = (req) => ({ ...corsFor(req, 'GET, POST, DELETE, OPTIONS'), 'access-control-allow-headers': 'content-type, x-access-code, x-feedback-code' });
+const cors = (req) => ({ ...corsFor(req, 'GET, POST, DELETE, OPTIONS'), 'access-control-allow-headers': 'content-type, x-access-code, x-feedback-code, x-himma-device, x-himma-code' });
 const devHash = (d) => hashText(d, 'himmapod.community.device').slice(0, 20), ipHash = (req) => hashText(clientIp(req), 'himmapod.community.ip').slice(0, 16);
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), sha = (s) => createHash('sha256').update(String(s)).digest();
 
@@ -86,7 +87,8 @@ export default async (req) => {
       if (body.report === true) { await store.set(`r/${id}/${dev}`, stamp({})); return json(200, { ok: true }, c); }
       await store.set(`v/${id}/${dev}`, stamp({ v: body.vote })); return json(200, { ok: true, post: await now(id) }, c);
     }
-    // a new post
+    // a new post (reading, answering and reporting never need a code)
+    { const no = await needCode(req, c); if (no) return no; }
     const kind = body.kind === 'cards' ? 'cards' : 'place', K = KINDS[kind];
     const p = { title: '', shop: '', area: '', who: '', note: '' }; for (const k of K.f) { const raw = String(body[k] ?? '').slice(0, 600); if (phoneSpots(raw, true).length || LINK.test(raw)) return fail(422, 'No phone numbers or links, please.', { why: 'contact', field: k }); p[k] = cleanText(raw.replace(/[%٪]/g, '\uE000'), LEN[k]).replace(/\uE000/g, '%'); }   // "20% off" keeps its sign
     for (const k of K.need) if ((p[k].match(/\p{L}/gu) || []).length < 2) return fail(400, 'Something is missing.', { why: 'missing', field: k });

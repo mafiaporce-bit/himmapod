@@ -25,5 +25,5 @@ r = await call('POST', offer({ device: D(73), kind: 'park', name: 'Sample Clinic
 r = await call('POST', { id, remove: true, device: D(1) }); assert.ok(store._m.has('o/' + id)); ok('an offer that others confirmed stays when its first family takes its part back');
 r = await call('POST', { ...offer({ device: D(75) }), x: 'y'.repeat(2000) }); assert.equal(r.s, 413); r = await call('DELETE', null); assert.equal(r.s, 405); r = await handler(new Request(U, { method: 'POST', body: '{}' })); assert.equal(r.status, 403); ok('large bodies, other methods and plain scripts are refused');
 for (let i = 0; i < 12; i++) r = await call('POST', offer({ device: D(200 + i), name: 'Place ' + 'abcdefghijkl'[i] + 'x' }), '4.4.4.4'); assert.equal(r.s, 429); ok('new offers per connection per day are capped');
-r = await call('GET'); const gets = []; const g0 = store.get.bind(store); store.get = async (k, o) => { gets.push(k); return g0(k, o); }; await call('GET'); assert.deepEqual(gets, ['idx']); ok('reading again uses the saved copy');
+r = await call('GET'); const gets = []; const g0 = store.get.bind(store); store.get = async (k, o) => { gets.push(k); return g0(k, o); }; await call('GET'); assert.deepEqual(gets, ['idx', 'chk']); ok('reading again uses the saved copy, and the weekly check is one record more');
 console.log(`\nAll ${n} shared-offers checks passed.`);

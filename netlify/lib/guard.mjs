@@ -29,7 +29,7 @@ export const json = (status, body, extra = {}) => new Response(JSON.stringify(bo
 
 export function cors(req, methods) {
   const list = allowedOrigins(req); const origin = clean(req.headers.get('origin'));
-  return { 'access-control-allow-origin': list.includes(origin) ? origin : list[0] || 'null', 'access-control-allow-methods': methods, 'access-control-allow-headers': 'content-type, x-access-code, x-family-token', 'access-control-max-age': '86400', 'vary': 'origin' };
+  return { 'access-control-allow-origin': list.includes(origin) ? origin : list[0] || 'null', 'access-control-allow-methods': methods, 'access-control-allow-headers': 'content-type, x-access-code, x-family-token, x-himma-device, x-himma-code, x-owner-key', 'access-control-max-age': '86400', 'vary': 'origin' };
 }
 
 /** Returns a Response to send back when the request is not allowed, or null when it may go on. */
@@ -64,11 +64,11 @@ async function getLimitStore() {
   return (limitStore = getStore({ name: 'himmapod-limits', consistency: 'strong' }));
 }
 async function bump(store, key) { const cur = (await store.get(key, { type: 'json' })) || { n: 0 }; const n = (cur.n || 0) + 1; await store.set(key, JSON.stringify({ n })); return n; }
-/** e.g. daily(req, 'ai', 150, 3000). Returns a Response when over the limit, else null. Never blocks if storage fails. */
+/** e.g. daily(req, 'ai', 150, 3000); perIp 0 = count only the total. Returns a Response when over the limit, else null. Never blocks if storage fails. */
 export async function daily(req, name, perIp, total, c) {
   try {
     const store = await getLimitStore(); const day = new Date().toISOString().slice(0, 10); const ip = hashText(clientIp(req), 'limit-' + day).slice(0, 24);
-    const mine = await bump(store, `${name}/${day}/ip/${ip}`); if (mine > perIp) return json(429, { ok: false, error: 'Daily limit reached for this connection. Please try again tomorrow.' }, c);
+    if (perIp && await bump(store, `${name}/${day}/ip/${ip}`) > perIp) return json(429, { ok: false, error: 'Daily limit reached for this connection. Please try again tomorrow.' }, c);
     if (!total) return null;   // no total cap unless the owner sets one (a total cap lets a few people switch a feature off for everyone)
     const all = await bump(store, `${name}/${day}/all`);
     if (all === 1) { try { const { blobs } = await store.list({ prefix: `${name}/` }); await Promise.all(blobs.filter(b => !b.key.startsWith(`${name}/${day}/`)).slice(0, 500).map(b => store.delete(b.key))); } catch (e) { } }   // first call of the day: clear old days

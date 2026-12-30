@@ -3,7 +3,8 @@
 // The list is public, so it holds NO personal data: no names of people, no free text except the place name (cleaned),
 // and each phone and connection is stored only as a one-way hash that is never sent out.
 //
-//   GET  /api/offers?em=all  → { ok, offers: [{ id, em, cat, kind, pct, plus, name, ok, bad, updated }], official: { id: { ok, bad } } }
+//   GET  /api/offers?em=all  → { ok, offers: [{ id, em, cat, kind, pct, plus, name, ok, bad, updated }], official: { id: { ok, bad } }, check: [ids], gone: [ids] }
+//        check = the official page has changed (offers-check.mjs), gone = the owner removed it. Older apps do not know these two.
 //   POST /api/offers  { em, kind, pct, plus, name, device }     → { ok, offer }   (the same offer at the same place counts as one more "it worked")
 //   POST /api/offers  { id, vote: "ok"|"bad", device }          → { ok, offer }   (one answer per phone and per connection; the newest counts)
 //   POST /api/offers  { id, remove: true, device }              → { ok }          (take my own offer or answer back)
@@ -12,6 +13,7 @@
 // When at least two say "not anymore", and more say so than "it worked", it is no longer listed.
 // The site owner can remove a bad entry in Netlify → Data & Storage → Blobs → store "himmapod-offers" (records "o/…").
 import { json, cors as corsFor, gate, burst, daily, num, clientIp, hashText } from '../lib/guard.mjs';
+import { needCode } from '../lib/codes.mjs';
 import { cleanText } from './map.mjs';
 
 const STORE = 'himmapod-offers';
@@ -30,6 +32,7 @@ const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 let storeOverride = null;
 export function useStore(s) { storeOverride = s; }
+export async function offersStore() { return getOffersStore(); }
 async function getOffersStore() { if (storeOverride) return storeOverride; const { getStore } = await import('@netlify/blobs'); return getStore({ name: STORE, consistency: 'strong' }); }
 
 /** Reads every record; only new or changed ones are read again (a cached copy keeps it fast). */
@@ -63,8 +66,8 @@ export default async (req) => {
   try {
     if (req.method === 'GET') {
       if (!new URL(req.url).searchParams.get('em')) return json(200, { ok: true, service: 'himma-offers' }, c);
-      const r = build(await readAll(store));
-      return json(200, { ok: true, offers: r.offers.filter(listed).sort((a, b) => b.ok - a.ok || (a.name < b.name ? -1 : 1)).slice(0, 400), official: r.official }, c);
+      const r = build(await readAll(store)), chk = Object.entries((await store.get('chk', { type: 'json' }).catch(() => null)) || {}), ids = (f) => chk.filter(([id, x]) => OFFICIAL.has(id) && f(x)).map(([id]) => id);
+      return json(200, { ok: true, offers: r.offers.filter(listed).sort((a, b) => b.ok - a.ok || (a.name < b.name ? -1 : 1)).slice(0, 400), official: r.official, check: ids(x => x.flag && !x.gone), gone: ids(x => x.gone) }, c);
     }
     let body; try { const raw = await req.text(); if (raw.length > 1500) return json(413, { ok: false, error: 'Request too large' }, c); body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }
     if (!body || typeof body !== 'object') return json(400, { ok: false, error: 'Invalid JSON body' }, c);
@@ -90,6 +93,7 @@ export default async (req) => {
     if (!Object.hasOwn(KINDS, kind) || (kind === 'pct' && !PCTS.has(pct)) || ![0, 1, 2].includes(plus)) return json(400, { ok: false, error: 'Bad answer' }, c);
     if ((name.match(/\p{L}/gu) || []).length < 2) return json(400, { ok: false, error: 'Please give the place a name.' }, c);
     const id = 'f' + hashText(`${em}|${kind}|${pct}|${norm(name)}`, 'himmapod.offers.id').slice(0, 14);
+    { const no = await needCode(req, c); if (no) return no; }
     { const over = await daily(req, 'offer-new', num('OFFERS_DAILY_PER_IP', 10), 0, c); if (over) return over; }
     if (await store.getMetadata(`o/${id}`) === null) {
       const { blobs } = await store.list({ prefix: 'o/' }); if (blobs.length >= MAX_OFFERS) return json(507, { ok: false, error: 'The list is full for now.' }, c);

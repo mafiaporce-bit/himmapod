@@ -1,7 +1,7 @@
 // Himmapod — the natural voice (Netlify Function).
 // From app 4.9 on: English answers with Deepgram (voice Thalia). The app says by=deepgram, so older apps, which asked people about
 // ElevenLabs, never send anything to Deepgram. Deepgram gets mip_opt_out: it must not train on the texts.
-//   GET  /api/voice?by=deepgram              → { ok, service, on, by: 'deepgram' }
+//   GET  /api/voice?by=deepgram              → { ok, service, on, by: 'deepgram' }   (a guest of a newer app: on false, need: 'code'; see lib/codes.mjs)
 //   POST /api/voice { text, lang: en, by: 'deepgram' }   Setting: DEEPGRAM_API_KEY
 // Older apps: ElevenLabs. It is OFF until the owner adds ELEVENLABS_API_KEY. The key stays here on the server and is never sent to a phone.
 // The app only sends what the assistant says to an ADULT who switched this voice on. The children's screens, the talk
@@ -14,6 +14,7 @@
 //           VOICE_CHARS_PER_DAY (default 40000 letters a day for everyone together, so the plan is not used up by surprise).
 // Nothing is stored or logged here. ElevenLabs keeps its own history of the texts, as its plan allows.
 import { env, json, cors as corsFor, gate, burst, daily, num, spend } from '../lib/guard.mjs';
+import { who } from '../lib/codes.mjs';
 
 const VOICES = { en: 'DXFkLCBUTmvXpp2QwZjA', ar: 'uuOZnHuMhFqb1pTfe3gY' };   // Eryn (English), Lushe (Arabic)
 const MAX_TEXT = 700; const ID = /^[A-Za-z0-9]{10,40}$/;
@@ -24,6 +25,7 @@ export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
   const denied = gate(req, c); if (denied) return denied;
   const asked = req.method === 'GET' ? new URL(req.url).searchParams.get('by') : ''; const deep = env('DEEPGRAM_API_KEY').trim();
+  if (asked === 'deepgram' && deep && (await who(req)).kind === 'guest') return json(200, { ok: true, service: 'himma-voice', on: false, need: 'code', by: 'deepgram' }, c);
   if (asked === 'deepgram') return json(200, { ok: true, service: 'himma-voice', on: !!deep, by: 'deepgram' }, c);
   const eleven = env('ELEVENLABS_API_KEY');
   if (req.method === 'GET') return json(200, { ok: true, service: 'himma-voice', on: !!eleven }, c);
@@ -32,6 +34,7 @@ export default async (req) => {
   if (burst(req, 'voice', 90)) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes.' }, c);
   let b; try { const raw = await req.text(); if (raw.length > 6000) return json(413, { ok: false, error: 'Request too large' }, c); b = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: 'Invalid JSON body' }, c); }
   const dg = !!b && b.by === 'deepgram', key = dg ? deep : eleven; if (!key || (dg && b.lang !== 'en')) return json(503, { ok: false, error: 'The natural voice is not switched on.' }, c);
+  if ((await who(req)).kind === 'guest') return json(403, { ok: false, on: false, need: 'code', error: 'The natural voice needs a HimmaPOD code.' }, c);
   const text = String((b && b.text) || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim(); const lang = b && b.lang === 'ar' ? 'ar' : 'en';
   if (!text) return json(400, { ok: false, error: 'Nothing to say' }, c); if (text.length > MAX_TEXT) return json(413, { ok: false, error: 'Text too long' }, c);
   { const over = await daily(req, 'voice', num('VOICE_DAILY_PER_IP', 200), 0, c); if (over) return over; }
