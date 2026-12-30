@@ -30,3 +30,5 @@
 .hrfront p{margin:0 0 8px;font-size:1rem;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}.hrfront small{display:block;font-size:.86rem;color:var(--ink-2)}
 .hrfront .hrfix{justify-content:center;align-self:auto;margin-top:0}
 @media(max-width:359px){.hrfix button{padding-inline:10px}.hrpick{gap:8px}}
+/* room for "You said …": the small "How can I help you?" button waits until it is gone */
+#hmAgent:has(#hrFront) .gtsee{display:none}

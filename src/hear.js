@@ -383,6 +383,7 @@ const Heard = {
   if (m.role === 'me') return i === Heard.rep ? x + Heard.repHTML(i) : x;
   // her own questions: her sentence, then Yes and No
   P2.arr(m.asks).forEach((q, j) => { if (!q.plain || q.done) return; x = x.replace(`<b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p>`, () => `<p dir="auto" class="hrq">${h(q.text)}</p>`).replace(`data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span>`, () => `data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('yes'))}</span>`); });
+  if (!m.text && P2.arr(m.asks).length && m.asks.every(q => q.plain && q.done) && !P2.arr(m.cards).length) x = x.replace(/<\/div>$/, () => `<p dir="auto" class="hrq">${h(m.asks[0].text)}</p></div>`);   // answered: her question stays readable, never an empty bubble
   if (m.dym && Heard.dym && i === State.get().chat.length - 1) x = x.replace(/<\/div>$/, () => Heard.dymHTML() + '</div>');
   return x;
 };
