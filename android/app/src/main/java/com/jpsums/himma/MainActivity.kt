@@ -42,6 +42,7 @@ class MainActivity : Activity() {
         private const val REQ_GEO = 79
         private const val REQ_SMS = 80
         private const val REQ_REM = 81
+        private const val REQ_CAL = 82
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -64,6 +65,8 @@ class MainActivity : Activity() {
     private var pendingOpen: String? = null   // a tapped reminder, until the page is there and the phone is unlocked
     private var remWaiting = false
     private var remRetry = 0
+    private var calWaiting = false
+    private var calRetry = 0
     @Volatile private var pageReady = false
     private var pendingWake = false
 
@@ -323,6 +326,20 @@ class MainActivity : Activity() {
         } else remindersReady()
     }
 
+    /** "My calendar" was switched on and the person said yes: Android's own question. The page is told the answer. */
+    fun askCalendar() {
+        calWaiting = false
+        if (PhoneCalendar.allowed(this)) { tellCalendar(); return }
+        if (permsAsking) { calWaiting = true; return }
+        permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), REQ_CAL)
+    }
+
+    private fun tellCalendar() { calRetry = 0; js("HimmaNative.onCalendar&&HimmaNative.onCalendar(${PhoneCalendar.allowed(this)})") }
+
+    /** Another app may be opened now: the app is alive and the phone is not locked. */
+    fun canLeave(): Boolean = !gone && !phoneLocked()
+
     private fun remindersReady() { remRetry = 0; Reminders.setOn(this, Reminders.allowed(this)); tellReminders() }
 
     fun tellReminders() {
@@ -353,7 +370,11 @@ class MainActivity : Activity() {
             geoCb?.invoke(origin, ok, false)
             geoCb = null; geoOrigin = null; geoRetry = 0
         }
-        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders()
+        if (requestCode == REQ_CAL) {
+            if (grantResults.isEmpty() && calRetry++ < 1) { askCalendar(); return }   // the question was interrupted: ask again
+            tellCalendar()
+        }
+        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders() else if (calWaiting) askCalendar()
     }
 
     private fun photoUri(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.photos", f)
