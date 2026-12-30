@@ -152,14 +152,14 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     $('#onboard').classList.toggle('hm-start', first);
     const root = $('#obRoot');
     root.classList.toggle('hm-shell', first);
-    if (!first) { interrupt(); HimmaFace.stop(); return; }
+    if (!first) { interrupt(); HimmaFace.stop(); Welcome.stop(); return; }
     const btn = act => root.querySelector('[data-act="' + act + '"]');
     const setup = btn('ob-next'), sample = btn('ob-demo'), tour = btn('tour-start'), join = btn('ob-join');
     setup.textContent = t('hmSetup'); sample.textContent = t('hmDemo');
     const langs = $$('[data-act=set-lang]', root);
     root.innerHTML = `<div class="hm-line">${brand()}</div>
-      <div class="hm-copy"><h1>${greeting(true)}</h1><p>${h(t('hmAbout'))}</p></div>
-      ${orb(true)}<div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
+      <div class="hm-copy">${Welcome.copy()}</div>
+      ${orb(true)}${Welcome.html()}<div class="hm-welcome-actions"></div><div class="hm-languages langmore" role="group" aria-label="${h(t('chooseLang'))}"></div><div class="hm-links"></div>`;
     $('.hm-welcome-actions',root).append(setup, sample);
     for (const b of langs) {
       b.lang = b.dataset.v; b.setAttribute('aria-pressed', String(b.lang === L()));
@@ -167,7 +167,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     }
     for (const b of [tour, join]) if (b) { b.style.marginTop = ''; $('.hm-links',root).append(b); }
     $('#onboard').scrollTop = 0;
-    HimmaFace.mount(root); paint();
+    HimmaFace.mount(root); paint(); Welcome.start();
   }
   function shell() {
     let root = $('#hmAgent');
@@ -373,7 +373,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     if (demo || Speech.speaking || Speech.reply || Mic.active || window.Hands?.on) { interrupt(); revealOptions(); return; }
     const first = !State.get().onboarded;
     const plain = !first && front && !pending && !declined && !greetingOpen;
-    const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : $(first ? '#obRoot .hm-copy' : '#hmAgent .hm-copy')?.innerText;
+    const message = greetingOpen ? greetingLine().slice(0,2).join(' ') : plain ? Task.step ? Task.say() : t('gtT') + ' ' + t('gtS') : first ? t('hmAbout') : $('#hmAgent .hm-copy')?.innerText;
     if (!message) return;
     // Both English clips are fixed local phrases, without names or family data.
     if (!first && greetingOpen && L() === 'en' && Recorded.on) {

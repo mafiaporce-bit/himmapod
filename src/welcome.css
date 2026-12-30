@@ -1,0 +1,29 @@
+/* The first page (welcome.js): big words, Himma beside a request, and her steps under it. It fits on one phone screen. */
+#obRoot.hm-shell .hm-copy{margin:2px 0 0}
+#obRoot.hm-shell .hm-copy .wlwho{margin:4px -8px 0;max-width:none;color:var(--hm-ice);font-size:min(.86rem,3.65vw);font-weight:600;line-height:1.3}
+#obRoot.hm-shell .hm-copy h1{font-size:min(2.05rem,9.4vw);line-height:1.12;margin:5px 0;letter-spacing:-.01em}
+html:is([lang=ar],[lang=ur],[lang=hi],[lang=ml]) #obRoot.hm-shell .hm-copy h1{letter-spacing:0;line-height:1.28;font-size:min(1.8rem,8.2vw)}
+#obRoot.hm-shell .hm-hero{position:relative;width:100%;flex:none;height:128px;margin:0;padding:0}
+#obRoot.hm-shell .hm-voice{position:static;width:100%;min-width:0;height:100%;display:block;margin:0;padding:0}
+#obRoot.hm-shell .hm-stage{position:absolute;inset-inline-start:-6px;top:-8px;width:150px;height:150px;margin:0}
+#obRoot.hm-shell .hm-state{position:absolute;top:-8px;inset-inline-end:0;width:46px;height:46px;min-width:0;min-height:0;padding:0;border-radius:50%}
+#obRoot.hm-shell .hm-state svg{margin:0}
+#obRoot.hm-shell .hm-state span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#obRoot .wldemo{display:block;position:relative;width:100%;margin:-82px 0 0;padding:0;border:0;background:none;color:var(--hm-ink);font:inherit;text-align:start;cursor:pointer;pointer-events:none}
+#obRoot .wldemo>*{pointer-events:auto}
+#obRoot .wlq{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;min-height:78px;margin-inline-start:136px}
+#obRoot .wlq small{font-size:.78rem;color:var(--hm-soft);margin-bottom:3px}
+#obRoot .wlq q{quotes:none;padding:8px 13px;border-radius:18px;border-end-end-radius:5px;background:var(--wl-me,#2a63c6);color:#fff;font-weight:600;font-size:.95rem;line-height:1.28;text-align:start}
+#obRoot .wlsteps{display:grid;gap:6px;margin-top:9px;padding:10px 14px 9px;border:1px solid var(--hm-edge);border-radius:18px;background:var(--surface);font-size:.96rem;line-height:1.3}
+#obRoot .wls{display:flex;align-items:center;gap:9px;opacity:0;transition:opacity .45s}
+#obRoot .wls.on{opacity:1}
+#obRoot .wls i{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#0f5a43;color:#b6f8dd;font-style:normal;font-size:12px}
+#obRoot .wls i svg{width:13px;height:13px;stroke-width:3}
+#obRoot .wlask{border-top:1px solid var(--hm-edge);padding-top:7px;font-size:.84rem;color:var(--hm-soft)}
+#obRoot .hm-welcome-actions{margin:12px 0 8px;gap:8px}
+#obRoot.hm-shell .hm-welcome-actions .btn{min-height:48px}
+#obRoot .hm-links{margin-top:0}
+:root[data-contrast=high] #obRoot .wlsteps{border:2px solid currentColor}
+:root[data-contrast=high] #obRoot .wlq q{background:#000;border:2px solid #fff}
+body.nomove #obRoot .wls{transition:none}
+@media(prefers-reduced-motion:reduce){#obRoot .wls{transition:none}}
