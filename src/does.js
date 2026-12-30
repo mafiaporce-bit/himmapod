@@ -50,9 +50,13 @@ const Does = (() => {
   }
   const VERBS = new RegExp(`\\b(?:${VERB}|where|lets|take|to)\\b`), PLAN = /\b(?:schedule|plan|remind|book|set|add)\b/;
 
+  /** what a microphone adds or gets wrong: "uh", a word said twice, and "when you open…" or "then open…" for "can you open…".
+      Only in front of a clear order word; a question ("when do you…", "what…") stays a question. */
+  const tidy = s => s.replace(/\b(?:uh+|erm+|ehm+|hmm+)\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b([a-z]{2,})(?: \1\b)+/g, '$1')
+    .replace(/^(?:(?:when|then|than) (?:you|u) |(?:then|than) )(?=(?:please )?(?:open|show|start|play|launch|read|turn|set|schedule|remind|put|make|change)\b)/, 'can you ');
   /** a text of the person → what to do, or null */
   function hear(text) {
-    const raw = String(text || ''), s = norm(raw); if (!s || raw.length > 200) return null;
+    const raw = String(text || ''), s = tidy(norm(raw)); if (!s || raw.length > 200) return null;
     for (const d of LIST) { if (!d.hear || !d.any && L() !== 'en') continue; const a = d.hear(s, raw); if (a) return { d, a }; }
     if (L() !== 'en') return null; const last = State.get().chat.slice(-1)[0];
     if (last?.role === 'bot' && last.doAsk) { const w = when(/^\d{1,2}$/.test(s) ? 'at ' + s : s), d = get(last.doAsk.id); if (d && w.time && !w.rest.replace(SMALL, '').trim()) return { d, w: { ...last.doAsk, time: w.time, ...(w.date ? { date: w.date } : {}) } }; }
@@ -232,7 +236,7 @@ const Does = (() => {
   Act['do-run'] = el => { const id = el.dataset.id, occ = el.dataset.occ; if (occ && !window.Lock?.on) { Sched.setStatus(occ, 'done'); Pro.hide(); UI.render(); } run(id); };
   Act['do-back'] = el => { const m = State.get().chat[+el.dataset.i]; if (!m || !m.back) return; const S = State.get().settings; for (const [k, v] of Object.entries(m.back)) if (v === null) delete S[k]; else S[k] = v; delete m.back; fresh(); UI.toast(t('doGoneT')); };
 
-  return { LIST, G, add, get, hear, when, find, norm, run, plan, answer, setting, helpHTML, all, rowHTML,
+  return { LIST, G, add, get, hear, when, find, norm, tidy, run, plan, answer, setting, helpHTML, all, rowHTML,
     /** what the AI is told: the same list, only names. Never what is inside. */
     forAI: () => LIST.filter(d => d.run && d.ai !== false && !d.hear).map(d => ({ id: d.id, what: d.name, ...(d.at ? { at: true } : {}) })),
     topHTML: () => `<div class="docan">${TOP.map(get).filter(Boolean).map(rowHTML).join('')}<button type="button" class="btn block" data-act="do-all">${h(t('doCanAll'))}</button></div>` };

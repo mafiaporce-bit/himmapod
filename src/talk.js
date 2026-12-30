@@ -23,6 +23,9 @@ const Talk = (() => {
   const MIC = new RegExp('^(?:' + BEFORE + "(?:stop (?:listening|hearing|recording)(?: to (?:me|us))?|(?:don'?t|do not) listen(?: to (?:me|us))?|(?:turn|switch) (?:off|of) (?:the |your )?(?:mic|mike|microphone|listening)|(?:turn|switch) (?:the |your )?(?:mic|mike|microphone) off|(?:close|mute) (?:the |your )?(?:mic|mike|microphone))" + AFTER
     + '|(?:توقفي|توقف|وقفي|وقف|اوقفي|أوقفي|اوقف|أوقف)(?: عن)? (?:الاستماع|السماع|الميكروفون|المايك)|لا (?:تستمعي|تستمع|تسمعي|تسمع)|(?:سننا|مائیک) بند (?:کرو|کریں|کر دو)|(?:सुनना|माइक) बंद (?:करो|करें|कर दो)|(?:itigil|ihinto|tigil(?:an)?)(?: mo)?(?: na)?(?: ang)? (?:pakikinig|makinig|mic|mikropono)(?: na)?|huwag (?:ka )?(?:na|nang) makinig|(?:കേൾക്കുന്നത്|കേൾക്കൽ|മൈക്ക്) (?:നിർത്തൂ|നിർത്തുക|ഓഫ് ചെയ്യൂ))$', 'i');
   const MORE = new RegExp('^' + BEFORE + "(?:stop(?: (?:it|talking|speaking|the talk|the conversation|the chat|this))?|be quiet|quiet|shut up|go to sleep|(?:that'?s |that is )?enough|(?:i'?m|i am|we'?re|we are) (?:done|finished)|nothing(?: else| more)?|no more|(?:that'?s|that is) (?:all|it)|(?:end|finish) (?:the |this )?(?:talk|conversation|chat|call)|good ?bye|bye(?: bye)?|thanks|thank you(?: (?:so|very) much)?|cancel)" + AFTER + '$', 'i');
+  // Only a pause. "Wait", "hold on": she says nothing and listens on. "Stop" over her voice: she is quiet and listens on (said again, it ends the talk).
+  const WAITS = new RegExp('^' + BEFORE + "(?:wait(?: (?:a|one|just a) (?:minute|moment|second|sec|bit))?|hold on|hang on|(?:one|just a|just one|give me a) (?:moment|second|sec|minute)|let me think|انتظر|انتظري|لحظة|دقيقة|ٹھہرو|ایک منٹ|रुको ज़रा|एक मिनट|sandali(?: lang)?|teka(?: lang)?|ഒരു നിമിഷം)" + AFTER + '$', 'i');
+  const HUSH = new RegExp('^' + BEFORE + "(?:stop(?: (?:it|talking|speaking))?|be quiet|quiet|shut up|enough|pause|sh+|توقف|توقفي|اسكتي|رکو|चुप|रुको|hinto|tahimik|നിർത്തൂ)" + AFTER + '$', 'i');
   const plain = text => String(text).trim().replace(/[\u2018\u2019]/g, "'").replace(/[.,!?،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim();
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
@@ -42,6 +45,7 @@ const Talk = (() => {
   const stops = text => END.test(text) || MIC.test(plain(text)) || MORE.test(plain(text));
   /** "stop listening": about the microphone itself, so never an answer to her question */
   const mic = text => MIC.test(plain(text));
+  const waits = text => WAITS.test(plain(text)), hush = text => HUSH.test(plain(text)) || waits(text);
   function answer(text) {
     const said = String(text).trim().toLowerCase().replace(/[.!]$/, ''), last = State.get().chat.slice().reverse().find(m => m.role === 'bot');
     return !!(Himma.pending && HimmaActions.reply(text)) || !!Chat.waiting() || Msg.live() || !!last?.choices?.some(c => c.toLowerCase() === said);
@@ -49,6 +53,7 @@ const Talk = (() => {
   /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {
     auto = false;
+    if (waits(text) && !mic(text) && !answer(text)) { on = keep(); again(250); return true; }   // "wait": nothing is sent, she listens on
     if (mic(text) || stops(text) && !answer(text)) { Nav.cancel(); end(); if (!Quiet.on) Speech.himma(t('tkBye')); return true; }
     on = keep(); return false;
   }
@@ -125,5 +130,5 @@ const Talk = (() => {
     card.insertAdjacentHTML('beforeend', `<div class="switch"><div class="t"><b>${h(t('tkT'))}</b><span class="sub">${h(t('tkS'))}</span></div><button class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" data-act="tog-keep" aria-label="${h(t('tkT'))}"></button></div>`);
   }; }
   Act['tog-keep'] = el => { const S = State.get().settings; S.keepTalking = !keep(); if (!S.keepTalking) end(); State.save(); el.classList.toggle('on', S.keepTalking); el.setAttribute('aria-checked', S.keepTalking); };
-  return { heard, missed, again, end, stops, mic, mine, get on() { return on; }, get listeningOver() { return !!over; } };
+  return { heard, missed, again, end, stops, mic, mine, waits, hush, get on() { return on; }, get listeningOver() { return !!over; } };
 })();

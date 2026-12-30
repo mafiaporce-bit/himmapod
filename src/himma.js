@@ -197,8 +197,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const button = $(ask ? '#bigMic' : '#obRoot .hm-voice');
     if (!button || locked()) return;
     const hands = window.Hands;
-    const mode = live ? 'speaking' : Mic.active ? 'listening' :
-      (Agent.busy || ask && Task.busy() || hands?.thinking || hands?.on || playing) ? 'thinking' : 'ready';
+    const now = Turn.now(), mode = recording ? 'speaking' : demo && now === 'ready' ? 'thinking' : now;   // one place decides it (Turn in app.js)
     const [tap, listen, think, speak, stop] = speechLabels[L()] || speechLabels.en;
     const label = {ready:ask ? Mic.again ? t('lwAgain') : tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
@@ -383,7 +382,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
       try { Mic.rec.abort(); } catch (_) {}
       Mic.active = false;
     }
-    if (demo || opening || Speech.speaking || Speech.reply) Speech.stop();
+    if (demo || opening || Speech.speaking || Speech.reply || Agent.busy) Speech.stop();   // while she thinks too: that answer is not said later
     paint();
   }
   // The bottom bar can grow with the font, translated labels and the safe area.
@@ -532,6 +531,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   // Someone can also scroll down to type directly without tapping Type.
   $('#askInput').addEventListener('focus', () => {
     if (inAsk() && front && !locked() && !UI.sheetOpen) Act['hm-type']();
+    else if (inAsk() && (Mic.active || window.Hands?.on)) { interrupt(); Cue.play('stop'); }   // a tap in the text box: she stops listening, the person types
   });
   Act['hm-more'] = more;
   Act['hm-pick'] = b => { UI.closeSheet(); select(b.dataset.key, false); };
@@ -707,7 +707,12 @@ Object.entries({
 Object.assign(STR.en, { wpQuick: 'Quick' });
 Act['mic-pause'] = el => { Object.assign(State.get().settings, { micPause: +el.dataset.v, micPauseV: 2 }); State.save(); $$('[data-act=mic-pause]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
 function pauseRow() { const d = document.createElement('div'), v = Wait.PAUSE / 1000; d.className = 'waitrow pauserow'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', t('wpT')); d.innerHTML = `<b>${h(t('wpT'))}</b><span>${h(t('wpS'))}</span><div class="seg">${[1, 3, 5, 8].map(n => `<button type="button" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}" data-act="mic-pause" data-v="${n}">${h(n === 1 ? t('wpQuick') : t('wpN', { n }))}</button>`).join('')}</div>`; return d; }
-function cueRow() { const on = Cue.on(), d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(t('cueSet'))}</b><span>${h(t('cueNote'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-cue" aria-label="${h(t('cueSet'))}"></button>`; return d; }
+Object.assign(STR.en, { alT: 'Listen when I tap Ask', alS: 'One tap on Ask in the bar below, and Himma listens. Tap again to stop.' });
+/* two switches: the sound at the microphone, and "Listen when I tap Ask" (AskTap in turns.js; on when the field is missing) */
+function cueRow() {
+  const row = (on, title, note, act) => { const d = document.createElement('div'); d.className = 'switch'; d.innerHTML = `<div class="t"><b>${h(title)}</b><span>${h(note)}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="${act}" aria-label="${h(title)}"></button>`; return d; };
+  const f = document.createDocumentFragment(); f.append(row(Cue.on(), t('cueSet'), t('cueNote'), 'tog-cue'), row(State.get().settings.askListen !== false, t('alT'), t('alS'), 'tog-ask')); return f;
+}
 { const hear = Act['hm-hear']; if (hear) Act['hm-hear'] = function () { Cue.play('tap'); return hear.apply(this, arguments); }; }
 
 /* ---------- The words, shown while the person talks: a small floating box under the ear. Square = stop and keep the words in the text box, arrow = send.

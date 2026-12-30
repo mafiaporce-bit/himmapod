@@ -26,12 +26,12 @@ const Recorded = (() => {
     const app = window.HimmaAndroid;
     Speech.unlock(); if (Speech.speaking) Speech.stop(); else Natural.halt();
     try { if (app) { app.stopSpeaking(); if (app.pauseWake) app.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; Speech.reply = reply || null; Speech.speaking = Natural.playing = true; me.now = parts.map(p => p[0]).join(' '); Natural.paint();
+    const run = ++Speech.run; me.now = parts.map(p => p[0]).join(' '); Said.begin(me.now, { done, reply, audio: true }); Speech.reply = reply || null; Speech.speaking = Natural.playing = true; Natural.paint();
     for (let i = 0; i < parts.length; i++) {
       try { await Natural.sound(sound(parts[i][1]), parts[i][0]); if (run !== Speech.run) return; }
       catch (e) { if (run !== Speech.run) return; Natural.playing = false; me.now = ''; phone.call(Speech, parts.slice(i).map(p => p[0]).join(' '), done, reply); return; }   // the phone says the rest
     }
-    Natural.playing = Speech.speaking = false; me.now = ''; Natural.paint();
+    Natural.playing = Speech.speaking = false; me.now = ''; Said.end(); Natural.paint();
     if (done) done(); else if (app && !(window.Hands && window.Hands.on)) app.endConversation();
   }
   Object.assign(STR.en, { rvT: "Himma's English voice", rvS: 'A recorded AI voice for short fixed sentences. Everything else uses the voice of your phone.' });

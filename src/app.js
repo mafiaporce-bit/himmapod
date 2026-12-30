@@ -156,11 +156,37 @@ const Sched = {
 };
 
 /* ------------------------------------------------------------ speech */
+/* What Himma is saying right now and how far she is. After a false alarm (a door, a cough, her own echo) she goes on from the sentence
+   where she stopped (Speech.again in flow.js). In memory only: never saved, sent or logged. */
+const Said = {
+  job: null, cut: null, kept: null,   // kept: the rest of an answer whose first sentence was cut (flow.js)
+  /** a voice begins a text. o: { done, reply, secret, live: the language of the live voice, audio: it plays in the page } */
+  begin(text, o) { Turn.voice(); this.job = { text: String(text || '').replace(/\s+/g, ' ').trim(), at: 0, len: 0, pos: 0, ...o }; this.cut = this.kept = null; },
+  /** she reached a new piece of it, or a word in that piece */
+  cue(kind, text, index) {
+    const j = this.job; if (!j) return;
+    if (kind === 'start' && text) { const x = String(text).replace(/\s+/g, ' ').trim(); let i = j.text.indexOf(x, j.at); if (i < 0) i = j.text.indexOf(x); if (i >= 0) { j.at = j.pos = i; j.len = x.length; } }
+    else if (kind === 'boundary' && Number.isInteger(index) && index >= 0) j.pos = Math.min(j.text.length, Math.max(j.pos, j.at + (j.len ? Math.min(index, j.len) : index)));
+  },
+  /** read to the end */
+  end() { this.job = null; },
+  /** stopped in the middle: keep the rest, from the start of the sentence where she was */
+  mark() {
+    const j = this.job; this.job = null; if (!j) return; let pos = j.pos; const a = Speech.audio;
+    if (j.audio && j.len && a && a.duration > 0 && isFinite(a.duration)) pos = j.at + Math.floor(j.len * Math.min(1, a.currentTime / a.duration));
+    const all = [...j.text.slice(0, pos).matchAll(/[.!?؟…]+["”’)]*\s+/g)], m = all[all.length - 1], from = m ? m.index + m[0].length : 0;
+    this.cut = { rest: j.text.slice(from).trim(), whole: from === 0, done: j.done || null, reply: j.reply || null, secret: j.secret, live: j.live || '', at: Date.now() };
+  },
+};
 const Speech = {
+  /** how fast she speaks: 1 = normal. "Slower please" makes it 0.8 and it stays so (settings.voiceRate) */
+  RATES: [.7, .8, 1, 1.2],
+  rate() { const r = State.get()?.settings.voiceRate; return this.RATES.includes(r) ? r : 1; },
   speaking: false, run: 0, audio: null, reply: null, preparingRun: -1,
   // The Stop button is available while loading. The voice indicator follows playback.
   voicing: false,
   cue(kind, text = '', index = 0, rate = 1) {
+    Said.cue(kind, text, index);
     if (kind === 'end' && !this.voicing) return;
     this.voicing = kind !== 'end';
     try {
@@ -174,6 +200,7 @@ const Speech = {
       A browser may use a voice on the internet and send it the words. A private text is only read by a voice that is on this device. */
   async speak(text, onDone, reply, secret) {
     text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run, own = secret === true || Natural.secret(text);
+    Said.begin(text, { done: onDone, reply, secret });
     this.reply = reply || null; this.speaking = true; this.paint();
     try {
       if (own && window.speechSynthesis && !speechSynthesis.getVoices().length) { await this.voices(); if (run !== this.run) return; }
@@ -202,7 +229,7 @@ const Speech = {
     parts.forEach((x, i) => {
       if (run !== this.run || !this.speaking) return;
       const u = new SpeechSynthesisUtterance(x);
-      u.lang = tag; u.rate = State.get().settings.simple ? 0.9 : 1;
+      u.lang = tag; u.rate = (State.get().settings.simple ? 0.9 : 1) * this.rate();
       if (v) u.voice = v;
       const valid = () => run === this.run && this.speaking && i >= active;
       u.onstart = () => {
@@ -221,7 +248,7 @@ const Speech = {
         if (!valid()) return;
         active = i + 1;
         this.cue('end');
-        if (failed || i === parts.length - 1) { this.speaking = false; this.paint(); }
+        if (failed || i === parts.length - 1) { Said.end(); this.speaking = false; this.paint(); }
       };
       u.onerror = e => {
         if (!valid()) return;
@@ -232,7 +259,7 @@ const Speech = {
       speechSynthesis.speak(u);
     });
   },
-  stop() { this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
+  stop() { if (this.speaking) Said.mark(); else Said.job = null; this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text, secret) { if (this.speaking) this.stop(); else this.speak(text, null, null, secret); },
   paint() {
     // One reply owns the Stop button, including the brief wait for a voice.
@@ -297,6 +324,7 @@ const Mic = {
       onEnd?.(); Himma.paintVoice?.(); return;
     }
     if (!this.ok()) { voiceNotice('unsupported'); return; }
+    Turn.ear();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     // A computer keeps one long recording. A phone closes it after each sentence, and then its own end counts.
     const long = matchMedia('(pointer:fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
@@ -353,6 +381,21 @@ const Mic = {
     Himma.paintVoice?.();
     try { open(); } catch (e) { if (finish()) voiceNotice(e.name === 'NotAllowedError' ? 'denied' : 'unsupported'); }
   },
+};
+/* ONE place that says what Himma is doing right now. Only one thing at a time: while she listens for words her voice is off,
+   and while she speaks no words are heard. The picture (ear, cube, star), the labels and the checks all ask here. */
+const Turn = {
+  /** 'listening' | 'speaking' | 'thinking' | 'ready' */
+  now() {
+    const H = window.Hands;
+    if (Mic.active) return 'listening';
+    if (Speech.voicing) return 'speaking';
+    return Agent.busy || H?.thinking || H?.on || Speech.speaking || Speech.reply || UI.tab === 'ask' && Task.busy() ? 'thinking' : 'ready';
+  },
+  /** the microphone opens for words: her voice ends first */
+  ear() { if (Speech.speaking || Speech.voicing) Speech.stop(); },
+  /** a voice begins: the microphone closes first, and a longer talk ends (the voice was asked for by a tap, or is a reminder) */
+  voice() { if (!Mic.active) return; if (window.Hands?.on) window.Hands.park(); else { Talk.end(); Mic.listen(); } },
 };
 /* leaving the app or the browser page closes the microphone at once */
 document.addEventListener('visibilitychange', () => { if (document.hidden && Mic.active && !window.HimmaAndroid) Mic.listen(); });

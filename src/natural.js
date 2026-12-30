@@ -80,7 +80,7 @@ const Natural = {
       a.onwaiting = a.onpause = () => { if (this.cut === cut) Speech.cue('end'); };
       a.onended = () => end(res);
       a.onerror = () => end(rej, new Error('sound'));
-      a.src = url;
+      const pace = Speech.rate(); a.defaultPlaybackRate = pace; a.src = url; a.playbackRate = pace; if ('preservesPitch' in a) a.preservesPitch = true;
       try { a.play()?.catch(e => end(rej, e)); } catch (e) { end(rej, e); }
     });
   },
@@ -88,14 +88,14 @@ const Natural = {
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
   async say(text, lang, done, reply) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; this.ctl = new AbortController(); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
+    const run = ++Speech.run; this.ctl = new AbortController(); Said.begin(text, { done, reply, live: lang, audio: true }); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
     const parts = this.split(text); this.now = parts[0] || ''; const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
       try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
       catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
     }
-    this.playing = false; this.now = ''; Speech.speaking = false; this.paint();
+    this.playing = false; this.now = ''; Said.end(); Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
   },
   /** the first tap on the microphone: a good moment to ask once */
