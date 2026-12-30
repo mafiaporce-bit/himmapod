@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Himma's heart: shape and size, taps with sound and vibration, earlier chat, no repeats on Family, one move to dark."""
+"""Himma's figure (the star, also while she speaks): shape and size, taps with sound and vibration, earlier chat, no repeats on Family, one move to dark."""
 import json
 import sys
 from pathlib import Path
@@ -31,11 +31,10 @@ def heart(b):
         p = start(page(b, "{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl'?null:g.call(this,k,...a)}};" if no3d else '')); r = p.evaluate(MEASURE)
         for k, v in r.items():
             assert v['step'] < .10, ('no flashing', no3d, k, v)
-            if not no3d and k == 'speaking': assert v['heart'], ('a heart: wide on top, a dip in the middle, a point below', k, v)
         if not no3d:
-            w = r['speaking']['w']; hh = r['speaking']['h']
-            assert max(w) < min(w) * 1.16 and max(hh) < min(hh) * 1.16, ('the size stays the same', r)
-            assert r['speaking']['swing'] > 1.08, ('it beats while she talks', r['speaking'])
+            w = r['speaking']['w'] + r['ready']['w']; hh = r['speaking']['h'][1:] + r['ready']['h'][1:]
+            assert max(w) < min(w) * 1.3 and max(hh) < min(hh) * 1.16, ('she keeps her figure while she talks', r)
+            assert not r['speaking']['heart'], ('the star, not a heart', r['speaking'])
         p.close()
 
 

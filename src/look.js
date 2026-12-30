@@ -1,5 +1,5 @@
 /* Himmapod — the look of Himma: the star, or one of six others (settings.look). A small round picture at the top of the Ask page opens the choice.
-   Only the look changes: she is the same helper. While she listens she is an ear, while she speaks a heart, with every look.
+   Only the look changes: she is the same helper. While she listens she is an ear; while she speaks she keeps her face and jumps, with every look.
    The pictures come from look-art.js (brand/characters.py). The grains take their places and colours from them (lookGrains in himma-face.js).
    Never call a look "for men", "for women" or "for old people": everybody chooses freely. The logo stays the star. */
 Object.entries({

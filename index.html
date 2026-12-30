@@ -3387,12 +3387,11 @@ body.bigtext .ppgrid{grid-template-columns:repeat(2,minmax(0,1fr))}body.bigtext 
   & #chatVoice{background:#ffffffe6;border:1.5px solid #2f78c8;color:#0b4a99}
 
   /* Himma on a bright page. Her light grains are half see-through: a copy of the same shape in a stronger colour lies under them,
-     so the star is gold, the heart is rose and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
+     so the star is gold and the ear with its waves is sea blue. The last shadow lifts her a little from the sky
      (the ear uses it as a second copy, because its grains are the thinnest). */
   & .hm-stage canvas.hm-orb{filter:brightness(1) saturate(1.15) drop-shadow(0 0 0 #f5ad33) drop-shadow(0 7px 9px #8a5a1f38);transition:filter .35s}
-  & .hm-stage canvas.hm-orb[data-mode=speaking]{filter:brightness(1) saturate(1.2) drop-shadow(0 0 0 #e8557c) drop-shadow(0 7px 9px #8a2f4a33)}
   & .hm-stage canvas.hm-orb[data-mode=listening]{filter:brightness(.84) saturate(2) drop-shadow(0 0 0 #1272b0) drop-shadow(0 0 0 #1272b0)}
-  & body.look-own .hm-stage canvas.hm-orb:not([data-mode=speaking],[data-mode=listening]){filter:brightness(1) saturate(1.08) drop-shadow(0 0 1px #2c4a7c99) drop-shadow(0 8px 12px #14406e4d)}
+  & body.look-own .hm-stage canvas.hm-orb:not([data-mode=listening]){filter:brightness(1) saturate(1.08) drop-shadow(0 0 1px #2c4a7c99) drop-shadow(0 8px 12px #14406e4d)}
   & body:is(.nomove,.still) .hm-stage canvas.hm-orb{transition:none}
 
   /* the star in the bar and the small picture of her look */
@@ -3809,6 +3808,48 @@ body.cube-on .hm-stage::after{opacity:1}
 @keyframes inGone{to{visibility:hidden}}
 /* wide screens: the whole picture in the middle, and its sides melt into the same dark blue */
 @media(min-aspect-ratio:3/4){#intro{background:linear-gradient(#010c26 0,#000d2a 12%,#01102f 25%,#021233 38%,#04153b 50%,#081643 62%,#091441 76%,#061035 88%,#040c29) 0 0/50.1% 100% no-repeat,linear-gradient(#01132f 0,#011b3c 12%,#022247 25%,#022249 38%,#011d42 50%,#011535 62%,#00102d 76%,#010c27 88%,#01091f) 100% 0/50% 100% no-repeat #04153b}#intro :is(video,img){object-fit:contain;inset-inline:auto;left:50%;width:56.25vh;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}}
+
+/* Himmapod: Himma on the chat page (stage.js). Big in the middle or small above the text box: one box, moved and made smaller with transform only.
+   Behind the small figure the last lines of the chat fade away, so she never stands on words or buttons. */
+:root body.hm-chat.hm-chat[data-tab=ask]:not(.phone-locked) #app #s-ask #hmAgent#hmAgent.hm-shell{position:fixed;inset:0;top:0;display:block;width:auto;max-width:none;margin:0;padding:0;border-radius:0;background:none;pointer-events:none;overflow:visible;z-index:11}
+:root body.hm-chat.hm-chat[data-tab=ask]:not(.phone-locked) #s-ask #hmAgent#hmAgent::after{content:none}
+body.hm-chat:not(.phone-locked) #s-ask #hmAgent#hmAgent .hm-hero{position:absolute;inset:0 auto auto 0;margin:0;width:var(--st-size,300px);height:var(--st-size,300px);transform-origin:50% 50%;will-change:transform;pointer-events:auto;transition:opacity .2s}
+body.hm-chat:not(.phone-locked) #hmAgent .hm-hero .hm-voice{will-change:auto;-webkit-tap-highlight-color:transparent}
+body.hm-chat:not(.phone-locked) #hmAgent .hm-hero .hm-voice:active{transform:none}
+:root body.hm-chat.ne-old:not(.phone-locked) #s-ask #hmAgent#hmAgent{display:block!important}
+body.hm-chat #hmAgent .hm-orb{transform:none}.hm-stage canvas.hm-orb{will-change:transform;transform-origin:50% 88%}
+/* the place behind her: the colour of the page, soft at the top */
+body.st-small{--st-bg:var(--bg)}
+:root[data-style=aurora]:not([data-contrast=high]) body.st-small{--st-bg:#191d4b}
+:root[data-theme=light]:not([data-contrast=high]) body.st-small{--st-bg:var(--mo-low,#ebf5f7)}
+body.st-small:not(.st-key) #hmAgent::before{content:"";position:absolute;left:calc(var(--st-x) - min(50vw,264px));width:min(100vw,528px);bottom:var(--st-dock);height:calc(var(--st-room) + 40px);background:var(--st-bg);-webkit-mask-image:linear-gradient(#0000,#000d 34px,#000 52px);mask-image:linear-gradient(#0000,#000d 34px,#000 52px)}
+:root body.st-small #s-ask #composer::before{content:none}
+/* the text ends above her */
+:root body.hm-chat.st-small[data-tab=ask] #app #s-ask{padding-bottom:calc(var(--st-room) + 18px)}
+:root body.hm-chat.st-small[data-tab=ask] #app #s-ask #chat#chat{padding-top:10px;padding-bottom:0!important}
+:root body.hm-chat.st-small[data-tab=ask] :is(#s-ask #chat,#s-ask) :is(button,summary,details,textarea){scroll-margin-block:calc(var(--hm-nav,68px) + 10px) calc(var(--st-dock,100px) + var(--st-room,0px) + 26px)}
+/* the keyboard is open, or there is no room: she steps aside */
+:root body.st-key.st-key #s-ask #hmAgent#hmAgent .hm-hero{opacity:0;visibility:hidden;pointer-events:none}
+/* while she works on the first question it stands under her, and the chat waits */
+body.st-wait #chat .msg{opacity:0}
+#stSay{display:none;position:absolute;top:var(--st-say);left:calc(var(--st-x) - min(46vw,220px));width:min(92vw,440px);text-align:center;color:var(--hm-ink,var(--ink))}
+body.st-wait:not(.st-key,.lw-on) #stSay{display:block;animation:stIn .3s both}@keyframes stIn{from{opacity:0}}
+#stSay p{margin:0;padding:0 4px;font-size:1.22rem;font-weight:600;line-height:1.35;opacity:.72;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#stSay span{display:block;margin-top:12px;font-size:1rem;color:var(--ink-2)}
+/* the words of the person under the big figure are big too */
+:is(body.st-big,body.hm-front) #liveBox p{font-size:1.14rem;font-weight:550}
+/* the row she reads: a soft light, no jump of the layout */
+.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx,#gtView :is(.gtopt,.gtfx,.gtst li,.gtsum,.gtq){transition:background-color .28s,box-shadow .28s}
+.st-s{border-radius:7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:root{--st-lit:#ffd07a33}:root[data-style=aurora]{--st-lit:#7fe3ff3d}:root[data-theme=light]{--st-lit:#ffd77a8c}:root[data-theme=light][data-style=aurora]{--st-lit:#8fc6ff80}
+.st-read.st-read.st-read{background-color:var(--st-lit);box-shadow:0 0 0 6px var(--st-lit);border-radius:10px}.st-s.st-read.st-read{box-shadow:0 0 0 2px var(--st-lit);border-radius:7px}
+#gtView .st-read.st-read{box-shadow:none}#gtView .gtopt.st-read{border-radius:20px}
+:root[data-contrast=high] .st-read.st-read.st-read{background:none;box-shadow:none;outline:3px solid currentColor;outline-offset:3px}
+/* the phone app: "Speaking… tap to stop" stands beside her, not on her */
+@media(max-width:899px){:root body.st-small.hm-chat:not(.phone-locked):not(.st-key) #handsBar#handsBar:not([hidden]){inset-inline:auto 10px!important;margin:0!important;bottom:calc(var(--st-dock) + 8px);width:auto!important;max-width:calc(50vw - var(--st-half) - 14px)!important;min-height:48px!important;padding:6px 12px!important;border-radius:18px!important;font-size:.8rem!important;line-height:1.25;gap:6px;text-align:start;z-index:26}
+:root body.st-small:not(.st-key) #handsBar#handsBar svg{width:16px!important;height:16px!important;flex:none}}
+@media(prefers-reduced-motion:reduce){#stSay{animation:none!important}.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx{transition:none}}
+body.nomove #stSay{animation:none!important}
 
 /* everything Himma can do: the help buttons, the list, the "Start now" button */
 .dohelp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -13015,7 +13056,7 @@ const HimmaActions = (() => {
 /* ================= himma-face.js ================= */
 /* Himma's agent: about 115,000 grains drawn by the phone's graphics chip.
    Waiting: a happy star that juggles three balls. Thinking: the same star, faster, with a green light.
-   Listening: one ear, with waves of sound. Speaking: a heart that beats clearly, inside a thin ring.
+   Listening: one ear, with waves of sound. Speaking: the star keeps its face and jumps softly at every word (stage.js moves the canvas).
    The canvas and the microphone have separate lifetimes. */
 const grainSky = (() => {
   const VS = `precision highp float;
@@ -13030,7 +13071,7 @@ float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=
 vec3 fl(vec3 p,float t){return vec3(sin(p.y*1.3+t)+cos(p.z*1.1-t*.7),sin(p.z*1.2+t*.8)+cos(p.x*1.4+t*.5),sin(p.x*1.1-t*.6)+cos(p.y*1.5+t*.9));}
 void main(){
  vec3 d=a.xyz; float u=a.w, v=k.x, w=k.y, soft=k.z;
- float rho=length(d.xy), t=atan(d.x,d.y), si=sin(t);   /* three shapes from the same grains: I = star, J = ear, the rest = heart */
+ float rho=length(d.xy), t=atan(d.x,d.y), si=sin(t);   /* the same grains: I = star, J = ear (I + J = 1). The rest is an old heart, not shown any more */
  vec2 hc=vec2(16.*si*si*si,13.*cos(t)-5.*cos(2.*t)-2.*cos(3.*t)-cos(4.*t))/17.;
  float skin=.030*sn(d*1.6+vec3(1.7,T*.22,4.2))+L*.055*sn(d*2.6+vec3(0.,T*1.5,2.));
  vec3 p=vec3(hc*rho*.66,d.z*.36*(.55+.45*smoothstep(0.,.5,rho)+.22*E*(1.-rho))); p.y+=.095; p=(p*(1.-I-J)+st*I+er.xyz*J)*(1.+skin*(1.-.85*J)+(u-.5)*.035*(1.-.9*J));
@@ -13062,16 +13103,6 @@ void main(){
 }`;
   const FS = `precision mediump float; varying vec4 c; varying float s;
 void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=s>.5?(1.-r)*(1.-r):1.-smoothstep(.45,1.,r);gl_FragColor=vec4(c.rgb*c.a*m,c.a*m);}`;
-  const RV = `attribute vec2 x; varying vec2 p; void main(){p=x;gl_Position=vec4(x,0.,1.);}`;
-  const RF = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
- varying vec2 p; uniform float O,G,N;
-void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w=smoothstep(N*1.6,N*.35,abs(r-.955));
- float on=smoothstep(G*1.03,G*1.03-.03,h); float tail=exp(-abs(G-h)*7.)*step(h,G)*(1.-step(.999,G)*.0); float a=w*on*O*(.42+.58*tail); gl_FragColor=vec4(vec3(.80,.86,.84)*a,a);}`;
   let g = null, tries = 0;
   /** a real ear as a small relief: rim, inner fold with its fork, bowl, the bump in front of it and the lobe. Light comes from the top left.
       Gives points [x, y, z, light]: more grains where the light falls. */
@@ -13105,7 +13136,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); g = null; });
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
-    const P = prog(VS, FS), R = prog(RV, RF); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+    const P = prog(VS, FS); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
     const grains = 68000, soft = 11000, hairs = 1500, per = 24, n = grains + soft + hairs * per, D = new Float32Array(n * 14); let o = 0;
     // Spread the grains evenly around the heart. Without this they pile up in a line down the middle.
     const X = t => 16 * Math.sin(t) ** 3, Y = t => 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), turn = new Float32Array(1025);
@@ -13126,9 +13157,8 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     }
     for (; o < D.length;) add(0, 0, 0, 0, .3);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
-    const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const U = {}; for (const x of 'TBLQWPHZDMYSGEIJK') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
-    return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), cc: gl.getAttribLocation(P, 'cc'), looks: {}, x: gl.getAttribLocation(R, 'x') };
+    const U = {}; for (const x of 'TBLQWPHZDMYSGEIJK') U[x] = gl.getUniformLocation(P, x);
+    return { canvas, gl, P, vb, n, soft, U, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), cc: gl.getAttribLocation(P, 'cc'), looks: {} };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
   /** where the middle of the smoke goes, so it can stay in the ring */
@@ -13148,7 +13178,6 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
       const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
       c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
     }
-    if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955 / (v.S || 1), -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
     c.restore(); extras(c, W, v);
   }
   /** drawn on top: the star's happy face and its three balls, and the sound that goes into the ear */
@@ -13188,32 +13217,34 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
       pos[n * 3] = u * Look.SIZE; pos[n * 3 + 1] = v * Look.SIZE - Look.DOWN; pos[n * 3 + 2] = .05 + .25 * Math.sqrt(round[i * 4 + 3] / 255); for (let k = 0; k < 3; k++) col[n * 4 + k] = Math.min(255, c[k] * light); col[n * 4 + 3] = 255; }
     const { gl } = g, pb = gl.createBuffer(), cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW); return g.looks[key] = { pb, cb };
   }
-  /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange, ring 0-1, turn 0-1. share: which part of the grains */
-  return function draw(target, v, share = 1) {
+  /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange. share: which part of the grains */
+  function draw(target, v, share = 1) {
     const c = target.getContext('2d'), W = target.width; if (!c) throw new Error('2D drawing unavailable');
     if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { g = null; } }
     c.clearRect(0, 0, W, W); if (!g) { simple(c, W, v); return; }
-    const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
+    const { gl, U, canvas } = g; const px = Math.max(240, Math.min(W, Math.round(Figure.span(target, true) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 56, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 56, 16); gl.enableVertexAttribArray(g.st); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 56, 28); gl.enableVertexAttribArray(g.er); gl.vertexAttribPointer(g.er, 4, gl.FLOAT, false, 56, 40);
     const own = Look.key !== 'star' && lookGrains(Look.key); if (own) { gl.bindBuffer(gl.ARRAY_BUFFER, own.pb); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, own.cb); gl.enableVertexAttribArray(g.cc); gl.vertexAttribPointer(g.cc, 4, gl.UNSIGNED_BYTE, true, 0, 0); } else { gl.disableVertexAttribArray(g.cc); gl.vertexAttrib4f(g.cc, 0, 0, 0, 0); }
     for (const x of 'TBLQWPHIJK') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform1f(U.E, v.E || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
-    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.cc); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.cc); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er);
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
     const base = own && Look.image(Look.key); if (base) {   // the same picture softly behind the grains, so small details (feathers, dates) stay clear, also on a slow phone with few grains
       const s = Math.max(0, Math.min(1, (v.I - .55) / .4)) * Math.min(1, v.D ?? 1); if (s > .01) { const e = .24 * Math.sin(v.T * .42), z = W / 2 * .94 * (v.S ?? 1), q = 1 / (1 - .2 * .28); c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0)); c.scale(z * q * Math.cos(e), z * q); c.globalAlpha = s * .96; c.drawImage(base, -Look.SIZE - Math.sin(e) * .2, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2); c.restore(); } }
     c.drawImage(canvas, 0, 0, W, W); extras(c, W, v);
-  };
+  }
+  return Object.assign(draw, { ear: earShape });   // aurora.js makes its ear of light from the same shape
 })();
 
 /* The mood of the agent follows what Himma does, and every change is soft.
    The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
-const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0, I: 1, J: 0, K: 0, jug: 0 };
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, V: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0, I: 1, J: 0, K: 0, jug: 0 };
 /** one soft swell. size 0-1; job 1 = with a light, for a finished job */
 function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
-/* what is drawn: the grains, or in 5.0 the orb (aurora.js) and the cube (cube.js). gap(mode) = the time between two pictures, or null for the usual one */
-const Figure = { draw: grainSky, gap: () => null };
+/* what is drawn: the grains, or in 5.0 the orb (aurora.js) and the cube (cube.js). gap(mode) = the time between two pictures, or null for the usual one.
+   span = how wide the figure stands on the screen (most = while it moves, the bigger end of the way; stage.js). hop = one soft jump at a word (stage.js) */
+const Figure = { draw: grainSky, gap: () => null, span: canvas => canvas.clientWidth || canvas.width, hop() { } };
 const NAP = 25;   // seconds without a touch or a word before it dozes off
 function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
@@ -13226,54 +13257,20 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
     go('nap', seconds - m.since > NAP ? 1 : 0, seconds - m.since > NAP ? .8 : 2.4);
   }
   const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
-  // The heart beats all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
+  // A soft beat all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
   go('pace', m.nap > .5 ? .55 : talk ? 1.25 : hear || think ? 1.05 : .85, 1.5); m.beat = (m.beat + dt * m.pace) % 1;
   const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .1) + .62 * knock(.47, .11)) * (talk ? .52 : 1) * (1 - .45 * m.nap) + up * (talk ? .27 : .5));
-  // Waiting and thinking = a happy star that juggles. Listening = an ear. Speaking = a heart that beats, clearly.
-  go('I', talk || hear ? 0 : 1, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
-  const heart = Math.max(0, 1 - m.I - m.J); m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));
-  m.S = 1 + .15 * m.E * heart; m.E *= 1 - .8 * (m.I + m.J); m.D = 1 - .48 * m.nap; m.G = up * m.job;
+  // Waiting, thinking and speaking = a happy star that juggles. Listening = an ear.
+  go('I', hear ? 0 : 1, 4.2); go('V', talk ? 1 : 0, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
+  m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));
+  m.E *= .2; m.D = 1 - .48 * m.nap; m.G = up * m.job;
   m.T += dt * (talk ? 1.7 : hear ? 1.1 + 1.6 * m.L : .6 - .36 * m.nap);
-  m.B = 0;   /* always a heart: it never opens into smoke */ go('Q', think ? 1 : 0, 5); go('L', hear ? level : talk ? level * .9 : 0, 12);
+  m.B = 0;   /* it never opens into smoke */ go('Q', think ? 1 : 0, 5); go('L', hear ? level : talk ? level * .9 : 0, 12);
   if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
   go('H', m.hue, 7); go('P', talk ? still ? .6 : Math.min(1, .15 + level) : 0, level > m.P ? 12 : 5);
-  go('ring', talk ? 1 : 0, talk ? 4 : 3); if (talk) m.turn = still ? 1 : Math.min(1, m.turn + dt * 1.15); else if (m.ring < .02) m.turn = 0;
   Figure.draw(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share, mode, still);
 }
-
-/* Small hearts that fly out of the heart with every word, float up, and burst softly into dots.
-   They have a see-through canvas of their own over the whole screen. It takes no taps, and it is removed when the last heart is gone. */
-const Hearts = (() => {
-  const COLORS = ['255,150,170', '255,184,150', '255,120,160', '214,160,255', '255,205,214'], sprites = []; let list = [], cv = null, frame = 0, last = 0;
-  function sprite(i) {
-    if (sprites[i]) return sprites[i]; const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 50); g.scale(1.75, 1.75);
-    g.beginPath(); for (let k = 0; k <= 60; k++) { const t = k / 60 * 6.2832; g.lineTo(16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }
-    g.closePath(); g.shadowColor = `rgba(${COLORS[i]},.9)`; g.shadowBlur = 14; g.fillStyle = `rgb(${COLORS[i]})`; g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-7.5, -6, 3.6, 2.4, -.6, 0, 6.2832); g.fill(); return sprites[i] = c;
-  }
-  function clear() { if (frame) cancelAnimationFrame(frame); frame = 0; list = []; cv?.remove(); cv = null; }
-  function step(now) {
-    frame = 0; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!cv) return;
-    const r = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
-    const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
-    list = list.filter(p => (p.age += dt) < p.life + .5);
-    for (const p of list) {
-      const slow = Math.exp(-dt * 1.5); p.vx *= slow; p.vy = p.vy * slow - 16 * dt; p.x += (p.vx + Math.sin(p.age * 3 + p.turn) * 10) * dt; p.y += p.vy * dt;
-      if (p.age < p.life) { const q = Math.min(1, p.age / .22), s = p.size * (q * (2 - q)); g.globalAlpha = .92 * q; g.save(); g.translate(p.x, p.y); g.rotate(Math.sin(p.age * 2.2 + p.turn) * .28); g.drawImage(sprite(p.c), -s, -s, s * 2, s * 2); g.restore(); }
-      else { const b = (p.age - p.life) / .5, e = 1 - (1 - b) ** 2; g.fillStyle = `rgb(${COLORS[p.c]})`; g.globalAlpha = .9 * (1 - b); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + p.turn, d = p.size * (.35 + 1.25 * e); g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.max(.5, p.size * .13 * (1 - b * .6)), 0, 6.2832); g.fill(); } }
-    }
-    g.globalAlpha = 1; if (list.length) frame = requestAnimationFrame(step); else clear();
-  }
-  /** one word: one to three small hearts leave the big one */
-  function word(from, few) {
-    const box = from.getBoundingClientRect(); if (!box.width || list.length > (few ? 10 : 34)) return;
-    if (!cv) { cv = document.createElement('canvas'); cv.className = 'hm-hearts'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${from.closest('#onboard') ? 61 : 31}`; document.body.append(cv); last = performance.now(); }
-    const R = box.width / 2, n = few ? 1 : 2 + (Math.random() < .3 ? 1 : 0);
-    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 4.6, v = (.75 + Math.random() * .9) * Math.max(95, R * .95); list.push({ x: box.left + R + Math.cos(a) * R * .42, y: box.top + R + Math.sin(a) * R * .36, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 8 + Math.random() * 9, life: 1.1 + Math.random() * .9, age: 0, turn: Math.random() * 6.28, c: Math.floor(Math.random() * COLORS.length) }); }
-    if (!frame) frame = requestAnimationFrame(step);
-  }
-  return { word, clear, get count() { return list.length; } };
-})();
 
 const HimmaFace = (() => {
   'use strict';
@@ -13309,7 +13306,7 @@ const HimmaFace = (() => {
     let now = false; if (clip) { if (level < .3) quiet = true; else if (level > .45 && quiet) { quiet = false; now = true; } } else if (time - signalAt > 900) now = time - wordAt > gap;
     if (now && time - wordAt > 170) word(time);
   }
-  function word(time) { wordAt = time; gap = 280 + Math.random() * 220; Hearts.word(canvas, share < .35); }
+  function word(time) { wordAt = time; gap = 280 + Math.random() * 220; Figure.hop(canvas); }
   function pause() { if (frame) cancelAnimationFrame(frame); frame = 0; }
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
@@ -13333,7 +13330,7 @@ const HimmaFace = (() => {
     }
   }) : null;
   function stop() {
-    pause(); Hearts.clear(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
+    pause(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
     canvas = clip = null; levelAt = lastLevel = micLevel = 0;
   }
   function mount(root) {
@@ -14217,7 +14214,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
     const bar = $('#composer');
     const hands = $('#handsBar');
-    const dock = hands?.offsetHeight ? hands.getBoundingClientRect().top :
+    const dock = Stage.small ? Stage.top : hands?.offsetHeight ? hands.getBoundingClientRect().top :
       (getComputedStyle(bar).position === 'static' ? $('.inner', bar) : bar).getBoundingClientRect().top;
     // Start a long answer below the fixed voice control. Keep a short answer in full view.
     const head = $('#hmAgent');
@@ -14917,7 +14914,7 @@ const LOOK_ART = {"moon": {"x": -0.02, "y": 0.0, "k": 1.1, "beak": 0, "body": "d
 
 /* ================= look.js ================= */
 /* Himmapod — the look of Himma: the star, or one of six others (settings.look). A small round picture at the top of the Ask page opens the choice.
-   Only the look changes: she is the same helper. While she listens she is an ear, while she speaks a heart, with every look.
+   Only the look changes: she is the same helper. While she listens she is an ear; while she speaks she keeps her face and jumps, with every look.
    The pictures come from look-art.js (brand/characters.py). The grains take their places and colours from them (lookGrains in himma-face.js).
    Never call a look "for men", "for women" or "for old people": everybody chooses freely. The logo stays the star. */
 Object.entries({
@@ -15883,7 +15880,7 @@ Act['style-set'] = el => Style.set(el.dataset.k);
 
 /* ---------- the orb of light ----------
    54 fine lines run around a ball. Each line is one thin ribbon; the graphics chip moves it, so a picture costs the phone almost nothing.
-   v = agentMood: T time, L loudness, I waiting, J listening (the rest = speaking), G the glow of a finished job, D dimmer while she sleeps. */
+   v = agentMood: T time, L loudness, J listening (an ear of light inside the ball), V speaking, G the glow of a finished job, D dimmer while she sleeps. */
 const orbSky = (() => {
   const HUE = `vec3 hue(float u){u=fract(u)*5.;vec3 a=vec3(.435,.941,.863),b=vec3(.361,.627,1.),c=vec3(.745,.471,1.),d=vec3(1.,.588,.725),e=vec3(1.,.804,.451);
  return u<1.?mix(a,b,u):u<2.?mix(b,c,u-1.):u<3.?mix(c,d,u-2.):u<4.?mix(d,e,u-3.):mix(e,a,u-4.);}`;
@@ -15907,13 +15904,19 @@ float up(float a,float b,float x){return clamp((x-a)/(b-a),0.,1.);} void add(ino
 void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p));vec4 o=vec4(0.);
  float far=(1.-up(1.08,1.5,r))*.15+(1.-up(.2,1.08,r))*.19; vec3 fog=mix(vec3(.35,.67,1.),vec3(.43,.47,1.),up(.2,1.08,r)); fog=mix(fog,vec3(.42,.95,.82),G*.6);
  if(A<.5)add(o,fog,far*(1.+.55*G+.35*S*L));
- else{over(o,vec3(.42,.56,.96),(1.-up(1.,1.5,r))*(1.-up(1.,1.5,r))*.34);vec3 b=mix(vec3(.80,.92,1.),vec3(.36,.56,.95),up(.05,.78,r));b=mix(b,vec3(.45,.38,.86),up(.72,1.,r));b=mix(b,vec3(.30,.72,.80),G*.35);b+=.10*up(.2,-.9,q.y/R*-1.);over(o,b,(1.-smoothstep(1.-.012/R,1.+.004/R,r))*.96);}
+ else{over(o,vec3(.42,.56,.96),(1.-up(1.,1.5,r))*(1.-up(1.,1.5,r))*.34);vec3 b=mix(vec3(.80,.92,1.),vec3(.36,.56,.95),up(.05,.78,r));b=mix(b,vec3(.45,.38,.86),up(.72,1.,r));b=mix(b,vec3(.30,.72,.80),G*.35);b=mix(b,mix(vec3(.17,.30,.74),vec3(.27,.36,.88),up(.5,1.,r)),H*.88);b+=.10*up(.2,-.9,q.y/R*-1.);over(o,b,(1.-smoothstep(1.-.012/R,1.+.004/R,r))*.96);}
  float g=r<.86?.16*up(.55,.86,r):r<.985?mix(.16,.5,up(.86,.985,r)):.5*(1.-up(.985,1.015,r)); vec3 sh=mix(vec3(.31,.63,1.),vec3(.67,.92,1.),up(.7,.97,r)); add(o,mix(sh,vec3(1.),A*.7),g*(1.+.35*G)*(1.-A*.15));
  for(int i=0;i<3;i++){float f=fract(T*.42+float(i)/3.),k=(r-1.02-f*.42)/.022;add(o,mix(vec3(.55,.80,1.),vec3(.24,.42,.86),A),S*(1.-f)*f*4.*(.16+.44*L)*exp(-k*k)*(1.-.35*A));}
- float cr=.5*(1.+1.05*H*L+.32*S*L+.14*G),x=r/cr; float co=x<.16?mix(.95,.70,x/.16):x<.45?mix(.70,.26,(x-.16)/.29):.26*(1.-up(.45,1.,x)); vec3 cc=mix(vec3(1.),mix(vec3(.75,.94,1.),vec3(.43,.67,1.),up(.16,.45,x)),up(0.,.16,x));
+ float cr=.5*(1.+.32*S*L+.14*G),x=r/cr; float co=x<.16?mix(.95,.70,x/.16):x<.45?mix(.70,.26,(x-.16)/.29):.26*(1.-up(.45,1.,x)); vec3 cc=mix(vec3(1.),mix(vec3(.75,.94,1.),vec3(.43,.67,1.),up(.16,.45,x)),up(0.,.16,x)); co*=1.-.93*H;   /* the light in the middle makes room for the ear */
  if(A<.5)add(o,cc,co);else over(o,mix(vec3(1.),vec3(.86,.95,1.),up(.16,.6,x)),co*.95);
  gl_FragColor=min(o,vec4(1.))*D*px;}`;
-  const LINES = 54, SEG = 40, DUST = 420; let g = null, tries = 0, spare = null;
+  // the ear of light: grains on the same small relief as the star's ear (earShape), teal at the top, then blue, violet at the lobe
+  const EV = `precision highp float; attribute vec4 a; uniform float T,R,J,Z,Y,N,L,O; varying vec4 c;   /* N how big, O how strong: first a soft glow, then the fine grains */
+void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec2(a.x*cos(e)+a.z*sin(e),a.y);
+ vec3 col=h>.34?mix(vec3(.36,.68,1.),vec3(.40,.97,.90),smoothstep(.36,.86,h)):mix(vec3(.76,.44,1.),vec3(.36,.68,1.),smoothstep(.12,.34,h));
+ col=mix(col*(.46+.80*b),vec3(1.),.42*b*b*b);
+ float al=(.20+.80*b+.10*L)*J*O;gl_Position=vec4(p*R*1.30*(.90+.10*J)+vec2(0.,Y),0.,1.);gl_PointSize=max(1.6,(.0056+.0052*b)*N/Z);c=vec4(col*al,al);}`;
+  const LINES = 54, SEG = 40, DUST = 420, EAR = 15000; let g = null, tries = 0, spare = null;
   function setup() {
     const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); g = null; });
@@ -15927,30 +15930,47 @@ void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p
       pt.push(...a, r, hu, len, 1);
     }
     for (let i = 0; i < DUST; i++) { const y = 2 * rnd() - 1, a = rnd() * 6.283, q = Math.sqrt(1 - y * y), far = rnd() > .75, b = rnd(); pt.push(Math.cos(a) * q, y, Math.sin(a) * q, 0, far ? 1.08 + .22 * b : .99, b, 0, 0); }
-    return { canvas, gl, line: prog(VS, FS, 'TRLCZYAND', 'abs'), dot: prog(PV, PF, 'TRCZYALD', 'ab'), ball: prog(BV, BF, 'TRYDLHSGA', 'x'), lb: buf(li), pb: buf(pt), qb: buf([-1, -1, 1, -1, -1, 1, 1, 1]), per: (SEG + 1) * 2 + 2 };
+    const ear = grainSky.ear(), er = []; for (let i = 0; i < EAR; i++) er.push(...ear(rnd));
+    return { canvas, gl, ear: prog(EV, PF, 'TRJZYNLOD', 'a'), eb: buf(er), line: prog(VS, FS, 'TRLCZYAND', 'abs'), dot: prog(PV, PF, 'TRCZYALD', 'ab'), ball: prog(BV, BF, 'TRYDLHSGA', 'x'), lb: buf(li), pb: buf(pt), qb: buf([-1, -1, 1, -1, -1, 1, 1, 1]), per: (SEG + 1) * 2 + 2 };
   }
   /** without 3D graphics: the small picture, with the same moods */
+  let spareEar = null;
   function simple(c, W, v, light, speak) {
     if (!spare || spare.light !== light) { spare = new Image(); spare.light = light; spare.onload = () => Look.redraw(); spare.src = Style.orb(light); }
     if (!spare.complete || !spare.naturalWidth) return; const u = W / 2; c.save(); c.translate(u, u + u * .03 * Math.sin(v.T * 1.05)); c.globalAlpha = Math.min(1, v.D ?? 1);
     if (speak > .05) for (let i = 0; i < 3; i++) { const f = (v.T * .42 + i / 3) % 1; c.strokeStyle = `rgba(110,160,255,${(speak * (1 - f) * f * 4 * .5).toFixed(2)})`; c.lineWidth = u * .015; c.beginPath(); c.arc(0, 0, u * .66 * (1.02 + f * .42), 0, 6.2832); c.stroke(); }
-    c.rotate(v.T * .12); const z = u * .77; c.drawImage(spare, -z, -z, z * 2, z * 2); const q = u * .3 * (1 + (v.J || 0) * (v.L || 0)), gr = c.createRadialGradient(0, 0, 0, 0, 0, q); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(200,235,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, q, 0, 6.2832); c.fill(); c.restore();
+    c.rotate(v.T * .12); const z = u * .77; c.drawImage(spare, -z, -z, z * 2, z * 2); const q = u * .3 * (1 - .9 * (v.J || 0)) + .01, gr = c.createRadialGradient(0, 0, 0, 0, 0, q); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(200,235,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, q, 0, 6.2832); c.fill(); c.restore();
+    if (v.J > .02) {
+      if (!spareEar) { spareEar = document.createElement('canvas'); spareEar.width = spareEar.height = 320; const x = spareEar.getContext('2d'), pick = grainSky.ear(); let seed = 9; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        for (let i = 0; i < 4200; i++) { const [px, py, , b] = pick(rnd), s = (py + .7) / 1.38; x.fillStyle = s > .55 ? '#8ffbee' : s > .25 ? '#7cc0ff' : '#cf8cff'; x.globalAlpha = .15 + .8 * b; x.fillRect(160 + px * 160 * .86, 160 - py * 160 * .86, 1.9, 1.9); } }
+      c.globalAlpha = v.J * .55; c.fillStyle = '#1c2f80'; c.beginPath(); c.arc(W / 2, W / 2, W * .32, 0, 6.2832); c.fill(); c.globalAlpha = v.J; c.drawImage(spareEar, 0, 0, W, W); c.globalAlpha = 1; waves(c, W, v, light);
+    }
+  }
+  /** the sound that goes into the ear: soft arcs beside the ball */
+  function waves(c, W, v, light) {
+    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2, W / 2); c.lineCap = 'round'; c.strokeStyle = light ? '#1f62cf' : '#8fd4ff';
+    for (let i = 0; i < 3; i++) { const f = (v.jug * .75 + i / 3) % 1; c.globalAlpha = v.J * Math.sin(Math.PI * f) * (.16 + .7 * Math.min(1, v.L || 0)); c.lineWidth = .02; c.beginPath(); c.arc(-.60 + .14 * f, 0, .34 - .08 * f, Math.PI * .78, Math.PI * 1.22); c.stroke(); }
+    c.restore();
   }
   /** part: which part of the lines and the dust */
   return function draw(target, v, part = 1) {
-    const c = target.getContext('2d'), W = target.width, light = Style.light, speak = Math.max(0, Math.min(1, 1 - (v.I ?? 1) - (v.J || 0))); if (!c) throw new Error('2D drawing unavailable');
+    const c = target.getContext('2d'), W = target.width, light = Style.light, speak = Math.max(0, Math.min(1, v.V || 0)); if (!c) throw new Error('2D drawing unavailable');
     if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { console.warn('orb', e); g = null; } }
     if (!g) { simple(c, W, v, light, speak); return; }
-    const { gl, canvas, line, dot, ball } = g, small = (target.clientWidth || W) < 170, R = small ? .72 : .655, Y = small ? 0 : .035 * Math.sin(v.T * 1.05), size = R * (1 + .02 * Math.sin(v.T * 2.1)), Z = 2 / W, D = Math.min(1, v.D ?? 1);
+    const { gl, canvas, line, dot, ball } = g, k = Figure.small(target), ear = Math.max(0, Math.min(1, v.J || 0)), R = .655 + .065 * k, Y = (1 - k) * .035 * Math.sin(v.T * 1.05), size = R * (1 + .02 * Math.sin(v.T * 2.1)), Z = 2 / W, D = Math.min(1, v.D ?? 1);
     if (canvas.width !== W) canvas.width = canvas.height = W; gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const set = (P, o) => { gl.useProgram(P.p); for (const k in o) if (P[k]) gl.uniform1f(P[k], o[k]); }, all = { T: v.T, R: size, Y, D, L: speak * (v.L || 0), A: light ? 1 : 0, C: v.T * .035, Z, N: small ? 1.7 : 1 };
+    const set = (P, o) => { gl.useProgram(P.p); for (const k in o) if (P[k]) gl.uniform1f(P[k], o[k]); }, all = { T: v.T, R: size, Y, D, L: speak * (v.L || 0), A: light ? 1 : 0, C: v.T * .035, Z, N: 1 + .7 * k };
     const on = (n, k, step, from) => { gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, k, gl.FLOAT, false, step, from); };
     set(ball, { ...all, L: v.L || 0, H: v.J || 0, S: speak, G: v.G || 0 }); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); on(ball._x, 2, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(ball._x);
     if (!light) gl.blendFunc(gl.ONE, gl.ONE);   // light on dark adds up
-    const n = Math.round(LINES * part * (small ? .5 : 1)); set(line, all); gl.bindBuffer(gl.ARRAY_BUFFER, g.lb); on(line._a, 4, 36, 0); on(line._b, 4, 36, 16); on(line._s, 1, 36, 32); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * g.per - 2); gl.disableVertexAttribArray(line._s);
-    set(dot, all); gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); on(dot._a, 4, 32, 0); on(dot._b, 4, 32, 16); if (!small) { gl.drawArrays(gl.POINTS, 0, n); gl.drawArrays(gl.POINTS, LINES, Math.round(DUST * part)); } gl.disableVertexAttribArray(dot._a); gl.disableVertexAttribArray(dot._b);
+    const n = Math.round(LINES * part * (1 - .5 * k)), dust = Math.round(DUST * part * (1 - k)); set(line, { ...all, D: D * (1 - .5 * ear) }); gl.bindBuffer(gl.ARRAY_BUFFER, g.lb); on(line._a, 4, 36, 0); on(line._b, 4, 36, 16); on(line._s, 1, 36, 32); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * g.per - 2); gl.disableVertexAttribArray(line._s);
+    set(dot, { ...all, D: D * (1 - .5 * ear) }); gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); on(dot._a, 4, 32, 0); on(dot._b, 4, 32, 16); if (dust) { gl.drawArrays(gl.POINTS, 0, n); gl.drawArrays(gl.POINTS, LINES, dust); } gl.disableVertexAttribArray(dot._a); gl.disableVertexAttribArray(dot._b);
+    if (ear > .01) {
+      const how = { ...all, J: ear, L: v.L || 0 }, grains = Math.round(EAR * part * (1 - .7 * k)); gl.bindBuffer(gl.ARRAY_BUFFER, g.eb); on(g.ear._a, 4, 16, 0);
+      set(g.ear, { ...how, N: 9, O: .05 / part }); gl.drawArrays(gl.POINTS, 0, Math.round(900 * part)); set(g.ear, { ...how, N: (1 + .5 * k) * Math.pow(part, -.4), O: light ? 1 : .66 }); gl.drawArrays(gl.POINTS, 0, grains); gl.disableVertexAttribArray(g.ear._a);
+    }
     if (gl.isContextLost()) { g = null; simple(c, W, v, light, speak); return; }
-    c.drawImage(canvas, 0, 0, W, W);
+    c.drawImage(canvas, 0, 0, W, W); if (ear > .01) waves(c, W, v, light);
   };
 })();
 
@@ -15958,7 +15978,9 @@ void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p
 {
   const FULL = 824; let part = 1, slow = 0;
   /** a page's canvas has at most 1.5 dots for each point of the screen here; the grains keep their own fine size */
-  Figure.size = (canvas, fine) => { const w = fine ? FULL : Math.max(96, Math.min(FULL, Math.round((canvas.clientWidth || 300) * Math.min(1.5, devicePixelRatio || 1) * (canvas.closest('.hm-chat') ? 1.16 : 1) / 8) * 8)); if (canvas.width !== w) canvas.width = canvas.height = w; };
+  Figure.size = (canvas, fine) => { const s = Figure.span(canvas, true), w = fine ? s < 170 ? 400 : FULL : Math.max(96, Math.min(FULL, Math.round(s * Math.min(1.5, devicePixelRatio || 1) / 8) * 8)); if (canvas.width !== w) canvas.width = canvas.height = w; };
+  /** 0 = a big picture, 1 = a small one, and softly between them: a small one has fewer and thicker lines */
+  Figure.small = canvas => Math.max(0, Math.min(1, (185 - Figure.span(canvas)) / 35));
   const grains = Figure.draw;
   Figure.paint = (canvas, v, share) => {   // draws on a clean canvas; may stand inside a turned or smaller space
     if (!Style.aurora) { grains(canvas, v, share); return; }
@@ -16003,7 +16025,6 @@ new MutationObserver(() => { if (Lights.c) { if (Lights.still()) Lights.draw(); 
 { const k = Object.getOwnPropertyDescriptor(Look, 'key').get; Object.defineProperty(Look, 'key', { get() { return Style.aurora ? 'star' : k.call(Look); } }); }   // the orb has no other characters
 { const o = Look.open; Look.open = function () { if (!Style.aurora) return o.apply(this, arguments); }; }
 { const a = UI.applySettings; UI.applySettings = function () { const x = a.apply(this, arguments); Style.apply(); return x; }; }
-{ const w = Hearts.word; Hearts.word = function () { if (!Style.aurora) return w.apply(this, arguments); }; }   // no hearts: the orb sends out soft waves
 { // a place is saved: one calm glow around the button, no little stars
   const s = Magic.save; Magic.save = function (el) {
     if (!Style.aurora) return s.apply(this, arguments); if (!el || document.hidden || Lights.still()) return false; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return false;
@@ -16106,21 +16127,24 @@ const Cube = (() => {
   const watch = () => { clearTimeout(timer); timer = setTimeout(() => { const on = due(performance.now()); if (on !== document.body.classList.contains('cube-on')) document.body.classList.toggle('cube-on', on); if (since || on) watch(); }, 160); };   // a page where nothing moves is drawn again only when the class of the body changes
   const before = Figure.draw;
   Figure.draw = function (canvas, v, share, mode, still) {
-    const now = performance.now(), long = due(now), on = mode === 'thinking' && long, dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+    const now = performance.now(), long = due(now), on = long && (mode === 'thinking' || mode === 'speaking' && p > 0) || me.hold && p > 0 && mode !== 'listening', dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
     if (still) { p = on ? 1 : 0; if (mode === 'thinking' || since) watch(); if (on && !run) { start(); run = 1; clock = .3; } } else p = on ? Math.min(1, p + dt / .8) : Math.max(0, p - dt / .7);
     const shown = p > 0; if (shown !== document.body.classList.contains('cube-on') && !still) document.body.classList.toggle('cube-on', shown);
     if (!shown) { run = 0; before(canvas, v, share, mode, still); return; }
     if (!run) { start(); run = 1; } if (!still) step(dt);
     const lv = Math.max(level, share < .3 ? 2 : share < .6 ? 1 : 0), aurora = Style.aurora, e = ease(p), a = Math.min(1, e * 1.25), gone = 1 - ease(p * 1.25), c = canvas.getContext('2d'), t0 = performance.now();
-    if (lv) { const w = Math.max(96, Math.round((canvas.clientWidth || 300) * Math.min(lv > 1 ? 1 : 1.25, devicePixelRatio || 1) / 8) * 8); if (canvas.width !== w) canvas.width = canvas.height = w; } else Figure.size(canvas, false);
+    if (lv) { const w = Math.max(96, Math.round(Figure.span(canvas, true) * Math.min(lv > 1 ? 1 : 1.25, devicePixelRatio || 1) / 8) * 8); if (canvas.width !== w) canvas.width = canvas.height = w; } else Figure.size(canvas, false);
     const W = canvas.width; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W);
     if (gone > .01) { const z = .45 + .55 * gone; c.save(); c.translate(W / 2, W / 2); c.scale(z, z); c.translate(-W / 2, -W / 2); Figure.paint(canvas, v, share); c.restore(); c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${gone.toFixed(3)})`; c.fillRect(0, 0, W, W); c.restore(); }
-    c.save(); c.globalAlpha = a; draw(c, W, ((canvas.clientWidth || W) < 170 ? .30 : .262) * (.4 + .6 * e), { level: lv, order: on ? 0 : 1 - e, light: Style.light, glow: aurora }); c.restore();
+    c.save(); c.globalAlpha = a; draw(c, W, (.262 + .038 * Figure.small(canvas)) * (.4 + .6 * e), { level: lv, order: on ? 0 : 1 - e, light: Style.light, glow: aurora }); c.restore();
     // too slow = the drawing takes more than 12 ms, or the pictures come late (a phone may do the painting itself after this)
     const cost = performance.now() - t0; slow = cost > 12 || !still && p === 1 && dt > (level ? .05 : .027) ? slow + 1 : Math.max(0, slow - .5); if (slow > 8 && level < 2) { level++; slow = 0; }
   };
   const gap = Figure.gap; Figure.gap = mode => p > 0 ? level || HimmaFace.share < .6 ? 30 : 13 : gap(mode);
-  return { draw, start, step, working, get on() { return p > 0; }, get level() { return level; }, set level(x) { level = x; } };
+  /* hold: the answer is there but it is still coming up. The cube goes down as a cube and turns into the figure when the list stands (stage.js).
+     It also stays when she says her first sentence while the rest is still being written. */
+  const me = { hold: false, draw, start, step, working, get on() { return p > 0; }, get level() { return level; }, set level(x) { level = x; } };
+  return me;
 })();
 
 /* ================= hand.js ================= */
@@ -16424,6 +16448,200 @@ const Flow = (() => {
 { const l = Mic.listen; Mic.listen = function () { const r = l.apply(this, arguments); if (this.active) Flow.warm(); return r; }; }
 /* leaving Ask ends it */
 { const g = UI.go; UI.go = function (tab) { if (tab !== 'ask') Flow.off(); return g.apply(this, arguments); }; }
+
+/* ================= stage.js ================= */
+/* Himmapod: Himma moves like in a live talk (Ask page, by voice and by typing).
+   Stage  = where the figure stands. Big in the middle while the person talks and while she works; when the answer comes she goes down
+            (about 1 second, a soft landing) and stays small above the text box for the rest of the talk. Then hop() = one soft jump at a word.
+   Rise   = the parts of a new answer come up from below, one after the other.
+   Follow = the row or the sentence that she is reading is a little brighter. Not sure = no light.
+   Only transform and opacity move, as ready-made animations of the browser: they stay smooth while the page is busy. The figure has one canvas.
+   With "moving pictures" off or reduced motion: no way down and no jumps, only a short fade. */
+const Stage = (() => {
+  const root = () => $('#hmAgent'), hero = () => $('#hmAgent .hm-hero'), box = () => $('#hmAgent .hm-stage'), body = document.body;
+  const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || body.classList.contains('nomove');
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, u) => a + (b - a) * u;
+  let now = '', anim = null, way = null, tall = 0, wide = 0, free = 0, hopAt = 0, side = 1;
+  const at = { x: 0, y: 0, B: 300, k: 1, S: 0, top: 0 };   // the middle of the figure, the size of its box, how much smaller it is shown, the small size, the upper end of her place
+
+  /** an answer is on the page, also when it is only the first sentence of it */
+  const answered = () => Agent.busy && !!Flow.early || !!$('#chat .msg.bot:not([hidden]):not([role=status])');
+  function want() {
+    if (UI.tab !== 'ask' || !State.get()?.onboarded || Tour.isOpen() || body.classList.contains('phone-locked')) return '';
+    return body.classList.contains('hm-front') ? 'front' : body.classList.contains('hm-chat') ? answered() ? 'small' : 'big' : '';
+  }
+  /** the keyboard of a phone makes the page much lower while someone types */
+  function keyboard() {
+    if (innerWidth !== wide) { wide = innerWidth; tall = 0; } const high = Math.min(innerHeight, visualViewport?.height || innerHeight); tall = Math.max(tall, high);
+    return document.activeElement === $('#askInput') && high < tall * .78;
+  }
+  /** measures the free place between the top bar and the text box */
+  function place(state) {
+    const bar = $('#composer').getBoundingClientRect(), head = $('.topbar').getBoundingClientRect().height, room = bar.top - head, key = keyboard() || room < 190, w = bar.width || innerWidth;
+    at.S = key ? 0 : Math.round(clamp(Math.min(room * .22, innerHeight * .145), 56, 128)); at.B = Math.round(Math.max(120, Math.min(w * .92, room * .62, 360)));
+    at.x = Math.round(bar.left + w / 2); at.k = state === 'small' ? (at.S || 56) / at.B : 1;
+    at.y = Math.round(state === 'small' ? bar.top + 2 - (at.S || 56) / 2 : head + room * .46); at.top = Math.round(bar.top - at.S - (at.S ? 4 : 0));
+    const s = body.style; s.setProperty('--st-room', (at.S ? at.S + 4 : 0) + 'px'); s.setProperty('--st-size', at.B + 'px'); s.setProperty('--st-x', at.x + 'px'); s.setProperty('--st-half', at.S / 2 + 'px'); s.setProperty('--st-dock', Math.round(innerHeight - bar.top) + 'px'); s.setProperty('--st-say', Math.round(at.y + at.B * .40) + 'px');
+    hero().style.transform = pose(at.x, at.y, at.k); body.classList.toggle('st-key', key);
+  }
+  const pose = (x, y, k, sx = 1, sy = 1) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${(k * sx).toFixed(4)},${(k * sy).toFixed(4)})`;
+  function end() { if (anim) { const a = anim; anim = way = null; a.cancel(); } }
+
+  /** from where she stood (before = her box on the screen) to her new place */
+  function go(before, to) {
+    end(); const el = to === 'front' ? box() : hero(); if (!el || !before || !before.width) return;
+    if (still()) { anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); anim.onfinish = () => { anim = null; }; return; }
+    const x0 = before.left + before.width / 2, y0 = before.top + before.height / 2, down = to === 'small', frames = [], N = 44; let ms = down ? 1900 : 620, k0, k1 = at.k;
+    if (to === 'front') { const r = el.getBoundingClientRect(); k0 = before.width / r.width; const dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2; for (let i = 0; i <= N; i++) { const u = soft(i / N); frames.push({ transform: `translate(${(dx * (1 - u)).toFixed(1)}px,${(dy * (1 - u)).toFixed(1)}px) scale(${mix(k0, 1, u).toFixed(4)})` }); } }
+    else {
+      k0 = before.width / at.B;
+      for (let i = 0; i <= N; i++) {   // the curve of the preview: 1.05 s down, then she swings a little and stands
+        const t = i / N * ms / 1000, u = down ? soft(t / 1.05) : soft(i / N), land = down && t > .9 ? Math.exp(-(t - .9) * 4.2) * Math.sin((t - .9) * 13) * (1 - i / N) * 1.3 : 0;
+        frames.push({ transform: pose(mix(x0, at.x, u), mix(y0, at.y, u) - land * 9, mix(k0, k1, u), 1 - land * .08, 1 + land * .08) });
+      }
+    }
+    anim = el.animate(frames, { duration: ms, easing: 'linear' }); way = to === 'front' ? null : { k0, k1, ms: down ? 1050 : ms }; const a = anim; a.onfinish = () => { if (anim === a) { anim = way = null; } };
+  }
+  const soft = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - (2 - 2 * x) ** 3 / 2; };
+
+  /** looks what the page shows and moves her there. before = where she stood when the page began to change */
+  function sync(before) {
+    const to = want(), from = now, el = hero(); if (!el) return;
+    body.classList.toggle('st-big', to === 'big'); body.classList.toggle('st-small', to === 'small');
+    if (to === 'small' || to === 'big') place(to); else { el.style.transform = ''; body.classList.remove('st-key'); }
+    if (to === 'front' && from && from !== 'front') scrollTo(0, 0);   // back to the first page: she is seen there from the start
+    now = to; if (from && to && from !== to) go(before, to); else if (!to) end();
+    say(to); if (to !== 'small') Cube.hold = false;
+  }
+  /** her question under the big figure, while she works on it. The chat itself has the same words for a screen reader. */
+  function say(to) {
+    let e = $('#stSay'); const me = to === 'big' ? $$('#chat .msg.me:not([hidden])').pop() : null, on = !!me; body.classList.toggle('st-wait', on);
+    if (!e) { if (!on) return; e = document.createElement('div'); e.id = 'stSay'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<p dir="auto"></p><span></span>'; root().append(e); }
+    if (on) { const p = e.firstChild; if (p.textContent !== me.textContent) p.textContent = me.textContent; e.lastChild.textContent = Agent.busy ? t('thinking') : ''; }
+  }
+
+  /* ---------- hooks for the drawing (himma-face.js) ---------- */
+  Figure.span = (canvas, most) => {
+    const w = canvas.clientWidth || canvas.width; if (now !== 'small' && now !== 'big' || canvas.parentElement !== box()) return w; if (!way || !anim) return w * at.k;
+    return w * (most ? Math.max(way.k0, way.k1) : mix(way.k0, way.k1, soft((anim.currentTime || 0) / way.ms)));
+  };
+  /** one word = one soft jump. The next one starts when she stands again. */
+  Figure.hop = canvas => {
+    const t0 = performance.now(); if (still() || Cube.on || t0 < hopAt || anim && now !== 'front') return; const ms = 430, big = now === 'small' ? 1 : .42, calm = Style.aurora, up = (calm ? 9 : 14) * big * (.8 + .2 * Math.random()), f = []; hopAt = t0 + ms - 12; side = -side;
+    for (let i = 0; i <= 14; i++) { const k = i / 14, j = Math.sin(k * Math.PI), p = Math.max(0, 1 - k * 7) * Math.min(1, k * 14) + Math.max(0, (k - .86) * 7) * (k < 1 ? 1 : 0); f.push({ transform: calm ? `translateY(${(-up * j).toFixed(2)}%) scale(${(1 + .06 * j * big).toFixed(3)})` : `translateY(${(-up * j).toFixed(2)}%) rotate(${(side * 4.5 * j * big).toFixed(2)}deg) scale(${(1 + big * (.07 * p - .05 * j)).toFixed(3)},${(1 + big * (.07 * j - .09 * p)).toFixed(3)})` }); }
+    canvas.animate(f, { duration: ms, easing: 'linear' }); me.hops++;
+  };
+
+  const me = {
+    sync, still, hops: 0, rect: () => box()?.getBoundingClientRect(),
+    get state() { return now; }, get small() { return now === 'small'; }, get moving() { return !!anim; }, get top() { return at.top; }, get at() { return at; },
+  };
+  return me;
+})();
+
+/* ---------- the parts of a new answer come up, one after the other ---------- */
+const Rise = (() => {
+  let known = new WeakSet(), run = null, view = '', early = false, timer = 0; const LONG = 420;
+  const learn = () => (State.get()?.chat || []).forEach(m => known.add(m));
+  const flat = e => [...e.children].flatMap(c => c.matches('ol,ul,.choices') ? [...c.children] : [c]).filter(c => !c.hidden && c.textContent.trim());
+  /** the page is drawn again and again while the parts come up: every new part goes on where the old one was */
+  function show() {
+    if (!run) return; const past = performance.now() - run.t0, still = Stage.still(), list = run.list().filter(Boolean), n = list.length, gap = still ? 0 : clampGap(n);
+    list.forEach((e, i) => { if (i < run.skip) return; const delay = run.wait + Math.min(i - run.skip, 16) * gap - past; if (delay + LONG <= 0) return; e.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${run.far}px)` }, { opacity: 1, transform: 'none' }], { duration: still ? 260 : LONG, delay, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'backwards' }); });
+    run.end = run.wait + Math.min(Math.max(0, n - run.skip), 16) * gap + LONG;
+  }
+  const clampGap = n => Math.max(40, Math.min(90, 740 / Math.max(1, n)));
+  /** the cube stays a cube until the list stands */
+  function hold() { clearTimeout(timer); if (!Cube.on) return; Cube.hold = true; const look = () => { if (Agent.busy || run && performance.now() - run.t0 < run.end * .8) { timer = setTimeout(look, 90); return; } Cube.hold = false; }; look(); }
+  function start(list, o) { run = { t0: performance.now(), wait: 0, skip: 0, far: 30, end: 0, list, ...o }; hold(); }
+  return {
+    learn, get on() { return !!run && performance.now() - run.t0 < run.end; }, get run() { return run; },
+    /** after every drawing of the Ask page. came = she is just going down */
+    look(came) {
+      if (UI.tab !== 'ask') { run = null; return; }
+      const chat = State.get().chat, m = chat[chat.length - 1], last = () => [...$$('#chat .msg.bot:not([hidden])')].pop(), mine = () => came ? [...$$('#chat .msg.me:not([hidden])')].pop() : null;
+      if (Stage.small) {
+        if (Agent.busy && Flow.early) { if (!early) { early = true; start(() => [mine(), last()], { wait: came ? 260 : 0, far: came ? 56 : 30 }); } }
+        else if (m && m.role !== 'me' && !known.has(m) && !Agent.busy) { start(() => { const b = last(); return b ? [mine(), b, ...flat(b)] : []; }, { wait: came ? 260 : 0, far: came ? 56 : 30, skip: early ? 3 : 0 }); early = false; }
+        if (!Agent.busy) { learn(); early = false; }
+      } else early = false;
+      const step = Stage.state === 'front' && Task.step ? Task.step + '|' + Task.id : ''; if (step !== view) { view = step; if (step) start(() => $$('#gtView :is(.gtopt,.gtfx,.gtsum,.gtq,.gtyn,.gtlk,.gttwo)'), { far: 22 }); else if (Stage.state === 'front') run = null; }
+      show();
+    },
+    clear() { run = null; early = false; view = ''; clearTimeout(timer); Cube.hold = false; learn(); },
+  };
+})();
+
+/* ---------- the row she is reading ----------
+   The voice tells where it is: the place in the text (a browser, the Android app), or how much of a recording has played (Natural, Recorded).
+   Without both it is worked out from the length of the text. The spoken words are compared with the words of the rows, so a row that is
+   not read (a medicine: "It is on the screen") gets no light. */
+const Follow = (() => {
+  const RE = /[\p{L}\p{M}\p{N}]+/gu, cut = s => [...String(s).matchAll(RE)].map(m => ({ w: m[0].toLowerCase().normalize('NFC'), i: m.index }));
+  let parts = [], seq = [], place = 0, run = -1, text = '', words = [], own = [], t0 = 0, rate = 1, told = false, timer = 0, el = null, hands = false, off = 0;
+  const bubble = () => { if (!Stage.small) return null; const r = Speech.reply, i = r ? State.get().chat.indexOf(r) : -1; return i >= 0 ? $('#reply-' + i)?.closest('.msg') : r ? null : [...$$('#chat .msg.bot:not([hidden])')].pop(); };
+  /** every sentence of the text gets its own span: the words stay the same */
+  function dress(b) {
+    const s = b.querySelector(':scope>span[id],:scope[role=status]>span:first-child'); if (!s || s.children.length || s.matches('.typing')) return;
+    const list = s.textContent.match(/[^.!?؟…]+[.!?؟…]*\s*/g); if (!list || list.join('') !== s.textContent) return; s.innerHTML = list.map(x => `<span class="st-s">${h(x)}</span>`).join('');
+  }
+  function read() {
+    const b = bubble(), old = parts.length; if (b) dress(b);
+    parts = b ? [...b.querySelectorAll('.st-s,.msgsteps li,.msgq,.msask p,.df .tx')] : Stage.state === 'front' && Task.step ? [...$$('#gtView :is(.gtopt,.gtfx,.gtst li,.gtsum,.gtq)')] : [];
+    seq = parts.flatMap((e, p) => cut(e.textContent).map(x => ({ w: x.w, p }))); if (parts.length !== old) { place = 0; map(); }
+  }
+  /** which row does each spoken word belong to? -1 = no row */
+  function map() {
+    own = words.map(() => -1); let j = -1; const same = (a, b) => words[a] && seq[b] && words[a].w === seq[b].w, two = (a, b) => same(a, b) && (same(a + 1, b + 1) || a + 1 >= words.length || b + 1 >= seq.length);
+    for (let a = 0; a < Math.min(4, words.length) && j < 0; a++) for (const from of [place, 0]) { for (let b = from; b < seq.length; b++) if (two(a, b)) { j = b; break; } if (j >= 0) break; }
+    if (j < 0) return;
+    for (let a = 0; a < words.length; a++) for (let b = j; b < Math.min(seq.length, j + 14); b++) if (b - j < 2 ? same(a, b) : two(a, b)) { own[a] = seq[b].p; j = b + 1; break; }
+    place = Math.max(place, j);
+  }
+  function light(e) {
+    if (e === el && (!e || e.isConnected)) return; el?.classList.remove('st-read'); el = e || null; if (!el) return; el.classList.add('st-read');
+    if (hands || !Stage.small) return;   // she reads on below: the page goes along, until the person scrolls
+    const own = el.getBoundingClientRect(), more = el.matches('.msgq') && el.closest('.msg')?.getBoundingClientRect(), r = more ? { top: own.top, bottom: more.bottom, height: more.bottom - own.top } : own, top = $('.topbar').getBoundingClientRect().bottom + 8, low = Stage.top - 34; if (r.bottom > low || r.top < top) scrollBy({ top: r.top < top || r.height > low - top ? r.top - top - 6 : Math.min(r.bottom - low + (more ? 6 : 60), r.top - top - 6), behavior: Stage.still() ? 'instant' : 'smooth' });
+  }
+  function word(index) {
+    if (!parts.length || parts.some(e => !e.isConnected)) read(); let a = words.findIndex(x => x.i > index); a = (a < 0 ? words.length : a) - 1; if (a < 0) a = 0;
+    let p = -1; for (const d of [0, -1, 1, -2, 2]) if (own[a + d] >= 0) { p = own[a + d]; break; } light(p < 0 ? null : parts[p]);
+  }
+  function tick() {
+    if (!Speech.voicing || !text) return; if (told) return; const a = Speech.audio, past = (performance.now() - t0) / 1000;
+    if (Natural.playing && a && a.duration > 0 && isFinite(a.duration)) { word(a.currentTime / a.duration * text.length); return; }
+    const pos = past * 14.5 * rate; if (pos > text.length * 1.35) light(null); else word(Math.min(pos, text.length - 1));
+  }
+  function stop() { clearInterval(timer); timer = 0; text = ''; light(null); }
+  return {
+    get el() { return el; }, stop,
+    cue(kind, say, index, r) {
+      if (kind === 'end') { clearTimeout(off); off = setTimeout(() => { if (!Speech.voicing) stop(); }, 260); return; }
+      if (UI.tab !== 'ask' || Mic.active) return; clearTimeout(off);
+      if (run !== Speech.run) { run = Speech.run; place = 0; parts = []; hands = false; told = false; }
+      if (kind === 'start' || say && say !== text) { text = String(say || ''); words = cut(text); t0 = performance.now(); rate = r || 1; told = false; read(); map(); if (!timer) timer = setInterval(tick, 120); }
+      if (kind === 'boundary') { told = true; word(index); } else word(index || 0);
+    },
+    /** the page was drawn again */
+    again() { if (Speech.voicing && text) { parts = []; if (!told) tick(); else if (el) { const old = el.textContent; el = null; read(); light(parts.find(e => e.textContent === old)); } } },
+    mine() { hands = true; },
+  };
+})();
+
+/* ---------- hooks ---------- */
+{ const r = Himma.render; Himma.render = function () { const b = Stage.rect(), was = Stage.state, x = r.apply(this, arguments); Stage.sync(b); Rise.look(was && was !== 'small' && Stage.small); Follow.again(); return x; }; }
+{ const g = UI.go; UI.go = function (tab) { Rise.clear(); if (tab !== 'ask') Follow.stop(); const x = g.apply(this, arguments); Stage.sync(); return x; }; }
+{ const c = HimmaFace.cue; HimmaFace.cue = function (kind, text, index, rate) { const x = c.apply(this, arguments); Follow.cue(kind, text, index, rate); return x; }; }
+{ const l = Mic.listen; Mic.listen = function () { const x = l.apply(this, arguments); if (this.active) { Follow.stop(); Cube.hold = false; } return x; }; }
+{ // her words stand under the big figure, and above the small one
+  const m = Live.move; Live.move = function () { if (this.host || !this.el || UI.tab !== 'ask' || Stage.state !== 'small' && Stage.state !== 'big') return m.apply(this, arguments); const a = Stage.at, high = this.el.offsetHeight; this.el.style.top = Math.round(Stage.small ? Math.max(70, a.top - high - 6) : Math.min(a.top + a.S - high - 8, a.y + a.B * .42)) + 'px'; };
+}
+['wheel', 'touchmove'].forEach(k => addEventListener(k, () => Follow.mine(), { passive: true }));
+addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) Follow.mine(); });
+{ let f = 0; const again = () => { cancelAnimationFrame(f); f = requestAnimationFrame(() => { if (UI.tab === 'ask' && !Stage.moving) Stage.sync(); }); };
+  addEventListener('resize', again); window.visualViewport?.addEventListener('resize', again); $('#askInput').addEventListener('focus', again); $('#askInput').addEventListener('blur', again);
+  if (typeof ResizeObserver !== 'undefined') { const o = new ResizeObserver(again); o.observe($('#composer')); o.observe($('.topbar')); } }
+Rise.learn(); Stage.sync();
 
 /* ================= does.js ================= */
 /* Himmapod: everything Himma can do when a person only asks. ONE list for all of it: what she opens, starts or changes, now or at a set time.

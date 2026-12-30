@@ -408,7 +408,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const bottom = last ? scrollY + last.getBoundingClientRect().bottom : 0;
     const bar = $('#composer');
     const hands = $('#handsBar');
-    const dock = hands?.offsetHeight ? hands.getBoundingClientRect().top :
+    const dock = Stage.small ? Stage.top : hands?.offsetHeight ? hands.getBoundingClientRect().top :
       (getComputedStyle(bar).position === 'static' ? $('.inner', bar) : bar).getBoundingClientRect().top;
     // Start a long answer below the fixed voice control. Keep a short answer in full view.
     const head = $('#hmAgent');

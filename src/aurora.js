@@ -38,7 +38,7 @@ Act['style-set'] = el => Style.set(el.dataset.k);
 
 /* ---------- the orb of light ----------
    54 fine lines run around a ball. Each line is one thin ribbon; the graphics chip moves it, so a picture costs the phone almost nothing.
-   v = agentMood: T time, L loudness, I waiting, J listening (the rest = speaking), G the glow of a finished job, D dimmer while she sleeps. */
+   v = agentMood: T time, L loudness, J listening (an ear of light inside the ball), V speaking, G the glow of a finished job, D dimmer while she sleeps. */
 const orbSky = (() => {
   const HUE = `vec3 hue(float u){u=fract(u)*5.;vec3 a=vec3(.435,.941,.863),b=vec3(.361,.627,1.),c=vec3(.745,.471,1.),d=vec3(1.,.588,.725),e=vec3(1.,.804,.451);
  return u<1.?mix(a,b,u):u<2.?mix(b,c,u-1.):u<3.?mix(c,d,u-2.):u<4.?mix(d,e,u-3.):mix(e,a,u-4.);}`;
@@ -62,13 +62,19 @@ float up(float a,float b,float x){return clamp((x-a)/(b-a),0.,1.);} void add(ino
 void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p));vec4 o=vec4(0.);
  float far=(1.-up(1.08,1.5,r))*.15+(1.-up(.2,1.08,r))*.19; vec3 fog=mix(vec3(.35,.67,1.),vec3(.43,.47,1.),up(.2,1.08,r)); fog=mix(fog,vec3(.42,.95,.82),G*.6);
  if(A<.5)add(o,fog,far*(1.+.55*G+.35*S*L));
- else{over(o,vec3(.42,.56,.96),(1.-up(1.,1.5,r))*(1.-up(1.,1.5,r))*.34);vec3 b=mix(vec3(.80,.92,1.),vec3(.36,.56,.95),up(.05,.78,r));b=mix(b,vec3(.45,.38,.86),up(.72,1.,r));b=mix(b,vec3(.30,.72,.80),G*.35);b+=.10*up(.2,-.9,q.y/R*-1.);over(o,b,(1.-smoothstep(1.-.012/R,1.+.004/R,r))*.96);}
+ else{over(o,vec3(.42,.56,.96),(1.-up(1.,1.5,r))*(1.-up(1.,1.5,r))*.34);vec3 b=mix(vec3(.80,.92,1.),vec3(.36,.56,.95),up(.05,.78,r));b=mix(b,vec3(.45,.38,.86),up(.72,1.,r));b=mix(b,vec3(.30,.72,.80),G*.35);b=mix(b,mix(vec3(.17,.30,.74),vec3(.27,.36,.88),up(.5,1.,r)),H*.88);b+=.10*up(.2,-.9,q.y/R*-1.);over(o,b,(1.-smoothstep(1.-.012/R,1.+.004/R,r))*.96);}
  float g=r<.86?.16*up(.55,.86,r):r<.985?mix(.16,.5,up(.86,.985,r)):.5*(1.-up(.985,1.015,r)); vec3 sh=mix(vec3(.31,.63,1.),vec3(.67,.92,1.),up(.7,.97,r)); add(o,mix(sh,vec3(1.),A*.7),g*(1.+.35*G)*(1.-A*.15));
  for(int i=0;i<3;i++){float f=fract(T*.42+float(i)/3.),k=(r-1.02-f*.42)/.022;add(o,mix(vec3(.55,.80,1.),vec3(.24,.42,.86),A),S*(1.-f)*f*4.*(.16+.44*L)*exp(-k*k)*(1.-.35*A));}
- float cr=.5*(1.+1.05*H*L+.32*S*L+.14*G),x=r/cr; float co=x<.16?mix(.95,.70,x/.16):x<.45?mix(.70,.26,(x-.16)/.29):.26*(1.-up(.45,1.,x)); vec3 cc=mix(vec3(1.),mix(vec3(.75,.94,1.),vec3(.43,.67,1.),up(.16,.45,x)),up(0.,.16,x));
+ float cr=.5*(1.+.32*S*L+.14*G),x=r/cr; float co=x<.16?mix(.95,.70,x/.16):x<.45?mix(.70,.26,(x-.16)/.29):.26*(1.-up(.45,1.,x)); vec3 cc=mix(vec3(1.),mix(vec3(.75,.94,1.),vec3(.43,.67,1.),up(.16,.45,x)),up(0.,.16,x)); co*=1.-.93*H;   /* the light in the middle makes room for the ear */
  if(A<.5)add(o,cc,co);else over(o,mix(vec3(1.),vec3(.86,.95,1.),up(.16,.6,x)),co*.95);
  gl_FragColor=min(o,vec4(1.))*D*px;}`;
-  const LINES = 54, SEG = 40, DUST = 420; let g = null, tries = 0, spare = null;
+  // the ear of light: grains on the same small relief as the star's ear (earShape), teal at the top, then blue, violet at the lobe
+  const EV = `precision highp float; attribute vec4 a; uniform float T,R,J,Z,Y,N,L,O; varying vec4 c;   /* N how big, O how strong: first a soft glow, then the fine grains */
+void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec2(a.x*cos(e)+a.z*sin(e),a.y);
+ vec3 col=h>.34?mix(vec3(.36,.68,1.),vec3(.40,.97,.90),smoothstep(.36,.86,h)):mix(vec3(.76,.44,1.),vec3(.36,.68,1.),smoothstep(.12,.34,h));
+ col=mix(col*(.46+.80*b),vec3(1.),.42*b*b*b);
+ float al=(.20+.80*b+.10*L)*J*O;gl_Position=vec4(p*R*1.30*(.90+.10*J)+vec2(0.,Y),0.,1.);gl_PointSize=max(1.6,(.0056+.0052*b)*N/Z);c=vec4(col*al,al);}`;
+  const LINES = 54, SEG = 40, DUST = 420, EAR = 15000; let g = null, tries = 0, spare = null;
   function setup() {
     const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); g = null; });
@@ -82,30 +88,47 @@ void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p
       pt.push(...a, r, hu, len, 1);
     }
     for (let i = 0; i < DUST; i++) { const y = 2 * rnd() - 1, a = rnd() * 6.283, q = Math.sqrt(1 - y * y), far = rnd() > .75, b = rnd(); pt.push(Math.cos(a) * q, y, Math.sin(a) * q, 0, far ? 1.08 + .22 * b : .99, b, 0, 0); }
-    return { canvas, gl, line: prog(VS, FS, 'TRLCZYAND', 'abs'), dot: prog(PV, PF, 'TRCZYALD', 'ab'), ball: prog(BV, BF, 'TRYDLHSGA', 'x'), lb: buf(li), pb: buf(pt), qb: buf([-1, -1, 1, -1, -1, 1, 1, 1]), per: (SEG + 1) * 2 + 2 };
+    const ear = grainSky.ear(), er = []; for (let i = 0; i < EAR; i++) er.push(...ear(rnd));
+    return { canvas, gl, ear: prog(EV, PF, 'TRJZYNLOD', 'a'), eb: buf(er), line: prog(VS, FS, 'TRLCZYAND', 'abs'), dot: prog(PV, PF, 'TRCZYALD', 'ab'), ball: prog(BV, BF, 'TRYDLHSGA', 'x'), lb: buf(li), pb: buf(pt), qb: buf([-1, -1, 1, -1, -1, 1, 1, 1]), per: (SEG + 1) * 2 + 2 };
   }
   /** without 3D graphics: the small picture, with the same moods */
+  let spareEar = null;
   function simple(c, W, v, light, speak) {
     if (!spare || spare.light !== light) { spare = new Image(); spare.light = light; spare.onload = () => Look.redraw(); spare.src = Style.orb(light); }
     if (!spare.complete || !spare.naturalWidth) return; const u = W / 2; c.save(); c.translate(u, u + u * .03 * Math.sin(v.T * 1.05)); c.globalAlpha = Math.min(1, v.D ?? 1);
     if (speak > .05) for (let i = 0; i < 3; i++) { const f = (v.T * .42 + i / 3) % 1; c.strokeStyle = `rgba(110,160,255,${(speak * (1 - f) * f * 4 * .5).toFixed(2)})`; c.lineWidth = u * .015; c.beginPath(); c.arc(0, 0, u * .66 * (1.02 + f * .42), 0, 6.2832); c.stroke(); }
-    c.rotate(v.T * .12); const z = u * .77; c.drawImage(spare, -z, -z, z * 2, z * 2); const q = u * .3 * (1 + (v.J || 0) * (v.L || 0)), gr = c.createRadialGradient(0, 0, 0, 0, 0, q); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(200,235,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, q, 0, 6.2832); c.fill(); c.restore();
+    c.rotate(v.T * .12); const z = u * .77; c.drawImage(spare, -z, -z, z * 2, z * 2); const q = u * .3 * (1 - .9 * (v.J || 0)) + .01, gr = c.createRadialGradient(0, 0, 0, 0, 0, q); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(200,235,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, q, 0, 6.2832); c.fill(); c.restore();
+    if (v.J > .02) {
+      if (!spareEar) { spareEar = document.createElement('canvas'); spareEar.width = spareEar.height = 320; const x = spareEar.getContext('2d'), pick = grainSky.ear(); let seed = 9; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        for (let i = 0; i < 4200; i++) { const [px, py, , b] = pick(rnd), s = (py + .7) / 1.38; x.fillStyle = s > .55 ? '#8ffbee' : s > .25 ? '#7cc0ff' : '#cf8cff'; x.globalAlpha = .15 + .8 * b; x.fillRect(160 + px * 160 * .86, 160 - py * 160 * .86, 1.9, 1.9); } }
+      c.globalAlpha = v.J * .55; c.fillStyle = '#1c2f80'; c.beginPath(); c.arc(W / 2, W / 2, W * .32, 0, 6.2832); c.fill(); c.globalAlpha = v.J; c.drawImage(spareEar, 0, 0, W, W); c.globalAlpha = 1; waves(c, W, v, light);
+    }
+  }
+  /** the sound that goes into the ear: soft arcs beside the ball */
+  function waves(c, W, v, light) {
+    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2, W / 2); c.lineCap = 'round'; c.strokeStyle = light ? '#1f62cf' : '#8fd4ff';
+    for (let i = 0; i < 3; i++) { const f = (v.jug * .75 + i / 3) % 1; c.globalAlpha = v.J * Math.sin(Math.PI * f) * (.16 + .7 * Math.min(1, v.L || 0)); c.lineWidth = .02; c.beginPath(); c.arc(-.60 + .14 * f, 0, .34 - .08 * f, Math.PI * .78, Math.PI * 1.22); c.stroke(); }
+    c.restore();
   }
   /** part: which part of the lines and the dust */
   return function draw(target, v, part = 1) {
-    const c = target.getContext('2d'), W = target.width, light = Style.light, speak = Math.max(0, Math.min(1, 1 - (v.I ?? 1) - (v.J || 0))); if (!c) throw new Error('2D drawing unavailable');
+    const c = target.getContext('2d'), W = target.width, light = Style.light, speak = Math.max(0, Math.min(1, v.V || 0)); if (!c) throw new Error('2D drawing unavailable');
     if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { console.warn('orb', e); g = null; } }
     if (!g) { simple(c, W, v, light, speak); return; }
-    const { gl, canvas, line, dot, ball } = g, small = (target.clientWidth || W) < 170, R = small ? .72 : .655, Y = small ? 0 : .035 * Math.sin(v.T * 1.05), size = R * (1 + .02 * Math.sin(v.T * 2.1)), Z = 2 / W, D = Math.min(1, v.D ?? 1);
+    const { gl, canvas, line, dot, ball } = g, k = Figure.small(target), ear = Math.max(0, Math.min(1, v.J || 0)), R = .655 + .065 * k, Y = (1 - k) * .035 * Math.sin(v.T * 1.05), size = R * (1 + .02 * Math.sin(v.T * 2.1)), Z = 2 / W, D = Math.min(1, v.D ?? 1);
     if (canvas.width !== W) canvas.width = canvas.height = W; gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const set = (P, o) => { gl.useProgram(P.p); for (const k in o) if (P[k]) gl.uniform1f(P[k], o[k]); }, all = { T: v.T, R: size, Y, D, L: speak * (v.L || 0), A: light ? 1 : 0, C: v.T * .035, Z, N: small ? 1.7 : 1 };
+    const set = (P, o) => { gl.useProgram(P.p); for (const k in o) if (P[k]) gl.uniform1f(P[k], o[k]); }, all = { T: v.T, R: size, Y, D, L: speak * (v.L || 0), A: light ? 1 : 0, C: v.T * .035, Z, N: 1 + .7 * k };
     const on = (n, k, step, from) => { gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, k, gl.FLOAT, false, step, from); };
     set(ball, { ...all, L: v.L || 0, H: v.J || 0, S: speak, G: v.G || 0 }); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); on(ball._x, 2, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(ball._x);
     if (!light) gl.blendFunc(gl.ONE, gl.ONE);   // light on dark adds up
-    const n = Math.round(LINES * part * (small ? .5 : 1)); set(line, all); gl.bindBuffer(gl.ARRAY_BUFFER, g.lb); on(line._a, 4, 36, 0); on(line._b, 4, 36, 16); on(line._s, 1, 36, 32); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * g.per - 2); gl.disableVertexAttribArray(line._s);
-    set(dot, all); gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); on(dot._a, 4, 32, 0); on(dot._b, 4, 32, 16); if (!small) { gl.drawArrays(gl.POINTS, 0, n); gl.drawArrays(gl.POINTS, LINES, Math.round(DUST * part)); } gl.disableVertexAttribArray(dot._a); gl.disableVertexAttribArray(dot._b);
+    const n = Math.round(LINES * part * (1 - .5 * k)), dust = Math.round(DUST * part * (1 - k)); set(line, { ...all, D: D * (1 - .5 * ear) }); gl.bindBuffer(gl.ARRAY_BUFFER, g.lb); on(line._a, 4, 36, 0); on(line._b, 4, 36, 16); on(line._s, 1, 36, 32); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * g.per - 2); gl.disableVertexAttribArray(line._s);
+    set(dot, { ...all, D: D * (1 - .5 * ear) }); gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); on(dot._a, 4, 32, 0); on(dot._b, 4, 32, 16); if (dust) { gl.drawArrays(gl.POINTS, 0, n); gl.drawArrays(gl.POINTS, LINES, dust); } gl.disableVertexAttribArray(dot._a); gl.disableVertexAttribArray(dot._b);
+    if (ear > .01) {
+      const how = { ...all, J: ear, L: v.L || 0 }, grains = Math.round(EAR * part * (1 - .7 * k)); gl.bindBuffer(gl.ARRAY_BUFFER, g.eb); on(g.ear._a, 4, 16, 0);
+      set(g.ear, { ...how, N: 9, O: .05 / part }); gl.drawArrays(gl.POINTS, 0, Math.round(900 * part)); set(g.ear, { ...how, N: (1 + .5 * k) * Math.pow(part, -.4), O: light ? 1 : .66 }); gl.drawArrays(gl.POINTS, 0, grains); gl.disableVertexAttribArray(g.ear._a);
+    }
     if (gl.isContextLost()) { g = null; simple(c, W, v, light, speak); return; }
-    c.drawImage(canvas, 0, 0, W, W);
+    c.drawImage(canvas, 0, 0, W, W); if (ear > .01) waves(c, W, v, light);
   };
 })();
 
@@ -113,7 +136,9 @@ void main(){vec2 q=p-vec2(0.,Y);float d=length(q),r=d/R,px=1.-up(.94,1.,length(p
 {
   const FULL = 824; let part = 1, slow = 0;
   /** a page's canvas has at most 1.5 dots for each point of the screen here; the grains keep their own fine size */
-  Figure.size = (canvas, fine) => { const w = fine ? FULL : Math.max(96, Math.min(FULL, Math.round((canvas.clientWidth || 300) * Math.min(1.5, devicePixelRatio || 1) * (canvas.closest('.hm-chat') ? 1.16 : 1) / 8) * 8)); if (canvas.width !== w) canvas.width = canvas.height = w; };
+  Figure.size = (canvas, fine) => { const s = Figure.span(canvas, true), w = fine ? s < 170 ? 400 : FULL : Math.max(96, Math.min(FULL, Math.round(s * Math.min(1.5, devicePixelRatio || 1) / 8) * 8)); if (canvas.width !== w) canvas.width = canvas.height = w; };
+  /** 0 = a big picture, 1 = a small one, and softly between them: a small one has fewer and thicker lines */
+  Figure.small = canvas => Math.max(0, Math.min(1, (185 - Figure.span(canvas)) / 35));
   const grains = Figure.draw;
   Figure.paint = (canvas, v, share) => {   // draws on a clean canvas; may stand inside a turned or smaller space
     if (!Style.aurora) { grains(canvas, v, share); return; }
@@ -158,7 +183,6 @@ new MutationObserver(() => { if (Lights.c) { if (Lights.still()) Lights.draw(); 
 { const k = Object.getOwnPropertyDescriptor(Look, 'key').get; Object.defineProperty(Look, 'key', { get() { return Style.aurora ? 'star' : k.call(Look); } }); }   // the orb has no other characters
 { const o = Look.open; Look.open = function () { if (!Style.aurora) return o.apply(this, arguments); }; }
 { const a = UI.applySettings; UI.applySettings = function () { const x = a.apply(this, arguments); Style.apply(); return x; }; }
-{ const w = Hearts.word; Hearts.word = function () { if (!Style.aurora) return w.apply(this, arguments); }; }   // no hearts: the orb sends out soft waves
 { // a place is saved: one calm glow around the button, no little stars
   const s = Magic.save; Magic.save = function (el) {
     if (!Style.aurora) return s.apply(this, arguments); if (!el || document.hidden || Lights.still()) return false; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return false;

@@ -80,19 +80,22 @@ const Cube = (() => {
   const watch = () => { clearTimeout(timer); timer = setTimeout(() => { const on = due(performance.now()); if (on !== document.body.classList.contains('cube-on')) document.body.classList.toggle('cube-on', on); if (since || on) watch(); }, 160); };   // a page where nothing moves is drawn again only when the class of the body changes
   const before = Figure.draw;
   Figure.draw = function (canvas, v, share, mode, still) {
-    const now = performance.now(), long = due(now), on = mode === 'thinking' && long, dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+    const now = performance.now(), long = due(now), on = long && (mode === 'thinking' || mode === 'speaking' && p > 0) || me.hold && p > 0 && mode !== 'listening', dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
     if (still) { p = on ? 1 : 0; if (mode === 'thinking' || since) watch(); if (on && !run) { start(); run = 1; clock = .3; } } else p = on ? Math.min(1, p + dt / .8) : Math.max(0, p - dt / .7);
     const shown = p > 0; if (shown !== document.body.classList.contains('cube-on') && !still) document.body.classList.toggle('cube-on', shown);
     if (!shown) { run = 0; before(canvas, v, share, mode, still); return; }
     if (!run) { start(); run = 1; } if (!still) step(dt);
     const lv = Math.max(level, share < .3 ? 2 : share < .6 ? 1 : 0), aurora = Style.aurora, e = ease(p), a = Math.min(1, e * 1.25), gone = 1 - ease(p * 1.25), c = canvas.getContext('2d'), t0 = performance.now();
-    if (lv) { const w = Math.max(96, Math.round((canvas.clientWidth || 300) * Math.min(lv > 1 ? 1 : 1.25, devicePixelRatio || 1) / 8) * 8); if (canvas.width !== w) canvas.width = canvas.height = w; } else Figure.size(canvas, false);
+    if (lv) { const w = Math.max(96, Math.round(Figure.span(canvas, true) * Math.min(lv > 1 ? 1 : 1.25, devicePixelRatio || 1) / 8) * 8); if (canvas.width !== w) canvas.width = canvas.height = w; } else Figure.size(canvas, false);
     const W = canvas.width; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, W);
     if (gone > .01) { const z = .45 + .55 * gone; c.save(); c.translate(W / 2, W / 2); c.scale(z, z); c.translate(-W / 2, -W / 2); Figure.paint(canvas, v, share); c.restore(); c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${gone.toFixed(3)})`; c.fillRect(0, 0, W, W); c.restore(); }
-    c.save(); c.globalAlpha = a; draw(c, W, ((canvas.clientWidth || W) < 170 ? .30 : .262) * (.4 + .6 * e), { level: lv, order: on ? 0 : 1 - e, light: Style.light, glow: aurora }); c.restore();
+    c.save(); c.globalAlpha = a; draw(c, W, (.262 + .038 * Figure.small(canvas)) * (.4 + .6 * e), { level: lv, order: on ? 0 : 1 - e, light: Style.light, glow: aurora }); c.restore();
     // too slow = the drawing takes more than 12 ms, or the pictures come late (a phone may do the painting itself after this)
     const cost = performance.now() - t0; slow = cost > 12 || !still && p === 1 && dt > (level ? .05 : .027) ? slow + 1 : Math.max(0, slow - .5); if (slow > 8 && level < 2) { level++; slow = 0; }
   };
   const gap = Figure.gap; Figure.gap = mode => p > 0 ? level || HimmaFace.share < .6 ? 30 : 13 : gap(mode);
-  return { draw, start, step, working, get on() { return p > 0; }, get level() { return level; }, set level(x) { level = x; } };
+  /* hold: the answer is there but it is still coming up. The cube goes down as a cube and turns into the figure when the list stands (stage.js).
+     It also stays when she says her first sentence while the rest is still being written. */
+  const me = { hold: false, draw, start, step, working, get on() { return p > 0; }, get level() { return level; }, set level(x) { level = x; } };
+  return me;
 })();

@@ -1,0 +1,41 @@
+/* Himmapod: Himma on the chat page (stage.js). Big in the middle or small above the text box: one box, moved and made smaller with transform only.
+   Behind the small figure the last lines of the chat fade away, so she never stands on words or buttons. */
+:root body.hm-chat.hm-chat[data-tab=ask]:not(.phone-locked) #app #s-ask #hmAgent#hmAgent.hm-shell{position:fixed;inset:0;top:0;display:block;width:auto;max-width:none;margin:0;padding:0;border-radius:0;background:none;pointer-events:none;overflow:visible;z-index:11}
+:root body.hm-chat.hm-chat[data-tab=ask]:not(.phone-locked) #s-ask #hmAgent#hmAgent::after{content:none}
+body.hm-chat:not(.phone-locked) #s-ask #hmAgent#hmAgent .hm-hero{position:absolute;inset:0 auto auto 0;margin:0;width:var(--st-size,300px);height:var(--st-size,300px);transform-origin:50% 50%;will-change:transform;pointer-events:auto;transition:opacity .2s}
+body.hm-chat:not(.phone-locked) #hmAgent .hm-hero .hm-voice{will-change:auto;-webkit-tap-highlight-color:transparent}
+body.hm-chat:not(.phone-locked) #hmAgent .hm-hero .hm-voice:active{transform:none}
+:root body.hm-chat.ne-old:not(.phone-locked) #s-ask #hmAgent#hmAgent{display:block!important}
+body.hm-chat #hmAgent .hm-orb{transform:none}.hm-stage canvas.hm-orb{will-change:transform;transform-origin:50% 88%}
+/* the place behind her: the colour of the page, soft at the top */
+body.st-small{--st-bg:var(--bg)}
+:root[data-style=aurora]:not([data-contrast=high]) body.st-small{--st-bg:#191d4b}
+:root[data-theme=light]:not([data-contrast=high]) body.st-small{--st-bg:var(--mo-low,#ebf5f7)}
+body.st-small:not(.st-key) #hmAgent::before{content:"";position:absolute;left:calc(var(--st-x) - min(50vw,264px));width:min(100vw,528px);bottom:var(--st-dock);height:calc(var(--st-room) + 40px);background:var(--st-bg);-webkit-mask-image:linear-gradient(#0000,#000d 34px,#000 52px);mask-image:linear-gradient(#0000,#000d 34px,#000 52px)}
+:root body.st-small #s-ask #composer::before{content:none}
+/* the text ends above her */
+:root body.hm-chat.st-small[data-tab=ask] #app #s-ask{padding-bottom:calc(var(--st-room) + 18px)}
+:root body.hm-chat.st-small[data-tab=ask] #app #s-ask #chat#chat{padding-top:10px;padding-bottom:0!important}
+:root body.hm-chat.st-small[data-tab=ask] :is(#s-ask #chat,#s-ask) :is(button,summary,details,textarea){scroll-margin-block:calc(var(--hm-nav,68px) + 10px) calc(var(--st-dock,100px) + var(--st-room,0px) + 26px)}
+/* the keyboard is open, or there is no room: she steps aside */
+:root body.st-key.st-key #s-ask #hmAgent#hmAgent .hm-hero{opacity:0;visibility:hidden;pointer-events:none}
+/* while she works on the first question it stands under her, and the chat waits */
+body.st-wait #chat .msg{opacity:0}
+#stSay{display:none;position:absolute;top:var(--st-say);left:calc(var(--st-x) - min(46vw,220px));width:min(92vw,440px);text-align:center;color:var(--hm-ink,var(--ink))}
+body.st-wait:not(.st-key,.lw-on) #stSay{display:block;animation:stIn .3s both}@keyframes stIn{from{opacity:0}}
+#stSay p{margin:0;padding:0 4px;font-size:1.22rem;font-weight:600;line-height:1.35;opacity:.72;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#stSay span{display:block;margin-top:12px;font-size:1rem;color:var(--ink-2)}
+/* the words of the person under the big figure are big too */
+:is(body.st-big,body.hm-front) #liveBox p{font-size:1.14rem;font-weight:550}
+/* the row she reads: a soft light, no jump of the layout */
+.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx,#gtView :is(.gtopt,.gtfx,.gtst li,.gtsum,.gtq){transition:background-color .28s,box-shadow .28s}
+.st-s{border-radius:7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:root{--st-lit:#ffd07a33}:root[data-style=aurora]{--st-lit:#7fe3ff3d}:root[data-theme=light]{--st-lit:#ffd77a8c}:root[data-theme=light][data-style=aurora]{--st-lit:#8fc6ff80}
+.st-read.st-read.st-read{background-color:var(--st-lit);box-shadow:0 0 0 6px var(--st-lit);border-radius:10px}.st-s.st-read.st-read{box-shadow:0 0 0 2px var(--st-lit);border-radius:7px}
+#gtView .st-read.st-read{box-shadow:none}#gtView .gtopt.st-read{border-radius:20px}
+:root[data-contrast=high] .st-read.st-read.st-read{background:none;box-shadow:none;outline:3px solid currentColor;outline-offset:3px}
+/* the phone app: "Speaking… tap to stop" stands beside her, not on her */
+@media(max-width:899px){:root body.st-small.hm-chat:not(.phone-locked):not(.st-key) #handsBar#handsBar:not([hidden]){inset-inline:auto 10px!important;margin:0!important;bottom:calc(var(--st-dock) + 8px);width:auto!important;max-width:calc(50vw - var(--st-half) - 14px)!important;min-height:48px!important;padding:6px 12px!important;border-radius:18px!important;font-size:.8rem!important;line-height:1.25;gap:6px;text-align:start;z-index:26}
+:root body.st-small:not(.st-key) #handsBar#handsBar svg{width:16px!important;height:16px!important;flex:none}}
+@media(prefers-reduced-motion:reduce){#stSay{animation:none!important}.st-s,.msgsteps li,#chat .msgq,.msask p,.df .tx{transition:none}}
+body.nomove #stSay{animation:none!important}

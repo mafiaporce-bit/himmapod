@@ -1,6 +1,6 @@
 /* Himma's agent: about 115,000 grains drawn by the phone's graphics chip.
    Waiting: a happy star that juggles three balls. Thinking: the same star, faster, with a green light.
-   Listening: one ear, with waves of sound. Speaking: a heart that beats clearly, inside a thin ring.
+   Listening: one ear, with waves of sound. Speaking: the star keeps its face and jumps softly at every word (stage.js moves the canvas).
    The canvas and the microphone have separate lifetimes. */
 const grainSky = (() => {
   const VS = `precision highp float;
@@ -15,7 +15,7 @@ float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=
 vec3 fl(vec3 p,float t){return vec3(sin(p.y*1.3+t)+cos(p.z*1.1-t*.7),sin(p.z*1.2+t*.8)+cos(p.x*1.4+t*.5),sin(p.x*1.1-t*.6)+cos(p.y*1.5+t*.9));}
 void main(){
  vec3 d=a.xyz; float u=a.w, v=k.x, w=k.y, soft=k.z;
- float rho=length(d.xy), t=atan(d.x,d.y), si=sin(t);   /* three shapes from the same grains: I = star, J = ear, the rest = heart */
+ float rho=length(d.xy), t=atan(d.x,d.y), si=sin(t);   /* the same grains: I = star, J = ear (I + J = 1). The rest is an old heart, not shown any more */
  vec2 hc=vec2(16.*si*si*si,13.*cos(t)-5.*cos(2.*t)-2.*cos(3.*t)-cos(4.*t))/17.;
  float skin=.030*sn(d*1.6+vec3(1.7,T*.22,4.2))+L*.055*sn(d*2.6+vec3(0.,T*1.5,2.));
  vec3 p=vec3(hc*rho*.66,d.z*.36*(.55+.45*smoothstep(0.,.5,rho)+.22*E*(1.-rho))); p.y+=.095; p=(p*(1.-I-J)+st*I+er.xyz*J)*(1.+skin*(1.-.85*J)+(u-.5)*.035*(1.-.9*J));
@@ -47,16 +47,6 @@ void main(){
 }`;
   const FS = `precision mediump float; varying vec4 c; varying float s;
 void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=s>.5?(1.-r)*(1.-r):1.-smoothstep(.45,1.,r);gl_FragColor=vec4(c.rgb*c.a*m,c.a*m);}`;
-  const RV = `attribute vec2 x; varying vec2 p; void main(){p=x;gl_Position=vec4(x,0.,1.);}`;
-  const RF = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
- varying vec2 p; uniform float O,G,N;
-void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w=smoothstep(N*1.6,N*.35,abs(r-.955));
- float on=smoothstep(G*1.03,G*1.03-.03,h); float tail=exp(-abs(G-h)*7.)*step(h,G)*(1.-step(.999,G)*.0); float a=w*on*O*(.42+.58*tail); gl_FragColor=vec4(vec3(.80,.86,.84)*a,a);}`;
   let g = null, tries = 0;
   /** a real ear as a small relief: rim, inner fold with its fork, bowl, the bump in front of it and the lobe. Light comes from the top left.
       Gives points [x, y, z, light]: more grains where the light falls. */
@@ -90,7 +80,7 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); g = null; });
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
-    const P = prog(VS, FS), R = prog(RV, RF); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+    const P = prog(VS, FS); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
     const grains = 68000, soft = 11000, hairs = 1500, per = 24, n = grains + soft + hairs * per, D = new Float32Array(n * 14); let o = 0;
     // Spread the grains evenly around the heart. Without this they pile up in a line down the middle.
     const X = t => 16 * Math.sin(t) ** 3, Y = t => 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), turn = new Float32Array(1025);
@@ -111,9 +101,8 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
     }
     for (; o < D.length;) add(0, 0, 0, 0, .3);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STATIC_DRAW);
-    const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const U = {}; for (const x of 'TBLQWPHZDMYSGEIJK') U[x] = gl.getUniformLocation(P, x); const V = {}; for (const x of 'OGN') V[x] = gl.getUniformLocation(R, x);
-    return { canvas, gl, P, R, vb, qb, n, soft, U, V, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), cc: gl.getAttribLocation(P, 'cc'), looks: {}, x: gl.getAttribLocation(R, 'x') };
+    const U = {}; for (const x of 'TBLQWPHZDMYSGEIJK') U[x] = gl.getUniformLocation(P, x);
+    return { canvas, gl, P, vb, n, soft, U, a: gl.getAttribLocation(P, 'a'), k: gl.getAttribLocation(P, 'k'), st: gl.getAttribLocation(P, 'st'), er: gl.getAttribLocation(P, 'er'), cc: gl.getAttribLocation(P, 'cc'), looks: {} };
   }
   const probe = Array.from({ length: 90 }, (_, i) => { const y = 1 - 2 * (i + .5) / 90, q = Math.sqrt(1 - y * y), h = i * 2.39996323; return [Math.cos(h) * q * .5, y * .5, Math.sin(h) * q * .5]; });
   /** where the middle of the smoke goes, so it can stay in the ring */
@@ -133,7 +122,6 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
       const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
       c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
     }
-    if (v.ring > .01) { c.strokeStyle = `rgba(204,219,214,${(.5 * v.ring).toFixed(2)})`; c.lineWidth = .006; c.beginPath(); c.arc(0, 0, .955 / (v.S || 1), -2.4, -2.4 + 6.2832 * v.turn); c.stroke(); }
     c.restore(); extras(c, W, v);
   }
   /** drawn on top: the star's happy face and its three balls, and the sound that goes into the ear */
@@ -173,32 +161,34 @@ void main(){float r=length(p),h=atan(p.x,p.y)/6.2831853; h=fract(h+.62); float w
       pos[n * 3] = u * Look.SIZE; pos[n * 3 + 1] = v * Look.SIZE - Look.DOWN; pos[n * 3 + 2] = .05 + .25 * Math.sqrt(round[i * 4 + 3] / 255); for (let k = 0; k < 3; k++) col[n * 4 + k] = Math.min(255, c[k] * light); col[n * 4 + 3] = 255; }
     const { gl } = g, pb = gl.createBuffer(), cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW); return g.looks[key] = { pb, cb };
   }
-  /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange, ring 0-1, turn 0-1. share: which part of the grains */
-  return function draw(target, v, share = 1) {
+  /** v: T time, B open 0-1, L voice level, Q squeeze, W light position, P glow, H 0 green 1 orange. share: which part of the grains */
+  function draw(target, v, share = 1) {
     const c = target.getContext('2d'), W = target.width; if (!c) throw new Error('2D drawing unavailable');
     if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { g = null; } }
     c.clearRect(0, 0, W, W); if (!g) { simple(c, W, v); return; }
-    const { gl, U, V, canvas } = g; const px = Math.max(240, Math.min(W, Math.round((target.clientWidth || W) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
+    const { gl, U, canvas } = g; const px = Math.max(240, Math.min(W, Math.round(Figure.span(target, true) * Math.min(3, devicePixelRatio || 1) / 40) * 40)); if (canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(g.P); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 4, gl.FLOAT, false, 56, 0); gl.enableVertexAttribArray(g.k); gl.vertexAttribPointer(g.k, 3, gl.FLOAT, false, 56, 16); gl.enableVertexAttribArray(g.st); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 56, 28); gl.enableVertexAttribArray(g.er); gl.vertexAttribPointer(g.er, 4, gl.FLOAT, false, 56, 40);
     const own = Look.key !== 'star' && lookGrains(Look.key); if (own) { gl.bindBuffer(gl.ARRAY_BUFFER, own.pb); gl.vertexAttribPointer(g.st, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, own.cb); gl.enableVertexAttribArray(g.cc); gl.vertexAttribPointer(g.cc, 4, gl.UNSIGNED_BYTE, true, 0, 0); } else { gl.disableVertexAttribArray(g.cc); gl.vertexAttrib4f(g.cc, 0, 0, 0, 0); }
     for (const x of 'TBLQWPHIJK') gl.uniform1f(U[x], v[x] || 0);  gl.uniform1f(U.D, v.D ?? 1); gl.uniform1f(U.S, v.S ?? 1); gl.uniform1f(U.G, v.G || 0); gl.uniform1f(U.E, v.E || 0); gl.uniform3fv(U.M, middle(v.T, v.B || 0));
     for (const y of v.B > .985 ? [0] : [-1, 1]) { gl.uniform1f(U.Y, y); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.5)); gl.drawArrays(gl.POINTS, 0, Math.round(g.soft * share)); gl.uniform1f(U.Z, px / 780 * Math.pow(share, -.3)); gl.drawArrays(gl.POINTS, g.soft, Math.round((g.n - g.soft) * share)); }   // the back first, then the front
-    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.cc); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er); if (v.ring > .003) { gl.useProgram(g.R); gl.bindBuffer(gl.ARRAY_BUFFER, g.qb); gl.enableVertexAttribArray(g.x); gl.vertexAttribPointer(g.x, 2, gl.FLOAT, false, 0, 0); gl.uniform1f(V.O, v.ring); gl.uniform1f(V.G, v.turn); gl.uniform1f(V.N, 2.4 / px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disableVertexAttribArray(g.k); gl.disableVertexAttribArray(g.cc); gl.disableVertexAttribArray(g.st); gl.disableVertexAttribArray(g.er);
     if (gl.isContextLost()) { g = null; simple(c, W, v); return; }
     const base = own && Look.image(Look.key); if (base) {   // the same picture softly behind the grains, so small details (feathers, dates) stay clear, also on a slow phone with few grains
       const s = Math.max(0, Math.min(1, (v.I - .55) / .4)) * Math.min(1, v.D ?? 1); if (s > .01) { const e = .24 * Math.sin(v.T * .42), z = W / 2 * .94 * (v.S ?? 1), q = 1 / (1 - .2 * .28); c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0)); c.scale(z * q * Math.cos(e), z * q); c.globalAlpha = s * .96; c.drawImage(base, -Look.SIZE - Math.sin(e) * .2, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2); c.restore(); } }
     c.drawImage(canvas, 0, 0, W, W); extras(c, W, v);
-  };
+  }
+  return Object.assign(draw, { ear: earShape });   // aurora.js makes its ear of light from the same shape
 })();
 
 /* The mood of the agent follows what Himma does, and every change is soft.
    The glow changes colour at most once in 0.8 seconds, so nothing flashes. */
-const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, ring: 0, turn: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0, I: 1, J: 0, K: 0, jug: 0 };
+const agentMood = { T: 3.2, B: 0, Q: 0, W: -1, L: 0, P: 0, H: 1, V: 0, last: 0, hue: 1, low: true, flip: 0, think: 0, D: 1, S: 1, G: 0, nap: 0, since: 0, at: -9, big: 0, job: 0, beat: 0, pace: 1, E: 0, I: 1, J: 0, K: 0, jug: 0 };
 /** one soft swell. size 0-1; job 1 = with a light, for a finished job */
 function swell(size, job) { const m = agentMood; if (m.last - m.at < 1.3) return; m.at = m.last; m.big = size; m.job = job; }
-/* what is drawn: the grains, or in 5.0 the orb (aurora.js) and the cube (cube.js). gap(mode) = the time between two pictures, or null for the usual one */
-const Figure = { draw: grainSky, gap: () => null };
+/* what is drawn: the grains, or in 5.0 the orb (aurora.js) and the cube (cube.js). gap(mode) = the time between two pictures, or null for the usual one.
+   span = how wide the figure stands on the screen (most = while it moves, the bigger end of the way; stage.js). hop = one soft jump at a word (stage.js) */
+const Figure = { draw: grainSky, gap: () => null, span: canvas => canvas.clientWidth || canvas.width, hop() { } };
 const NAP = 25;   // seconds without a touch or a word before it dozes off
 function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
   const m = agentMood, dt = still ? 0 : Math.min(.1, Math.max(0, seconds - m.last)); m.last = seconds;
@@ -211,54 +201,20 @@ function drawVoiceOrb(canvas, seconds, mode, level, still = false, share = 1) {
     go('nap', seconds - m.since > NAP ? 1 : 0, seconds - m.since > NAP ? .8 : 2.4);
   }
   const x = (seconds - m.at) / 1.3, up = x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 * m.big : 0;
-  // The heart beats all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
+  // A soft beat all the time: slow while it sleeps, a little faster while it listens, thinks and speaks. Light and warmth beat, not the size.
   go('pace', m.nap > .5 ? .55 : talk ? 1.25 : hear || think ? 1.05 : .85, 1.5); m.beat = (m.beat + dt * m.pace) % 1;
   const knock = (c, w) => Math.exp(-(((m.beat - c) / w) ** 2)); m.E = still ? .25 : Math.min(1, (knock(.20, .1) + .62 * knock(.47, .11)) * (talk ? .52 : 1) * (1 - .45 * m.nap) + up * (talk ? .27 : .5));
-  // Waiting and thinking = a happy star that juggles. Listening = an ear. Speaking = a heart that beats, clearly.
-  go('I', talk || hear ? 0 : 1, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
-  const heart = Math.max(0, 1 - m.I - m.J); m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));
-  m.S = 1 + .15 * m.E * heart; m.E *= 1 - .8 * (m.I + m.J); m.D = 1 - .48 * m.nap; m.G = up * m.job;
+  // Waiting, thinking and speaking = a happy star that juggles. Listening = an ear.
+  go('I', hear ? 0 : 1, 4.2); go('V', talk ? 1 : 0, 4.2); go('J', hear ? 1 : 0, 4.2); m.jug += dt * (think ? 1.45 : 1 - .65 * m.nap);
+  m.K = still ? 0 : m.I * .07 * Math.sin(m.jug * 2.28) + m.J * (.05 * Math.sin(m.T * 1.3) + .05 * m.L * Math.sin(m.T * 3.1));
+  m.E *= .2; m.D = 1 - .48 * m.nap; m.G = up * m.job;
   m.T += dt * (talk ? 1.7 : hear ? 1.1 + 1.6 * m.L : .6 - .36 * m.nap);
-  m.B = 0;   /* always a heart: it never opens into smoke */ go('Q', think ? 1 : 0, 5); go('L', hear ? level : talk ? level * .9 : 0, 12);
+  m.B = 0;   /* it never opens into smoke */ go('Q', think ? 1 : 0, 5); go('L', hear ? level : talk ? level * .9 : 0, 12);
   if (think) { m.think += dt; m.W = still ? .3 : -.8 + (m.think % 1.25) / 1.25 * 1.7; } else { m.think = 0; m.W += dt * 1.4; }
   if (talk) { if (level > .42 && m.low && seconds - m.flip > .8) { m.low = false; m.flip = seconds; m.hue = 1 - m.hue; } else if (level < .3) m.low = true; }
   go('H', m.hue, 7); go('P', talk ? still ? .6 : Math.min(1, .15 + level) : 0, level > m.P ? 12 : 5);
-  go('ring', talk ? 1 : 0, talk ? 4 : 3); if (talk) m.turn = still ? 1 : Math.min(1, m.turn + dt * 1.15); else if (m.ring < .02) m.turn = 0;
   Figure.draw(canvas, still ? { ...m, T: talk ? 8.9 : 4.4 } : m, share, mode, still);
 }
-
-/* Small hearts that fly out of the heart with every word, float up, and burst softly into dots.
-   They have a see-through canvas of their own over the whole screen. It takes no taps, and it is removed when the last heart is gone. */
-const Hearts = (() => {
-  const COLORS = ['255,150,170', '255,184,150', '255,120,160', '214,160,255', '255,205,214'], sprites = []; let list = [], cv = null, frame = 0, last = 0;
-  function sprite(i) {
-    if (sprites[i]) return sprites[i]; const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.translate(48, 50); g.scale(1.75, 1.75);
-    g.beginPath(); for (let k = 0; k <= 60; k++) { const t = k / 60 * 6.2832; g.lineTo(16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }
-    g.closePath(); g.shadowColor = `rgba(${COLORS[i]},.9)`; g.shadowBlur = 14; g.fillStyle = `rgb(${COLORS[i]})`; g.fill(); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-7.5, -6, 3.6, 2.4, -.6, 0, 6.2832); g.fill(); return sprites[i] = c;
-  }
-  function clear() { if (frame) cancelAnimationFrame(frame); frame = 0; list = []; cv?.remove(); cv = null; }
-  function step(now) {
-    frame = 0; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!cv) return;
-    const r = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
-    const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
-    list = list.filter(p => (p.age += dt) < p.life + .5);
-    for (const p of list) {
-      const slow = Math.exp(-dt * 1.5); p.vx *= slow; p.vy = p.vy * slow - 16 * dt; p.x += (p.vx + Math.sin(p.age * 3 + p.turn) * 10) * dt; p.y += p.vy * dt;
-      if (p.age < p.life) { const q = Math.min(1, p.age / .22), s = p.size * (q * (2 - q)); g.globalAlpha = .92 * q; g.save(); g.translate(p.x, p.y); g.rotate(Math.sin(p.age * 2.2 + p.turn) * .28); g.drawImage(sprite(p.c), -s, -s, s * 2, s * 2); g.restore(); }
-      else { const b = (p.age - p.life) / .5, e = 1 - (1 - b) ** 2; g.fillStyle = `rgb(${COLORS[p.c]})`; g.globalAlpha = .9 * (1 - b); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + p.turn, d = p.size * (.35 + 1.25 * e); g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.max(.5, p.size * .13 * (1 - b * .6)), 0, 6.2832); g.fill(); } }
-    }
-    g.globalAlpha = 1; if (list.length) frame = requestAnimationFrame(step); else clear();
-  }
-  /** one word: one to three small hearts leave the big one */
-  function word(from, few) {
-    const box = from.getBoundingClientRect(); if (!box.width || list.length > (few ? 10 : 34)) return;
-    if (!cv) { cv = document.createElement('canvas'); cv.className = 'hm-hearts'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${from.closest('#onboard') ? 61 : 31}`; document.body.append(cv); last = performance.now(); }
-    const R = box.width / 2, n = few ? 1 : 2 + (Math.random() < .3 ? 1 : 0);
-    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 4.6, v = (.75 + Math.random() * .9) * Math.max(95, R * .95); list.push({ x: box.left + R + Math.cos(a) * R * .42, y: box.top + R + Math.sin(a) * R * .36, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 8 + Math.random() * 9, life: 1.1 + Math.random() * .9, age: 0, turn: Math.random() * 6.28, c: Math.floor(Math.random() * COLORS.length) }); }
-    if (!frame) frame = requestAnimationFrame(step);
-  }
-  return { word, clear, get count() { return list.length; } };
-})();
 
 const HimmaFace = (() => {
   'use strict';
@@ -294,7 +250,7 @@ const HimmaFace = (() => {
     let now = false; if (clip) { if (level < .3) quiet = true; else if (level > .45 && quiet) { quiet = false; now = true; } } else if (time - signalAt > 900) now = time - wordAt > gap;
     if (now && time - wordAt > 170) word(time);
   }
-  function word(time) { wordAt = time; gap = 280 + Math.random() * 220; Hearts.word(canvas, share < .35); }
+  function word(time) { wordAt = time; gap = 280 + Math.random() * 220; Figure.hop(canvas); }
   function pause() { if (frame) cancelAnimationFrame(frame); frame = 0; }
   function paint(time, force = false) {
     if (!canvas || document.hidden || document.body.matches('.fs-open, .board-open, .phone-locked') || !visible || !canvas.isConnected) return;
@@ -318,7 +274,7 @@ const HimmaFace = (() => {
     }
   }) : null;
   function stop() {
-    pause(); Hearts.clear(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
+    pause(); observer?.disconnect(); canvas?.removeEventListener('contextrestored',restore);
     canvas = clip = null; levelAt = lastLevel = micLevel = 0;
   }
   function mount(root) {

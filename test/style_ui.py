@@ -1,6 +1,6 @@
 """5.0 styles: Star and Aurora, the cube while Himma works, the morning sky. usage: python3 test/style_ui.py [port] (both themes are always checked; the common runner's word "dark" or "light" is ignored)
 Made-up people only, no network. Checks: nothing flashes (canvas brightness), the cube comes after 0.9 s and goes away, a short answer has no cube,
-a still cube with "moving pictures" off, the style setting, no hearts or characters in Aurora, and the contrast of text that stands on the sky."""
+a still cube with "moving pictures" off, the style setting, no characters in Aurora, and the contrast of text that stands on the sky."""
 import subprocess, sys, time, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent; P = next((a for a in sys.argv[1:] if a.isdigit()), '9150')
@@ -32,7 +32,7 @@ try:
                 r = p.evaluate(WATCH, [4600, busy + 'setTimeout(()=>{Agent.busy=false;Himma.paintVoice()},2400)']); ok(tag + ' the cube comes after 0.9 s and goes away', 1200 < r['cube'] < 2300 and not r['end'], f"at {r['cube'] - 400:.0f} ms, {r['n']} pictures"); ok(tag + ' star/orb to cube and back does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}% in 100 ms")
                 r = p.evaluate(WATCH, [1800, busy + 'setTimeout(()=>{Agent.busy=false;Himma.paintVoice()},600)']); ok(tag + ' a short answer has no cube', not r['cube'])
                 r = p.evaluate(WATCH, [2600, "const u=HimmaFace.update;u('listening');let i=0;window.q=setInterval(()=>HimmaFace.level(i++%4<2?1:.1),130);"]); ok(tag + ' listening does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}%")
-                r = p.evaluate(WATCH, [2600, "clearInterval(window.q);HimmaFace.update('speaking')"]); ok(tag + ' speaking does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}%"); hearts = p.evaluate('Hearts.count'); ok(tag + ' hearts only in the Star style', (hearts == 0) if style == 'aurora' else hearts > 0, str(hearts)); p.close()
+                r = p.evaluate(WATCH, [2600, "clearInterval(window.q);HimmaFace.update('speaking')"]); ok(tag + ' speaking does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}%"); ok(tag + ' she jumps softly at the words, and keeps her figure', p.evaluate('Stage.hops') > 2 and p.evaluate('agentMood.I') > .95, str(p.evaluate('Stage.hops'))); p.close()
         for style in ('star', 'aurora'):
             p = page('dark', style, True); see = "()=>{const o=document.querySelector('#hmAgent .hm-orb');return o.toDataURL().length+':'+o.toDataURL().slice(-3000)}"
             a = p.evaluate(see); p.evaluate("()=>{Agent.busy=true;Himma.paintVoice()}"); p.wait_for_timeout(1600); on = p.evaluate('Cube.on'); c = p.evaluate(see); p.wait_for_timeout(500); d = p.evaluate(see); p.evaluate("()=>{Agent.busy=false;Himma.paintVoice()}"); p.wait_for_timeout(500); ok(style + ' nothing may move: a still cube, then the figure again', on and c == d and a != c and not p.evaluate('Cube.on')); p.close()
