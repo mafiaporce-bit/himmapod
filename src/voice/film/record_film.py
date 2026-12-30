@@ -9,7 +9,7 @@ for f in sorted(HERE.glob('*.json')):
             for name, text in g['lines'].items():
                 to = OUT / f'{v}-{name}.flac'
                 if to.exists(): continue
-                url = f'{BASE}/v{2 if v.startswith("flux") else 1}/speak?model={v}&encoding=flac&sample_rate=48000&speed={g.get("speed", 0.92)}&mip_opt_out=true'
+                url = f'{BASE}/v{2 if v.startswith("flux") else 1}/speak?model={v}&encoding=flac&sample_rate=48000&speed={g.get("speed", 0.9)}&mip_opt_out=true'
                 for attempt in range(3):
                     try:
                         r = urllib.request.Request(url, data=json.dumps({'text': text}).encode(), headers={'Authorization': 'Token ' + KEY, 'Content-Type': 'application/json'})
