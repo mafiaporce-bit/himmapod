@@ -226,7 +226,7 @@ textarea.input{min-height:110px;resize:vertical;line-height:1.5}
 .found .row>div{min-width:0}
 .found .row .small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .found .row .btn{flex:none;white-space:nowrap}
-.found .row{flex-wrap:wrap}.found .row>div{flex:1 1 9rem}.found .btn.isadded{opacity:1;background:var(--ok-bg);color:var(--ok-ink)}
+.dtime{flex:1 1 100%!important}.dtime .input{margin-top:6px}.found .row{flex-wrap:wrap}.found .row>div{flex:1 1 9rem}.found .btn.isadded{opacity:1;background:var(--ok-bg);color:var(--ok-ink)}
 .progress{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:10px}
 .progress b{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .spin{display:inline-block;width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -4213,22 +4213,24 @@ const Sched = {
     Object.entries(st.moves).forEach(([occ, mv]) => {
       if (mv.date !== key) return; const [rid, orig] = occ.split('|'); if (orig === key) return;
       const r = st.reminders.find(x => x.id === rid); if (!r || r.active === false) return;
+      if (r.once ? r.date !== orig : r.until && orig >= r.until) return;   // the day it was moved from is not part of the plan any more
       out.push({ r, occ, key, time: mv.time, moved: true, origDate: orig, status: st.status[occ] || null });
     });
     return out.sort((a, b) => (toMin(a.time) ?? 0) - (toMin(b.time) ?? 0));
   },
   isMissed(o) { if (o.status) return false; if (o.key < todayKey()) return true; if (o.key > todayKey()) return false; return (toMin(o.time) ?? 0) + 30 < nowMin(); },
-  setStatus(occ, v) { const st = State.get(); if (v) st.status[occ] = v; else delete st.status[occ]; State.save(); },
-  move(occ, date, time) { const st = State.get(); st.moves[occ] = { date, time }; delete st.status[occ]; State.save(); },
+  setStatus(occ, v) { const st = State.get(); if (v) st.status[occ] = v; else delete st.status[occ]; State.save(); Notify.schedule(); },
+  move(occ, date, time) { const st = State.get(); st.moves[occ] = { date, time }; delete st.status[occ]; State.save(); Notify.schedule(); },
   /** Next free day (within 14 days) at the same time, avoiding another reminder within 60 minutes. */
-  suggest(o) { for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i); const clash = this.on(k).some(x => Math.abs((toMin(x.time) ?? 0) - (toMin(o.time) ?? 0)) < 60); if (!clash) return { date: k, time: o.time }; } return { date: addDays(todayKey(), 1), time: o.time }; },
-  next() { const tk = todayKey(); const nm = nowMin(); return this.on(tk).find(o => !o.status && (toMin(o.time) ?? 0) >= nm - 5) || null; },
+  suggest(o) { for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i); const clash = this.on(k).some(x => x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - (toMin(o.time) ?? 0)) < 60); if (!clash) return { date: k, time: o.time }; } return { date: addDays(todayKey(), 1), time: o.time }; },
+  /** the first thing of today that is still open and not missed yet: also the one that was due some minutes ago */
+  next() { return this.on(todayKey()).find(o => !o.status && !this.isMissed(o)) || null; },
   /** Alerts: missed today + renewals within 60 days. */
   alerts() {
     const st = State.get(); const out = []; const tk = todayKey();
     this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
     st.benefits.forEach(b => { if (!endOf(b) || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
-    st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
+    st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const occ = `${r.id}|${r.date}`, date = (st.moves[occ] || {}).date || r.date, n = dayDiff(tk, date); if (n >= 0 && n <= 30 && !st.status[occ]) out.push({ kind: 'renew', title: r.title, date, n, rid: r.id }); });   // moved: the new day counts
     return out;
   },
 };
@@ -4436,16 +4438,38 @@ const Reader = {
   },
   shrink(file, max) { return new Promise((res, rej) => { const url = URL.createObjectURL(file); const im = new Image(); im.onload = () => { const sc = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c); }; im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('not an image')); }; im.src = url; }); },
   MONTHS: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12, 'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'أغسطس': 8, 'اغسطس': 8, 'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12 },
-  /** Find dates (and a nearby time) in letter text. UAE style: day/month/year. */
+  /** the first clock time in a piece of a letter: "at 2 pm", "2 to 4 pm", "2 o'clock", "14.30". check = morning or afternoon is only a guess. */
+  TIME: /(?<![\d.:/-])(\d{1,2})(?:\s?([:.])(\d{2})(?!\d))?\s*([ap]\.?m\b\.?|[صم](?!\p{L})|صباح\p{L}*|مساء\p{L}*)?(?:\s*(?:-|–|to|until|till)\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\b\.?|[صم](?!\p{L})))?(\s*o\s?['’]?\s?clock\b)?(?:\s*(?:in the|at)\s+(morning|afternoon|evening|night)\b)?/giu,
+  time(seg) {
+    seg = seg.replace(/\b(?:12\s*)?(?:noon|midday)\b/gi, '12:00 pm'); const pm = x => /^[pم]/i.test(x), h24 = (hh, ap) => hh > 12 ? hh : pm(ap) ? hh % 12 + 12 : hh % 12;
+    for (const m of seg.matchAll(this.TIME)) {
+      const pre = seg.slice(0, m.index), end = m.index + m[0].length, ap = m[4] || (m[9] ? (/morning/i.test(m[9]) ? 'am' : 'pm') : ''), said = !!m[8] || /الساعة\s*$/.test(pre); let hh = +m[1], mm = +(m[3] || 0), check = false;
+      if (!m[3] && !ap && !m[7] && !said || hh > 23 || mm > 59) continue;
+      if (/(?:clos\w*|opens?|opening|hours|until|till|call\w*|phone)\b[^.\n]{0,24}$/i.test(pre)) continue;   // office hours are not the appointment
+      if (m[2] === '.' && !ap && (/(?:aed|dhs?|\$|درهم|fees?|price|room|floor|ward|gate|unit|no)[\s.:]*$/i.test(pre) || /^\s*(?:aed|dhs?\b|dirham|درهم|%|k[gm]\b)/i.test(seg.slice(end)))) continue;
+      if (ap) hh = h24(hh, ap); else if (m[7]) { const to = h24(+m[5], m[7]) * 60 + +(m[6] || 0), late = h24(hh, 'pm'); hh = pm(m[7]) && late * 60 + mm <= to ? late : h24(hh, 'am'); } else if (hh < 7 && hh > 0) { check = true; if (m[1][0] !== '0') hh += 12; } else check = said;
+      return { time: `${pad(hh)}:${pad(mm)}`, check, rest: seg.slice(end) };
+    }
+    return null;
+  },
+  /** Find dates (and the time that belongs to each) in letter text. UAE style: day/month/year. */
   dates(text) {
     const s = String(text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-    const found = []; const nowY = new Date().getFullYear();
-    const push = (y, m, d, idx, len) => { const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet, ...(guess ? { guess: true } : {}) }); };
+    const spots = []; const nowY = new Date().getFullYear();
+    const push = (y, m, d, idx, len) => { if (spots.some(p => idx < p.end && idx + len > p.idx)) return;   /* "5 Jan 10 am" is not also 10 January */ const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; spots.push({ key: dkey(dt), idx, end: idx + len, guess }); };
     let m; const re1 = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g; while ((m = re1.exec(s))) push(+m[3], +m[2], +m[1], m.index, m[0].length);
     const re2 = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re2.exec(s))) push(+m[1], +m[2], +m[3], m.index, m[0].length);
     const mn = Object.keys(this.MONTHS).sort((a, b) => b.length - a.length).join('|');
     const re3 = new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${mn})[a-z]*\\.?,?\\s*(\\d{4})?`, 'gi'); while ((m = re3.exec(s))) push(+(m[3] || 0), this.MONTHS[m[2].toLowerCase()] || this.MONTHS[m[2]], +m[1], m.index, m[0].length);
     const re4 = new RegExp(`\\b(${mn})[a-z]*\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?,?\\s*(\\d{4})?`, 'gi'); while ((m = re4.exec(s))) push(+(m[3] || 0), this.MONTHS[m[1].toLowerCase()] || this.MONTHS[m[1]], +m[2], m.index, m[0].length);
+    // the time after a date, up to the next date. "At 2 pm on 5 January": the time before it, when it is not the time of the date before.
+    const ON = /^\s*(?:,|on|يوم)?\s*(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?)?\s*(?:the\s+)?$/i; let at = 0, used = false; spots.sort((a, b) => a.idx - b.idx);
+    const found = spots.map((p, i) => {
+      const next = spots[i + 1], stop = Math.min(next ? next.idx : s.length, p.end + 60), before = !used && this.time(s.slice(Math.max(at, p.idx - 40), p.idx)); let x = this.time(s.slice(p.end, stop));
+      if (x && next && stop === next.idx && /^\s*(?:on|يوم)\b/iu.test(x.rest) && ON.test(x.rest)) x = null;
+      used = !!x; if (!x && before && ON.test(before.rest)) x = before; at = p.end;
+      return { key: p.key, time: x ? x.time : '', snippet: s.slice(Math.max(0, p.idx - 30), p.end + 30).replace(/\s+/g, ' ').trim(), ...(p.guess ? { guess: true } : {}), ...(x && x.check ? { check: true } : {}) };
+    });
     const seen = new Set(); return found.filter(f => { const k = f.key + f.time; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.key.localeCompare(b.key)).slice(0, 12);
   },
 };
@@ -4464,7 +4488,7 @@ const Notify = {
   schedule() {
     this.timers.forEach(clearTimeout); this.timers = []; if (!State.get().settings.notify) return;
     const now = Date.now(); const tk = todayKey();
-    [tk, addDays(tk, 1)].forEach(k => Sched.on(k).forEach(o => { if (o.status) return; const d = parseKey(k); const m = toMin(o.time) ?? 0; const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime() - 10 * 60000; if (at > now && at - now < 20 * 3600000) this.timers.push(setTimeout(() => { this.show(o.r.title, `${fmtTime(o.time)} · ${t('kind_' + o.r.kind)}`); UI.render(); }, at - now)); }));
+    [tk, addDays(tk, 1)].forEach(k => Sched.on(k).forEach(o => { if (o.status) return; const d = parseKey(k); const m = toMin(o.time) ?? 0; const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime() - 10 * 60000; if (at > now && at - now < 20 * 3600000) this.timers.push(setTimeout(() => { const now = Sched.on(k).find(x => x.occ === o.occ && x.time === o.time); if (!now || now.status) return; this.show(now.r.title, `${fmtTime(o.time)} · ${t('kind_' + o.r.kind)}`); UI.render(); }, at - now)); }));
   },
 };
 
@@ -4638,7 +4662,7 @@ const UI = {
   screenText() {
     const st = State.get(); const tk = todayKey();
     if (this.tab === 'today' && Easy.sub === 'plan') return this.dayText(this.day || tk);
-    if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t('readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
+    if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t(Sched.on(tk).length ? 'allDoneToday' : 'readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
     const main = $('#s-' + this.tab); return main ? main.innerText.replace(/\s+\n/g, '\n').slice(0, 1500) : '';
   },
 };
@@ -4678,7 +4702,7 @@ const Rem = {
       mine('moves').forEach(k => delete st.moves[k]); if (!was.once || was.date !== r.date) mine('status').forEach(k => { if (k !== `${r.id}|${r.date}` && k.split('|')[1] >= todayKey()) delete st.status[k]; }); return; }
     mine('moves').forEach(k => { const d = k.split('|')[1]; if (was.once || !r.days.includes(parseKey(d).getDay())) { if (st.moves[k].date >= todayKey()) delete st.moves[k]; } else if (was.time !== r.time && st.moves[k].time === was.time && st.moves[k].date >= todayKey()) st.moves[k].time = r.time; });
   },
-  find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const list = Sched.on(day || todayKey()); return list.find(o => o.occ === occ) || { r, occ, key: day || todayKey(), time: (State.get().moves[occ] || {}).time || r.time, status: State.get().status[occ] || null }; },
+  find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const mv = State.get().moves[occ] || {}, at = mv.date || occ.split('|')[1] || todayKey(); return Sched.on(day || at).find(o => o.occ === occ) || Sched.on(at).find(o => o.occ === occ) || { r, occ, key: at, time: mv.time || r.time, status: State.get().status[occ] || null }; },
   moveSheet(o) {
     const sug = Sched.suggest(o);
     UI.sheet(t('moveTitle', { title: o.r.title }), `<p class="muted" style="margin-bottom:12px">${t('moveHelp')}</p><div class="alert info">${ICON.info}<div>${h(t('suggestNext', { date: fmtDate(sug.date, { abs: true }), time: fmtTime(sug.time) }))}</div></div><div class="grid2"><div class="field"><label for="mvDate">${t('dateL')}</label><input class="input" type="date" id="mvDate" value="${sug.date}"></div><div class="field"><label for="mvTime">${t('timeL')}</label><input class="input" type="time" id="mvTime" value="${h(sug.time)}"></div></div>`,
@@ -4744,7 +4768,7 @@ const Act = {
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
   'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
-  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
+  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = Docs.time(el); if (!time) return; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
@@ -5095,7 +5119,7 @@ const Agent = {
     const up = [];
     for (let i = -1; i <= 13 && up.length < 50; i++) { const k = addDays(tk, i); Sched.on(k).forEach(o => { const missed = Sched.isMissed(o); if (i < 0 && !missed) return; up.push({ occ: o.occ, date: k, day: DAYS[parseKey(k).getDay()], time: o.time, title: o.r.kind === 'medicine' ? 'Medicine' : o.r.title, kind: o.r.kind, who: o.r.who || undefined, status: o.status || (missed ? 'missed' : 'due') }); }); }
     c.upcoming = up;
-    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${r.date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
+    c.reminders = st.reminders.filter(r => r.active !== false).slice(0, 40).map(r => ({ title: r.kind === 'medicine' ? 'Medicine' : r.title, kind: r.kind, time: r.time, repeat: r.once ? `once ${(st.moves[`${r.id}|${r.date}`] || r).date}` : (r.days || []).map(x => DAYS[x].slice(0, 3)).join(','), who: r.who || undefined, notes: r.kind !== 'medicine' && r.notes ? r.notes.slice(0, 120) : undefined }));
     c.places = st.places.slice(0, 25).map(p => ({ name: p.name, area: p.area || undefined, pod: p.pod, spots: p.spots || undefined, entrance: p.entrance, lift: p.lift, toilet: p.toilet, quiet: p.quiet || undefined }));
     c.contacts = st.contacts.slice(0, 8).map(x => ({ name: first(x.name), relation: x.relation || undefined }));
     c.docs = st.docs.slice(-6).map(x => ({ title: x.title, dates: (x.dates || []).slice(0, 4).map(y => y.key + (y.time ? ' ' + y.time : '')) }));
@@ -5150,55 +5174,82 @@ const Actions = {
   snap() { const st = State.get(); return JSON.stringify({ reminders: st.reminders, status: st.status, moves: st.moves, benefits: st.benefits, places: st.places }); },
   /** an AI never adds medicine: also not when it calls it something else, or hides it in the notes */
   isMed(title, kind, notes = '') {
-    if (kind === 'medicine') return true; const x = latin(title || '').toLowerCase().trim(), y = `${x} . ${latin(notes || '').toLowerCase()}`;
+    if (kind === 'medicine') return true; const x = latin(title || '').toLowerCase().trim(), z = latin(notes || '').toLowerCase(), y = `${x} . ${z}`;
     if (State.get().reminders.some(r => r.kind === 'medicine' && r.title.trim().length > 2 && x.includes(r.title.trim().toLowerCase()))) return true;
+    if (this.named(y)) return true;
     // a strength or an amount: "10 mg", "2 tablets" (a bottle of water is not medicine)
+    if (/\b(?:mg|mcg)\b|\b(?:one|two|three|four|half(?: an?)?)\s+(?:tablets?|pills?|capsules?|doses?|drops?|puffs?|spoons?|teaspoons?)\b/i.test(y)) return true;
     if (/\d\s*(?:mg|mcg|µg|iu|tablets?|pills?|capsules?|caps?|drops?|puffs?|sachets?|units?|ملغ|ملغم|حبة|حبات|حبوب|قطرات|قطرة|بخات|गोली|गोलियाँ|मिग्रा|گولی|گولیاں|ഗുളിക)(?![\p{L}\p{M}])/iu.test(y)) return true;
     if (/\d\s*(?:ml|مل)(?![\p{L}\p{M}])/iu.test(y) && !/water|juice|milk|ماء|حليب|عصير/i.test(y)) return true;
     const med = "(?:medicines?|medications?|meds|tablets?|pills?|capsules?|doses?|syrup|insulin|inhaler|nebuli[sz]er|antibiotics?|paracetamol|panadol|adol|ibuprofen|brufen|ritalin|concerta|melatonin|ventolin|keppra|depakine|epilim|tegretol|risperidone|risperdal|(?:eye|ear) drops|gamot)(?!\\s+(?:list|names?|report|bag|card|papers?))";
     if (new RegExp(`\\b(?:give|take|taking|swallow|drink|apply|inject|inumin|uminom|painumin)\\b[^.;\\n]{0,40}\\b${med}\\b`, 'i').test(y) || /(?:أعط|إعطاء|اعطاء|تناول|خذ|يأخذ|تأخذ)[^.،\n]{0,40}(?:دواء|أدوية|جرعة|حبوب|أنسولين)/.test(y)) return true;   // giving it, whoever is named too
+    if (z.split(/[.;\n]+/).some(p => /\b(?:tablets?|pills?|capsules?|doses?|dosage|syrup)\b|جرعة|حبوب|أقراص/i.test(p) && !/\b(?:bring|buy|pick up|collect|get|refill|order|renew|ask|call|talk|discuss|show|tell|review|pack|carry|pharmacy|list)\b|أحضر|احضر|اسأل|شراء|قائمة/i.test(p))) return true;   // "Tablet after breakfast" in the notes; "Ask about the dose" is an errand
     if (/^(?:buy|pick up|collect|get|refill|order|renew|ask|call|bring|pharmacy|doctor|dr\b)|\b(?:pharmacy|review|appointment|clinic|visit|check-?up)\b|صيدلية|شراء|استلام|موعد|مراجعة|عيادة|^طبيب|^الطبيب/i.test(x)) return false;   // an errand, not a dose
     return new RegExp(`\\b${med}\\b`, 'i').test(x) || /دواء|أدوية|جرعة|حبة|حبوب|أنسولين|दवा|गोली|دوا|گولی|മരുന്ന്|ഗുളിക/.test(x);
   },
+  /** words around a medicine name that say nothing: they are not looked for in other texts */
+  PLAIN: new Set(('a an the of for with and or in on at to as per my his her our your is it daily every day days week weekly once twice time times morning noon midday afternoon evening night bedtime breakfast lunch dinner food meal meals water milk juice before after when if needed doctor doctors prescribed prescription take taking give giving medicine medicines medication medications meds med tablet tablets pill pills capsule capsules dose doses syrup drop drops spray inhaler injection cream ointment gel patch puff puffs sachet sachets spoon spoons teaspoon ml mg mcg iu g gram grams unit units half one two three four blue red white yellow green pink orange purple brown black big small little new old first second third last left right eye eyes ear ears nose skin heart blood pressure sugar stomach head pain fever cough cold allergy sleep asthma epilepsy diabetes thyroid emergency only none nil no not nothing school home hospital clinic pharmacy therapy speech visit appointment am pm please remind reminder box bottle bag card list routine ' +
+    'gamot sa ng ang umaga gabi tanghali araw bago pagkatapos kumain pang دواء الدواء ادوية أدوية الأدوية صباح الصباح صباحا صباحاً مساء المساء مساءً ليل الليل يومي اليومي يوميا يومياً يوم كل بعد قبل مع عند في من الى إلى الفطور الإفطار الغداء العشاء الأكل حبة حبتان حبوب جرعة شراب قطرة قطرات بخاخ حسب وصفة الطبيب ملغ ملغم مل لا يوجد').split(' ')),
+  /** the medicine names of this family, from the reminders and the emergency card, also without the strength: "DemoMedX 5 mg" = "demomedx" */
+  medNames() {
+    const st = State.get(), P = st.person || {}, W = s => latin(s).toLowerCase().match(/[\p{L}\p{M}][\p{L}\p{M}\p{N}-]*/gu) || [], people = new Set([P.name, st.user?.name, ...st.contacts.flatMap(c => [c.name, c.relation]), ...st.reminders.map(r => r.who)].flatMap(W)), out = new Set();
+    [...st.reminders.filter(r => r.kind === 'medicine').map(r => r.title), ...String(P.meds || '').split(/[,;\n،؛•()+/]|\band\b/i)].forEach(s => {
+      const w = W(s).filter(x => /^[a-z]/.test(x) || L() === 'ar').filter(x => !this.PLAIN.has(x) && !people.has(x)); if (!w.length) return;
+      const all = latin(s).toLowerCase().trim(); if (all.length > 3) out.add(all); if (w.join(' ').length > 3) out.add(w.join(' ')); if (w[0].length > 3) out.add(w[0]);
+    });
+    return [...out];
+  },
+  /** does a text name one of them? */
+  named(text) { const y = latin(text || '').toLowerCase(); return this.medNames().some(n => /^[a-z]/.test(n) ? new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'u').test(y) : y.includes(n)); },
+  /** a medicine, also when the person saved it as another kind */
+  med(r) { return this.isMed(r.title, r.kind); },
   /** where an occurrence is now: "2026-12-28|10:00" */
   at(o) { const m = State.get().moves[o.occ]; return `${m ? m.date : o.occ.split('|')[1]}|${o.time}`; },
-  occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`; return { r, occ, time: (st.moves[occ] || {}).time || r.time }; },
+  occ(id) { const [rid, date] = String(id || '').split('|'); const st = State.get(); const r = st.reminders.find(x => x.id === rid); if (!r || !isKey(date)) return null; const occ = `${rid}|${date}`, mv = st.moves[occ] || {}; return Sched.on(mv.date || date).some(x => x.occ === occ) ? { r, occ, time: mv.time || r.time } : null; },   // only what is really in the plan
+  /** everything that was on the screen when a yes was asked for: a yes counts only for exactly this */
+  seal(o) { return JSON.stringify([o.r.id, o.r.title, o.r.kind, this.at(o), State.get().status[o.occ] || '', o.r.time, (o.r.days || []).join(), o.r.until || '']); },
+  /** the same one-time thing is there already on that day (a cancelled one, or one that was moved away, does not count) */
+  has(title, date, time) { return Sched.on(date).some(o => o.r.once && o.status !== 'skipped' && o.time === time && o.r.title.toLowerCase() === title.toLowerCase()); },
   when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
   /** Validates and applies each action. Anything unsafe or unclear is skipped and reported.
       ask: moving, skipping, or marking a medicine is not done but returned in `asks`, for a clear yes (the chat). */
   apply(list, { ask = false } = {}) {
-    const asks = []; const wait = (a, o, text) => asks.push({ a, at: this.at(o), text });
+    const asks = []; const wait = (a, o, text) => asks.push({ a, seal: this.seal(o), text });
     const st = State.get(); const cards = [], drafts = []; let changed = false, go = '', emergency = false; const tk = todayKey();
     const ok = (text) => { cards.push({ ok: true, text }); changed = true; }; const no = (text) => cards.push({ ok: false, text });
     P2.arr(list).slice(0, 12).forEach(a => {
       if (!a || typeof a !== 'object') return;
       try {
         if (a.type === 'add_reminder') {
-          const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || '09:00';
+          const title = P2.str(a.title, 90); if (!title) return; const kind = this.KINDS.includes(a.kind) ? a.kind : 'other'; const time = P2.time(a.time) || (kind === 'renewal' ? '09:00' : '');
           const days = [...new Set(P2.arr(a.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(); const once = !days.length;
-          if (this.isMed(title, kind, a.notes)) { go = go || 'new-reminder'; return no(`${title}: ${t('sfNoMedAdd')}`); }
+          if (this.isMed(title, kind, `${a.notes || ''} . ${a.who || ''}`)) { go = go || 'new-reminder'; return no(`${title}: ${t('sfNoMedAdd')}`); }
           if (once && !isKey(a.date)) return no(`${title}: ${t('needDate')}`);
           if (once && a.date < tk) return no(`${title}: ${t('aPast')}`);
-          const same = st.reminders.some(r => r.active !== false && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (once ? r.once && r.date === a.date : !r.once && (r.days || []).join() === days.join()));
-          if (same) return no(`${title}: ${t('aExists')}`);
-          st.reminders.push({ id: uid(), title, kind, time, once, days, date: once ? a.date : '', who: P2.str(a.who, 60), notes: P2.str(a.notes, 300), active: true, start: tk });
-          ok(`${t('aAdded')}: ${title} · ${once ? this.when(a.date, time) : `${days.length === 7 ? t('everyDay') : days.map(d => t('days')[d]).join(' ')} · ${fmtTime(time)}`}`);
+          if (!time) return no(`${title}: ${t('aNoTime')}`);   // never a time that nobody said
+          // the same class twice: only when both are in the plan at the same time. One that ends is followed by the new one.
+          const same = once ? [] : st.reminders.filter(r => r.active !== false && !r.once && r.title.toLowerCase() === title.toLowerCase() && r.time === time && (r.days || []).join() === days.join());
+          if (once ? this.has(title, a.date, time) : same.some(r => !r.until)) return no(`${title}: ${t('aExists')}`);
+          const start = [tk, !once && isKey(a.start) ? a.start : tk, ...same.map(r => r.until)].sort().pop();
+          st.reminders.push({ id: uid(), title, kind, time, once, days, date: once ? a.date : '', who: P2.str(a.who, 60), notes: P2.str(a.notes, 300), active: true, start });
+          ok(`${t('aAdded')}: ${title} · ${once ? this.when(a.date, time) : `${days.length === 7 ? t('everyDay') : days.map(d => t('days')[d]).join(' ')} · ${fmtTime(time)}${start > tk ? ` · ${t('gtFrom', { date: fmtDate(start, { abs: true }) })}` : ''}`}`);
         } else if (a.type === 'move_reminder') {
-          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (o.r.kind === 'medicine') return no(t('aNoMed'));
+          const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); if (this.med(o.r)) return no(t('aNoMed'));
           if (!isKey(a.date) || a.date < tk) return no(`${o.r.title}: ${t('aPast')}`); const time = P2.time(a.time) || o.time;
           if (ask) { const [d0, t0] = this.at(o).split('|'); if (d0 === a.date && t0 === time) return; return wait({ type: a.type, occ: o.occ, date: a.date, time }, o, t('msAsk_move', { title: o.r.title, from: this.when(d0, t0), to: this.when(a.date, time) })); }
           Sched.move(o.occ, a.date, time); ok(`${t('aMoved')}: ${o.r.title} → ${this.when(a.date, time)}`);
         } else if (a.type === 'mark') {
           const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); const s = a.status === 'skipped' ? 'skipped' : a.status === 'done' ? 'done' : '';
-          if (!s) return; if (s === 'skipped' && o.r.kind === 'medicine') return no(t('aNoMed'));
-          if (ask && (s === 'skipped' || o.r.kind === 'medicine')) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
+          const med = this.med(o.r); if (!s) return; if (s === 'skipped' && med) return no(t('aNoMed'));
+          if (ask && (s === 'skipped' || med || a.again)) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
           Sched.setStatus(o.occ, s); ok(`${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title}`);
         } else if (a.type === 'set_benefit') {
           const title = P2.str(a.title, 80); let b = (BENEFIT_KEYS.includes(a.key) && st.benefits.find(x => x.key === a.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase()));
-          if (!b) { if (!title) return; b = { id: uid(), key: '', title, status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); }
+          if (!b) { if (!title) return; if (this.isMed('', '', title)) return no(`${title}: ${t('sfNoMedAdd')}`); b = { id: uid(), key: '', title, status: 'todo', expiry: '', notes: '' }; st.benefits.push(b); }
           if (['todo', 'applied', 'active', 'na'].includes(a.status)) b.status = a.status; if (isKey(a.expiry)) b.expiry = a.expiry;
           ok(`${t('aBenefit')}: ${Benefits.title(b)} · ${t('st_' + b.status)}${b.expiry ? ` · ${t('expiry')}: ${fmtDate(b.expiry, { abs: true, year: true })}` : ''}`);
         } else if (a.type === 'save_place') {
+          if (this.isMed('', '', [a.name, a.notes, a.spots, a.quiet].filter(Boolean).join(' . '))) return no(`${P2.str(a.name, 80)}: ${t('sfNoMedAdd')}`);
           const p = Places.upsert(a); if (p) ok(`${t('aPlace')}: ${p.name}`);
         } else if (a.type === 'draft_message') {
           const text = P2.str(a.text, 1500); if (text) drafts.push({ to: P2.str(a.to, 60), text });
@@ -5231,7 +5282,10 @@ const Chat = {
     const st = State.get(), m = st.chat[i], q = m && m.asks && m.asks[j]; if (!q || q.done) return ''; if (window.Lock && window.Lock.on) return t('lockNoChange');
     let card; const o = Actions.occ(q.a.occ);
     if (!yes) { q.done = 'no'; card = { ok: false, text: t('msNoSaid', { what: q.text }) }; }
-    else if (!o || o.r.active === false || Actions.at(o) !== q.at) { q.done = 'old'; card = { ok: false, text: t('sfOld') }; }
+    else if (!o || Actions.seal(o) !== q.seal) {   // not exactly what was shown: nothing is done, and the question comes again with what is in the plan now
+      q.done = 'old'; const r = st.reminders.find(x => x.id === String(q.a.occ).split('|')[0]), occ = r && r.once ? `${r.id}|${r.date}` : q.a.occ;
+      const out = st.status[occ] ? { asks: [], cards: [] } : Actions.apply([{ ...q.a, occ, again: true }], { ask: true }); m.asks.push(...out.asks); card = out.asks.length ? { ok: false, text: t('sfAgain') } : out.cards[0] || { ok: false, text: t('sfOld') };
+    }
     else { const b4 = Actions.snap(); card = Actions.apply([q.a]).cards[0] || { ok: false, text: t('sfOld') }; q.done = card.ok ? 'yes' : 'old'; const ops = Undo.diff(b4); if (ops.length) { if (!(st.undo && st.undo.id === m.undoId && st.undo.ops)) { m.undoId = uid(); st.undo = { id: m.undoId, ops: [] }; } st.undo.ops.push(...ops); } }
     m.cards = [...(m.cards || []), card]; State.save(); Notify.schedule(); return card.text;
   },
@@ -5354,7 +5408,7 @@ Act['msg-speak'] = (el) => {
 };
 Act['chat-yes'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, true); UI.renderAsk(); };
 Act['chat-no'] = (el) => { Chat.decide(+el.dataset.i, +el.dataset.j, false); UI.renderAsk(); };
-Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(t('undone')); };
+Act['ai-undo'] = () => { const st = State.get(); if (!st.undo) return; const kept = Undo.revert(st.undo.ops); delete st.undo; State.save(); UI.render(); UI.toast(Undo.said(kept, 'undone'), kept.length ? 6000 : 2800); };
 Act['draft-copy'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) P2.copy(d.text); };
 Act['draft-share'] = (el) => { const m = State.get().chat[+el.dataset.i]; const d = m && m.drafts && m.drafts[+el.dataset.j]; if (d) navigator.share({ text: d.text }).catch(() => { }); };
 Act['mic'] = (el) => { const paint = () => ['#micBtn', '#bigMic'].forEach(id => { const b = $(id); if (b) b.classList.toggle('on', Mic.active); }); Mic.listen(txt => { if (Talk.heard(txt)) return; $('#askInput').value = txt; Chat.voice = true; Act.send(); }, paint); paint(); };
@@ -5475,7 +5529,7 @@ Act['place-plan'] = (el) => { const p = Places.from(el); if (p) Chat.ask(t('visi
 
 /* ------------------------------------------------------------ Letters: explain in plain words, photos and PDFs through the agent */
 Docs.cur = null;
-Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && d.kind !== 'medicine') }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
+Docs.cleanExplain = (r) => { r = r || {}; const ex = { summary: P2.str(r.summary, 1500), points: P2.arr(r.points).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), todo: P2.arr(r.todo).slice(0, 6).map(x => P2.str(x, 300)).filter(Boolean), dates: P2.arr(r.dates).slice(0, 10).map(d => ({ date: isKey(d && d.date) ? d.date : '', time: P2.time(d && d.time), what: P2.str(d && d.what, 80), kind: Actions.KINDS.includes(d && d.kind) ? d.kind : 'appointment' })).filter(d => d.date && !Actions.isMed(d.what, d.kind)) }; /* a medicine is never added from a letter */ return ex.summary || ex.points.length ? ex : null; };
 Docs.explainHTML = (ex) => { if (!ex) return ''; const ul = (a) => `<ul>${a.map(x => `<li dir="auto">${h(x)}</li>`).join('')}</ul>`;
   return `<div class="explain"><h3>${t('exSummary')}</h3><div dir="auto">${h(ex.summary)}</div>${ex.todo.length ? `<h3>${t('exTodo')}</h3>${ul(ex.todo)}` : ''}${ex.points.length ? `<h3>${t('exPoints')}</h3>${ul(ex.points)}` : ''}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="explain-speak">${ICON.speak}<span>${t('listen')}</span></button></div></div>${ex.dates.length ? `<div class="sect" style="margin-top:14px"><h2>${t('exDates')}</h2></div><div class="found">${ex.dates.map(d => `<div class="row"><div><b>${h(fmtDate(d.date, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">${h(d.what)}</div></div>${d.date < todayKey() ? '' : `<button class="btn sm primary" data-act="ai-remind" data-date="${d.date}" data-time="${h(d.time)}" data-title="${h(d.what)}" data-kind="${d.kind}">${t('addAsReminder')}</button>`}</div>`).join('')}</div>` : ''}`; };
 Docs.result = function (doc) {
@@ -5491,14 +5545,20 @@ Docs.result = function (doc) {
       <div class="alert info" style="margin-top:12px">${ICON.info}<div>${h(t('letterNote'))}</div></div>`,
     [...(isNew ? [] : [{ label: t('delete'), cls: 'danger', onClick: () => { const st = State.get(); st.docs = st.docs.filter(x => x.id !== doc.id); State.save(); UI.render(); UI.toast(t('deleted')); } }]),
     { label: t('saveDoc'), cls: 'primary', onClick: () => { const st = State.get(); const text = $('#dText').value.trim(); const title = $('#dTitle').value.trim() || t('readLetter'); if (!text) { UI.toast(t('needText')); return false; } const o = { title: title.slice(0, 80), text: text.slice(0, 20000), dates: Reader.dates(text), explain: cur.fresh() ? cur.explain : null }; const target = doc.id && st.docs.find(x => x.id === doc.id); if (target) Object.assign(target, o); else st.docs.push({ id: uid(), created: new Date().toISOString(), ...o }); State.save(); UI.render(); UI.toast(t('docSaved')); } }]);
-  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}">${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
+  const draw = () => { const ds = Reader.dates($('#dText').value); $('#dDates').innerHTML = ds.length ? ds.map(d => `<div class="row"><div><b>${h(fmtDate(d.key, { abs: true, year: true }))}${d.time ? ' · ' + h(fmtTime(d.time)) : ''}</b><div class="small" dir="auto">…${h(d.snippet)}…</div>${d.guess ? `<div class="small yr">${ICON.info}<span>${h(t('sfYear'))}</span></div>` : ''}</div>${d.key < todayKey() ? '' : `<button class="btn sm primary" data-act="doc-remind" data-date="${d.key}" data-time="${h(d.time)}"${d.check ? ' data-check="1"' : ''}>${t('addAsReminder')}</button>`}</div>`).join('') : `<p class="small">${t('noDates')}</p>`; };
   draw(); let tm; $('#dText').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { draw(); cur.paint(); }, 400); if (cur.explain && !cur.fresh()) cur.paint(); });
   Speech.paint();
 };
 Act['explain-speak'] = () => { const ex = Docs.cur && Docs.cur.explain; if (ex) Speech.toggle([ex.summary, ...ex.todo].join('. ')); };
 /** adds the same date only once, however fast the taps are */
-Docs.addOnce = (el, title, date, time) => { const has = State.get().reminders.some(r => r.active !== false && r.once && r.date === date && r.time === time && r.title.toLowerCase() === title.toLowerCase()); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
-Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = P2.time(d.time) || '09:00'; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
+/** the time for a date of a letter. The letter gives none, or only "2 o'clock": asked right above the button, and the letter stays open. '' = still waiting for the answer. */
+Docs.time = (el) => {
+  const box = el.parentElement, was = P2.time(el.dataset.time), q = $('.dtime', box); if (was && !el.dataset.check) return was;
+  if (!q) { el.insertAdjacentHTML('beforebegin', `<div class="dtime"><label>${h(t(was ? 'rdSure' : 'rdTime'))}<input class="input" type="time" value="${h(was)}"></label></div>`); $('.dtime input', box).focus(); return ''; }
+  const v = P2.time($('input', q).value); if (!v) { UI.toast(t('needTime')); $('input', q).focus(); return ''; } q.remove(); return v;
+};
+Docs.addOnce = (el, title, date, time) => { const has = Actions.has(title, date, time); el.disabled = true; el.classList.add('isadded'); el.textContent = `✓ ${t('added')}`; if (has) UI.toast(`${title}: ${t('aExists')}`); return !has; };
+Act['ai-remind'] = (el) => { const d = el.dataset; if (!isKey(d.date)) return; const time = Docs.time(el); if (!time) return; const title = P2.str(d.title, 90) || P2.str($('#dTitle') && $('#dTitle').value, 90) || t('kind_appointment'); if (!Docs.addOnce(el, title, d.date, time)) return; State.get().reminders.push({ id: uid(), title, kind: Actions.KINDS.includes(d.kind) ? d.kind : 'appointment', time, once: true, date: d.date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(d.date, { abs: true })} ${fmtTime(time)}`); };
 Act['doc-explain'] = async () => {
   const box = () => $('#dExplain'); if (!box() || Docs.explaining) return; const text = $('#dText').value.trim(); if (text.length < 10) { UI.toast(t('needText')); return; }
   if ((await Agent.health()) !== 'online') { if (box()) box().innerHTML = `<div class="alert warn" style="margin-top:12px">${ICON.warn}<div>${h(t('explainNeedAgent'))}</div></div>`; return; }
@@ -6939,7 +6999,7 @@ const Pro = {
       const b = a.id && st.benefits.find(x => x.id === a.id); const guide = b && b.key && typeof Guide !== 'undefined' && Guide.find(b.key);
       add(a.n < 0 ? t('brRenewPast', { title: a.title }) : a.n === 0 ? t('brRenewToday', { title: a.title }) : t('brRenew', { title: a.title, n: a.n }), { warn: true, btn: guide ? { act: 'guide-open', label: t('brHow'), key: b.key } : a.id ? { act: 'edit-benefit', label: t('brEdit'), id: a.id } : null });
     });
-    const tm = Sched.on(addDays(tk, 1)).find(o => o.r.kind === 'appointment' || o.r.kind === 'therapy');
+    const tm = Sched.on(addDays(tk, 1)).find(o => !o.status && (o.r.kind === 'appointment' || o.r.kind === 'therapy'));   // not a cancelled one
     if (tm) add(t('brTomorrow', { title: tm.r.title, time: fmtTime(tm.time) }), { info: true, btn: (typeof Agent !== 'undefined' && Agent.status === 'online') ? { act: 'br-visit', label: '✨ ' + t('brVisit'), occ: tm.occ, day: addDays(tk, 1) } : null });
     return { lines, speech: lines.map(l => l.text).join(' ') };
   },
@@ -7876,11 +7936,11 @@ const Mission = {
   /* ---------- names and times, said the way the family says them ---------- */
   safe(r) { return r.kind === 'medicine' ? 'Medicine' : r.title; },   // what the AI may see
   when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
-  rwhen(r) { return r.once ? this.when(r.date, r.time) : `${t('msEvery', { days: (r.days || []).map(d => t('days')[d]).join(' ') })} · ${fmtTime(r.time)}`; },
+  rwhen(r) { const mv = State.get().moves[`${r.id}|${r.date}`]; return r.once ? this.when((mv || r).date, (mv || r).time) : `${t('msEvery', { days: (r.days || []).map(d => t('days')[d]).join(' ') })} · ${fmtTime(r.time)}`; },
   occAt(occ) { const o = Actions.occ(occ); if (!o) return null; const st = State.get(); const date = (st.moves[o.occ] || {}).date || String(occ).split('|')[1]; return { ...o, date }; },
   benefitWhat(inp) { return [inp.status && ['todo', 'applied', 'active', 'na'].includes(inp.status) ? t('st_' + inp.status) : '', isKey(inp.expiry) ? `${t('expiry')}: ${fmtDate(inp.expiry, { abs: true, year: true })}` : ''].filter(Boolean).join(' · ') || '—'; },
   benefitOf(inp) { const st = State.get(); const title = P2.str(inp.title, 80); return (BENEFIT_KEYS.includes(inp.key) && st.benefits.find(x => x.key === inp.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase())) || null; },
-  addWhen(inp) { const days = P2.arr(inp.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6); const time = P2.time(inp.time) || '09:00'; return days.length ? `${t('msEvery', { days: [...new Set(days)].sort().map(d => t('days')[d]).join(' ') })} · ${fmtTime(time)}` : isKey(inp.date) ? this.when(inp.date, time) : fmtTime(time); },
+  addWhen(inp) { const days = P2.arr(inp.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6); const time = P2.time(inp.time) || (inp.kind === 'renewal' ? '09:00' : ''); return days.length ? `${t('msEvery', { days: [...new Set(days)].sort().map(d => t('days')[d]).join(' ') })} · ${fmtTime(time)}` : isKey(inp.date) ? this.when(inp.date, time) : fmtTime(time); },
   /** a short line for the approval card */
   ask(cl) {
     const i = cl.input || {};
@@ -7892,7 +7952,11 @@ const Mission = {
     return cl.name;
   },
   /** a stop that the person already agreed to, by name, when the letter was read (Task.accept) is not asked twice */
-  needsOk(m, name, cl) { if (name === 'stop_reminder' && m.mode === 'goal' && P2.arr(m.okStop).includes(String(cl?.input?.occ || '').split('|')[0])) return false; return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
+  needsOk(m, name, cl) { if (name === 'stop_reminder' && m.mode === 'goal' && P2.arr(m.okStop).includes(String(cl?.input?.occ || '').split('|')[0]) && m.okSig === this.sig(this.occAt(cl.input.occ)?.r)) return false; return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
+  /** what a person saw of a regular reminder when they agreed to stop it */
+  sig(r) { return r ? JSON.stringify([r.title, r.kind, r.time, (r.days || []).join(), r.until || '']) : ''; },
+  /** what the question of the agent is about, as it is now. A yes counts only while this stays the same. */
+  seal(cl) { const i = cl.input || {}; if (cl.name === 'set_benefit') { const b = this.benefitOf(i); return b ? JSON.stringify([b.id, Benefits.title(b), b.status, b.expiry || '']) : '-'; } const o = ['move_reminder', 'stop_reminder'].includes(cl.name) && this.occAt(i.occ); return o ? Actions.seal(o) : '-'; },
   /** x = the same step in short, for the live steps on the Ask page: { n: tool, title, when, to } */
   log(m, k, text, why, x) { m.log.push({ k, text: P2.str(text, 300), why: P2.str(why, 200), ...(x ? { x } : {}) }); if (m.log.length > 60) m.log.splice(0, m.log.length - 60); },
 
@@ -7912,11 +7976,13 @@ const Mission = {
     // things that can never be done are refused before anyone is asked
     if (cl.name === 'move_reminder' || cl.name === 'stop_reminder') {
       const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-      if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
+      if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
     }
-    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, inp.notes)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && !P2.time(inp.time) && inp.kind !== 'renewal') { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('aNoTime')); return R({ done: false, reason: 'No time given (HH:MM). Never guess one: if it is not known, put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, `${inp.notes || ''} . ${inp.who || ''}`)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('sfNoMedAdd')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
     if (isWrite && this.needsOk(m, cl.name, cl)) {
-      if (cl.answer == null) return { wait: true };
+      if (cl.answer == null) { cl.seal = this.seal(cl); return { wait: true }; }
+      if (cl.answer === 'yes' && cl.seal !== this.seal(cl)) { cl.answer = null; cl.seal = this.seal(cl); cl.again = (cl.again || 0) + 1; return { wait: true }; }   // changed since it was asked: ask again
       if (cl.answer === 'no') { this.log(m, 'no', t('msNoSaid', { what: this.ask(cl) }), why); return R({ done: false, reason: 'The person said no. Do not do this again; leave it or suggest another way in family_todo.' }); }
     }
     switch (cl.name) {
@@ -7932,7 +7998,7 @@ const Mission = {
       }
       case 'find_free_time': {
         const date = isKey(inp.date) ? inp.date : ''; if (!date || date < todayKey()) return R({ error: 'Give a date from today on, as YYYY-MM-DD.' });
-        const e0 = toMin(P2.time(inp.earliest) || '08:00'), e1 = toMin(P2.time(inp.latest) || '20:00'); const busy = Sched.on(date); const bm = busy.map(o => toMin(o.time) ?? 0); const free = [];
+        const e0 = toMin(P2.time(inp.earliest) || '08:00'), e1 = toMin(P2.time(inp.latest) || '20:00'); const busy = Sched.on(date).filter(o => o.status !== 'skipped'); const bm = busy.map(o => toMin(o.time) ?? 0); const free = [];
         for (let x = e0; x <= e1; x += 30) { if (date === todayKey() && x < nowMin() + 30) continue; if (bm.every(b => Math.abs(b - x) >= 60)) free.push(`${pad(Math.floor(x / 60))}:${pad(x % 60)}`); }
         const pick = free.length > 8 ? free.filter((_, i) => i % Math.ceil(free.length / 8) === 0) : free;
         this.log(m, 'look', t('msLook_find_free_time', { date: fmtDate(date, { abs: true }) }), why, { n: 'find_free_time' });
@@ -7940,7 +8006,7 @@ const Mission = {
       }
       case 'get_benefits': {
         const tk = todayKey(); this.log(m, 'look', t('msLook_get_benefits'), why, { n: 'get_benefits' });
-        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
+        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => { const occ = `${r.id}|${r.date}`; return { title: r.title, date: (st.moves[occ] || r).date || undefined, status: st.status[occ] }; }) });
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
@@ -7962,33 +8028,32 @@ const Mission = {
         return R({ title: g.title, who: g.who, documents: g.docs, steps: g.steps.map(s => ({ text: s.text, official_link: s.link ? s.link.url : undefined })), note: g.note || undefined });
       }
       case 'add_reminder': {
-        const had = new Set(st.reminders.map(r => r.id)); const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
-        if (c && c.ok) { const start = isKey(inp.start) ? inp.start : m.from; const nr = State.get().reminders.find(r => !had.has(r.id)); if (nr && !nr.once && start && start > todayKey()) { nr.start = start; State.save(); Notify.schedule(); }   // new days begin when the letter says so
-          m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why, { n: 'add', title: P2.str(inp.title, 60), when: this.addWhen(inp) }); return R({ done: true }); }
+        const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes, start: isKey(inp.start) ? inp.start : m.from }]); const c = out.cards[0];   // new days begin when the letter says so
+        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why, { n: 'add', title: P2.str(inp.title, 60), when: this.addWhen(inp) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : P2.str(inp.title, 90) }), why); return R({ done: false, reason: c ? c.text : 'Missing title, date or days.' });
       }
       case 'move_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-        if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
+        if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
         const from = this.when(o.date, o.time); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why, { n: 'move', title: P2.str(o.r.title, 60), when: this.when(inp.date, P2.time(inp.time) || o.time) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : o.r.title }), why); return R({ done: false, reason: c ? c.text : 'Could not move it.' });
       }
       case 'stop_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-        if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
+        if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
         const from = isKey(inp.from) ? inp.from : m.from; if (from && from > todayKey()) o.r.until = from; else o.r.active = false; State.save();   // the old days go on until the new ones begin
         Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why, { n: 'stop', title: P2.str(o.r.title, 60), when: this.rwhen(o.r) }); return R({ done: true });
       }
       case 'set_benefit': {
         const b = this.benefitOf(inp); const what = this.benefitWhat(inp); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why, { n: 'benefit', title: b ? Benefits.title(b) : P2.str(inp.title, 60), when: what }); return R({ done: true }); }
-        return R({ done: false, reason: 'Give a known key or a title.' });
+        if (c) this.log(m, 'no', t('msRefused', { what: c.text }), why); return R({ done: false, reason: c ? c.text : 'Give a known key or a title.' });
       }
       case 'save_place': {
         const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why, { n: 'place', title: P2.str(inp.name, 60) }); return R({ done: true }); }
-        return R({ done: false, reason: 'A name is needed.' });
+        if (c) this.log(m, 'no', t('msRefused', { what: c.text }), why); return R({ done: false, reason: c ? c.text : 'A name is needed.' });
       }
       case 'draft_message': {
         const text = P2.str(inp.text, 1500); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
@@ -8052,7 +8117,7 @@ const Mission = {
   /** the AI was switched off: jobs that are working stop. A job that waits for a yes or no can still be answered. */
   aiOff() { this.list().forEach(m => { if (m.status === 'running') { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); this.paint(m.id); } }); },
   canUndo(m) { const has = (x) => !!(x.ops && x.ops.length && !x.undone); if (!m || !has(m) || m.status === 'running') return false; const newest = this.list().slice().reverse().find(has); return newest && newest.id === m.id; },
-  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
+  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; m.kept = Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(Undo.said(m.kept, 'msUndone'), m.kept.length ? 6000 : 2800); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
   notifyWait(m, cl) { if (m.mode === 'goal' && !(UI.sheetOpen && $('#msView'))) UI.toast(t('msWaitBanner'), 5000, { label: t('msOpen'), fn: () => this.open(m.id) }); },
 
   /** start a job the person asked for */
@@ -8078,7 +8143,7 @@ const Mission = {
   statusHTML(m) {
     if (m.status === 'running') return `<div class="msstat run" role="status"><span class="spin"></span><span>${h(t('msWorking', { n: m.trail.length + 1 }))}</span></div>`;
     if (m.status === 'waiting') return `<div class="msstat wait" role="status">${ICON.info}<span>${h(t('msWaiting'))}</span></div>`;
-    if (m.undone) return `<div class="msstat" role="status">↺ <span>${h(t('msUndone'))}</span></div>`;
+    if (m.undone) return `<div class="msstat" role="status">↺ <span>${h(Undo.said(m.kept, 'msUndone'))}</span></div>`;
     if (m.status === 'done') return `<div class="msstat ok" role="status">${ICON.check}<span>${h(t('msDoneS'))}</span></div>`;
     if (m.status === 'error') return `<div class="msstat err" role="status">${ICON.warn}<span>${h(m.err || t('msError'))}</span></div>`;
     return `<div class="msstat" role="status">${ICON.stop || ''}<span>${h(t('msStopped'))}</span></div>`;
@@ -8086,7 +8151,7 @@ const Mission = {
   askHTML(m) {
     if (m.status !== 'waiting' || !m.cur) return ''; const cl = m.cur.calls.find(x => x.result == null); if (!cl) return '';
     const why = P2.str(cl.input && cl.input.why, 200);
-    return `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(this.ask(cl))}</p>${why ? `<p class="why" dir="auto">${h(why)}</p>` : ''}<div class="acts"><button class="btn primary" data-act="ms-yes" data-id="${h(m.id)}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="ms-no" data-id="${h(m.id)}">${h(t('msNo'))}</button></div></div>`;
+    return `<div class="msask" role="group" aria-label="${h(t('msAskT'))}">${cl.again ? `<p class="why">${h(t('sfAgain'))}</p>` : ''}<b>${h(t('msAskT'))}</b><p dir="auto">${h(this.ask(cl))}</p>${why ? `<p class="why" dir="auto">${h(why)}</p>` : ''}<div class="acts"><button class="btn primary" data-act="ms-yes" data-id="${h(m.id)}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="ms-no" data-id="${h(m.id)}">${h(t('msNo'))}</button></div></div>`;
   },
   ICONS: { look: '🔍', act: '✅', no: '⛔', done: '🏁', say: '💭' },
   viewHTML(m) {
@@ -9931,7 +9996,7 @@ Object.assign(STR.ml, { rTrip: 'നിങ്ങൾ സേവ് ചെയ്ത 
    • merge3() / adopt(): two tabs of Himmapod on one device keep both changes.
    • backupOK(): a backup file is checked completely before it replaces the plan.
    • Undo: only what the agent changed goes back; what the family did later stays. */
-Object.assign(STR.en, { sfNoPhone: 'Everyone can see this name. Please take out the phone number.', sfNeedPhone: 'Please enter a phone number.', sfLong: '{what}: {n} letters too long. Please make it shorter, so nothing gets lost.', sfQrCut: 'Not everything fits in the code. Cut short: {list}. Make it shorter, or show the card itself.', sfMiss: 'Not marked as done', sfNoMedAdd: 'I never add medicine. Please add it yourself: My plan, then Add reminder.', sfYear: 'The letter does not say the year. Please check the date.', sfDay: '{date}: {n} planned.', sfDayNone: '{date}: nothing is planned.', sfPlanOf: 'Plan: {date}', sfExOld: 'The text of the letter has changed. Tap Explain again.', sfFs: 'Also delete Family Support', sfFsS: 'Its children, notes, goals and routines are kept separately on this device.', sfFsFail: 'Family Support could not be deleted. Nothing was deleted. Please try again.', sfAiOff: 'The AI is switched off, so this task stopped. Nothing more was sent.', sfPhoto: 'A phone number printed on a photo or PDF goes with it. To hide it, paste the text instead.', sfBackup: 'This backup is damaged. Your plan was not changed.', sfOld: 'Your plan changed in the meantime. Please ask me again.' });
+Object.assign(STR.en, { sfAgain: 'Your plan changed in the meantime, so I did nothing yet. Please look again.', sfKept: 'I kept {list}, because you changed it later.', aNoTime: 'I do not know the time, so I did not add it. What time?', rdTime: 'The letter gives no time. What time?', rdSure: 'Is this time right?', sfNoPhone: 'Everyone can see this name. Please take out the phone number.', sfNeedPhone: 'Please enter a phone number.', sfLong: '{what}: {n} letters too long. Please make it shorter, so nothing gets lost.', sfQrCut: 'Not everything fits in the code. Cut short: {list}. Make it shorter, or show the card itself.', sfMiss: 'Not marked as done', sfNoMedAdd: 'I never add medicine. Please add it yourself: My plan, then Add reminder.', sfYear: 'The letter does not say the year. Please check the date.', sfDay: '{date}: {n} planned.', sfDayNone: '{date}: nothing is planned.', sfPlanOf: 'Plan: {date}', sfExOld: 'The text of the letter has changed. Tap Explain again.', sfFs: 'Also delete Family Support', sfFsS: 'Its children, notes, goals and routines are kept separately on this device.', sfFsFail: 'Family Support could not be deleted. Nothing was deleted. Please try again.', sfAiOff: 'The AI is switched off, so this task stopped. Nothing more was sent.', sfPhoto: 'A phone number printed on a photo or PDF goes with it. To hide it, paste the text instead.', sfBackup: 'This backup is damaged. Your plan was not changed.', sfOld: 'Your plan changed in the meantime. Please ask me again.' });
 Object.assign(STR.ar, { sfNoPhone: 'يستطيع الجميع رؤية هذا الاسم. يرجى حذف رقم الهاتف.', sfNeedPhone: 'يرجى إدخال رقم هاتف.', sfLong: '{what}: النص أطول من المسموح بـ {n} حرفاً. يرجى اختصاره حتى لا يضيع شيء.', sfQrCut: 'لا يتسع الرمز لكل شيء. تم اختصار: {list}. اختصر النص، أو أظهر البطاقة نفسها.', sfMiss: 'لم يُعلَّم كمنجز', sfNoMedAdd: 'لا أضيف الأدوية أبداً. يرجى إضافتها بنفسك: خطتي، ثم إضافة تذكير.', sfYear: 'لا تذكر الرسالة السنة. يرجى التحقق من التاريخ.', sfDay: '{date}: عدد المواعيد {n}.', sfDayNone: '{date}: لا يوجد شيء مخطط.', sfPlanOf: 'الخطة: {date}', sfExOld: 'تغيّر نص الرسالة. اضغط على الشرح مرة أخرى.', sfFs: 'احذف دعم العائلة أيضاً', sfFsS: 'الأطفال والملاحظات والأهداف والروتين فيه محفوظة بشكل منفصل على هذا الجهاز.', sfFsFail: 'تعذر حذف دعم العائلة. لم يُحذف أي شيء. يرجى المحاولة مرة أخرى.', sfAiOff: 'الذكاء الاصطناعي متوقف، لذلك توقفت هذه المهمة. لم يُرسل أي شيء آخر.', sfPhoto: 'رقم الهاتف المطبوع على صورة أو ملف PDF يُرسل معها. لإخفائه، الصق النص بدلاً من ذلك.', sfBackup: 'ملف النسخة الاحتياطية تالف. لم تتغير خطتك.', sfOld: 'تغيّرت خطتك في هذه الأثناء. يرجى أن تطلب مني مرة أخرى.' });
 Object.assign(STR.tl, { sfNoPhone: 'Makikita ng lahat ang pangalang ito. Pakialis ang numero ng telepono.', sfNeedPhone: 'Pakilagay ang numero ng telepono.', sfLong: '{what}: sobra ng {n} letra. Pakiiklian para walang mawala.', sfQrCut: 'Hindi kasya ang lahat sa code. Naputol: {list}. Iklian ito, o ipakita mismo ang card.', sfMiss: 'Hindi pa minarkahang tapos', sfNoMedAdd: 'Hindi ako kailanman nagdadagdag ng gamot. Ikaw ang magdagdag: Plano ko, tapos Magdagdag ng paalala.', sfYear: 'Walang taon sa sulat. Pakitingnan ang petsa.', sfDay: '{date}: {n} ang nakaplano.', sfDayNone: '{date}: walang nakaplano.', sfPlanOf: 'Plano: {date}', sfExOld: 'Nagbago ang teksto ng sulat. Pindutin ulit ang paliwanag.', sfFs: 'Burahin din ang Family Support', sfFsS: 'Hiwalay na nakatago sa device na ito ang mga bata, tala, layunin at routine nito.', sfFsFail: 'Hindi mabura ang Family Support. Walang nabura. Pakisubukan ulit.', sfAiOff: 'Naka-off ang AI, kaya huminto ang gawaing ito. Wala nang ipinadala pa.', sfPhoto: 'Kasamang ipinapadala ang numero ng telepono na nakasulat sa larawan o PDF. Para itago ito, i-paste ang teksto.', sfBackup: 'Sira ang backup na ito. Hindi nabago ang plano mo.', sfOld: 'Nagbago na ang plano mo. Pakitanong ulit sa akin.' });
 Object.assign(STR.hi, { sfNoPhone: 'यह नाम सबको दिखता है। कृपया फ़ोन नंबर हटा दें।', sfNeedPhone: 'कृपया फ़ोन नंबर लिखें।', sfLong: '{what}: {n} अक्षर ज़्यादा हैं। कृपया छोटा करें, ताकि कुछ छूटे नहीं।', sfQrCut: 'कोड में सब कुछ नहीं आ सकता। छोटा किया गया: {list}। इसे छोटा करें, या कार्ड ही दिखाएँ।', sfMiss: 'पूरा हुआ चिह्नित नहीं है', sfNoMedAdd: 'मैं दवा कभी नहीं जोड़ता। कृपया खुद जोड़ें: मेरी योजना, फिर रिमाइंडर जोड़ें।', sfYear: 'पत्र में साल नहीं लिखा है। कृपया तारीख़ जाँचें।', sfDay: '{date}: {n} तय हैं।', sfDayNone: '{date}: कुछ तय नहीं है।', sfPlanOf: 'योजना: {date}', sfExOld: 'पत्र का पाठ बदल गया है। समझाने का बटन फिर दबाएँ।', sfFs: 'Family Support भी मिटाएँ', sfFsS: 'इसके बच्चे, नोट, लक्ष्य और दिनचर्या इस डिवाइस पर अलग रखे जाते हैं।', sfFsFail: 'Family Support नहीं मिट सका। कुछ भी नहीं मिटाया गया। कृपया फिर कोशिश करें।', sfAiOff: 'AI बंद है, इसलिए यह काम रुक गया। आगे कुछ नहीं भेजा गया।', sfPhoto: 'फ़ोटो या PDF पर छपा फ़ोन नंबर उसके साथ जाता है। छिपाने के लिए पाठ पेस्ट करें।', sfBackup: 'यह बैकअप ख़राब है। आपकी योजना नहीं बदली।', sfOld: 'इस बीच आपकी योजना बदल गई। कृपया मुझसे फिर पूछें।' });
@@ -10070,18 +10135,24 @@ const Undo = {
     this.MAPS.forEach(k => new Set([...Object.keys(b[k]), ...Object.keys(a[k])]).forEach(id => { const f = {}; ch(f, b[k], a[k], id); if (f[id]) ops.push({ k, id, ...f[id] }); }));
     return ops;
   },
-  /** takes the agent's changes back. A field, or a new item, that the family changed afterwards stays as the family left it. */
+  /** takes the agent's changes back. A field, or a new item, that the family changed, moved or marked afterwards stays as the family left it. Returns the names of what stayed. */
   revert(ops) {
-    const st = State.get(); const back = (o, p, c) => { if (!sameJSON(o[p], c.now)) return; if ('was' in c) o[p] = c.was; else delete o[p]; };
-    P2.arr(ops).slice().reverse().forEach(c => {
-      if (this.MAPS.includes(c.k)) { back(st[c.k], c.id, c); return; }
+    const st = State.get(), list = P2.arr(ops).slice().reverse(), kept = new Set(), keep = x => { if (x) kept.add(P2.str(x.name || (x.status ? Benefits.title(x) : x.title), 60)); };
+    const back = (o, p, c, x) => { if (!sameJSON(o[p], c.now)) { if (!sameJSON(o[p], c.was)) keep(x); return; } if ('was' in c) o[p] = c.was; else delete o[p]; };
+    const mine = id => list.some(c => c.k === 'status' && c.id === id && 'now' in c && c.now === st.status[id]);   // the agent's own mark
+    const one = c => {
+      if (this.MAPS.includes(c.k)) { const r = st.reminders.find(o => o.id === c.id.split('|')[0]); if (c.k === 'moves' && st.status[c.id] && !mine(c.id)) return keep(r); back(st[c.k], c.id, c, r); return; }   // moved by the agent, then marked by the family: it stays on that day
       const x = st[c.k].find(o => o.id === c.id); if (!x) return;
-      if (c.f) { Object.entries(c.f).forEach(([p, v]) => back(x, p, v)); return; }
-      if (!Object.keys(c.add).every(p => sameJSON(x[p], c.add[p]))) return;
-      st[c.k] = st[c.k].filter(o => o !== x); if (c.k === 'reminders') this.MAPS.forEach(k => Object.keys(st[k]).forEach(o => { if (o.startsWith(c.id + '|')) delete st[k][o]; }));
-    });
-    State.save(); Notify.schedule();
+      if (c.f) { Object.entries(c.f).forEach(([p, v]) => back(x, p, v, x)); return; }
+      if (!Object.keys({ ...x, ...c.add }).every(p => sameJSON(x[p], c.add[p]) || !x[p] && !c.add[p])) return keep(x);
+      if (c.k === 'reminders' && this.MAPS.some(k => Object.keys(st[k]).some(o => o.startsWith(c.id + '|')))) return keep(x);   // the agent's own marks and moves are gone already: these are the family's
+      if (x.way && list.some(d => d.k === 'reminders' && d.add && !d.add.way && d.add.date === x.date && st.reminders.some(r => r.id === d.id))) return;   // the visit stays, so its "Time to go" stays too
+      st[c.k] = st[c.k].filter(o => o !== x);
+    };
+    list.filter(c => !c.add?.way).forEach(one); list.filter(c => c.add?.way).forEach(one);
+    State.save(); Notify.schedule(); return [...kept];
   },
+  said(kept, all) { return kept?.length ? t('sfKept', { list: kept.join(', ') }) : t(all); },
 };
 
 /* The Kokoro voice (about 90 MB, up to version 4.4.3) froze phones. It is gone: give its space back. */
@@ -11484,12 +11555,13 @@ Act['ez-msg'] = () => Chat.ask(t('mgSugg'));
   const brief = q('#brief'); if (Easy.sub === 'needs' && !n && !brief) { Easy.sub = ''; Overlays.drop('ez'); }
   const miss = missed.length ? `<div class="ezlist">${missed.map(o => `<button class="ezrow" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(todayKey())}"><span class="ezi ${KIND_CLASS[o.r.kind] || ''}">${ICON[KIND_ICON[o.r.kind]]}</span><span class="ezt"><b dir="auto">${h(o.r.title)}</b><span>${h(t('ezMissed', { time: fmtTime(o.time) }))}</span></span><span class="chev">${ICON.chev}</span></button>`).join('')}</div>${(() => { const f = Agent.status === 'online' && missed.find(o => o.r.kind !== 'medicine'); return f ? `<button class="btn block primary fixbtn" data-act="fix-missed" data-occ="${h(f.occ)}">${Easy.I.job}<span>${h(t('fixIt'))}</span></button>` : ''; })()}` : '';
   // One simple view for every age: hello, the next thing big, the times of today, and the emergency card.
-  const nx = Sched.next(), mins = nx ? (toMin(nx.time) ?? 0) - nowMin() : 0, left = occ.filter(o => !o.status && !Sched.isMissed(o) && o.occ !== nx?.occ), over = occ.length > 0 && !nx && !missed.length;
+  const nx = Sched.next(), mins = nx ? (toMin(nx.time) ?? 0) - nowMin() : 0, left = occ.filter(o => !o.status && !Sched.isMissed(o) && o.occ !== nx?.occ), over = occ.length > 0 && occ.every(o => o.status), late = !nx && missed.find(o => o.r.kind === 'medicine');   // "All done" only when nothing is open
   const hello = `<div class="tdhello"><p>${h(State.get().user.name ? t('hiName', { name: State.get().user.name }) : t('hiThere'))}</p><h1 dir="auto">${h(State.get().user.role !== 'self' && State.get().person.name ? t('dayOf', { name: State.get().person.name }) : t('yourDay'))}</h1><p>${h(new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>`;
   const next = nx ? `<section class="tdcard tdnext" aria-label="${h(t('next'))}"><p>${h(t('next'))} · ${h(mins <= 0 ? t('now') : t('inTime', { t: fmtDur(mins) }))}</p><h2 dir="auto">${h(nx.r.title)}</h2><p>${h(fmtTime(nx.time))}${nx.r.who ? ` · <bdi>${h(nx.r.who)}</bdi>` : ''}</p><button class="btn primary" data-act="occ-done" data-occ="${h(nx.occ)}" aria-label="${h(t('markDone'))}: ${h(nx.r.title)}">${ICON.check}<span>${h(t('markDone'))}</span></button></section>`
+    : late ? `<section class="tdcard tdnext" aria-label="${h(t('sfMiss'))}"><p>${h(t('sfMiss'))}</p><h2 dir="auto">${h(late.r.title)}</h2><p>${h(fmtTime(late.time))}${late.r.who ? ` · <bdi>${h(late.r.who)}</bdi>` : ''}</p><p class="small">${h(t('brMedNote'))}</p><button class="btn primary" data-act="occ-done" data-occ="${h(late.occ)}" aria-label="${h(t('markDone'))}: ${h(late.r.title)}">${ICON.check}<span>${h(t('markDone'))}</span></button></section>`
     : `<section class="tdcard tdnext"><h2>${h(over ? t('allDoneToday') : occ.length ? t('ezPlanN', { a: done, b: occ.length }) : t('ezPlanNone'))}</h2><button class="btn" data-act="new-reminder" data-date="${h(todayKey())}">${ICON.plus}<span>${h(t('qRemind'))}</span></button></section>`;
   // what comes first: anything late, then what is still to come, then what is done. Three lines are enough (the next thing is already on top); the plan has them all.
-  const lines = [...missed, ...left, ...occ.filter(o => o.status)].slice(0, 3).sort((x, y) => (toMin(x.time) ?? 0) - (toMin(y.time) ?? 0));
+  const lines = [...missed.filter(o => o.r.kind === 'medicine'), ...missed.filter(o => o.r.kind !== 'medicine'), ...left, ...occ.filter(o => o.status)].slice(0, 3).sort((x, y) => (toMin(x.time) ?? 0) - (toMin(y.time) ?? 0));
   const line = o => { const late = Sched.isMissed(o), k = o.status === 'done' ? 'done' : o.status === 'skipped' ? 'skipped' : late ? 'missed' : ''; return `<button class="tdline ${k}" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(todayKey())}"><time>${h(fmtTime(o.time))}</time><b dir="auto">${h(o.r.title)}</b>${k ? `<span class="tdst">${k === 'done' ? ICON.check : ''}<i>${h(t(k))}</i></span>` : ''}</button>`; };
   const go = (sub, icon, title, note, cls = '') => `<button class="tdline ${cls}" data-act="ez-open" data-sub="${sub}">${icon}<b>${h(title)}</b><span>${h(note)}</span>${ICON.chev}</button>`;
   const list = `<section class="tdcard tdlist">${lines.map(line).join('')}${go('plan', ICON.appointment, t('ezPlan'), occ.length ? t('ezPlanN', { a: done, b: occ.length }) : '')}${n ? go('needs', ICON.bell, t('ezNeedT'), t('ezNeedS', { n }), 'need') : brief ? go('needs', ICON.bell, t('brOpen'), '') : ''}</section>`;
@@ -12381,7 +12453,7 @@ const Day = {
   html(m) {
     if (!isKey(m.day)) return ''; const l = Sched.on(m.day).slice(0, 8); if (!l.length) return ''; const open = m.day >= todayKey() && !window.Lock?.on;
     return `<div class="dyl">${l.map(o => { const off = o.status === 'skipped', done = o.status === 'done', med = o.r.kind === 'medicine', B = (act, label, cls = '') => `<button class="btn sm ${cls}" data-act="${act}" data-occ="${h(o.occ)}" aria-label="${h(act === 'day-off' ? t('dyX', { title: o.r.title, time: fmtTime(o.time) }) : label + ': ' + o.r.title)}">${h(label)}</button>`;
-      return `<div class="dyr ${off ? 'off' : ''}"><button class="dyt" data-act="occ-open" data-occ="${h(o.occ)}"><i class="ic ${KIND_CLASS[o.r.kind]}" aria-hidden="true">${ICON[KIND_ICON[o.r.kind]]}</i><span><b><bdi>${h(o.r.title)}</bdi></b><small>${h(off ? t('dyOff') : done ? t('done') : fmtTime(o.time))}</small></span></button>${!open || done || med && !off ? '' : off ? B('day-on', t('undo')) : B('day-off', t('cancel'))}</div>`; }).join('')}</div>`;
+      return `<div class="dyr ${off ? 'off' : ''}"><button class="dyt" data-act="occ-open" data-occ="${h(o.occ)}" data-day="${h(m.day)}"><i class="ic ${KIND_CLASS[o.r.kind]}" aria-hidden="true">${ICON[KIND_ICON[o.r.kind]]}</i><span><b><bdi>${h(o.r.title)}</bdi></b><small>${h(off ? t('dyOff') : done ? t('done') : fmtTime(o.time))}</small></span></button>${!open || done || med && !off ? '' : off ? B('day-on', t('undo')) : B('day-off', t('cancel'))}</div>`; }).join('')}</div>`;
   },
   set(el, v) { const occ = el.dataset.occ; Sched.setStatus(occ, v); UI.render(); Notify.schedule(); buzz(20); setTimeout(() => $(`.dyr [data-act=day-${v ? 'on' : 'off'}][data-occ="${CSS.escape(occ)}"]`)?.focus({ preventScroll: true }), 30); },
 };
@@ -13152,7 +13224,7 @@ const Task = {
       .map(({ e, i }) => { const [a, b] = this.line(e); return `<li data-i="${i}">${e.k === 'no' ? this.off : this.ok}<span><b dir="auto">${h(a)}</b>${b ? `<span dir="auto">${h(b)}</span>` : ''}</span></li>`; }).join('');
   },
   /** another thing within an hour of the one that has to move */
-  near(o) { const a = toMin(o.time) ?? 0; return Sched.on(o.date).filter(x => x.occ !== o.occ && x.r.id !== o.r.id && x.r.kind !== 'medicine' && Math.abs((toMin(x.time) ?? 0) - a) <= 60).sort((x, y) => Math.abs(toMin(x.time) - a) - Math.abs(toMin(y.time) - a))[0] || null; },
+  near(o) { const a = toMin(o.time) ?? 0; return Sched.on(o.date).filter(x => x.occ !== o.occ && x.r.id !== o.r.id && x.r.kind !== 'medicine' && x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - a) <= 60).sort((x, y) => Math.abs(toMin(x.time) - a) - Math.abs(toMin(y.time) - a))[0] || null; },
   /** the question the agent waits with: { text, two } */
   ask(m) {
     const cl = m?.status === 'waiting' && m.cur?.calls.find(x => x.result == null); if (!cl) return null; const i = cl.input || {};
@@ -13163,16 +13235,18 @@ const Task = {
     if (cl.name === 'save_place') return { text: t('gtQPlace', { name: P2.str(i.name, 80) }), why: i.why };
     return { text: Mission.ask(cl), why: i.why };
   },
+  /** the plan changed after she asked: said in one line, above the new question */
+  again(m) { return m?.status === 'waiting' && m.cur?.calls.find(x => x.result == null)?.again || 0; },
   askHTML(m) {
     const q = this.ask(m); if (!q) return '';
-    return `${q.two ? `<p class="gtclash">${h(t('gtClose'))}</p><div class="gttwo">${q.two.map(([a, b]) => `<div><b dir="auto">${h(a)}</b><span>${h(b)}</span></div>`).join('')}</div>` : q.why ? `<p class="gtwhy" dir="auto">${h(P2.str(q.why, 160))}</p>` : ''}<p class="gtq" dir="auto">${h(q.text)}</p>${this.yn('ms-yes', 'ms-no', m.id)}`;
+    return `${this.again(m) ? `<p class="gtwhy">${h(t('sfAgain'))}</p>` : ''}${q.two ? `<p class="gtclash">${h(t('gtClose'))}</p><div class="gttwo">${q.two.map(([a, b]) => `<div><b dir="auto">${h(a)}</b><span>${h(b)}</span></div>`).join('')}</div>` : q.why ? `<p class="gtwhy" dir="auto">${h(P2.str(q.why, 160))}</p>` : ''}<p class="gtq" dir="auto">${h(q.text)}</p>${this.yn('ms-yes', 'ms-no', m.id)}`;
   },
   work() {
     const m = this.m(); if (!m) return ''; const lk = (a, x) => `<button data-act="${a}" data-id="${h(m.id)}">${h(x)}</button>`;
     if (m.status === 'waiting') return `<div class="gtpan" role="group" aria-label="${h(t('gtOne'))}">${this.askHTML(m)}</div>`;
     if (m.status === 'running') return `<div class="gtpan"><ol class="gtst">${this.steps(m)}<li class="now"><i></i><span><b>${h(t('gtNext'))}</b></span></li></ol></div><div class="gtlk">${lk('ms-stop', t('msStop'))}</div>`;
     const f = m.final, d = (m.drafts || []).length, todo = f ? f.todo.filter(x => !x.done) : [], acts = m.undone ? '' : this.steps(m, true), under = Mission.canUndo(m) ? lk('ms-undo', t('undo')) : '';
-    const say = m.undone ? t('msUndone') : m.status === 'error' ? m.err || t('msFail') : !acts ? f?.message || t('gtKept') : '';
+    const say = m.undone ? Undo.said(m.kept, 'msUndone') : m.status === 'error' ? m.err || t('msFail') : !acts ? f?.message || t('gtKept') : '';
     return `<div class="gtpan">${say ? `<p class="gtsum" dir="auto">${h(say)}</p>` : `<ol class="gtst">${acts}</ol>`}${todo.length && !m.undone ? `<button class="gtfx tap" data-act="gt-why" data-id="${h(m.id)}">${this.svg('bag')}<span><b dir="auto">${h(todo[0].text)}</b><span>${h(t('gtTodo'))}${todo.length > 1 ? ' · +' + (todo.length - 1) : ''}</span></span>${ICON.chev}</button>` : ''}${m.status === 'error' ? `<div class="gtyn one"><button class="yes" data-act="gt-again" data-id="${h(m.id)}">${h(t('gtAgain'))}</button></div>` : d && !m.undone ? `<div class="gtyn one"><button class="yes" data-act="gt-why" data-id="${h(m.id)}">${h(t('gtMsg'))}</button></div>` : ''}</div><div class="gtlk">${lk('gt-why', t('gtWhy'))}${under}</div>`;
   },
   /** draws the view. While a job runs only the new steps are added, so each one appears once, calmly after the other. */
@@ -13189,7 +13263,7 @@ const Task = {
   /** words for the voice */
   say() {
     const m = this.step === 'work' ? this.m() : null; const q = this.ask(m);
-    if (q) return `${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
+    if (q) return `${this.again(m) ? t('sfAgain') + ' ' : ''}${q.two ? t('gtClose') + ': ' + q.two.map(x => x.join(', ')).join('; ') + '. ' : ''}${q.text}`;
     if (m?.status === 'done') return `${t('gtDone')} ${m.final?.message || ''}`.trim();
     if (this.step === 'found') { const f = this.facts().slice(0, 3).map(x => x.slice(1).filter(Boolean).join(', ')); return [this.title(), ...(f.length ? f : [this.ex.summary]), $('#gtView .gtq')?.textContent].filter(Boolean).join('. '); }
     if (this.step === 'list') return `${this.title()} ${[t('gtLetter'), t('gtVisit'), t('gtWeek')].join(', ')}.`;
@@ -13214,7 +13288,7 @@ const Task = {
       const put = text ? { text: text.slice(0, 20000) } : pdf ? { pdf: { data: await P2.b64(file) } } : { image: { media_type: 'image/jpeg', data: (await Reader.shrink(file, 1600)).toDataURL('image/jpeg', .82).split(',')[1] } };
       const r = await Agent.call({ task: 'explain_letter', context: Agent.context('lite'), ...put }); if (run !== this.run || this.step !== 'read') return;
       const ex = Docs.cleanExplain(r); if (!ex) throw new Error('empty');
-      ex.session = this.session(r.session); this.src.text = text || P2.str(r.text, 20000) || ex.summary; this.src.title = P2.str(r.title, 80); this.ex = ex; this.old = this.before(ex.session);
+      ex.session = this.session(r.session); this.src.text = text || P2.str(r.text, 20000) || ex.summary; this.src.title = P2.str(r.title, 80); this.ex = ex; this.old = this.before(ex.session); this.oldSig = Mission.sig(this.old);
       Himma.task('found'); this.tell();
     } catch (e) { if (run !== this.run || this.step !== 'read') return; console.warn('letter failed', e); this.src.err = e.limit ? e.message : e.status === 429 ? t('aiBusy') : t('explainFail'); Himma.task('bad'); }
   },
@@ -13227,8 +13301,9 @@ const Task = {
   },
   accept() {
     const x = this.src, old = this.old, s = this.ex?.session; if (this.step !== 'found' || !x?.text) return;
+    if (old && Mission.sig(State.get().reminders.find(r => r.id === old.id && r.active !== false)) !== this.oldSig) { this.old = this.before(s); this.oldSig = Mission.sig(this.old); UI.toast(t('sfAgain'), 5000); Himma.task('found'); return false; }   // not the days that were shown: ask again
     const ask = t('gtGLetter'), goal = `${ask}${old ? '\n' + t('gtOk', { title: old.title, when: Mission.rwhen(old) }) : ''}\n\nLETTER "${x.title || t('gtLetter')}":\n${x.text.slice(0, 6000)}`;
-    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], from: s.start } : null);
+    Mission.start(goal, `${t('gtLetter')}${x.title ? ': ' + x.title : ''}`, old ? { okStop: [old.id], okSig: this.oldSig, from: s.start } : null);
   },
   visit(text) { text = P2.str(text, 160).trim(); if (text.length < 3) { $('#gtWhere')?.focus(); return; } Mission.start(t('gtGVisit', { text }), `${t('gtVisit')}: ${text}`); },
   week() { Mission.start(t('gtGWeek'), t('gtWeek')); },
@@ -13240,7 +13315,7 @@ const Task = {
   hear(text, voice) {
     const s = String(text || '').trim(), m = this.step === 'work' ? this.m() : null, yn = HimmaActions.reply(s), on = r => { if (voice && !window.Hands?.on && !Quiet.on && r) Speech.himma(r); return { himma: r }; };
     if (m?.status === 'waiting') { if (!yn) return on(this.ask(m).text); Mission.answer(m.id, yn === 'yes'); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
-    if (this.step === 'found' && yn) { if (yn === 'yes') this.accept(); else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
+    if (this.step === 'found' && yn) { if (yn === 'yes') { if (this.accept() === false) return on(`${t('sfAgain')} ${$('#gtView .gtq')?.textContent || ''}`.trim()); } else Act['gt-no'](); return { himma: t(yn === 'yes' ? 'gtWork' : 'gtKept') }; }
     if (Agent.status !== 'online') return null;
     const k = Object.keys(this.WORDS).find(x => this.WORDS[x].test(s));
     if (this.step === 'visit' && !yn && k !== 'letter' && k !== 'week') { this.visit(s); return { himma: t('gtWork') }; }
@@ -13259,7 +13334,7 @@ document.addEventListener('submit', e => { if (e.target.closest('.gtform')) e.pr
 Act['gt-yes'] = () => { Speech.stop(); Task.accept(); }; Act['gt-no'] = () => { Speech.stop(); Himma.task(''); UI.toast(t('gtKept')); };
 Act['gt-all'] = () => { const x = Task.src; if (x) { Speech.stop(); Docs.result({ title: x.title || '', text: x.text, explain: Task.ex }); } };
 Act['gt-why'] = el => { Speech.stop(); Mission.sheet(el.dataset.id); };
-Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, from: m.from } : null); };
+Act['gt-again'] = el => { const m = Mission.get(el.dataset.id); if (m) Mission.start(m.goal, m.ask, m.okStop ? { okStop: m.okStop, okSig: m.okSig, from: m.from } : null); };
 Act['ms-new'] = () => Himma.task('list');
 Mission.newSheet = () => Himma.task('list');
 
@@ -13268,7 +13343,7 @@ Mission.sheet = Mission.open; Mission.open = function (id) { const m = this.get(
 { const _p = Mission.paint; Mission.paint = function (id) {
   _p.apply(this, arguments); const m = this.get(id); if (!m || m.mode !== 'goal') return;
   if (Task.step === 'work' && Task.id === id && UI.tab === 'ask' && Himma.front) Himma.render();
-  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) : ''}`; if (Task.told === key || m.status === 'running' || m.undone) return; Task.told = key;
+  const key = `${id}|${m.status}|${m.trail.length}|${m.status === 'waiting' ? m.cur.calls.findIndex(x => x.result == null) + '.' + Task.again(m) : ''}`; if (Task.told === key || m.status === 'running' || m.undone) return; Task.told = key;
   if (!['waiting', 'done'].includes(m.status)) { if (window.Hands?.on && Task.id === id) Hands.stop(); return; }
   if (Task.seen(id)) Task.tell(); else if (m.status === 'done' && State.get().onboarded && !UI.sheetOpen) UI.toast(t('gtReady'), 5000, { label: t('msOpen'), fn: () => this.open(id) });
 };
@@ -14936,7 +15011,7 @@ HimmaNative.onCalendar = ok => Cal.answer(ok === true);
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (locked !== true && Cal.on()) { Cal.load(true); if (UI.tab === 'today' && !Easy.sub && !UI.sheetOpen) UI.render(); } return x; }; }
 { const _t = UI.renderToday; UI.renderToday = function () { const r = _t.apply(this, arguments); if (!Cal.on() || Easy.sub) return r; const l = $('#s-today .tdlist'), x = l && Cal.lines(); if (x) { const p = l.querySelector('[data-act=ez-open]'); if (p) p.insertAdjacentHTML('beforebegin', x); else l.insertAdjacentHTML('beforeend', x); } return r; }; }
 { const _c = Agent.context; Agent.context = function (kind = 'full') { const c = _c.apply(this, arguments); if (kind === 'full' && Cal.on() && Array.isArray(c.upcoming)) { const l = Cal.ahead(Cal.DAYS); if (l.length) { c.upcoming = [...c.upcoming, ...l].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)); c.upcoming_note = Cal.NOTE; } } return c; }; }
-{ const _s = Sched.suggest; Sched.suggest = function (o) { const r = _s.apply(this, arguments); if (!Cal.on() || !Cal.hits(r.date, toMin(r.time) ?? 0)) return r; for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i), m = toMin(o.time) ?? 0; if (!Cal.hits(k, m) && !this.on(k).some(x => Math.abs((toMin(x.time) ?? 0) - m) < 60)) return { date: k, time: o.time }; } return r; }; }
+{ const _s = Sched.suggest; Sched.suggest = function (o) { const r = _s.apply(this, arguments); if (!Cal.on() || !Cal.hits(r.date, toMin(r.time) ?? 0)) return r; for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i), m = toMin(o.time) ?? 0; if (!Cal.hits(k, m) && !this.on(k).some(x => x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - m) < 60)) return { date: k, time: o.time }; } return r; }; }
 { const _x = Mission.exec; Mission.exec = async function (m, cl) {
   const r = await _x.apply(this, arguments); if (!Cal.on() || typeof r !== 'string' || !['get_schedule', 'find_free_time'].includes(cl.name)) return r; let j; try { j = JSON.parse(r); } catch (e) { return r; } const i = cl.input || {};
   if (cl.name === 'get_schedule' && Array.isArray(j.items)) {
@@ -14946,7 +15021,7 @@ HimmaNative.onCalendar = ok => Cal.answer(ok === true);
   }
   if (cl.name === 'find_free_time' && isKey(j.date) && Array.isArray(j.free)) {
     Cal.load(); const b = Cal.busy(j.date); if (!b.length) return r;
-    const e0 = toMin(P2.time(i.earliest) || '08:00'), e1 = toMin(P2.time(i.latest) || '20:00'), rem = Sched.on(j.date).map(o => toMin(o.time) ?? 0), free = [];
+    const e0 = toMin(P2.time(i.earliest) || '08:00'), e1 = toMin(P2.time(i.latest) || '20:00'), rem = Sched.on(j.date).filter(o => o.status !== 'skipped').map(o => toMin(o.time) ?? 0), free = [];
     for (let x = e0; x <= e1; x += 30) if (!(j.date === todayKey() && x < nowMin() + 30) && rem.every(y => Math.abs(y - x) >= 60) && !Cal.hits(j.date, x)) free.push(`${pad(Math.floor(x / 60))}:${pad(x % 60)}`);
     j.free = free.length > 8 ? free.filter((_, k) => k % Math.ceil(free.length / 8) === 0) : free; j.busy = [...P2.arr(j.busy), ...b.slice(0, 15)].sort((a, c) => a.time.localeCompare(c.time)); j.note = Cal.NOTE; return JSON.stringify(j).slice(0, 3800);
   }

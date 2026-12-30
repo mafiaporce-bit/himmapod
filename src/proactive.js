@@ -64,7 +64,7 @@ const Pro = {
       const b = a.id && st.benefits.find(x => x.id === a.id); const guide = b && b.key && typeof Guide !== 'undefined' && Guide.find(b.key);
       add(a.n < 0 ? t('brRenewPast', { title: a.title }) : a.n === 0 ? t('brRenewToday', { title: a.title }) : t('brRenew', { title: a.title, n: a.n }), { warn: true, btn: guide ? { act: 'guide-open', label: t('brHow'), key: b.key } : a.id ? { act: 'edit-benefit', label: t('brEdit'), id: a.id } : null });
     });
-    const tm = Sched.on(addDays(tk, 1)).find(o => o.r.kind === 'appointment' || o.r.kind === 'therapy');
+    const tm = Sched.on(addDays(tk, 1)).find(o => !o.status && (o.r.kind === 'appointment' || o.r.kind === 'therapy'));   // not a cancelled one
     if (tm) add(t('brTomorrow', { title: tm.r.title, time: fmtTime(tm.time) }), { info: true, btn: (typeof Agent !== 'undefined' && Agent.status === 'online') ? { act: 'br-visit', label: '✨ ' + t('brVisit'), occ: tm.occ, day: addDays(tk, 1) } : null });
     return { lines, speech: lines.map(l => l.text).join(' ') };
   },

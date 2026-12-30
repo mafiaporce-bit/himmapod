@@ -141,7 +141,7 @@ HimmaNative.onCalendar = ok => Cal.answer(ok === true);
 { const _r = HimmaNative.onResume; HimmaNative.onResume = function (locked) { const x = _r.apply(this, arguments); if (locked !== true && Cal.on()) { Cal.load(true); if (UI.tab === 'today' && !Easy.sub && !UI.sheetOpen) UI.render(); } return x; }; }
 { const _t = UI.renderToday; UI.renderToday = function () { const r = _t.apply(this, arguments); if (!Cal.on() || Easy.sub) return r; const l = $('#s-today .tdlist'), x = l && Cal.lines(); if (x) { const p = l.querySelector('[data-act=ez-open]'); if (p) p.insertAdjacentHTML('beforebegin', x); else l.insertAdjacentHTML('beforeend', x); } return r; }; }
 { const _c = Agent.context; Agent.context = function (kind = 'full') { const c = _c.apply(this, arguments); if (kind === 'full' && Cal.on() && Array.isArray(c.upcoming)) { const l = Cal.ahead(Cal.DAYS); if (l.length) { c.upcoming = [...c.upcoming, ...l].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)); c.upcoming_note = Cal.NOTE; } } return c; }; }
-{ const _s = Sched.suggest; Sched.suggest = function (o) { const r = _s.apply(this, arguments); if (!Cal.on() || !Cal.hits(r.date, toMin(r.time) ?? 0)) return r; for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i), m = toMin(o.time) ?? 0; if (!Cal.hits(k, m) && !this.on(k).some(x => Math.abs((toMin(x.time) ?? 0) - m) < 60)) return { date: k, time: o.time }; } return r; }; }
+{ const _s = Sched.suggest; Sched.suggest = function (o) { const r = _s.apply(this, arguments); if (!Cal.on() || !Cal.hits(r.date, toMin(r.time) ?? 0)) return r; for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i), m = toMin(o.time) ?? 0; if (!Cal.hits(k, m) && !this.on(k).some(x => x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - m) < 60)) return { date: k, time: o.time }; } return r; }; }
 { const _x = Mission.exec; Mission.exec = async function (m, cl) {
   const r = await _x.apply(this, arguments); if (!Cal.on() || typeof r !== 'string' || !['get_schedule', 'find_free_time'].includes(cl.name)) return r; let j; try { j = JSON.parse(r); } catch (e) { return r; } const i = cl.input || {};
   if (cl.name === 'get_schedule' && Array.isArray(j.items)) {
@@ -151,7 +151,7 @@ HimmaNative.onCalendar = ok => Cal.answer(ok === true);
   }
   if (cl.name === 'find_free_time' && isKey(j.date) && Array.isArray(j.free)) {
     Cal.load(); const b = Cal.busy(j.date); if (!b.length) return r;
-    const e0 = toMin(P2.time(i.earliest) || '08:00'), e1 = toMin(P2.time(i.latest) || '20:00'), rem = Sched.on(j.date).map(o => toMin(o.time) ?? 0), free = [];
+    const e0 = toMin(P2.time(i.earliest) || '08:00'), e1 = toMin(P2.time(i.latest) || '20:00'), rem = Sched.on(j.date).filter(o => o.status !== 'skipped').map(o => toMin(o.time) ?? 0), free = [];
     for (let x = e0; x <= e1; x += 30) if (!(j.date === todayKey() && x < nowMin() + 30) && rem.every(y => Math.abs(y - x) >= 60) && !Cal.hits(j.date, x)) free.push(`${pad(Math.floor(x / 60))}:${pad(x % 60)}`);
     j.free = free.length > 8 ? free.filter((_, k) => k % Math.ceil(free.length / 8) === 0) : free; j.busy = [...P2.arr(j.busy), ...b.slice(0, 15)].sort((a, c) => a.time.localeCompare(c.time)); j.note = Cal.NOTE; return JSON.stringify(j).slice(0, 3800);
   }

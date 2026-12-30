@@ -75,11 +75,11 @@ const Mission = {
   /* ---------- names and times, said the way the family says them ---------- */
   safe(r) { return r.kind === 'medicine' ? 'Medicine' : r.title; },   // what the AI may see
   when(date, time) { return `${fmtDate(date, { abs: true })} · ${fmtTime(time)}`; },
-  rwhen(r) { return r.once ? this.when(r.date, r.time) : `${t('msEvery', { days: (r.days || []).map(d => t('days')[d]).join(' ') })} · ${fmtTime(r.time)}`; },
+  rwhen(r) { const mv = State.get().moves[`${r.id}|${r.date}`]; return r.once ? this.when((mv || r).date, (mv || r).time) : `${t('msEvery', { days: (r.days || []).map(d => t('days')[d]).join(' ') })} · ${fmtTime(r.time)}`; },
   occAt(occ) { const o = Actions.occ(occ); if (!o) return null; const st = State.get(); const date = (st.moves[o.occ] || {}).date || String(occ).split('|')[1]; return { ...o, date }; },
   benefitWhat(inp) { return [inp.status && ['todo', 'applied', 'active', 'na'].includes(inp.status) ? t('st_' + inp.status) : '', isKey(inp.expiry) ? `${t('expiry')}: ${fmtDate(inp.expiry, { abs: true, year: true })}` : ''].filter(Boolean).join(' · ') || '—'; },
   benefitOf(inp) { const st = State.get(); const title = P2.str(inp.title, 80); return (BENEFIT_KEYS.includes(inp.key) && st.benefits.find(x => x.key === inp.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase())) || null; },
-  addWhen(inp) { const days = P2.arr(inp.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6); const time = P2.time(inp.time) || '09:00'; return days.length ? `${t('msEvery', { days: [...new Set(days)].sort().map(d => t('days')[d]).join(' ') })} · ${fmtTime(time)}` : isKey(inp.date) ? this.when(inp.date, time) : fmtTime(time); },
+  addWhen(inp) { const days = P2.arr(inp.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6); const time = P2.time(inp.time) || (inp.kind === 'renewal' ? '09:00' : ''); return days.length ? `${t('msEvery', { days: [...new Set(days)].sort().map(d => t('days')[d]).join(' ') })} · ${fmtTime(time)}` : isKey(inp.date) ? this.when(inp.date, time) : fmtTime(time); },
   /** a short line for the approval card */
   ask(cl) {
     const i = cl.input || {};
@@ -91,7 +91,11 @@ const Mission = {
     return cl.name;
   },
   /** a stop that the person already agreed to, by name, when the letter was read (Task.accept) is not asked twice */
-  needsOk(m, name, cl) { if (name === 'stop_reminder' && m.mode === 'goal' && P2.arr(m.okStop).includes(String(cl?.input?.occ || '').split('|')[0])) return false; return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
+  needsOk(m, name, cl) { if (name === 'stop_reminder' && m.mode === 'goal' && P2.arr(m.okStop).includes(String(cl?.input?.occ || '').split('|')[0]) && m.okSig === this.sig(this.occAt(cl.input.occ)?.r)) return false; return this.ALWAYS_ASK.includes(name) || (m.mode === 'checkin' && name !== 'draft_message' && this.WRITE.includes(name)); },
+  /** what a person saw of a regular reminder when they agreed to stop it */
+  sig(r) { return r ? JSON.stringify([r.title, r.kind, r.time, (r.days || []).join(), r.until || '']) : ''; },
+  /** what the question of the agent is about, as it is now. A yes counts only while this stays the same. */
+  seal(cl) { const i = cl.input || {}; if (cl.name === 'set_benefit') { const b = this.benefitOf(i); return b ? JSON.stringify([b.id, Benefits.title(b), b.status, b.expiry || '']) : '-'; } const o = ['move_reminder', 'stop_reminder'].includes(cl.name) && this.occAt(i.occ); return o ? Actions.seal(o) : '-'; },
   /** x = the same step in short, for the live steps on the Ask page: { n: tool, title, when, to } */
   log(m, k, text, why, x) { m.log.push({ k, text: P2.str(text, 300), why: P2.str(why, 200), ...(x ? { x } : {}) }); if (m.log.length > 60) m.log.splice(0, m.log.length - 60); },
 
@@ -111,11 +115,13 @@ const Mission = {
     // things that can never be done are refused before anyone is asked
     if (cl.name === 'move_reminder' || cl.name === 'stop_reminder') {
       const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-      if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
+      if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved or stopped by the agent.' }); }
     }
-    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, inp.notes)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('msNoMed')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && !P2.time(inp.time) && inp.kind !== 'renewal') { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('aNoTime')); return R({ done: false, reason: 'No time given (HH:MM). Never guess one: if it is not known, put it in family_todo.' }); }
+    if (cl.name === 'add_reminder' && Actions.isMed(inp.title, inp.kind, `${inp.notes || ''} . ${inp.who || ''}`)) { this.log(m, 'no', t('msRefused', { what: P2.str(inp.title, 90) }), t('sfNoMedAdd')); return R({ done: false, reason: 'Medicine reminders are never added by the agent. Put it in family_todo.' }); }
     if (isWrite && this.needsOk(m, cl.name, cl)) {
-      if (cl.answer == null) return { wait: true };
+      if (cl.answer == null) { cl.seal = this.seal(cl); return { wait: true }; }
+      if (cl.answer === 'yes' && cl.seal !== this.seal(cl)) { cl.answer = null; cl.seal = this.seal(cl); cl.again = (cl.again || 0) + 1; return { wait: true }; }   // changed since it was asked: ask again
       if (cl.answer === 'no') { this.log(m, 'no', t('msNoSaid', { what: this.ask(cl) }), why); return R({ done: false, reason: 'The person said no. Do not do this again; leave it or suggest another way in family_todo.' }); }
     }
     switch (cl.name) {
@@ -131,7 +137,7 @@ const Mission = {
       }
       case 'find_free_time': {
         const date = isKey(inp.date) ? inp.date : ''; if (!date || date < todayKey()) return R({ error: 'Give a date from today on, as YYYY-MM-DD.' });
-        const e0 = toMin(P2.time(inp.earliest) || '08:00'), e1 = toMin(P2.time(inp.latest) || '20:00'); const busy = Sched.on(date); const bm = busy.map(o => toMin(o.time) ?? 0); const free = [];
+        const e0 = toMin(P2.time(inp.earliest) || '08:00'), e1 = toMin(P2.time(inp.latest) || '20:00'); const busy = Sched.on(date).filter(o => o.status !== 'skipped'); const bm = busy.map(o => toMin(o.time) ?? 0); const free = [];
         for (let x = e0; x <= e1; x += 30) { if (date === todayKey() && x < nowMin() + 30) continue; if (bm.every(b => Math.abs(b - x) >= 60)) free.push(`${pad(Math.floor(x / 60))}:${pad(x % 60)}`); }
         const pick = free.length > 8 ? free.filter((_, i) => i % Math.ceil(free.length / 8) === 0) : free;
         this.log(m, 'look', t('msLook_find_free_time', { date: fmtDate(date, { abs: true }) }), why, { n: 'find_free_time' });
@@ -139,7 +145,7 @@ const Mission = {
       }
       case 'get_benefits': {
         const tk = todayKey(); this.log(m, 'look', t('msLook_get_benefits'), why, { n: 'get_benefits' });
-        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => ({ title: r.title, date: r.date || undefined })) });
+        return R({ benefits: st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined, days_left: endOf(b) ? Math.round((parseKey(b.expiry) - parseKey(tk)) / 864e5) : undefined })), renewal_reminders: st.reminders.filter(r => r.active !== false && r.kind === 'renewal').map(r => { const occ = `${r.id}|${r.date}`; return { title: r.title, date: (st.moves[occ] || r).date || undefined, status: st.status[occ] }; }) });
       }
       case 'search_places': {
         const q = P2.str(inp.query, 120); if (!q) return R({ error: 'Empty query' }); if (!st.settings.aiConsent) return R({ error: 'The AI is switched off.' }); this.log(m, 'look', t('msLook_search_places', { q }), why, { n: 'search_places' });
@@ -161,33 +167,32 @@ const Mission = {
         return R({ title: g.title, who: g.who, documents: g.docs, steps: g.steps.map(s => ({ text: s.text, official_link: s.link ? s.link.url : undefined })), note: g.note || undefined });
       }
       case 'add_reminder': {
-        const had = new Set(st.reminders.map(r => r.id)); const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes }]); const c = out.cards[0];
-        if (c && c.ok) { const start = isKey(inp.start) ? inp.start : m.from; const nr = State.get().reminders.find(r => !had.has(r.id)); if (nr && !nr.once && start && start > todayKey()) { nr.start = start; State.save(); Notify.schedule(); }   // new days begin when the letter says so
-          m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why, { n: 'add', title: P2.str(inp.title, 60), when: this.addWhen(inp) }); return R({ done: true }); }
+        const out = Actions.apply([{ type: 'add_reminder', title: inp.title, kind: inp.kind, time: inp.time, date: inp.date, days: inp.days, who: inp.who, notes: inp.notes, start: isKey(inp.start) ? inp.start : m.from }]); const c = out.cards[0];   // new days begin when the letter says so
+        if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_add', { title: P2.str(inp.title, 90), when: this.addWhen(inp) }), why, { n: 'add', title: P2.str(inp.title, 60), when: this.addWhen(inp) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : P2.str(inp.title, 90) }), why); return R({ done: false, reason: c ? c.text : 'Missing title, date or days.' });
       }
       case 'move_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-        if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
+        if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never moved by the agent.' }); }
         const from = this.when(o.date, o.time); const out = Actions.apply([{ type: 'move_reminder', occ: o.occ, date: inp.date, time: inp.time }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_move', { title: o.r.title, from, to: this.when(inp.date, P2.time(inp.time) || o.time) }), why, { n: 'move', title: P2.str(o.r.title, 60), when: this.when(inp.date, P2.time(inp.time) || o.time) }); return R({ done: true }); }
         this.log(m, 'no', t('msRefused', { what: c ? c.text : o.r.title }), why); return R({ done: false, reason: c ? c.text : 'Could not move it.' });
       }
       case 'stop_reminder': {
         const o = this.occAt(inp.occ); if (!o) { this.log(m, 'no', t('msNotFound'), why); return R({ done: false, reason: 'Unknown occ id. Call get_schedule.' }); }
-        if (o.r.kind === 'medicine') { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
+        if (Actions.med(o.r)) { this.log(m, 'no', t('msRefused', { what: t('kind_medicine') }), t('msNoMed')); return R({ done: false, reason: 'Medicine is never stopped by the agent.' }); }
         const from = isKey(inp.from) ? inp.from : m.from; if (from && from > todayKey()) o.r.until = from; else o.r.active = false; State.save();   // the old days go on until the new ones begin
         Notify.schedule(); m.changes++; this.log(m, 'act', t('msDo_stop', { title: o.r.title, when: this.rwhen(o.r) }), why, { n: 'stop', title: P2.str(o.r.title, 60), when: this.rwhen(o.r) }); return R({ done: true });
       }
       case 'set_benefit': {
         const b = this.benefitOf(inp); const what = this.benefitWhat(inp); const out = Actions.apply([{ type: 'set_benefit', key: inp.key, title: inp.title, status: inp.status, expiry: inp.expiry }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_benefit', { title: b ? Benefits.title(b) : P2.str(inp.title, 80), what }), why, { n: 'benefit', title: b ? Benefits.title(b) : P2.str(inp.title, 60), when: what }); return R({ done: true }); }
-        return R({ done: false, reason: 'Give a known key or a title.' });
+        if (c) this.log(m, 'no', t('msRefused', { what: c.text }), why); return R({ done: false, reason: c ? c.text : 'Give a known key or a title.' });
       }
       case 'save_place': {
         const out = Actions.apply([{ type: 'save_place', ...inp }]); const c = out.cards[0];
         if (c && c.ok) { m.changes++; this.log(m, 'act', t('msDo_place', { name: P2.str(inp.name, 80) }), why, { n: 'place', title: P2.str(inp.name, 60) }); return R({ done: true }); }
-        return R({ done: false, reason: 'A name is needed.' });
+        if (c) this.log(m, 'no', t('msRefused', { what: c.text }), why); return R({ done: false, reason: c ? c.text : 'A name is needed.' });
       }
       case 'draft_message': {
         const text = P2.str(inp.text, 1500); if (!text) return R({ done: false, reason: 'Empty text' }); const to = P2.str(inp.to, 60);
@@ -251,7 +256,7 @@ const Mission = {
   /** the AI was switched off: jobs that are working stop. A job that waits for a yes or no can still be answered. */
   aiOff() { this.list().forEach(m => { if (m.status === 'running') { m.status = 'stopped'; this.log(m, 'no', t('sfAiOff'), ''); this.paint(m.id); } }); },
   canUndo(m) { const has = (x) => !!(x.ops && x.ops.length && !x.undone); if (!m || !has(m) || m.status === 'running') return false; const newest = this.list().slice().reverse().find(has); return newest && newest.id === m.id; },
-  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(t('msUndone')); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
+  undo(id) { const m = this.get(id); if (!this.canUndo(m)) return; m.kept = Undo.revert(m.ops); m.undone = true; m.ops = []; this.save(); UI.toast(Undo.said(m.kept, 'msUndone'), m.kept.length ? 6000 : 2800); this.paint(id); if (UI.tab !== 'ask') UI.render(); },
   notifyWait(m, cl) { if (m.mode === 'goal' && !(UI.sheetOpen && $('#msView'))) UI.toast(t('msWaitBanner'), 5000, { label: t('msOpen'), fn: () => this.open(m.id) }); },
 
   /** start a job the person asked for */
@@ -277,7 +282,7 @@ const Mission = {
   statusHTML(m) {
     if (m.status === 'running') return `<div class="msstat run" role="status"><span class="spin"></span><span>${h(t('msWorking', { n: m.trail.length + 1 }))}</span></div>`;
     if (m.status === 'waiting') return `<div class="msstat wait" role="status">${ICON.info}<span>${h(t('msWaiting'))}</span></div>`;
-    if (m.undone) return `<div class="msstat" role="status">↺ <span>${h(t('msUndone'))}</span></div>`;
+    if (m.undone) return `<div class="msstat" role="status">↺ <span>${h(Undo.said(m.kept, 'msUndone'))}</span></div>`;
     if (m.status === 'done') return `<div class="msstat ok" role="status">${ICON.check}<span>${h(t('msDoneS'))}</span></div>`;
     if (m.status === 'error') return `<div class="msstat err" role="status">${ICON.warn}<span>${h(m.err || t('msError'))}</span></div>`;
     return `<div class="msstat" role="status">${ICON.stop || ''}<span>${h(t('msStopped'))}</span></div>`;
@@ -285,7 +290,7 @@ const Mission = {
   askHTML(m) {
     if (m.status !== 'waiting' || !m.cur) return ''; const cl = m.cur.calls.find(x => x.result == null); if (!cl) return '';
     const why = P2.str(cl.input && cl.input.why, 200);
-    return `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(this.ask(cl))}</p>${why ? `<p class="why" dir="auto">${h(why)}</p>` : ''}<div class="acts"><button class="btn primary" data-act="ms-yes" data-id="${h(m.id)}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="ms-no" data-id="${h(m.id)}">${h(t('msNo'))}</button></div></div>`;
+    return `<div class="msask" role="group" aria-label="${h(t('msAskT'))}">${cl.again ? `<p class="why">${h(t('sfAgain'))}</p>` : ''}<b>${h(t('msAskT'))}</b><p dir="auto">${h(this.ask(cl))}</p>${why ? `<p class="why" dir="auto">${h(why)}</p>` : ''}<div class="acts"><button class="btn primary" data-act="ms-yes" data-id="${h(m.id)}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="ms-no" data-id="${h(m.id)}">${h(t('msNo'))}</button></div></div>`;
   },
   ICONS: { look: '🔍', act: '✅', no: '⛔', done: '🏁', say: '💭' },
   viewHTML(m) {

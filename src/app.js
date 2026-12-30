@@ -133,22 +133,24 @@ const Sched = {
     Object.entries(st.moves).forEach(([occ, mv]) => {
       if (mv.date !== key) return; const [rid, orig] = occ.split('|'); if (orig === key) return;
       const r = st.reminders.find(x => x.id === rid); if (!r || r.active === false) return;
+      if (r.once ? r.date !== orig : r.until && orig >= r.until) return;   // the day it was moved from is not part of the plan any more
       out.push({ r, occ, key, time: mv.time, moved: true, origDate: orig, status: st.status[occ] || null });
     });
     return out.sort((a, b) => (toMin(a.time) ?? 0) - (toMin(b.time) ?? 0));
   },
   isMissed(o) { if (o.status) return false; if (o.key < todayKey()) return true; if (o.key > todayKey()) return false; return (toMin(o.time) ?? 0) + 30 < nowMin(); },
-  setStatus(occ, v) { const st = State.get(); if (v) st.status[occ] = v; else delete st.status[occ]; State.save(); },
-  move(occ, date, time) { const st = State.get(); st.moves[occ] = { date, time }; delete st.status[occ]; State.save(); },
+  setStatus(occ, v) { const st = State.get(); if (v) st.status[occ] = v; else delete st.status[occ]; State.save(); Notify.schedule(); },
+  move(occ, date, time) { const st = State.get(); st.moves[occ] = { date, time }; delete st.status[occ]; State.save(); Notify.schedule(); },
   /** Next free day (within 14 days) at the same time, avoiding another reminder within 60 minutes. */
-  suggest(o) { for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i); const clash = this.on(k).some(x => Math.abs((toMin(x.time) ?? 0) - (toMin(o.time) ?? 0)) < 60); if (!clash) return { date: k, time: o.time }; } return { date: addDays(todayKey(), 1), time: o.time }; },
-  next() { const tk = todayKey(); const nm = nowMin(); return this.on(tk).find(o => !o.status && (toMin(o.time) ?? 0) >= nm - 5) || null; },
+  suggest(o) { for (let i = 1; i <= 14; i++) { const k = addDays(todayKey(), i); const clash = this.on(k).some(x => x.status !== 'skipped' && Math.abs((toMin(x.time) ?? 0) - (toMin(o.time) ?? 0)) < 60); if (!clash) return { date: k, time: o.time }; } return { date: addDays(todayKey(), 1), time: o.time }; },
+  /** the first thing of today that is still open and not missed yet: also the one that was due some minutes ago */
+  next() { return this.on(todayKey()).find(o => !o.status && !this.isMissed(o)) || null; },
   /** Alerts: missed today + renewals within 60 days. */
   alerts() {
     const st = State.get(); const out = []; const tk = todayKey();
     this.on(tk).filter(o => this.isMissed(o)).forEach(o => out.push({ kind: 'missed', o }));
     st.benefits.forEach(b => { if (!endOf(b) || b.status === 'na' || b.status === 'todo') return; const n = dayDiff(tk, b.expiry); if (n <= 60) out.push({ kind: n < 0 ? 'expired' : 'renew', title: Benefits.title(b), date: b.expiry, n, id: b.id }); });
-    st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const n = dayDiff(tk, r.date); if (n >= 0 && n <= 30 && !st.status[`${r.id}|${r.date}`]) out.push({ kind: 'renew', title: r.title, date: r.date, n, rid: r.id }); });
+    st.reminders.filter(r => r.kind === 'renewal' && r.once && r.date && r.active !== false).forEach(r => { const occ = `${r.id}|${r.date}`, date = (st.moves[occ] || {}).date || r.date, n = dayDiff(tk, date); if (n >= 0 && n <= 30 && !st.status[occ]) out.push({ kind: 'renew', title: r.title, date, n, rid: r.id }); });   // moved: the new day counts
     return out;
   },
 };
@@ -356,16 +358,38 @@ const Reader = {
   },
   shrink(file, max) { return new Promise((res, rej) => { const url = URL.createObjectURL(file); const im = new Image(); im.onload = () => { const sc = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c); }; im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('not an image')); }; im.src = url; }); },
   MONTHS: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12, 'يناير': 1, 'فبراير': 2, 'مارس': 3, 'أبريل': 4, 'ابريل': 4, 'مايو': 5, 'يونيو': 6, 'يوليو': 7, 'أغسطس': 8, 'اغسطس': 8, 'سبتمبر': 9, 'أكتوبر': 10, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12 },
-  /** Find dates (and a nearby time) in letter text. UAE style: day/month/year. */
+  /** the first clock time in a piece of a letter: "at 2 pm", "2 to 4 pm", "2 o'clock", "14.30". check = morning or afternoon is only a guess. */
+  TIME: /(?<![\d.:/-])(\d{1,2})(?:\s?([:.])(\d{2})(?!\d))?\s*([ap]\.?m\b\.?|[صم](?!\p{L})|صباح\p{L}*|مساء\p{L}*)?(?:\s*(?:-|–|to|until|till)\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\b\.?|[صم](?!\p{L})))?(\s*o\s?['’]?\s?clock\b)?(?:\s*(?:in the|at)\s+(morning|afternoon|evening|night)\b)?/giu,
+  time(seg) {
+    seg = seg.replace(/\b(?:12\s*)?(?:noon|midday)\b/gi, '12:00 pm'); const pm = x => /^[pم]/i.test(x), h24 = (hh, ap) => hh > 12 ? hh : pm(ap) ? hh % 12 + 12 : hh % 12;
+    for (const m of seg.matchAll(this.TIME)) {
+      const pre = seg.slice(0, m.index), end = m.index + m[0].length, ap = m[4] || (m[9] ? (/morning/i.test(m[9]) ? 'am' : 'pm') : ''), said = !!m[8] || /الساعة\s*$/.test(pre); let hh = +m[1], mm = +(m[3] || 0), check = false;
+      if (!m[3] && !ap && !m[7] && !said || hh > 23 || mm > 59) continue;
+      if (/(?:clos\w*|opens?|opening|hours|until|till|call\w*|phone)\b[^.\n]{0,24}$/i.test(pre)) continue;   // office hours are not the appointment
+      if (m[2] === '.' && !ap && (/(?:aed|dhs?|\$|درهم|fees?|price|room|floor|ward|gate|unit|no)[\s.:]*$/i.test(pre) || /^\s*(?:aed|dhs?\b|dirham|درهم|%|k[gm]\b)/i.test(seg.slice(end)))) continue;
+      if (ap) hh = h24(hh, ap); else if (m[7]) { const to = h24(+m[5], m[7]) * 60 + +(m[6] || 0), late = h24(hh, 'pm'); hh = pm(m[7]) && late * 60 + mm <= to ? late : h24(hh, 'am'); } else if (hh < 7 && hh > 0) { check = true; if (m[1][0] !== '0') hh += 12; } else check = said;
+      return { time: `${pad(hh)}:${pad(mm)}`, check, rest: seg.slice(end) };
+    }
+    return null;
+  },
+  /** Find dates (and the time that belongs to each) in letter text. UAE style: day/month/year. */
   dates(text) {
     const s = String(text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-    const found = []; const nowY = new Date().getFullYear();
-    const push = (y, m, d, idx, len) => { const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; const after = s.slice(idx + len, idx + len + 40); const tm = /(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/i.exec(after); let time = ''; if (tm) { let hh = +tm[1]; const mm = +tm[2]; const ap = (tm[3] || '').toLowerCase(); if (/p|م/.test(ap) && hh < 12) hh += 12; if (/a|ص/.test(ap) && hh === 12) hh = 0; if (hh < 24 && mm < 60) time = `${pad(hh)}:${pad(mm)}`; } const snippet = s.slice(Math.max(0, idx - 30), idx + len + 30).replace(/\s+/g, ' ').trim(); found.push({ key: dkey(dt), time, snippet, ...(guess ? { guess: true } : {}) }); };
+    const spots = []; const nowY = new Date().getFullYear();
+    const push = (y, m, d, idx, len) => { if (spots.some(p => idx < p.end && idx + len > p.idx)) return;   /* "5 Jan 10 am" is not also 10 January */ const guess = !y; if (y && y < 100) y += 2000; if (!y) { y = nowY; const cand = new Date(y, m - 1, d); if (cand < new Date(Date.now() - 86400000 * 30)) y++; } if (m < 1 || m > 12 || d < 1 || d > 31) return; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return; spots.push({ key: dkey(dt), idx, end: idx + len, guess }); };
     let m; const re1 = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g; while ((m = re1.exec(s))) push(+m[3], +m[2], +m[1], m.index, m[0].length);
     const re2 = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re2.exec(s))) push(+m[1], +m[2], +m[3], m.index, m[0].length);
     const mn = Object.keys(this.MONTHS).sort((a, b) => b.length - a.length).join('|');
     const re3 = new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${mn})[a-z]*\\.?,?\\s*(\\d{4})?`, 'gi'); while ((m = re3.exec(s))) push(+(m[3] || 0), this.MONTHS[m[2].toLowerCase()] || this.MONTHS[m[2]], +m[1], m.index, m[0].length);
     const re4 = new RegExp(`\\b(${mn})[a-z]*\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?,?\\s*(\\d{4})?`, 'gi'); while ((m = re4.exec(s))) push(+(m[3] || 0), this.MONTHS[m[1].toLowerCase()] || this.MONTHS[m[1]], +m[2], m.index, m[0].length);
+    // the time after a date, up to the next date. "At 2 pm on 5 January": the time before it, when it is not the time of the date before.
+    const ON = /^\s*(?:,|on|يوم)?\s*(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?)?\s*(?:the\s+)?$/i; let at = 0, used = false; spots.sort((a, b) => a.idx - b.idx);
+    const found = spots.map((p, i) => {
+      const next = spots[i + 1], stop = Math.min(next ? next.idx : s.length, p.end + 60), before = !used && this.time(s.slice(Math.max(at, p.idx - 40), p.idx)); let x = this.time(s.slice(p.end, stop));
+      if (x && next && stop === next.idx && /^\s*(?:on|يوم)\b/iu.test(x.rest) && ON.test(x.rest)) x = null;
+      used = !!x; if (!x && before && ON.test(before.rest)) x = before; at = p.end;
+      return { key: p.key, time: x ? x.time : '', snippet: s.slice(Math.max(0, p.idx - 30), p.end + 30).replace(/\s+/g, ' ').trim(), ...(p.guess ? { guess: true } : {}), ...(x && x.check ? { check: true } : {}) };
+    });
     const seen = new Set(); return found.filter(f => { const k = f.key + f.time; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.key.localeCompare(b.key)).slice(0, 12);
   },
 };
@@ -384,7 +408,7 @@ const Notify = {
   schedule() {
     this.timers.forEach(clearTimeout); this.timers = []; if (!State.get().settings.notify) return;
     const now = Date.now(); const tk = todayKey();
-    [tk, addDays(tk, 1)].forEach(k => Sched.on(k).forEach(o => { if (o.status) return; const d = parseKey(k); const m = toMin(o.time) ?? 0; const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime() - 10 * 60000; if (at > now && at - now < 20 * 3600000) this.timers.push(setTimeout(() => { this.show(o.r.title, `${fmtTime(o.time)} · ${t('kind_' + o.r.kind)}`); UI.render(); }, at - now)); }));
+    [tk, addDays(tk, 1)].forEach(k => Sched.on(k).forEach(o => { if (o.status) return; const d = parseKey(k); const m = toMin(o.time) ?? 0; const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60).getTime() - 10 * 60000; if (at > now && at - now < 20 * 3600000) this.timers.push(setTimeout(() => { const now = Sched.on(k).find(x => x.occ === o.occ && x.time === o.time); if (!now || now.status) return; this.show(now.r.title, `${fmtTime(o.time)} · ${t('kind_' + o.r.kind)}`); UI.render(); }, at - now)); }));
   },
 };
 
@@ -558,7 +582,7 @@ const UI = {
   screenText() {
     const st = State.get(); const tk = todayKey();
     if (this.tab === 'today' && Easy.sub === 'plan') return this.dayText(this.day || tk);
-    if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t('readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
+    if (this.tab === 'today') { const occ = Sched.on(tk).filter(o => !o.status); const parts = [greet() + (st.user.name ? ', ' + st.user.name : '') + '.']; parts.push(occ.length ? t('readTodaySummary', { name: st.person.name || '', n: occ.length }) : t(Sched.on(tk).length ? 'allDoneToday' : 'readTodayNone')); const nx = Sched.next(); if (nx) parts.push(t('readNext', { title: nx.r.title, time: fmtTime(nx.time) })); Sched.alerts().forEach(a => parts.push(a.kind === 'missed' ? t(a.o.r.kind === 'medicine' ? 'missedMed' : 'missedOther', { title: a.o.r.title, time: fmtTime(a.o.time) }) : t(a.kind === 'expired' ? 'renewPast' : 'renewSoon', { title: a.title, date: fmtDate(a.date, { abs: true }), n: a.n }))); return parts.join(' '); }
     const main = $('#s-' + this.tab); return main ? main.innerText.replace(/\s+\n/g, '\n').slice(0, 1500) : '';
   },
 };
@@ -598,7 +622,7 @@ const Rem = {
       mine('moves').forEach(k => delete st.moves[k]); if (!was.once || was.date !== r.date) mine('status').forEach(k => { if (k !== `${r.id}|${r.date}` && k.split('|')[1] >= todayKey()) delete st.status[k]; }); return; }
     mine('moves').forEach(k => { const d = k.split('|')[1]; if (was.once || !r.days.includes(parseKey(d).getDay())) { if (st.moves[k].date >= todayKey()) delete st.moves[k]; } else if (was.time !== r.time && st.moves[k].time === was.time && st.moves[k].date >= todayKey()) st.moves[k].time = r.time; });
   },
-  find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const list = Sched.on(day || todayKey()); return list.find(o => o.occ === occ) || { r, occ, key: day || todayKey(), time: (State.get().moves[occ] || {}).time || r.time, status: State.get().status[occ] || null }; },
+  find(occ, day) { const [rid] = occ.split('|'); const r = State.get().reminders.find(x => x.id === rid); if (!r) return null; const mv = State.get().moves[occ] || {}, at = mv.date || occ.split('|')[1] || todayKey(); return Sched.on(day || at).find(o => o.occ === occ) || Sched.on(at).find(o => o.occ === occ) || { r, occ, key: at, time: mv.time || r.time, status: State.get().status[occ] || null }; },
   moveSheet(o) {
     const sug = Sched.suggest(o);
     UI.sheet(t('moveTitle', { title: o.r.title }), `<p class="muted" style="margin-bottom:12px">${t('moveHelp')}</p><div class="alert info">${ICON.info}<div>${h(t('suggestNext', { date: fmtDate(sug.date, { abs: true }), time: fmtTime(sug.time) }))}</div></div><div class="grid2"><div class="field"><label for="mvDate">${t('dateL')}</label><input class="input" type="date" id="mvDate" value="${sug.date}"></div><div class="field"><label for="mvTime">${t('timeL')}</label><input class="input" type="time" id="mvTime" value="${h(sug.time)}"></div></div>`,
@@ -664,7 +688,7 @@ const Act = {
   'doc-pic': () => { UI.closeSheet(); $('#picFile').click(); },
   'doc-paste': () => { UI.closeSheet(); setTimeout(() => Docs.result({ title: '', text: '' }), 260); },
   'doc-speak': () => { const tx = $('#dText'); if (tx) Speech.toggle(tx.value); },
-  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = el.dataset.time || '09:00'; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
+  'doc-remind': (el) => { const title = ($('#dTitle') && $('#dTitle').value.trim()) || t('kind_appointment'); const date = el.dataset.date, time = Docs.time(el); if (!time) return; const st = State.get(); if (!Docs.addOnce(el, title.slice(0, 90), date, time)) return; st.reminders.push({ id: uid(), title: title.slice(0, 90), kind: 'appointment', time, once: true, date, days: [], who: '', notes: '', active: true, start: todayKey() }); State.save(); Notify.schedule(); UI.toast(`${t('added')}: ${fmtDate(date, { abs: true })} ${fmtTime(time)}`); },
   'open-doc': (el) => { const d = State.get().docs.find(x => x.id === el.dataset.id); if (d) Docs.result(d); },
   'open-ecard': () => ECard.open(),
   'close-ecard': () => ECard.close(),
