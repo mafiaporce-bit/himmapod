@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -46,6 +47,8 @@ class MainActivity : Activity() {
         private const val REQ_CALL = 83
         private const val REQ_CONTACT = 84
         private const val REQ_BOOK = 85
+        private const val REQ_CAM = 86
+        private const val REQ_SHOT = 87
         @Volatile var inForeground = false
         @Volatile var talking = false
         var instance: WeakReference<MainActivity>? = null
@@ -72,6 +75,10 @@ class MainActivity : Activity() {
     private var calRetry = 0
     private var bookWaiting = false
     private var bookRetry = 0
+    private var camAsk: PermissionRequest? = null   // "Sign language" waits for the answer about the camera
+    private var camWaiting = false
+    private var camRetry = 0
+    private var shotPick: Intent? = null    // "Take a photo" waits for the answer about the camera; this is the file list if the answer is no
     @Volatile private var pageReady = false
     private var pendingWake = false
 
@@ -126,10 +133,19 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
-                if (params.isCaptureEnabled && openCamera()) return true
-                photo = null
+                shotPick = null
                 val types = params.acceptTypes.filter { it.contains('/') }.toTypedArray()
                 val pick = params.createIntent().apply { if (types.size > 1) { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, types) } }
+                if (params.isCaptureEnabled) {
+                    // since the app has the camera permission in its list ("Sign language"), Android opens the camera app only when it is allowed
+                    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED && !permsAsking) {
+                        shotPick = pick; permsAsking = true
+                        requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_SHOT)
+                        return true
+                    }
+                    if (openCamera()) return true
+                }
+                photo = null
                 return try { startActivityForResult(pick, REQ_FILE); true }
                 catch (_: Exception) { fileCb = null; false }
             }
@@ -147,6 +163,17 @@ class MainActivity : Activity() {
             }
 
             override fun onGeolocationPermissionsHidePrompt() { geoCb = null; geoOrigin = null; geoWaiting = false }
+
+            /** "Sign language": only Himmapod's own page gets the camera, and only the camera (the microphone stays with Voice.kt). */
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val own = request.origin?.let { it.scheme == "https" && it.host == HOST } == true
+                if (!own || gone || phoneLocked() || PermissionRequest.RESOURCE_VIDEO_CAPTURE !in request.resources) { request.deny(); return }
+                camAsk?.deny()   // an older question that was never answered
+                camAsk = request; camRetry = 0
+                askCam()
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) { if (camAsk === request) { camAsk = null; camWaiting = false } }
         }
         File(cacheDir, "photos").deleteRecursively()   // the last photo does not stay on the phone
         web.loadUrl(START)
@@ -163,6 +190,21 @@ class MainActivity : Activity() {
         val controller = WindowCompat.getInsetsController(window, web)
         controller.isAppearanceLightStatusBars = Color.luminance(top) > 0.179f
         controller.isAppearanceLightNavigationBars = Color.luminance(bottom) > 0.179f
+    }
+
+    /** The phone's own question about the camera comes first, once. Then the page gets the camera, or a no. */
+    private fun askCam() {
+        camWaiting = false
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { camAnswer(true); return }
+        if (permsAsking) { camWaiting = true; return }
+        permsAsking = true
+        requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAM)
+    }
+
+    private fun camAnswer(ok: Boolean) {
+        val r = camAsk ?: return
+        camAsk = null
+        try { if (ok && !gone && !phoneLocked()) r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else r.deny() } catch (_: Exception) { }
     }
 
     private fun askGeo() {
@@ -430,7 +472,16 @@ class MainActivity : Activity() {
             if (grantResults.isEmpty() && bookRetry++ < 1) { askBook(); return }   // the question was interrupted: ask again
             tellBook()
         }
-        if (geoWaiting && geoCb != null) askGeo() else if (remWaiting) askReminders() else if (calWaiting) askCalendar() else if (bookWaiting) askBook()
+        if (requestCode == REQ_SHOT) {   // "Take a photo": the camera app, or the list of pictures when the answer was no
+            val pick = shotPick
+            shotPick = null
+            if (pick != null && fileCb != null && !openCamera()) try { startActivityForResult(pick, REQ_FILE) } catch (_: Exception) { fileCb?.onReceiveValue(null); fileCb = null }
+        }
+        if (requestCode == REQ_CAM) {
+            if (grantResults.isEmpty() && camAsk != null && camRetry++ < 1) { askCam(); return }   // the question was interrupted: ask again
+            camAnswer(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+        }
+        if (geoWaiting && geoCb != null) askGeo() else if (camWaiting && camAsk != null) askCam() else if (remWaiting) askReminders() else if (calWaiting) askCalendar() else if (bookWaiting) askBook()
     }
 
     private fun photoUri(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.photos", f)

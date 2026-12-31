@@ -25,6 +25,13 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <!-- "Sign language": the camera sees the hands. The picture stays on the phone: not saved, not sent. Phones without a camera can install the app too. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- "My calendar" (off until someone switches it on): reading only, so Himma knows when the person is busy -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 

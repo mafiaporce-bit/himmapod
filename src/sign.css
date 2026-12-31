@@ -1,0 +1,48 @@
+/* sign.js: Sign language. One big picture, one big sentence, few buttons. Yellow = please do this, green = good. */
+#sign{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#sign.show{display:flex}
+:root[data-theme=dark]:not([data-contrast=high]) #sign{background:radial-gradient(ellipse 92% 51% at 70% 0%,#12386f 0%,#0d2048 51%,transparent 88%),linear-gradient(#07132f,#0b1534) #0b1534}
+#sign{--sgy:#ffd25c;--sgyi:#2b1d00;--sgg:#4fe0a8;--sgsk:#cfe4ff;--sgol:#0d2450}
+:root[data-theme=light] #sign{--sgg:#0b8a5f;--sgsk:#ffe0b8;--sgol:#5b3a12}
+#sign .in{display:flex;flex-direction:column;gap:13px;width:100%;min-height:100%;height:max-content}
+#sign .in>*{flex:none;margin-block:0}
+#sign h2{margin:4px 2px 0;font-size:1.12rem}
+#sign .sghead h1{flex:1;font-size:min(1.26rem,5.1vw,1.6em);line-height:1.2}.sghead .iconbtn{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--line)}
+#sign .sgsos{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 13px;border:0;border-radius:24px;background:#b3223c;color:#fff;font:inherit;font-size:.92rem;font-weight:650;flex:none}#sign .sgsos svg{width:20px;height:20px}
+/* the camera */
+#sign .in>.sgcam{position:relative;flex:1 1 300px;min-height:230px;max-height:62vh;border-radius:26px;overflow:hidden;background:#050d24;box-shadow:0 0 0 3px var(--line)}.sgcam.do{box-shadow:0 0 0 4px var(--sgy)!important}.sgcam.ok{box-shadow:0 0 0 4px var(--sgg)!important}
+.sgmir{position:absolute;inset:0}.sgmir.on{transform:scaleX(-1)}.sgmir video,.sgmir canvas{position:absolute;inset:0;width:100%;height:100%}.sgmir video{object-fit:cover}
+#sign .sgflip{position:absolute;inset-inline-end:10px;bottom:10px;display:grid;place-items:center;width:54px;height:54px;border:1px solid #ffffff55;border-radius:50%;background:#07132fcc;color:#fff}
+#sign .sgring{position:absolute;inset-inline-start:12px;top:12px;width:64px;height:64px;opacity:0;transform:rotate(-90deg);transition:opacity .3s;filter:drop-shadow(0 1px 5px #000a)}.sgring.on{opacity:1!important}.sgring circle{fill:none;stroke-width:5}.sgring .b{stroke:#07132fb8;fill:#07132f8c!important}.sgring .v{stroke:#4fe0a8;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .12s linear}
+.sgbar{position:absolute;inset:auto 18px 26px;margin-inline-end:64px;height:12px;border-radius:6px;background:#ffffff2e;overflow:hidden}.sgbar i{display:block;height:100%;border-radius:6px;background:#8ec9ff;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}[dir=rtl] .sgbar i{transform-origin:100% 50%}
+/* the one big hint */
+.sgsay{display:flex;align-items:center;gap:15px;min-height:84px;padding:12px 17px;border-radius:24px;font-size:1.6rem;line-height:1.18}.sgsay b{font-weight:700;min-width:0;overflow-wrap:anywhere}#sign .sgsay svg{width:52px;height:52px;stroke-width:2.4}#sign .sgsay .sghand{width:62px;height:62px}#sign .sgsay .sghand .o{stroke:none}#sign .sgsay .sghand :is(.s,.f){stroke:currentColor}#sign .sgsay .sghand .f{fill:currentColor}
+.sgsay.do{background:var(--sgy);color:var(--sgyi)}.sgsay.ok{background:#0e4a3a;color:#d9fff0;box-shadow:inset 0 0 0 1px #4fe0a8}.sgsay.wait{background:var(--surface);color:var(--ink)}
+.sgdots{display:flex;gap:7px}.sgdots i{width:12px;height:12px;border-radius:50%;background:var(--accent);animation:sgd 1.8s infinite ease-in-out}.sgdots i:nth-child(2){animation-delay:.25s}.sgdots i:nth-child(3){animation-delay:.5s}@keyframes sgd{0%,100%{opacity:.4}50%{opacity:1}}body.nomove .sgdots i{animation:none}@media(prefers-reduced-motion:reduce){.sgdots i{animation:none}.sgring .v,.sgbar i{transition:none}}
+.sgtip,.sgnote{color:var(--ink-2);font-size:1.05rem;line-height:1.4;padding-inline:3px}
+.sgpriv{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2);font-size:1rem;line-height:1.4;padding-inline:3px}#sign .sgpriv svg{width:22px;height:22px;color:var(--ok-ink)}
+/* buttons */
+#sign .in>.sgfoot{display:grid;gap:10px;margin-top:auto;padding-top:4px}.sgtwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.4rem),1fr));gap:10px}
+#sign .btn{width:100%;min-width:0;min-height:58px;padding:8px 14px;border-radius:22px;font-size:1.06rem;font-weight:620;line-height:1.22;justify-content:center;overflow-wrap:anywhere}
+:root[data-theme=dark]:not([data-contrast=high]) #sign .btn:not(.sgyes,.primary){background:#14264e;color:var(--ink);box-shadow:inset 0 0 0 1px #3d5f96;border-color:transparent}
+#sign .btn.sgyes{min-height:70px;background:var(--sgy);color:var(--sgyi);border-color:transparent;font-size:1.24rem;font-weight:680}
+/* what I understood */
+#sign .in>.sgsaid{display:flex;flex-direction:column;gap:8px;flex:1 0 auto;padding:20px 18px;border-radius:26px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}:root[data-theme=dark] #sign .sgsaid{background:#050d24}
+.sgsaid small{font-size:1.05rem;font-weight:600;color:var(--ink-2)}.sgsaid b{font-size:2.35rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.sgsaid p{margin:0;font-size:1.2rem;line-height:1.45}
+#sign .in>.sgsaid.ask{flex:none}.sgsaid.ask b{font-size:1.6rem;line-height:1.25}#sign[data-v=near] .in>.sgsaid,#sign[data-v=saved] .in>.sgsaid{flex:1 0 auto;align-items:center;justify-content:center;text-align:center}
+.sgrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px}#sign .sgrow .sghand{width:74px;height:74px}.sgrow.big{margin:0;justify-content:center}#sign .sgrow.big .sghand{width:170px;height:170px}
+/* drawings of hands */
+#sign .sghand{display:block;width:92px;height:92px;stroke-width:auto}#sign .sghand path{fill:none;stroke-linecap:round;stroke-linejoin:round}#sign .sghand .o{stroke:var(--sgol)}#sign .sghand .s{stroke:var(--sgsk)}#sign .sghand .f{stroke:var(--sgsk);fill:var(--sgsk)}#sign .sghand .m{stroke:var(--accent);stroke-width:3.4}
+.sghero{display:grid;place-items:center;flex:1 1 auto!important;min-height:180px}#sign .sghero .sghand{width:min(62vw,34vh,250px);height:min(62vw,34vh,250px)}
+#sign .sgbig{font-size:1.62rem;line-height:1.25;font-weight:680;text-wrap:balance}#sign .sgbig.sm{font-size:1.4rem}
+.sggrid,.sgpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.2rem),1fr));gap:10px}.sggrid>div,.sgpick button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 6px;border:0;border-radius:22px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;box-shadow:inset 0 0 0 1px var(--line)}.sggrid b,.sgpick b{font-size:1.1rem;font-weight:660;overflow-wrap:anywhere;max-width:100%}.sggrid small{font-size:.84rem;line-height:1.3;color:var(--ink-2)}
+.sgpick{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr))}.sgpick button{min-height:150px;justify-content:center;box-shadow:inset 0 0 0 2px var(--accent)}.sgpick b{font-size:1.3rem}
+.sgmine{display:grid;gap:9px}.sgmine>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px;border-radius:22px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}#sign .sgmine .sghand{width:62px;height:62px;flex:none}.sgmine b{flex:1 1 5rem;min-width:0;font-size:1.2rem;overflow-wrap:anywhere}#sign .sgmine .btn{width:auto;min-height:50px;font-size:.98rem;margin-inline-start:auto}
+/* teaching */
+.sgin{display:flex;flex-wrap:wrap;gap:10px}#sign .sgin .input{flex:1 1 11rem;min-width:0;min-height:62px;border-radius:20px;font-size:1.25rem}#sign .sgin .btn{width:auto;flex:0 1 auto}#sign .sgin .btn.on{background:var(--accent)!important;color:var(--accent-ink)!important}
+.sgwords{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6.2rem),1fr));gap:9px}.sgwords button{min-height:56px;padding:6px;border:0;border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;font-size:1.06rem;font-weight:600;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px var(--line)}.sgwords [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
+.sgstep{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:150px;text-align:center}.sgstep b{font-size:1.4rem;line-height:1.25}.sgstep.go b{font-size:2.6rem;line-height:1.05;color:var(--ok-ink)}.sgstep small{font-size:1.1rem;color:var(--ink-2)}
+.sg3{display:flex;gap:12px}.sg3 i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--surface);color:var(--ink-2);font-style:normal;font-weight:700;font-size:1.15rem;box-shadow:inset 0 0 0 2px var(--line)}.sg3 .now{box-shadow:inset 0 0 0 3px var(--sgy);color:var(--ink)}:root[data-theme=light] .sg3 .now{box-shadow:inset 0 0 0 3px #a86a00}.sg3 .on{background:#0e4a3a;color:#d9fff0;box-shadow:none}
+:root[data-contrast=high] #sign :is(.btn,.sgsay,.sgsaid,.sggrid>div,.sgpick button,.sgmine>div,.sgwords button,.sgflip,.sgsos){box-shadow:none;border:2px solid currentColor}:root[data-contrast=high] .sgwords [aria-pressed=true]{outline:4px solid var(--accent);outline-offset:1px}
+@media(max-width:359px){.sghead{gap:8px}#sign .sgsos{padding:6px 10px;font-size:.8rem}#sign .sgsos svg{display:none}.sgsay{gap:10px;font-size:1.4rem;padding:10px 13px}#sign .sgsay svg{width:40px;height:40px}}
+@media(max-height:620px){#sign .in>.sgcam{min-height:200px}#sign[data-v=teach] .in>.sgcam{min-height:150px;flex-basis:150px}#sign[data-v=teach] .in{gap:9px}.sgstep{min-height:120px;gap:4px}.sg3 i{width:36px;height:36px}.sgsay{min-height:66px}.sghero{min-height:130px}}

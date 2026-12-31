@@ -44,6 +44,7 @@ jobs:
       - name: The Android app can be built (nothing is published)
         run: |
           mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
+          mkdir -p android/app/src/main/assets/vendor && cp -r vendor/hands android/app/src/main/assets/vendor/hands
           cd android && gradle :app:assembleDebug --no-daemon
 
   screens:

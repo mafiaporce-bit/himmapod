@@ -3,7 +3,7 @@ name: Build Himma Android app
 on:
   push:
     branches: [ main ]
-    paths: [ 'android/**', 'index.html', '.github/workflows/android-apk.yml' ]
+    paths: [ 'android/**', 'index.html', 'vendor/hands/**', '.github/workflows/android-apk.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
+          mkdir -p android/app/src/main/assets/vendor && cp -r vendor/hands android/app/src/main/assets/vendor/hands   # the hand finder for "Sign language" (offline)
 
       - name: Signing key from the hidden GitHub secret (if set)
         env:
