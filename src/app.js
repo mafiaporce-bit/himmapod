@@ -304,7 +304,8 @@ const Speech = {
 /* How long Himma waits. One clock for the website and the Android app: it starts with the microphone, stands still while the
    person talks, and is not restarted when the phone or the browser closes its microphone too early (that is done quietly).
    NEVER cut a person off: "finished" means that the VOICE was quiet for PAUSE (3 seconds, or 5 or 8 in Settings), not only that no new
-   words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more. */
+   words came: phones often write the words late. A sentence that is clearly not finished ("... and", "I want to") gets 3 seconds more.
+   A whole question goes after 1 second of quiet, and never later than 2.2 seconds after its last word, however loud the room is. */
 const Wait = {
   tick: 0, t0: 0, changed: 0, text: '', talk: 0, hushed: 0, loud: 0, floor: null, near: 0, last: [], call: false,
   /** quiet seconds after a finished sentence: 1 = quick, like a phone call. 5 and 8 (and 3, chosen after 5.0) are for people who speak slowly. */
@@ -312,8 +313,34 @@ const Wait = {
   OPEN: /(?:^| )(?:and|or|but|so|because|cause|to|the|a|an|my|our|his|her|your|for|with|at|in|on|of|from|about|i|we|he|she|they|is|are|am|was|um+|uh+|er+|hmm+|like|then|if|when|that|want|need|would|can|could|please|و|او|أو|لان|لأن|الى|إلى|في|من|مع|على|عن|ان|أن|يعني|اريد|أريد|اور|یا|لیکن|کیونکہ|کو|میں|سے|کا|کی|और|या|लेकिन|क्योंकि|को|में|से|का|की|at|o|pero|kasi|sa|ng|ang|para|gusto|എന്നിട്ട്|പിന്നെ|കാരണം|എനിക്ക്)$/u,
   /** how long it must be quiet after these words */
   need(text) { return this.PAUSE + (this.half(text) ? Math.max(2000, Math.min(3000, this.PAUSE)) : 0); },
-  /** the sentence stops in the middle: "I want to…" */
-  half(text) { return this.OPEN.test(String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()); },
+  /** the sentence stops in the middle: "I want to…", "remind me to…", "call…". A whole question that ends with a small word ("where are you from") does not. */
+  half(text) {
+    const all = String(text || '').toLowerCase().replace(/(\p{L})['’](?=\p{L})/gu, '$1').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), s = all.replace(/^(?:(?:um+|uh+|er+|so|and|but|ok|okay|hey|hi|hello|himma|hima|please|now|well|then) )+(?=\p{L})/u, '');
+    const nice = s.replace(/(?: (?:please|himma|hima))+$/, ''); if (nice !== s) return nice.split(' ').length < 2 || this.half(nice);   // "call mom please" is whole, "can you please" is not
+    return this.BARE.test(s) || this.OPEN.test(s) && !this.asked(s);
+  },
+  /** only a wish without the rest */
+  BARE: /^(?:(?:can|could|will|would) you|(?:(?:(?:can|could|will|would) you|i (?:want|need|would like) to|id like to|lets|help me|help me to) )?(?:please )?(?:call|ring|text|remind me|remind|tell|tell me|send|open|find|find me|add|write|show me|take me|bring me|move|look for|search for))$/,
+  /** a whole question, although its last word is a small one. At least 3 words, a question word (or do, is, can…) in front, and a verb.
+      "What is the price of" and "is there a park in" still stop in the middle. */
+  asked(s) {
+    const w = s.split(' ').length, q = /^(?:what|whats|where|wheres|when|whens|who|whos|whom|whose|which|why|how|hows)(?= )/.exec(s)?.[0].replace(/s$/, '') || '', yn = /^(?:do|does|did|is|are|am|was|were|can|could|will|would|shall|should|has|have|may) /.test(s); if (w < 3 && !/^(?:whats|wheres|whos|hows) \w+$/.test(s) || !q && !yn) return false;
+    const PRO = '(?:you|it|this|that|these|those|they|we|i|he|she)', be = '(?:is|are|am|was|were|s)', end = r => new RegExp('(?:^| )(?:' + r + ')$').test(s);
+    if (end(PRO + ' (?:is|are|was|were|am)') && (q || / (?:what|where|who|how|when|which|why) /.test(s))) return true;   // "do you know what time it is"
+    if (q) {
+      if (end(be + ' (?:i|we|he|she|they)') || end('(?:whos|wheres|hows|whats) (?:he|she|that)')) return true;   // "who is he", "where am I"
+      if (end(be + ' (?:that|his|hers)') || end('(?:do|does|did) \\w+(?: \\w+)? (?:want|need|like)')) return true;   // "what is that", "what do you want"
+      if (end('would ' + PRO + ' like') || end('then')) return true;
+      if (/^(?:what|where|who|which)$/.test(q) && end(PRO + '(?: \\w+ing)? (?:for|from|with|like|at|in|on|of|about)')) return !/^(?:what|which|who) (?:do|can|should|did) \w+ (?:want|need)/.test(s);   // "where are you from", "what is this for"
+      if (/^(?:what|how)$/.test(q) && end('like') && !end('(?:i|we|he|she|they|you|would|will|to) like')) return true;   // "what is the weather like"
+      if (q === 'where' && end('from') || q === 'what' && end('\\w+ for') && new RegExp('^whats? (?:' + be + ' )?(?:the|this|that|my|your|a) \\w+(?: \\w+)? for$').test(s)) return true;
+      if (/^(?:what|who|which|where)$/.test(q) && end('(?:made|afraid|scared|thinking|dreaming|tired|proud) of|(?:look|looking|wait|waiting|ask|asking|pay|good|used) for|(?:talk|talking|speak|speaking|think|thinking|worried|happy) about|(?:talk|talking|speak|speaking|play|playing|live|living|stay|go|going|come|coming|eat|work) with|(?:talk|talking|speak|speaking|listen|listening|write|writing|go|going|belong) to|(?:live|stay|sit|sleep) in|(?:look|looking) at|(?:\\w+) (?:is it|are you|are we) (?:in|on|at|from)')) return true;
+    }
+    if (end('(?:do|repeat|say|read|explain|open|see|fix|play|stop|hear|know|like|show me|send|change|mean|turn|write) that')) return !/^(?:do|does|did) \w+ know that$/.test(s);
+    if (end('(?:call|see|know|tell|ask|help|message|text|visit|meet|love|like|remind) (?:her|his)')) return true;
+    if (end('(?:turn|switch|put) (?:it|that|this|(?:the|my) \\w+(?: \\w+)?) on') || end('(?:come|let \\w+|go|get) in')) return true;
+    return false;
+  },
   /** the last moment with a new word. A voice that is as loud as the person counts a little longer, because words can come late:
       up to 1.2 seconds after a finished sentence, up to 8 in the middle of one. Noise in the room (TV, fan, other people) never keeps her waiting. */
   get heard() { const v = this.talk ? Date.now() : this.loud; return Math.max(this.changed, Math.min(v, this.changed + (this.half(this.text) ? 8000 : 1200))); },
@@ -340,7 +367,6 @@ const Wait = {
   voice(on) { if (on) this.talk = this.talk || Date.now(); else if (this.talk) { this.talk = 0; this.hushed = Date.now(); } },
   /** the microphone closed by itself: is there still time? */
   more() { return !!this.tick && !document.hidden; },
-  /** must she wait longer for the end of this sentence? */
   /** answered at once: an emergency, or a clear short yes or no to her question. Everything else waits for the end of the sentence. */
   now(text) { return !!text && (Chat.isEmergency(text) || !!((Himma.pending || Task.waits()) && HimmaActions.reply(text))); },
   open() { return this.more() && Date.now() - this.heard < this.need(this.text) - 150; },
