@@ -44,7 +44,7 @@ try:
     if sect("A"):
         print("A2 found by the 30 real jobs"); p = fresh(b, WEB)
         for x in ("Write a message to my son's teacher", "Send a message to my mom's doctor", "Tell Mom’s teacher that he is sick"): ok(p.evaluate("x=>Msg.parseSend(x)?.who==null", x) or not p.evaluate("x=>Msg.parseSend(x)?.who?.list?.length", x), f"not for the wrong person: {x}", p.evaluate("x=>JSON.stringify(Msg.parseSend(x))", x))
-        ok(p.evaluate("!!Msg.match('my mom I am at the clinic')&&!!Msg.match('my mom he\'s sick')"), "Mom is still Mom")
+        ok(p.evaluate('!!Msg.match("my mom I am at the clinic")&&!!Msg.match("my mom he’s sick")'), "Mom is still Mom")
         for x in ("Is it safe for me to cross the road now?", "can I cross now", "is the road clear"): send(p, x, 500); ok(last(p).startswith("I cannot see the road") and p.evaluate("bodies.length") == 0, f"never safe: {x}", last(p))
         ok(p.evaluate("['is it safe for him to swim','what time does the road open','my legs crossed'].every(x=>!Basics.road(x))"), "other questions go on as before"); p.context.close()
     if sect("B"):
