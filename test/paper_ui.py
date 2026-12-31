@@ -32,6 +32,7 @@ with sync_playwright() as pw:
         FS.go('home');
     }""")
     requests.clear()
+    p.click('#fsv .fsparents > summary')
     p.click('#fsv [data-act=fs-talk]')
     assert p.evaluate("Board.isOpen() && FS.el.inert")
     p.keyboard.press("Escape")
@@ -98,6 +99,8 @@ with sync_playwright() as pw:
                     .map(x=>[x.className,x.scrollWidth,x.clientWidth,x.textContent.slice(0,22)]);
             }""")
             assert not problem, (lang,width,sel,problem)
+        fits('#fsv')
+        p.click('#fsv .fsparents > summary')
         fits('#fsv')
         p.click('#fsv [data-act=fs-talk]')
         fits('#board')
