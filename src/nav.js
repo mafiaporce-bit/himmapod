@@ -17,7 +17,7 @@ const Overlays = (() => {
   const stack = []; const openers = {}; let moving = false, fromPop = false;
   const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
   const focusIn = (el) => setTimeout(() => { if (!el) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
-  Object.entries(views).forEach(([name, v]) => {
+  const wire = (name, v) => {
     const obj = v.get(); if (!obj) return;
     const _open = obj.open, _close = obj.close;
     obj.open = function () {
@@ -46,7 +46,11 @@ const Overlays = (() => {
       }
       return r;
     };
-  });
+  };
+  Object.entries(views).forEach(([name, v]) => wire(name, v));
+  /** a full-screen page of a later file (fit.js, sign.js). back() = one page back inside it, true = it is still open */
+  const more = [], add = (name, v) => { views[name] = v; more.unshift(name); wire(name, v); };
+  const top = () => { const n = more.find(k => views[k].open()); return n ? views[n] : null; };
   // Ask and the tabs it opens share one browser step above Home, below their overlays.
   // A form on Home uses that step only until it closes. No text enters history.
   const needsStep = () => State.get()?.onboarded && !Tour.isOpen() &&
@@ -85,6 +89,7 @@ const Overlays = (() => {
       if (name === 'mycard' && MyCard.turned) { MyCard.turned = false; MyCard.paint(); push(name); return; }
       const v = views[name];
       if (!v || !v.get() || !v.open()) return;
+      if (v.back && v.back()) { push(name); return; }
       if (name === 'park' && Park.adding) { Park.stopAdd(); push(name); return; }
       if (name === 'fs' && FS.view !== 'home' && FS.cur()) { FS.back(); if (FS.isOpen()) push(name); return; }
       v.get().close();
@@ -94,7 +99,7 @@ const Overlays = (() => {
   // Tab stays inside what is on top (keyboard and switch users): a form sheet, the welcome page, or an open view
   document.addEventListener('keydown', e => {
     if (e.key !== 'Tab' || (typeof Tour !== 'undefined' && Tour.isOpen() && !UI.sheetOpen)) return;
-    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#nowcard.show.over') ? { el: () => $('#nowcard') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', 'mycard', 'helpcard', 'board', 'fs', 'cmap', 'park'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
+    const top = UI.sheetOpen ? { el: () => $('#sheet') } : $('#nowcard.show.over') ? { el: () => $('#nowcard') } : $('#onboard').classList.contains('show') ? { el: () => $('#onboard') } : ['lost', 'ecard', ...more, 'mycard', 'helpcard', 'board', 'fs', 'cmap', 'park'].map(n => views[n]).find(v => v.get() && v.open()); if (!top) return;
     if (!top) return;
     const el = top.el(); const f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
     const i = f.indexOf(document.activeElement);
@@ -115,5 +120,5 @@ const Overlays = (() => {
   }
   /** exactly n steps of this kind stay */
   function keep(name, n) { if (!useHistory()) return; let i = stack.filter(x => x === name).length; while (i > n && stack[stack.length - 1] === name) { stack.pop(); i--; } while (i++ < n) stack.push(name); ask(); }
-  return { stack, push, drop, keep, ask };
+  return { stack, push, drop, keep, ask, add, top };
 })();

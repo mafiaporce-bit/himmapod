@@ -74,8 +74,8 @@ const ICON = {
 };
 const KIND_ICON = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: 'other' };
 const KIND_CLASS = { medicine: 'med', therapy: 'therapy', appointment: 'appointment', renewal: 'renewal', other: '' };
-const NEEDS = ['mobility', 'vision', 'hearing', 'autism', 'intellectual', 'speech', 'chronic', 'other'];
-const NEED_EM = { mobility: '♿', vision: '👁️', hearing: '👂', autism: '🧩', intellectual: '📘', speech: '💬', chronic: '❤️', other: '➕' };
+const NEEDS = ['vision', 'hearing', 'deafblind', 'autism', 'adhd', 'intellectual', 'reading', 'speech', 'mobility', 'emotional', 'chronic', 'other'];   // the official UAE types (Cabinet Resolution 3 of 2018), long-term health and other
+const NEED_EM = { mobility: '♿', vision: '👁️', hearing: '👂', autism: '🧩', intellectual: '📘', speech: '💬', deafblind: '🤝', adhd: '⚡', reading: '🔤', emotional: '💗', chronic: '❤️', other: '➕' };
 const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 const EMIRATES_AR = { 'Abu Dhabi': 'أبوظبي', 'Dubai': 'دبي', 'Sharjah': 'الشارقة', 'Ajman': 'عجمان', 'Umm Al Quwain': 'أم القيوين', 'Ras Al Khaimah': 'رأس الخيمة', 'Fujairah': 'الفجيرة' };
 const emName = (e) => L() === 'ar' ? (EMIRATES_AR[e] || e) : e;

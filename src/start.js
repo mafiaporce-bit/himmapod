@@ -12,12 +12,13 @@ Object.assign(STR.en, {
 });
 
 const Start = {
+  who1: '',   // 'me' or 'with': tapped on the page "What fits you?". Nothing tapped and nothing chosen = as before (a parent)
   rem: null,   // reminders wanted? null = not touched yet
   get codes() { return typeof Codes !== 'undefined' && typeof Codes.choose === 'function'; },
   /** can the page with the codes really be shown? Not without codes on the server, and not when this phone has a code already. */
   get canCode() { return this.codes && Codes.on === true && !Codes.has(); },
-  get ALL() { return [...(this.codes && Codes.on !== false && (this.canCode || Onboard.step === 'code' || Codes.on === null && Onboard.step === 0) ? ['code'] : []), ...(Heard.startLang() ? ['lang'] : []), 'name', 'look', 'on', 'ready']; },
-  has(k) { return ['code', 'lang', 'name', 'look', 'on', 'ready'].includes(k); },
+  get ALL() { return [...(this.codes && Codes.on !== false && (this.canCode || Onboard.step === 'code' || Codes.on === null && Onboard.step === 0) ? ['code'] : []), ...(Heard.startLang() ? ['lang'] : []), 'name', ...(L() === 'en' ? ['fit'] : []), 'look', 'on', 'ready']; },
+  has(k) { return ['code', 'lang', 'name', 'fit', 'look', 'on', 'ready'].includes(k); },
   I: { back: '<path d="M20 12H4m7-7-7 7 7 7"/>', mic: '<rect x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/>', sun: '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/>', moon: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
     talk: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/>', big: '<path d="M3 19 9 5l6 14M5 14.500h8M16 19l3-7 3 7M17 17h4"/>', cal: '<path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M8.500 3v4M15.500 3v4"/>', heart: '<path d="M12 20S3.500 14.800 3.500 9A4.600 4.600 0 0 1 12 6.700 4.600 4.600 0 0 1 20.500 9C20.500 14.800 12 20 12 20z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>' },
   svg(k) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${this.I[k]}</svg>`; },
@@ -47,6 +48,7 @@ const Start = {
     if (k === 'code') return this.page(k, `${this.star()}<div id="obCodes"></div>`);
     if (k === 'lang') return this.page(k, Heard.startPage(), this.btn('ob-next', 'obNext', true));   // language and My English (hear.js)
     if (k === 'name') return this.page(k, `${this.star()}${this.h1('obName')}<div class="obname"><input class="input" id="obU" value="${h(Onboard.d.uname)}" maxlength="40" dir="auto" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-label="${h(t('obName'))}" placeholder="${h(t('obNamePh'))}">${Mic.ok() ? `<button type="button" class="obmic" data-act="ob-say" aria-pressed="false" aria-label="${h(t('obSay'))}">${this.svg('mic')}</button>` : ''}</div><p class="obhear" role="status"></p>`, this.btn('ob-next', 'obNext', true) + this.btn('ob-skip', 'obSkip'));
+    if (k === 'fit') { const d = Onboard.d, some = this.who1 === 'with'; return this.page(k, `<div class="flseg obwho" role="group">${[['me', 'fwMe'], ['with', 'fwWith']].map(([v, l]) => `<button type="button" data-act="ob-who" data-v="${v}" aria-pressed="${(this.who1 || 'me') === v}">${h(t(l))}</button>`).join('')}</div>${this.h1(some ? 'fwT2' : 'fwT')}<p class="obsub">${h(t('fwS'))}</p><div class="ppgrid" id="obNeeds" role="group">${Person.tiles([...d.needs])}</div>`, this.btn('ob-next', 'obNext', true) + this.btn('ob-skip2', 'obSkip')); }
     if (k === 'look') return this.page(k, `${this.h1('obLook')}${typeof Style !== 'undefined' && Style.cards ? Style.cards() : ''}<div class="obtime" role="group" aria-label="${h(t('obTime'))}">${[['light', 'sun', 'obDay'], ['dark', 'moon', 'obNight']].map(([v, i, a]) => `<button type="button" data-act="ob-theme" data-v="${v}" aria-pressed="${(v === 'light') === light}">${this.svg(i)}<span>${h(t(a))}</span></button>`).join('')}</div>`, this.btn('ob-next', 'obNext', true));
     if (k === 'on') return this.page(k, `${this.h1('obOn')}<div class="obsws">${this.sw('ob-talk', 'talk', 'obTalk', 'obTalkS', !Quiet.on)}${this.canRemind() ? this.sw('ob-rem', 'bell', 'obRem', 'obRemS', this.wantsRem()) : ''}${this.sw('ob-big', 'big', 'obBig', '', S.textSize > 1)}${this.canCal() ? this.sw('ob-cal', 'cal', 'obCal', 'obCalS', Cal.on()) : ''}</div>`, this.btn('ob-next', 'obNext', true));
     return this.page(k, `${this.star()}${this.h1('obReady')}<p class="obsub">${h(t('obReadyS'))}</p>`, `<p class="obq" id="obQ">${h(t('obFirst'))}</p>${this.btn('ob-task', 'obTask', true)}${this.btn('ob-around', 'obAround')}`);
@@ -56,6 +58,7 @@ const Start = {
     r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]`, r)?.focus({ preventScroll: true });
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
+    if (k === 'fit') $$('#obNeeds .ppt', r).forEach(b => b.addEventListener('click', () => { const n = b.dataset.n, on = !Onboard.d.needs.has(n); on ? Onboard.d.needs.add(n) : Onboard.d.needs.delete(n); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); buzz(20); }));
     if (k === 'code') Codes.choose(seen => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(!seen); }, () => Onboard.step === 'code' && !State.get().onboarded);
   },
 
@@ -84,9 +87,9 @@ const Start = {
 
   /* ---------- done ---------- */
   finish(tab) {
-    const st = State.get(), d = Onboard.d; this.quiet(); st.user = { ...st.user, role: d.role || 'parent', name: String(d.uname || '').slice(0, 40) };
+    const st = State.get(), d = Onboard.d, needs = NEEDS.filter(n => d.needs?.has?.(n)); this.quiet(); if (this.who1 === 'me' || !this.who1 && needs.length) { d.role = 'self'; if (!st.person.name) st.person.name = String(d.uname || '').slice(0, 40); } if (needs.length) st.person.needs = needs; st.user = { ...st.user, role: d.role || 'parent', name: String(d.uname || '').slice(0, 40) };
     st.person.emirate = st.person.emirate || 'Abu Dhabi'; if (!Array.isArray(st.person.needs)) st.person.needs = [];
-    st.onboarded = true; State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go(tab); Notify.schedule();
+    st.onboarded = true; Fit.apply([]); State.saveNow(); $('#onboard').classList.remove('show'); UI.applySettings(); UI.day = todayKey(); UI.go(tab); Notify.schedule();
   },
   /** a small card on Today, until a name is there */
   who() {
@@ -101,6 +104,7 @@ const Start = {
 }; }
 Act['ob-next'] = () => { if (Onboard.step === 0) { Start.go(Start.ALL[0]); return; } if (Onboard.step === 'on') Start.askRem(); Start.next(); };
 Act['ob-skip'] = () => { $('#obU').value = ''; Start.next(); };
+Act['ob-who'] = el => { Start.who1 = el.dataset.v; Start.render(); buzz(20); }; Act['ob-skip2'] = () => { Onboard.d.needs = new Set(); Start.who1 = ''; Start.next(); };
 Act['ob-back'] = () => Start.back();
 Act['ob-say'] = () => Start.say();
 Act['ob-theme'] = el => { Act['set-theme'](el); if (typeof Style !== 'undefined' && Style.apply) Style.apply(); $$('#obRoot .obtime button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); };

@@ -2,8 +2,9 @@
    The same fields as before (name, age, emirate, needs) are saved, only with Save. Nothing new is stored or sent, and nothing shows on a locked phone.
    Autism has the infinity sign, not the puzzle piece, which many autistic people do not like. */
 Object.assign(STR.en, {
+  ppL_deafblind: 'Needs help to see and hear', ppL_adhd: 'Has ADHD', ppL_reading: 'Needs help with reading or writing', ppL_emotional: 'Needs emotional support',
   ppAdd: 'Add a person', ppEdit: 'Edit profile', ppEditB: 'Edit', ppName2: 'Name', ppAge2: 'Age', ppLives: 'Lives in', ppFits: 'What fits {name}? Tap one or more', ppFits0: 'What fits? Tap one or more', ppPic: 'Change picture',
-  pp_autism: 'Autism', pp_mobility: 'Wheelchair', pp_vision: 'Vision', pp_hearing: 'Hearing', pp_intellectual: 'Learning', pp_speech: 'Speech', pp_chronic: 'Health', pp_other: 'Other',
+  pp_autism: 'Autism', pp_mobility: 'Physical', pp_vision: 'Blind or low vision', pp_hearing: 'Deaf or hard of hearing', pp_intellectual: 'Intellectual', pp_speech: 'Speech', pp_chronic: 'Health', pp_other: 'Other', pp_deafblind: 'Deaf-blind', pp_adhd: 'ADHD', pp_reading: 'Reading or writing', pp_emotional: 'Emotional',
   ppL_autism: 'Has autism', ppL_mobility: 'Needs help to move', ppL_vision: 'Needs help to see', ppL_hearing: 'Needs help to hear', ppL_intellectual: 'Needs help with learning', ppL_speech: 'Needs help with speaking', ppL_chronic: 'Has a long-term health condition', ppL_other: 'Has other needs',
 });
 Object.entries({
@@ -18,7 +19,7 @@ Object.entries({
 Object.assign(STR.ur, { agOwner: 'صرف ایپ کے مالک کے لیے' }); Object.assign(STR.hi, { agOwner: 'केवल ऐप मालिक के लिए' }); Object.assign(STR.tl, { agOwner: 'Para lang sa may-ari ng app' }); Object.assign(STR.ml, { agOwner: 'ആപ്പ് ഉടമയ്ക്ക് മാത്രം' });
 
 const Person = {
-  ORDER: ['autism', 'mobility', 'vision', 'hearing', 'intellectual', 'speech', 'chronic', 'other'], draft: null,
+  ORDER: NEEDS, draft: null,
   /** the round picture: the chosen character, or in the Aurora style the light ball or the first letter of the name */
   face() {
     if (document.documentElement.dataset.style === 'aurora') { const f = typeof Style !== 'undefined' && typeof Style.orb === 'function' ? `<img src="${h(Style.orb(Style.light))}" alt="" aria-hidden="true">` : ''; const n = State.get().person.name.trim(); if (f) return f; if (n) return `<span aria-hidden="true">${h([...n][0].toUpperCase())}</span>`; }
@@ -38,10 +39,11 @@ const Person = {
       <div class="ppduo"><label class="ppf"><small>${h(Tiles.tx('ppAge2', 'personAge'))}</small><input id="ppAge" inputmode="numeric" maxlength="3" value="${h(d.age)}" autocomplete="off"></label>
       <label class="ppf"><small>${h(Tiles.tx('ppLives', 'emirate'))}</small><select id="ppEm">${EMIRATES.map(e => `<option value="${e}" ${d.emirate === e ? 'selected' : ''}>${h(emName(e))}</option>`).join('')}</select></label></div>
       <h2 class="ppq" id="ppQ" dir="auto">${h(this.ask())}</h2>
-      <div class="ppgrid" id="ppNeeds" role="group" aria-labelledby="ppQ">${this.ORDER.map(n => `<button type="button" class="ppt ${d.needs.includes(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${d.needs.includes(n)}"><span>${Tiles.icon(n)}<em aria-hidden="true">${ICON.check}</em></span><b>${h(Tiles.tx('pp_' + n, 'need_' + n))}</b></button>`).join('')}</div>
+      <div class="ppgrid" id="ppNeeds" role="group" aria-labelledby="ppQ">${this.tiles(d.needs)}</div>
       ${document.documentElement.dataset.style === 'aurora' ? '' : `<button type="button" class="pppic" data-act="look-open"><i class="ppmini">${this.face()}</i><span>${h(Tiles.tx('ppPic', 'lkB'))}</span>${ICON.chev}</button>`}
       <button class="btn block primary ppgo" data-act="person-save">${h(t('save'))}</button></div>`;
   },
+  tiles(on) { return this.ORDER.map(n => `<button type="button" class="ppt ${on.includes(n) ? 'on' : ''}" data-n="${n}" aria-pressed="${on.includes(n)}"><span>${Tiles.icon(n)}<em aria-hidden="true">${ICON.check}</em></span><b>${h(Tiles.tx('pp_' + n, 'need_' + n))}</b></button>`).join(''); },
   wire() {
     const d = this.draft; $('#ppName').addEventListener('input', e => { d.name = e.target.value; $('#ppQ').textContent = this.ask(); }); $('#ppAge').addEventListener('input', e => { d.age = e.target.value; }); $('#ppEm').addEventListener('change', e => { d.emirate = e.target.value; });
     $$('#ppNeeds .ppt').forEach(b => b.addEventListener('click', () => { const on = !b.classList.contains('on'), n = b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); d.needs = on ? [...d.needs, n] : d.needs.filter(x => x !== n); }));
