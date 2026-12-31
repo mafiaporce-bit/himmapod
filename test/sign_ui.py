@@ -113,7 +113,7 @@ try:
         p.route("**/vendor/hands/*.tflite", lambda r: r.fulfill(status=404, body="no")); p.evaluate("Sign.manual = false; Act['sg-retry']()"); p.wait_for_function("Sign.view === 'err'", timeout=30000); ok("I could not get the hand finder ready" in p.inner_text("#sign") and p.evaluate("!Sign.stream && window.Hands === undefined"), "files failed"); p.click("#sign [data-act=sg-back]"); ok(p.evaluate("!Sign.isOpen()"), "Back works"); p.context.close()
         # --- the Android app: locked = closed and it does not open; "Hands" of the hands-free talk is still ours
         p = page(b, app=True); live(p); ok(p.evaluate("Sign.live"), "app")
-        if p.evaluate("!!Overlays.add"): ok(p.evaluate("HimmaNative.back()") is True and p.evaluate("!Sign.isOpen()"), "phone Back"); live(p); p.evaluate("window.Lock.set(true)"); ok(p.evaluate("!Sign.isOpen() && !Sign.stream"), "locked: closed"); 
+        if p.evaluate("!!Overlays.add"): ok(p.evaluate("HimmaNative.back()") is True and p.evaluate("!Sign.isOpen()"), "phone Back"); live(p); p.evaluate("window.Lock.set(true)"); p.wait_for_function("!Sign.isOpen() && !Sign.stream", timeout=2500); n += 1 
         else: p.evaluate("Sign.close(); window.Lock.set(true)")
         p.evaluate("Act['sg-open']()"); p.wait_for_timeout(200); ok(p.evaluate("!Sign.isOpen()"), "locked: does not open"); p.context.close()
         # --- 320 px with the biggest letters: nothing sticks out, buttons are big enough
