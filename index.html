@@ -11524,6 +11524,8 @@ Act['send'] = function () {
 { const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=test-voice]'); if (!e || Msg.smsState() === 'none') return; const on = Msg.smsOn(); e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('mgSmsT'))}</b><span class="sub">${h(t('mgSmsL'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-sms" aria-label="${h(t('mgSmsT'))}"></button></div>`); }; }
 Act['tog-sms'] = async () => { const S = State.get().settings; if (Msg.smsOn()) S.smsSend = false; else { S.smsSend = Msg.smsState() === 'ok' || await Msg.smsPermission(); if (!S.smsSend) UI.toast(t('mgSmsHelp'), 12000); } State.save(); UI.render(); };
 const _clearMsg = Act['chat-clear']; Act['chat-clear'] = function () { Msg.cur = null; return _clearMsg.apply(this, arguments); };
+/* "a message to my son's teacher" is for the teacher, not for the son: nobody in People is taken, and the AI helps with the text */
+{ const _m = Msg.match; Msg.match = function (x) { return /^\s*(?:(?:my|our|the)\s+)?\p{L}+['’]s\s+(?!(?:phone|number|mobile|whats ?app)(?!\p{L}))\p{L}{3,}/iu.test(String(x || '')) ? null : _m.apply(this, arguments); }; }
 
 /* ================= ANDROID APP ================= */
 /* Himmapod inside the Android app (APK).
@@ -18899,6 +18901,7 @@ Does.add({ id: 'feel', g: 'help', name: 'I feel sad or scared', say: 'I feel sca
    Easy times: the AI gets and may write 23:38. Nobody should have to count that: everything she writes is changed here before it is shown or spoken.
    Weather: /api/weather gives the forecast for the emirate in the profile, or a city that was named. Never the position of the phone. The AI gets the same numbers for plans. */
 Object.assign(STR.en, {
+  rdNo: 'I cannot see the road, so I cannot say it is safe. Please wait. Ask someone near you to cross with you, or use a crossing with lights.',
   wxOff: 'I can’t get the weather right now. Please try again a bit later.', wxBy: 'Weather: MET Norway', wxNow: 'Now', wxToday: 'Today', wxTom: 'Tomorrow', wxMorning: 'Morning', wxAfternoon: 'Afternoon', wxEvening: 'Evening', wxNight: 'Night', wxFar: 'I only know the weather for today, tomorrow and the day after.',
   whoI: 'I’m Himma, your AI helper. I’m not a person, but I can do a lot! I plan your day, call your family, count the medicine, read letters, find parking and free places, play learning games, and stay with you when you feel scared. Just tell me what you need.', whoAll: 'See everything I can do',
 });
@@ -18955,6 +18958,9 @@ const Basics = {
   /** the time, the day, or both: exactly what was asked */
   clock(raw) { if (L() !== 'en') return ''; const s = Does.norm(raw).replace(/^(?:(?:hi|hey|hello|himma|please|thank you|thanks|ok|okay|and|so|can you tell me|do you know|tell me) )+/, ''); if (s.length > 60 || this.NOT.test(s.replace(/\bdo you know\b/, ''))) return ''; const a = this.TIME.test(s), b = this.DAY.test(s) || a && /\b(?:day|date)\b/.test(s); if (!a && !b) return ''; return [a ? `It’s ${Easier.say(Easier.now())}.` : '', b ? `Today is ${Easier.day(todayKey(), /\b(?:date|year)\b/.test(s))}.` : ''].filter(Boolean).join(' '); },
   WHO: /^(?:(?:hi|hey|hello|ok|so) )?(?:himma )?(?:who are (?:you|u)(?: really)?|what are you|(?:whats|what is) (?:your name|himma|himmapod|this app)|(?:tell me|say something)(?: more)? about (?:yourself|you|himma)|introduce yourself|what is this|are you (?:a |an )?(?:person|human|robot|ai|real|bot))$/,
+  /** "is it safe to cross?": the same honest answer each time, at once and without the AI. She cannot see the road, and never says that it is safe */
+  ROAD: /\b(?:(?:safe|ok|okay|clear|free|time)\b.{0,24}\b(?:cross|crossing)|(?:can|could|may|should|shall) (?:i|we|he|she) (?:cross|go across)|(?:is|are) (?:the )?(?:road|street|cars?) (?:clear|empty|free|safe|gone|coming))\b/,
+  road(raw) { const s = Does.norm(raw); return L() === 'en' && s.length < 90 && this.ROAD.test(s) && !/\b(?:river|border|bridge|word|legs|arms|off)\b/.test(s); },
   who(raw) { return L() === 'en' && this.WHO.test(Does.norm(raw)); },
 };
 Does.add({ id: 'weather', g: 'plan', name: 'The weather', say: 'How is the weather today?', ask: true, ai: false });
@@ -18966,10 +18972,10 @@ Does.add({ id: 'medicine-left', g: 'med', name: 'How long the medicine lasts', s
 Does.add({ id: 'feelings', g: 'help', name: 'Kind help for feelings (scared, sad, worried)', show: false, run: () => Chat.ask('I feel scared') });
 { const _s = Act.send; Act.send = function () {
   const inp = $('#askInput'), text = inp ? inp.value.trim() : ''; if (!text || Agent.busy || window.Lock?.on || Chat.isEmergency(text) || Lost.heard(text) || Msg.live() || Chat.waiting() || Himma.pending || Task.waits()) return _s.apply(this, arguments);
-  const clock = Basics.clock(text), who = !clock && Basics.who(text), wx = !clock && !who && Weather.hear(text); if (!clock && !who && !wx) return _s.apply(this, arguments);
+  const road = Basics.road(text), clock = !road && Basics.clock(text), who = !road && !clock && Basics.who(text), wx = !road && !clock && !who && Weather.hear(text); if (!road && !clock && !who && !wx) return _s.apply(this, arguments);
   const voice = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Easy.typed(); Himma.leave(); if (typeof Calm !== 'undefined') Calm.clean(); Chat.push({ role: 'me', local: true, text });
   const done = m => { Chat.push({ role: 'bot', local: true, ...m }); UI.renderAsk(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); };
-  if (clock) return done({ text: clock }); if (who) return done({ text: t('whoI'), whoall: 1 });
+  if (road) return done({ text: t('rdNo') }); if (clock) return done({ text: clock }); if (who) return done({ text: t('whoI'), whoall: 1 });
   const say = w => { const ok = w && w.days.some(d => d.day === wx.date), x = !w ? t('wxOff') : !ok ? t('wxFar') : Weather.tell(w, wx); done({ text: `${wx.thanks ? 'You’re welcome! ' : ''}${x}`, ...(ok ? { wx: Weather.card(w, wx) } : {}) }); };
   const have = Weather.fresh(wx.em); if (have) return say(have); Agent.busy = true; UI.renderAsk(); return Weather.load(wx.em).catch(() => null).then(w => { Agent.busy = false; say(w); });
 }; }
