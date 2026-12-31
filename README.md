@@ -61,6 +61,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | `ALLOWED_ORIGIN` | Recommended | Your site address, e.g. `https://himma.netlify.app`. Other websites are refused. |
 | `GOOGLE_MAPS_API_KEY` | Optional | Turns on Google Places accessibility data (PoD parking, entrance, toilet). Without it Himmapod uses OpenStreetMap, which is free but less complete. |
 | `ANTHROPIC_MODEL` | Optional | Default is `claude-sonnet-5-6`. |
+| `FIND_DAILY_PER_IP`, `FIND_DAILY_LIMIT` | Optional | Photos of Find it in one day: for one internet connection (300) and for everybody (2500). |
 | `ANTHROPIC_FAST_MODEL` | Optional | Default is `claude-haiku-5-5`, for simple questions in the talk. `off` = always the strong model. |
 | `AI_DAILY_PER_IP` / `AI_DAILY_LIMIT` | Optional | AI requests per connection per day (default 150). A total per day is off unless you set `AI_DAILY_LIMIT` (a total lets a few people switch the AI off for everyone). Kept in Netlify Blobs. |
 | `MAP_DAILY_PER_IP` / `FAMILY_NEW_PER_IP` | Optional | New map reports (default 20) and new family plans (default 5) per connection per day. `FAMILY_MAX_ROOMS` is off unless set. |
@@ -98,6 +99,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - All six languages. It is play and practice at home. It does not test or diagnose a child and does not replace a therapist.
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
+
+## What is new in version 5.7.0
+- **Sign language reads movement:** goodbye, please, thank you, you're welcome, yes, no and sorry (American Sign Language), and hello and I love you while the hand moves. The word stands on the screen in about 1 second, while the person still signs. She still asks before she says it.
+- **Find it:** the camera looks for keys, glasses, a cup… and Himma says where it is: a little to the left, one arm away. Small photos go to the AI and are never kept. She stops guiding when something sharp or hot is next to it. No medicine, no people.
+- **One small step:** a big job becomes very small steps, and only one is on the screen. "Too hard" makes it smaller. A job that is not finished waits on Today.
+- **What Himma knows about me:** one page with everything she remembers, with Change and Delete. "Remember that my keys are by the door": she asks first. The AI gets it only when the person switches that on.
+- **Sound alerts (early version):** the phone learns the doorbell, a knock or the microwave, shows it big and vibrates. Nothing is recorded or sent. Never for smoke or fire. Needs the new Android app.
 
 ## What is new in version 5.6.0
 

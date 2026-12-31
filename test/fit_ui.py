@@ -43,7 +43,7 @@ try:
         for _ in range(2): p.click("[data-act=ob-next]"); p.wait_for_timeout(250)
         p.click("[data-act=ob-around]"); p.wait_for_timeout(400); ok(p.evaluate("[State.get().person.needs.length,State.get().user.role].join()") == "0,parent", "Skip: as before"); p.evaluate("UI.go('ask')"); p.wait_for_timeout(300); ok(p.locator("#ftGo").count() == 0, "nobody is guessed: no button"); p.context.close()
     if sect("C"):
-        print("C  Ask and My help"); p = fresh(b, WEB); need(p, ["vision"]); p.evaluate("UI.go('ask')"); p.wait_for_timeout(300); ok(p.inner_text("#ftGo").strip() == "Himma sees" and p.evaluate("(()=>{const r=$('#ftGo button').getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e.closest('#ftGo')})()"), "the big button is there and free"); shot(p, "ask-vision")
+        print("C  Ask and My help"); p = fresh(b, WEB); need(p, ["vision"]); p.evaluate("UI.go('ask')"); p.wait_for_timeout(300); ok(p.locator("#ftGo button").all_inner_texts() == ["Himma sees", "Find it"] and p.evaluate("(()=>{const r=$('#ftGo button').getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e.closest('#ftGo')})()"), "the big buttons are there and free"); shot(p, "ask-vision")
         need(p, ["autism"]); ok(p.locator("#ftGo button").count() == 2 and "Himma guides me" in p.inner_text("#ftGo"), "autism: guides and speaks"); need(p, ["autism"])
         p.evaluate("UI.go('family')"); p.wait_for_timeout(300)
         if p.locator("#famHelp").count(): ok(p.locator("#famHelp [data-act=ft-open]").count() == 1, "Family has My help")

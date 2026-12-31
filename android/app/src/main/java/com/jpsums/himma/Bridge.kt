@@ -86,6 +86,8 @@ class Bridge(private val a: MainActivity) {
             catch (_: Exception) { try { a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
         }
     }
+    /** this app lets the page "Sound alerts" use the microphone. Older apps do not have it */
+    @JavascriptInterface fun soundAlerts(): Boolean = true
     @JavascriptInterface fun micAllowed(): Boolean = a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     @JavascriptInterface fun askMic() { a.runOnUiThread { a.askMic() } }
     /** Is the phone locked right now? While it is, the page shows only the voice talk (no plan, contacts or codes). */

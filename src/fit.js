@@ -42,6 +42,8 @@ const Fit = {
     sees: { icon: 'sees', f: { vision: 1, reading: 1 } }, listens: { icon: 'hearing', f: { hearing: 1, deafblind: 1 } }, sign: { icon: 'signs', f: { hearing: 2, deafblind: 2, speech: 2 }, act: 'sg-open' }, speaks: { icon: 'speech', f: { speech: 1, autism: 2 }, act: 'open-board' },
     guides: { icon: 'plan', f: { autism: 1, adhd: 1, intellectual: 1 } }, calm: { icon: 'emotional', f: { emotional: 1, adhd: 3 } }, goout: { icon: 'mobility', f: { mobility: 1, chronic: 2 }, act: 'pk-open' },
   },
+  /** pages of later files: X[view] = { title(), html(), start(), stop(), up: the page before it, awake, back() → true = a step back inside } */
+  X: {},
   can(k) { return k !== 'sign' || !!Act['sg-open']; },
   /** the helpers of this person, the best one first. Nothing chosen = nobody is guessed */
   mine() { const N = P2.arr(State.get()?.person.needs); return Object.entries(this.ALL).filter(([k]) => this.can(k)).map(([k, v]) => [k, Math.min(9, ...N.map(n => v.f[n] || 9))]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).map(x => x[0]); },
@@ -52,10 +54,10 @@ const Fit = {
   },
   close() { if (!this.el) return; this.leave(); this.el.classList.remove('show'); this.el.innerHTML = ''; document.body.classList.remove('board-open'); Speech.stop(); this.awake(false); },
   /** everything that runs in a view ends here */
-  leave() { this.run++; Sees.stop(); Cap.stop(); },
-  go(view) { this.leave(); Speech.stop(); this.view = view; this.paint(); $('h1', this.el)?.focus({ preventScroll: true }); this.el.scrollTop = 0; this.awake(['sees', 'listens', 'steps'].includes(view)); if (view === 'sees') Sees.start(); if (view === 'listens' && Cap.ok()) Cap.start(); },
+  leave() { this.run++; Sees.stop(); Cap.stop(); this.X[this.view]?.stop?.(); },
+  go(view) { this.leave(); Speech.stop(); this.view = view; this.paint(); $('h1', this.el)?.focus({ preventScroll: true }); this.el.scrollTop = 0; this.awake(['sees', 'listens', 'steps'].includes(view) || !!this.X[view]?.awake); this.X[view]?.start?.(); if (view === 'sees') Sees.start(); if (view === 'listens' && Cap.ok()) Cap.start(); },
   /** one page back. false = close it */
-  back() { if (this.view === 'help' || this.view === this.from && this.view !== 'steps') return false; if (this.view === 'steps' && Guide1.rest) { Guide1.rest = false; this.paint(); return true; } this.go({ steps: 'guides', make: 'guides' }[this.view] || 'help'); return true; },
+  back() { const X = this.X[this.view]; if (X?.back?.()) return true; if (X?.up && X.up !== this.view && this.from !== this.view) { this.go(X.up); return true; } if (this.view === 'help' || this.view === this.from && this.view !== 'steps') return false; if (this.view === 'steps' && Guide1.rest) { Guide1.rest = false; this.paint(); return true; } this.go({ steps: 'guides', make: 'guides' }[this.view] || 'help'); return true; },
   start(k) { const a = this.ALL[k]; if (!a) return; if (a.act) { this.close(); setTimeout(() => Act[a.act]?.({ dataset: {} }), 60); } else if (k === 'calm') { this.close(); this.calm(); } else this.open(k); },
   /** calm help for the person: the same as saying "I am scared" */
   calm() { UI.go('ask'); setTimeout(() => Chat.ask('Help me calm down'), 120); },
@@ -67,7 +69,7 @@ const Fit = {
   head(title, tool = '') { return `<div class="fth"><button type="button" class="ftback" data-act="ft-back" aria-label="${h(t('ezBack'))}">${this.svg(this.I.back)}</button><h1 tabindex="-1">${h(title)}</h1>${tool}</div>`; },
   btn(act, label, icon, cls = '', attr = '') { return `<button type="button" class="ftb ${cls}" data-act="${act}" ${attr}>${icon ? this.svg(this.I[icon]) : ''}<span>${h(label)}</span></button>`; },
   /** the same button keeps the focus, so a screen reader does not jump away */
-  paint() { if (!this.isOpen()) return; const v = this.view, a = document.activeElement, act = this.el.contains(a) ? a.dataset.act || a.id || 'x' : '', id = a?.dataset?.id; this.el.dataset.v = v; this.el.setAttribute('aria-label', v === 'help' ? t('ftHelp') : v === 'steps' ? Guide1.name() : v === 'make' ? t('fgMake') : t('ft_' + v)); this.el.innerHTML = `<div class="in">${v === 'help' ? this.help() : v === 'sees' ? Sees.html() : v === 'listens' ? Cap.html() : v === 'steps' ? Guide1.html() : v === 'make' ? Guide1.make() : Guide1.list()}</div>`; if (act) (this.el.querySelector(`[data-act="${act}"]${id ? `[data-id="${CSS.escape(id)}"]` : ''}:not([disabled])`) || $('.ftb.y:not([disabled])', this.el) || $('h1', this.el))?.focus({ preventScroll: true }); },
+  paint() { if (!this.isOpen()) return; const v = this.view, a = document.activeElement, act = this.el.contains(a) ? a.dataset.act || a.id || 'x' : '', id = a?.dataset?.id; this.el.dataset.v = v; this.el.setAttribute('aria-label', this.X[v] ? this.X[v].title() : v === 'help' ? t('ftHelp') : v === 'steps' ? Guide1.name() : v === 'make' ? t('fgMake') : t('ft_' + v)); this.el.innerHTML = `<div class="in">${this.X[v] ? this.X[v].html() : v === 'help' ? this.help() : v === 'sees' ? Sees.html() : v === 'listens' ? Cap.html() : v === 'steps' ? Guide1.html() : v === 'make' ? Guide1.make() : Guide1.list()}</div>`; if (act) (this.el.querySelector(`[data-act="${act}"]${id ? `[data-id="${CSS.escape(id)}"]` : ''}:not([disabled])`) || $('.ftb.y:not([disabled])', this.el) || $('h1', this.el))?.focus({ preventScroll: true }); },
   row(k, best) { return `<button type="button" class="ftr ${best ? 'best' : ''}" data-act="ft-start" data-k="${k}">${Tiles.icon(this.ALL[k].icon)}<span><b>${h(t('ft_' + k))}</b><small>${h(t('ft_' + k + '_s'))}</small></span></button>`; },
   help() {
     const m = this.mine(), rest = Object.keys(this.ALL).filter(k => this.can(k) && !m.includes(k));

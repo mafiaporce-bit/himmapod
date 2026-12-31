@@ -1,0 +1,4 @@
+/* Find it (finder.js) */
+.fic{flex:1 1 220px!important}.fiaim{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border:3px solid #ffffffb0;border-radius:50%}.fidot{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:5px solid #ffd25c;background:#ffd25c40;transition:left .25s,top .25s}.fidot.mid{border-color:#4fe0a8;background:#4fe0a850}.fic.busy{border-color:#6fb3ee}
+.fig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fig button{min-height:58px;padding:8px 12px;border-radius:20px;border:1px solid #4a6da6;background:#14284f;color:#fff;font-size:1.12rem;font-weight:600;overflow-wrap:anywhere}
+:root[data-contrast=high] #fit .fig button{background:#000;border:2px solid #fff}body.nomove .fidot{transition:none}

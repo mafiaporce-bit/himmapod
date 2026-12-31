@@ -187,6 +187,11 @@ class MainActivity : Activity() {
             /** "Sign language": only Himmapod's own page gets the camera, and only the camera (the microphone stays with Voice.kt). */
             override fun onPermissionRequest(request: PermissionRequest) {
                 val own = request.origin?.let { it.scheme == "https" && it.host == HOST } == true
+                if (own && !gone && !phoneLocked() && request.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))) {   // "Sound alerts": only our own page, and only the microphone
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { try { request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) } catch (_: Exception) { } }
+                    else { request.deny(); if (!permsAsking) askMic() }   // the page says: allow it, then tap again
+                    return
+                }
                 if (!own || gone || phoneLocked() || PermissionRequest.RESOURCE_VIDEO_CAPTURE !in request.resources) { request.deny(); return }
                 camAsk?.deny()   // an older question that was never answered
                 camAsk = request; camRetry = 0
