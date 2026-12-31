@@ -44,3 +44,4 @@ body.bigtext #fit :is(.ft2:not(.w),.fgnx,.flq){grid-template-columns:1fr}
 @media(max-width:339px){#fit{padding-inline:11px}#fit :is(.ft2,.ft2.w){grid-template-columns:1fr}.ft2.w .flp{width:100%}#ftGo.two{grid-template-columns:1fr}}
 @media(max-height:640px){#fit[data-v=listens] .in{height:auto}}
 @media print{#fit{display:none!important}}
+@media(max-height:680px){#ftGo.two{grid-template-columns:1fr}#ftGo.two button+button{display:none}}
