@@ -112,7 +112,7 @@ const Does = (() => {
     { id: 'briefing', g: 'plan', name: 'Today’s briefing', say: 'Read my briefing', re: /\b(?:(?:morning |todays? |daily )?briefing)\b/, run: act('brief-open') },
     // people
     { id: 'message', g: 'talk', name: 'Write a message', say: 'Tell Mom we will be late', fill: true, ai: false },
-    { id: 'talkboard', g: 'talk', name: 'Talk board', say: 'Open the talk board', re: /\b(?:(?:talk(?:ing)?|communication|speech|speaking) board|board to talk|pictures that (?:talk|speak))\b/, at: true, run: act('open-board') },
+    { id: 'talkboard', g: 'talk', name: 'Talk board', say: 'Open the talk board', re: /\b(?:(?:talk(?:ing)?|communication|speech|speaking) board|board to talk|pictures that (?:talk|speak))\b/, at: true, bare: true, run: act('open-board') },
     { id: 'community', g: 'talk', name: 'Community', say: 'Open Community', re: /\b(?:community|family posts|what families (?:found|say))\b/, run: act('go-community') },
     { id: 'share-app', g: 'talk', name: 'Share the app', say: 'Share the app with my family', re: /\b(?:(?:share|send)(?: the| this| my)?(?: himma(?:pod)?)? (?:app|link|himmapod|himma)|app link)\b/, no: /\b(?:plan|code|location)\b/, bare: true, reply: () => t('doShareR'), run: () => shareApp() },
     { id: 'share-plan', g: 'talk', name: 'Share the plan with family', say: 'Share the plan with my family', re: /\b(?:(?:share|send) (?:the |my |our |this )?(?:plan|schedule|reminders|calendar)|family (?:sharing|code)|join (?:my |the )?family|share (?:this |it )?with (?:my |the )?family|connect (?:my )?family)\b/, bare: true, reply: () => t('doShareR'), run: act('fam-open') },
@@ -139,7 +139,7 @@ const Does = (() => {
     { id: 'medical-card', g: 'me', name: 'Medical card', say: 'Open the medical card', re: /\bmedical cards?\b/, run: sub('family', 'medcard') },
     { id: 'medical', g: 'me', name: 'Medical information', say: 'Open the medical information', re: /\b(?:medical (?:info(?:rmation)?|details?|page|data|record|notes?)|allerg(?:y|ies)(?: list)?|blood (?:type|group))\b/, run: act('edit-medical') },
     // settings
-    { id: 'settings', g: 'set', name: 'Settings', say: 'Open settings', re: /\bsettings?\b/, run: sub('family', 'settings') },
+    { id: 'settings', g: 'set', name: 'Settings', say: 'Open settings', re: /\bsettings?\b/, bare: true, run: sub('family', 'settings') },
     { id: 'set-language', g: 'set', name: 'Language', say: 'Open the languages', re: /\b(?:languages?(?: settings?)?)\b/, bare: true, run: sub('family', 'set-lang') },
     { id: 'set-look', g: 'set', name: 'Look and letter size', say: 'Open the look settings', re: /\b(?:(?:look|colou?rs?|letter size|text size|font size|theme)(?: settings?)?|look and text size)\b/, no: /look (?:at|for)/, run: sub('family', 'set-look') },
     { id: 'set-voice', g: 'set', name: 'Voice settings', say: 'Open the voice settings', re: /\b(?:voice|sound|speaking|listening)(?: settings?)\b/, run: sub('family', 'set-voice') },
@@ -152,7 +152,7 @@ const Does = (() => {
   // games and learning
   game('feel', 'Feelings', /\b(?:feelings?|emotions?)(?: games?)?\b/, 'Play the feelings game'); game('word', 'First words', /\b(?:first words?|words?)(?: games?)?\b/, 'Start First words'); game('match', 'Matching', /\bmatch(?:ing)?(?: games?)?\b/, 'Play the matching game');
   game('shape', 'Shapes and colours', /\b(?:shapes?(?: and colou?rs?)?|colou?rs? and shapes?)(?: games?)?\b/, 'Play shapes and colours'); game('count', 'Counting', /\b(?:count(?:ing)?|numbers?)(?: games?)?\b/, 'Play the counting game'); game('next', 'What comes next', /\b(?:whats? comes? next|next step)(?: games?)?\b/, 'Play What comes next'); game('daily', 'Daily skills', /\b(?:daily (?:skills?|life|living))(?: games?)?\b/, 'Play Daily skills');
-  [ { id: 'games', g: 'play', name: 'Games', plan: 'Play and learn', say: 'Schedule the games tomorrow at 9 AM', re: /\b(?:(?:the )?(?:learning |play )?games?|play time|playtime|learning|teaching|lessons? time)\b/, at: true, run: fs('learn') },
+  [ { id: 'games', g: 'play', name: 'Games', plan: 'Play and learn', say: 'Schedule the games tomorrow at 9 AM', re: /\b(?:(?:the )?(?:learning |play )?games?|play time|playtime|learning|teaching|lessons? time)\b/, at: true, bare: true, run: fs('learn') },
     { id: 'own-pictures', g: 'play', name: 'Our own pictures', plan: 'Learn with our pictures', say: 'Schedule the picture teaching at 4 PM', re: /\b(?:(?:teach(?:ing)?|learn(?:ing)?|lessons?|games?)(?: \w+){0,3} (?:pictures?|photos?)|(?:own |our |family |my |his |her )(?:own )?(?:pictures?|photos?)|(?:pictures?|photos?)(?: (?:teaching|learning|lessons?|games?))?)\b/, no: /\b(?:take|day|card|send|profile)\b/, at: true, run: fs('lnpics') },
     { id: 'family-support', g: 'play', name: 'Learn and play', say: 'Open Learn and play', re: /\b(?:family support|learn(?:ing)? and play(?:ing)?)\b/, at: true, run: fs('home') },
     { id: 'routines', g: 'play', name: 'Routines', say: 'Show the routines', re: /\broutines?\b/, at: true, run: fs('routines') },

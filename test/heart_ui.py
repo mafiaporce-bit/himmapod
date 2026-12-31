@@ -66,10 +66,10 @@ def chat(b):
 def family(b):
     p = start(page(b)); p.evaluate("UI.go('family')"); p.wait_for_timeout(300)
     acts = p.evaluate("[...document.querySelectorAll('#s-family [data-act]')].filter(e => e.offsetParent).map(e => e.dataset.act)")
-    assert 'lost' in acts and 'qr-open' in acts and not {'fs-open', 'open-board', 'emergency', 'open-ecard', 'ecard'} & set(acts), acts; p.screenshot(path=str(SHOTS / f'heart-{SCHEME}-family.png'))
+    assert {'lost', 'hc-open', 'open-board', 'fs-open'} <= set(acts) and not {'emergency', 'open-ecard', 'ecard'} & set(acts), acts; p.screenshot(path=str(SHOTS / f'heart-{SCHEME}-family.png'))
     for simple in ('false', 'true'):
         p.evaluate(f"State.get().settings.simple = {simple}; UI.applySettings(); UI.go('today'); UI.render()"); p.wait_for_timeout(300)
-        for a in ('fs-open', 'open-board'): p.evaluate("UI.go('services')"); p.wait_for_timeout(150); assert p.locator(f'#s-services [data-act={a}]').first.is_visible(), ('on Services', a, simple)
+        for a in ('fs-open', 'open-board'): p.evaluate("UI.go('family')"); p.wait_for_timeout(150); assert p.locator(f'#s-family [data-act={a}]').first.is_visible(), ('on Family', a, simple)
     p.close()
 
 

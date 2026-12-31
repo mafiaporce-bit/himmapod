@@ -93,7 +93,7 @@ try:
         # family + settings
         p.click(".tab[data-tab=family]"); p.wait_for_timeout(250); shot(p, "18-family", True)
         p.click("[data-sub=people]"); p.wait_for_timeout(150); p.click("[data-act=add-contact]"); p.wait_for_timeout(200); p.fill("#cName", "Ahmed"); p.fill("#cPhone", "+971500000002"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
-        p.click("[data-act=ez-back]"); p.click("[data-act=edit-medical]"); p.wait_for_timeout(200); p.fill("#mAll", "Peanuts"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
+        p.click("[data-act=ez-back]"); p.click("[data-sub=medcard]"); p.wait_for_timeout(150); p.click("#s-family [data-act=edit-medical]"); p.wait_for_timeout(200); p.fill("#mAll", "Peanuts"); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(200)
         p.click("[data-sub=settings]"); p.click("[data-sub=set-look]"); p.wait_for_timeout(150); p.click("[data-act=tog-contrast]"); p.wait_for_timeout(200); shot(p, "19-contrast")
         p.click("[data-act=tog-contrast]"); p.click("[data-act=tog-simple]"); p.wait_for_timeout(200)
         p.click(".tab[data-tab=today]"); p.wait_for_timeout(200); shot(p, "20-simple"); p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-look')"); p.click("[data-act=tog-simple]"); p.click("[data-act=ez-back]"); assert "Settings" in p.inner_text("#s-family .ezhead"); p.click("[data-act=ez-back]"); assert p.locator("#s-family .tlme").is_visible()
@@ -115,7 +115,7 @@ try:
         p.click(".tab[data-tab=family]"); p.evaluate("Easy.open('set-help')"); p.click("[data-act=demo]"); p.wait_for_timeout(250); p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(500)
         shot(p, "24-demo-today"); shot(p, "24b-demo-full", True)
         print("demo alerts:", p.locator("#s-today .alert").count(), "items:", p.locator("#s-today .list .item").count())
-        p.click(".tab[data-tab=family]"); p.click("[data-sub=letters]"); p.locator("#s-family [data-act=open-doc]").first.click(); p.wait_for_timeout(500)
+        p.click(".tab[data-tab=services]"); p.click("[data-sub=letters]"); p.locator("#s-services [data-act=open-doc]").first.click(); p.wait_for_timeout(500)
         print("demo doc dates:", p.locator("#dDates .row").count()); shot(p, "25-demo-doc"); close(p)
         b.close()
 finally:

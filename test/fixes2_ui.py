@@ -41,7 +41,7 @@ try:
         A.evaluate("CMap.close(); ECard.open(); QR.open(); ECard.close()"); A.wait_for_timeout(200)
         csp = A.evaluate("window.__csp"); assert not csp, csp
         # ---------- web Back button, Escape and focus
-        A.evaluate("UI.go('services')"); A.wait_for_timeout(200); A.focus("#s-services [data-act=open-board]"); A.keyboard.press("Enter"); A.wait_for_timeout(300)
+        A.evaluate("UI.go('family')"); A.wait_for_timeout(200); A.focus("#s-family [data-act=open-board]"); A.keyboard.press("Enter"); A.wait_for_timeout(300)
         assert A.evaluate("Board.isOpen()") and A.evaluate("!!document.activeElement.closest('#board')"), "focus moves into the board"
         A.go_back(); A.wait_for_timeout(300); assert not A.evaluate("Board.isOpen()"), "Back closes the Talk board"; assert A.url.endswith("/index.html"), "and stays in the app"
         assert A.evaluate("document.activeElement && document.activeElement.dataset.act") == "open-board", "focus returns to the button"

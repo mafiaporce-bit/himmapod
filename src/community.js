@@ -74,7 +74,7 @@ const Comm = {
     const quick = (act, icon, label, x = '') => `<button data-act="${act}" ${x}>${icon}<span>${h(label)}</span></button>`, on = !!Mic.active;
     return `${off}<section class="cmshare" aria-labelledby="cmShareT"><h2 id="cmShareT">${h(this.tx('cmyBoxT', 'cmyWhat'))}</h2><div class="cmsrow"><span class="cmspic" aria-hidden="true"><img src="${LOGO_FULL}" alt=""></span><button class="cmfield" data-act="cm-what">${h(this.tx('cmyBoxF', 'cmyPh'))}</button></div>
       <div class="cmquick">${quick('cm-topic', CMI.gift, this.tx('cmyB1', 'cmyC_free'), 'data-k="offer" data-v="free"')}${quick('cm-topic', CMI.pin, this.tx('cmyB2', 'cmyG_place'), 'data-k="place" data-v=""')}${quick('cm-mic', CMI.mic, on ? t('cmyStop') : this.tx('cmyB3', 'cmyTalk'), on ? 'class="on"' : '')}</div></section>
-      ${all.length ? `<div class="cmshow"><span>${h(this.tx('cmyShowL') || ft('filter'))}</span>${pick('cat', t('cmyF_title'), this.tx('cmyAllT', 'cmyF_title'))}${places.length ? pick('area', t('ofAddPlace'), this.tx('cmyAllP', 'ofAddPlace')) : ''}</div>` : ''}
+      ${all.length ? `<div class="cmshow"><span>${h(this.tx('cmyShowL') || ft('filter'))}</span>${pick('cat', t('cmyF_title'), this.tx('cmyAllT', 'cmyF_title'))}${pick('area', t('ofAddPlace'), this.tx('cmyAllP', 'ofAddPlace'))}</div>` : ''}
       <div class="cmfeed" role="feed">${l.slice(0, this.shown).map(p => this.post1(p)).join('')}</div>${l.length > this.shown ? '<p class="cmnone" id="cmMore"><span class="spin"></span></p>' : ''}
       ${l.length ? `<p class="ezfoot">${h(t('cmyCall'))}</p>` : this.state === 'off' ? '' : this.state === 'ok' ? `<p class="cmnone">${h(t(all.length ? 'cmyNoneF' : 'cmyNone'))}</p>` : '<p class="cmnone"><span class="spin"></span></p>'}`;
   },
@@ -88,7 +88,7 @@ const Comm = {
   what() {
     const b = (act, c, icon, k, old, x = '') => `<button data-act="${act}" ${x}><i style="--c:${c}">${icon}</i><span><b>${h(this.tx(k, old))}</b>${this.tx(k + 's') ? `<small>${h(this.tx(k + 's'))}</small>` : ''}</span></button>`;
     return `<div class="cmbig">${b('cm-topic', '#177a63', CMI.gift, 'cmyW1', 'cmyG_offer', 'data-k="offer" data-v=""')}${b('cm-topic', '#2a62b8', CMI.pin, 'cmyW2', 'cmyG_place', 'data-k="place" data-v=""')}${b('cm-topic', '#6a46b0', CMI.park, 'cmyW3', 'cmyC_park', 'data-k="place" data-v="park"')}${b('cm-say', '#a8415f', CMI.mic, 'cmyW4', 'cmyTalk')}</div>
-      <button class="cmadd" data-act="cm-topics"><span>${h(this.tx('cmyMoreT', 'cmyAsk'))}</span>${ICON.chev}</button><p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyNames'))} ${h(t('cmyPriv'))}</span></p>`;
+      <button class="cmmore" data-act="cm-topics"><span>${h(this.tx('cmyMoreT', 'cmyAsk'))}</span>${ICON.chev}</button><p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyNames'))} ${h(t('cmyPriv'))}</span></p>`;
   },
   when(p) { if (!/^\d{4}-\d\d-\d\d$/.test(p.day || '')) return ''; return fmtDate(p.day); },
   /** one post, like in a social feed: the mall on top, the topic large on a coloured field, the details, and the answers of families */
@@ -105,7 +105,7 @@ const Comm = {
     const ask = k ? `<section class="cmask"><b>${h(t('cmyTell'))}</b><ol>${[1, 2, 3].map(n => `<li>${h(t(`cmyH_${k}${n}`))}</li>`).join('')}</ol></section>` : `<button class="cmhint" data-act="cm-topics"><i aria-hidden="true">?</i><span>${h(t('cmyAsk'))}</span>${ICON.chev}</button>`;
     return `${ask}${this.box('cmText', this.text, t(k === 'cards' ? 'cmyPhC' : 'cmyPh'), go, k ? this.name() : t('cmySay'))}<p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyNames'))} ${h(t('cmyPriv'))}</span></p>`;
   },
-  name() { return this.kind ? this.topic ? this.label(this.kind, this.topic) : t('cmyG_' + this.kind) : t('cmyShare'); },
+  name() { return this.kind ? this.topic ? this.label(this.kind, this.topic) : !this.from && this.kind !== 'cards' ? this.tx(this.kind === 'offer' ? 'cmyW1' : 'cmyW2', 'cmyG_' + this.kind) : t('cmyG_' + this.kind) : t('cmyShare'); },
   topics() { return Object.entries(this.TOPICS).map(([k, l]) => `<h2 class="ezh">${h(t(k === 'cards' ? 'cmyC_cards' : 'cmyG_' + k))}</h2><div class="cmtops">${l.map(x => `<button data-act="cm-topic" data-k="${k}" data-v="${x}"><i class="cmava ${k === 'cards' ? 'cards' : x}" aria-hidden="true">${this.icon(k, x)}</i><span>${h(this.label(k, x))}</span></button>`).join('')}</div>`).join('') + `<p class="ezsafe">${Easy.I.lock}<span>${h(t('cmyNames'))}</span></p>`; },
   missing() { return this.needOf(this.draft.kind).filter(k => (String(this.draft[k]).match(/\p{L}/gu) || []).length < 2); },
   check() {

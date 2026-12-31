@@ -480,7 +480,7 @@ const FS = {
   close() { if (!this.el) return; this.direct = ''; this.askAge = false; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
   go(view, arg) {
     this.stopTimer(); if (view !== 'child') this.fromToday = false; if (view !== 'report') document.body.classList.remove('fs-print');
-    if (!this.cur() && !['home', 'profiles', 'profile-new'].includes(view)) this.blank(); if (view === 'home') this.direct = ''; else this.askAge = false;
+    if (!this.cur() && !['home', 'profiles', 'profile-new'].includes(view)) this.blank(); if (view === 'home') this.direct = ''; else this.askAge = false; if (view === 'lnask') this.askUp = this.view === 'home' ? 'home' : 'parents';
     this.view = view; this.arg = arg; this.render(); this.el.scrollTop = 0;
     setTimeout(() => { const f = this.el.querySelector('[data-focus]') || this.el.querySelector('h1'); if (f) { if (!f.hasAttribute('tabindex') && f.tagName === 'H1') f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { } } }, 30);
   },
@@ -488,12 +488,12 @@ const FS = {
   back() {
     if (!this.isOpen()) return false;
     if (this.direct && this.view === this.direct) { this.close(); return true; }   // opened with its own button on the Family page: Back goes there
-    const up = { home: null, profiles: 'home', 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home', game: 'learn', lnpics: 'learn', lesson: 'parents', lnask: 'parents' }[this.view];
+    const up = { home: null, profiles: 'home', 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home', game: 'learn', lnpics: 'learn', lesson: 'parents', lnask: this.askUp }[this.view];
     if (this.view === 'child') { this.endChild(); return true; }
     if (up === null || (up === undefined && this.view === 'home')) { this.close(); return true; }
     this.go(up || 'home'); return true;
   },
-  direct: '', askAge: false,
+  direct: '', askAge: false, askUp: 'parents',
   head(title, opts = {}) {
     const p = this.named(); const who = p ? ft('forChild', { name: this.label(p) }) : '';
     return `<div class="fshead"><button class="iconbtn" data-act="fs-back" aria-label="${h(this.view === 'home' ? ft('close') : ft('back'))}">${this.view === 'home' ? FS_SVG.x : FS_SVG.back}</button><h1>${h(title)}</h1>${p && !opts.noWho ? `<button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))}: ${h(this.label(p))}"><span>${h(who)}</span>${Paper.icon('down')}</button>` : ''}</div>`;

@@ -19,7 +19,7 @@ try:
         p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(600); p.click("[data-act=ob-demo]"); p.click(".tab[data-tab=today]"); p.wait_for_timeout(500)
         shot(p, "00-today")
         # --- talk board
-        p.evaluate("UI.go('services')"); p.wait_for_timeout(200); p.click("#s-services [data-act=open-board]"); p.wait_for_timeout(300); assert p.locator("#board.show").count() == 1
+        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); p.click("#s-family [data-act=open-board]"); p.wait_for_timeout(300); assert p.locator("#board.show").count() == 1
         assert p.locator("#board .bgrid .bb").count() == 6
         assert p.locator("#board .bgrid .pa-needs").count() >= 4
         p.click("#board [data-act=board-next]"); assert p.locator("#board .bgrid .bb").first.inner_text() == "Sick"
@@ -58,7 +58,7 @@ try:
         p.locator("#board .prow.done [data-act=pic-toggle]").first.click(); p.wait_for_timeout(200); assert p.locator("#board .pempty.win").count() == 0, "tap again to undo"
         p.click("[data-act=pic-manage]"); p.wait_for_timeout(350); p.click("[data-act=pic-del]"); p.wait_for_timeout(350); assert p.evaluate("State.get().board.routine.length") == 0
         p.click("#sheetFoot .btn.primary"); p.wait_for_timeout(350); p.click("[data-act=board-close]"); p.wait_for_timeout(200); assert p.locator("#board.show").count() == 0
-        p.reload(); p.click(".tab[data-tab=today]"); p.wait_for_timeout(600); p.evaluate("UI.go('services')"); p.wait_for_timeout(200); p.click("#s-services [data-act=open-board]"); p.wait_for_timeout(200); p.click("#board [data-v=pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
+        p.reload(); p.click(".tab[data-tab=today]"); p.wait_for_timeout(600); p.evaluate("UI.go('family')"); p.wait_for_timeout(200); p.click("#s-family [data-act=open-board]"); p.wait_for_timeout(200); p.click("#board [data-v=pics]"); p.wait_for_timeout(300); assert p.locator("#board.show .ph2").count() == 1
         b.close()
 finally:
     srv.terminate()
