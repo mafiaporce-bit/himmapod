@@ -99,6 +99,16 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.5.0
+
+**Himma fits each person.** The profile has the official UAE types (Cabinet Resolution 3 of 2018), and the first start asks "What fits you?". The right helper then comes first on Ask and on the new page **My help**.
+- **Himma sees:** a photo, and she says what is there, reads text or answers a question. The photo goes to the AI after a yes and is not kept. She never says that a road or a way is safe, and never reads medicine.
+- **Himma listens:** what people near say, in very big letters (English or Arabic). The person types, and she says it. Nothing is kept.
+- **Himma guides me:** one picture and one step: Now, Next, Then. It explains a changed time calmly. Own steps are possible.
+- **Sign language, early version:** the camera picture stays on the phone. She guides the hands into the picture, knows a few simple hand signs, and learns the person's own signs. She asks "I think you said…" before she speaks. This is not a full sign language translation.
+- **One voice:** the same voice in one answer and every day. She waits one second before she listens, answers full questions sooner, and can do small talk. A tap on Ask always works.
+- **Services** is for going out, money and papers. **Family** is for learning, help and my people. Family Support is now called **Learn and play** and opens without adding a child. Community has a clear box to share a tip.
+
 ## What is new in version 5.4.0
 
 - **Himma understands accents better.** "My English" (Philippines, India, UK, US) in Settings, Voice. The first start asks for the language and how you speak English.
