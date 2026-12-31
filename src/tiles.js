@@ -5,6 +5,7 @@
    This file is loaded late: it takes the pages that easy.js made and lays them out again. Buttons that another file adds are kept. */
 Object.assign(STR.en, {
   tlFirst: 'Do this first', tlBus: 'Free bus', tlNol: 'Nol', tlTherapy: 'Therapy centre', tlAdd: 'Add', tlMed: 'Medical info', tlLostS: 'Get help to go home',
+  svT: 'Going out, money and papers', fmLearnS: 'Games, picture routines and lessons for parents', fmGames: 'Games', fmRout: 'Routines', fmPar: 'Parents', fmHelp: 'When I need help', fmPpl: 'My people', fmMed: 'Medical card', fmQr: 'QR code card', fmQrS: 'For a helper: who I am and what I need', fmMedCh: 'Change medical info', fmMedS: 'Blood type, allergies, medicines', fmShare: 'Share plan',
   tlHave: 'You have it', tlProfile: 'Profile', tlOpenMe: 'Open the profile of {name}',
 });
 const Tiles = {
@@ -70,7 +71,7 @@ const Tiles = {
   /** which picture belongs to a button: its action, or "sub:" and the small page that it opens */
   MAP: {
     'go-benefits': 'benefits', 'go-places': 'places', 'pk-open': 'parking', 'go-offers': 'offers', 'fs-open': 'support', 'open-board': 'board', 'mc-open': 'mycard', 'hc-open': 'helpme',
-    lost: 'lost', 'qr-open': 'qr', 'sub:people': 'people', 'edit-medical': 'medical', 'sub:letters': 'letters', 'fam-open': 'share', 'sub:settings': 'settings',
+    lost: 'lost', 'qr-open': 'qr', 'sub:people': 'people', 'edit-medical': 'medical', 'sub:medcard': 'medical', 'sub:letters': 'letters', 'fam-open': 'share', 'sub:settings': 'settings',
     'sub:set-lang': 'lang', 'sub:set-look': 'look', 'sub:set-voice': 'voice', 'sub:set-ai': 'privacy', 'sub:set-conn': 'link', 'sub:set-help': 'help', 'sub:set-more': 'ai', 'sub:cd-codes': 'key', 'sub:cd-offers': 'offers', 'cd-code': 'key', 'cd-mine': 'key', 'pk-nav': 'home',
     'agent-settings': 'ai', data: 'data', 'tour-start': 'tour', demo: 'share', about: 'help', 'pro-settings': 'reminders', 'wake-settings': 'mic', 'edit-contact': 'person', 'open-doc': 'letters',
     'plan-build': 'job', 'sub:bplan': 'job', 'ms-open': 'job', 'add-place': 'other', 'open-place': 'places', 'sub:plan': 'plan', 'sub:needs': 'reminders', 'look-open': 'face',
@@ -127,20 +128,25 @@ const Tiles = {
   _r.apply(this, arguments); const main = $('#s-services .ezmain'); if (!main) return;
   const list = [...main.querySelectorAll('.eztile,.ezrow')], known = list.map(b => b.dataset.sub ? 'sub:' + b.dataset.sub : b.dataset.act); if (!list.length) return;
   const g = Tiles.grid(list.map((b, i) => { const [ti, note] = [b.querySelector('b'), [...b.querySelectorAll('span')].reverse().find(x => !x.matches('.art,.ezi,.ezt,.chev,.sr') && !x.closest('.art'))]; return Tiles.tile({ act: b.dataset.act, sub: b.dataset.sub, id: b.dataset.id, icon: Tiles.MAP[known[i]] || 'other', title: ti ? ti.textContent : b.textContent, note: note ? note.textContent : '', st: known[i] === 'mc-open' && MyCard.has.front ? 'ok' : '' }); }));
-  const more = Tiles.rest(main, known); Easy.frame('services', [`<h1 class="tltitle">${h(t('tabServices'))}</h1>`, g, ...more], {});
+  const more = Tiles.rest(main, known); Easy.frame('services', [`<h1 class="tltitle">${h(t('tabServices'))}</h1>${STR[L()].svT ? `<p class="tlsub">${h(t('svT'))}</p>` : ''}`, g, ...more], {});
 }; }
 
-/* ---------- Family: the title, the person, "I'm lost", and six pictures ---------- */
+/* ---------- Family: the title with Settings and the person, Learn and play, "When I need help", "My people" ----------
+   Another file may add buttons to "When I need help": it is the element #famHelp, with a normal .tlgrid in it. */
 Object.assign(Easy.PARENT, { 'person-edit': 'person' });
 { const _r = UI.renderFamily; UI.renderFamily = function () {
   const form = $('#ppForm'); if (form && Easy.sub === 'person-edit' && form.dataset.l === L() && !window.Lock?.on) return;   // never draw the page again while somebody types in it
   _r.apply(this, arguments); const main = $('#s-family .ezmain'); if (!main) return;
-  const P = State.get().person, share = main.querySelector('[data-act=fam-open] .ezt>span'), more = Tiles.rest(main, ['edit-person', 'lost', 'qr-open', 'sub:people', 'edit-medical', 'sub:letters', 'fam-open', 'sub:settings']), locked = !!window.Lock?.on;
+  const P = State.get().person, share = main.querySelector('[data-act=fam-open] .ezt>span'), more = Tiles.rest(main, ['edit-person', 'lost', 'qr-open', 'sub:people', 'edit-medical', 'fam-open', 'sub:settings']), locked = !!window.Lock?.on;
   const me = `<button class="tlme" ${P.name ? 'data-act="ez-open" data-sub="person"' : 'data-act="edit-person"'} aria-label="${h(P.name ? STR[L()].tlOpenMe ? t('tlOpenMe', { name: P.name }) : P.name : Tiles.tx('ppAdd', 'personCard'))}">${Person.face()}</button>`;
-  Easy.frame('family', [`<div class="tlhead"><h1>${h(t('ezFam'))}</h1>${me}</div>`,
-    `<button class="tllost" data-act="lost">${Tiles.icon('lost')}<span><b>${h(t('ezLost'))}</b>${STR[L()].tlLostS ? `<small>${h(t('tlLostS'))}</small>` : ''}</span></button>`,
-    Tiles.grid([Tiles.tile({ act: 'qr-open', icon: 'qr', title: t('ezQr') }), Tiles.tile({ sub: 'people', icon: 'people', title: t('ezPeople'), note: t('ezPeopleS') }), Tiles.tile({ act: 'edit-medical', icon: 'medical', title: Tiles.tx('tlMed', 'ezMed') }), Tiles.tile({ sub: 'letters', icon: 'letters', title: t('ezLetters') }), Tiles.tile({ act: 'fam-open', icon: 'share', title: t('ezShare'), note: share ? share.textContent : '', st: Fam.on() ? 'ok' : '' }), Tiles.tile({ sub: 'settings', icon: 'settings', title: t('ezSet'), note: t('ezSetS') })]), ...more],
-  { person: { title: Tiles.tx('tlProfile', 'personCard'), nodes: [locked ? '' : Person.page()] }, 'person-edit': { title: Tiles.tx(P.name ? 'ppEdit' : 'ppAdd', 'personCard'), nodes: [locked ? '' : Person.form()] } });
+  const go = (v, k, old) => `<button data-act="fs-page" data-v="${v}">${h(STR[L()][k] || old)}</button>`, sect = (id, k, list) => `<section class="tlsect" id="${id}">${STR[L()][k] ? `<h2 class="tlh">${h(t(k))}</h2>` : ''}${Tiles.grid(list)}</section>`;
+  const learn = FS.enabled() ? `<section class="tllearn" aria-labelledby="famLearnT"><button class="tllt" data-act="fs-open"><span class="tlkid" aria-hidden="true">${Paper.art('school', 98)}</span><span><b id="famLearnT">${h(ft('title'))}</b><small>${h(STR[L()].fmLearnS ? t('fmLearnS') : t('svFsS'))}</small></span></button><div class="tllb">${go('learn', 'fmGames', fsLocal(LN_TXT.title))}${go('routines', 'fmRout', ft('tRoutines'))}${go('parents', 'fmPar', fsLocal(LS_TXT.title))}</div></section>` : '';
+  const row = (act, icon, k, old) => `<button data-act="${act}">${Tiles.icon(icon)}<span><b>${h(Tiles.tx(k, old))}</b>${STR[L()][k === 'fmQr' ? 'fmQrS' : 'fmMedS'] ? `<small>${h(t(k === 'fmQr' ? 'fmQrS' : 'fmMedS'))}</small>` : ''}</span></button>`;
+  Easy.frame('family', [`<div class="tlhead"><h1>${h(t('ezFam'))}</h1><div><button class="tlgear" data-act="ez-open" data-sub="settings"><svg viewBox="0 0 24 24" aria-hidden="true">${Tiles.SET.settings[1]}</svg><span>${h(t('ezSet'))}</span></button>${me}</div></div>`, learn,
+    sect('famHelp', 'fmHelp', [Tiles.tile({ act: 'lost', icon: 'lost', title: t('ezLost'), note: STR[L()].tlLostS ? t('tlLostS') : '' }), Tiles.tile({ act: 'hc-open', icon: 'helpme', title: t('hcT'), note: t('hcS') }), Tiles.tile({ act: 'open-board', icon: 'board', title: t('tBoard'), note: t('svBoS') })]),
+    sect('famPeople', 'fmPpl', [Tiles.tile({ sub: 'people', icon: 'people', title: t('ezPeople'), note: t('ezPeopleS') }), Tiles.tile({ sub: 'medcard', icon: 'medical', title: Tiles.tx('fmMed', 'ezMed') }), Tiles.tile({ act: 'fam-open', icon: 'share', title: Tiles.tx('fmShare', 'ezShare'), note: share ? share.textContent : '', st: Fam.on() ? 'ok' : '' })]), ...more],
+  { medcard: { title: Tiles.tx('fmMed', 'ezMed'), nodes: [locked ? '' : `<div class="tlrows">${row('qr-open', 'qr', 'fmQr', 'ezQr')}${row('edit-medical', 'medical', 'fmMedCh', 'ezMed')}</div>`] },
+    person: { title: Tiles.tx('tlProfile', 'personCard'), nodes: [locked ? '' : Person.page()] }, 'person-edit': { title: Tiles.tx(P.name ? 'ppEdit' : 'ppAdd', 'personCard'), nodes: [locked ? '' : Person.form()] } });
   if (Easy.sub === 'person-edit') Person.wire();
 }; }
 

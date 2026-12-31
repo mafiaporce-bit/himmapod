@@ -9,7 +9,7 @@
 Object.assign(STR.en, {
   doOpen: 'Opening {name}.', doStart: 'Let’s start: {name}.', doPlan: 'I’ll remind you. When it is time, tap “Start now”.', doTime: 'What time?', doNow: 'Start now', doBack: 'Change it back', doAgain: 'Open again', doGoneT: 'OK, it is back.',
   doCanT: 'I can do this for you', doCan: 'I can do many things. Just say it, or tap one.', doCanAll: 'See everything', doCanNote: 'Say it in your own words. These are only examples.', doTry: 'Say', doHelpQ: 'What do you need right now?', doAmb: 'Call an ambulance', doPol: 'Call the police', doLost: 'I am lost', doFam: 'Call my family', doSign: 'Show a help sign', doMore: 'Something else',
-  doCheck: 'Please check it. Then press Save.', doWrote: 'I wrote it in the form. Please check it, then press Save.', doStay: 'I wrote it in the medical page. It stays on this phone. Please check it, then press Save.', doChild: 'First tell me who it is for.', doLock: 'Please unlock the phone first.',
+  doCheck: 'Please check it. Then press Save.', doWrote: 'I wrote it in the form. Please check it, then press Save.', doStay: 'I wrote it in the medical page. It stays on this phone. Please check it, then press Save.', doLock: 'Please unlock the phone first.',
   doShareT: 'Share Himmapod', doShareR: 'Here you can share it.', doShareS: 'It is free. Send the link to your family or a friend.', doShareM: 'Himmapod helps People of Determination and their families in the UAE: plans, reminders, benefits, parking and letters. It is free:', doCopy: 'Copy the link', doCopied: 'Copied',
   doPlanned: 'In your plan', doPast: 'That time is over. Please say another time.',
 });
@@ -40,7 +40,7 @@ const Does = (() => {
     return { rest: s.trim().replace(/\s+/g, ' '), date, days, time, any };
   }
   const VERB = 'open|show|go|take|start|play|begin|run|do|see|look|view|launch|bring|check|change|edit|update|set|put|turn|make|find|use|have|get|read|practi[cs]e|schedule|plan|remind|book|add|need|want|give';
-  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|family|friends?|everyone|someone|list|together|ones?|thing|stuff|session)\\b`, 'g');
+  const SMALL = new RegExp(`\\b(?:${VERB}|himma|hima|hey|hi|please|pls|now|can|could|will|would|should|may|you|u|we|i|id|ill|lets|let|us|me|it|its|this|that|to|the|a|an|my|our|his|her|their|your|mine|sons?|daughters?|childs?|childrens?|child|kids?|boys?|girls?|for|of|with|on|in|into|at|and|also|up|out|like|love|just|some|time|okay|ok|inside|app|himmapod|page|screen|section|part|menu|again|here|there|quickly|um|uh|er|so|is|are|how|do|does|where|family support|learn and play|family|friends?|everyone|someone|list|together|ones?|thing|stuff|session)\\b`, 'g');
   const NOT = /\b(?:dont|do not|not|never|cancel|stop|delete|remove|without|why|what|when|who|which|because|did|was|were|move)\b/;
   /** which thing of the list is meant, when nothing else was said. */
   function find(rest) {
@@ -96,7 +96,7 @@ const Does = (() => {
 
   /* ---------- pages ---------- */
   const tab = x => () => UI.go(x), sub = (x, y) => () => { UI.go(x); Easy.open(y); }, act = (x, data) => () => Act[x]({ dataset: data || {} });
-  const fs = (v, then) => async () => { await FS.open(v); if (!FS.cur()) { UI.toast(t('doChild')); return; } if (then) then(); };
+  const fs = (v, then) => async () => { await FS.open(v); if (then && FS.cur()) then(); };
   const game = (id, name, re, say, plan) => LIST.push({ id: 'game-' + id, g: 'play', name, plan: plan || `Play: ${name}`, say, re, at: true, run: fs('learn', () => Act['ln-start']({ dataset: { id } })) });
   const routine = (key, name, re, say) => LIST.push({ id: 'routine-' + key, g: 'play', name, say, re, at: true, run: fs('routines', () => { const r = FS.cur().routines.find(x => x.key === key); if (r) FS.startChild(r.id); }) });
   const add = d => { const i = LIST.findIndex(x => x.id === d.id); if (i >= 0) LIST[i] = d; else LIST.push(d); return d; };
@@ -116,7 +116,7 @@ const Does = (() => {
     { id: 'community', g: 'talk', name: 'Community', say: 'Open Community', re: /\b(?:community|family posts|what families (?:found|say))\b/, run: act('go-community') },
     { id: 'share-app', g: 'talk', name: 'Share the app', say: 'Share the app with my family', re: /\b(?:(?:share|send)(?: the| this| my)?(?: himma(?:pod)?)? (?:app|link|himmapod|himma)|app link)\b/, no: /\b(?:plan|code|location)\b/, bare: true, reply: () => t('doShareR'), run: () => shareApp() },
     { id: 'share-plan', g: 'talk', name: 'Share the plan with family', say: 'Share the plan with my family', re: /\b(?:(?:share|send) (?:the |my |our |this )?(?:plan|schedule|reminders|calendar)|family (?:sharing|code)|join (?:my |the )?family|share (?:this |it )?with (?:my |the )?family|connect (?:my )?family)\b/, bare: true, reply: () => t('doShareR'), run: act('fam-open') },
-    { id: 'family', g: 'talk', name: 'Family', say: 'Open the Family page', re: /\bfamily\b/, no: /family support|call|message/, run: tab('family') },
+    { id: 'family', g: 'talk', name: 'Family', say: 'Open the Family page', re: /\bfamily\b/, no: /family support|learn and play|call|message/, run: tab('family') },
     // find
     { id: 'benefits', g: 'find', name: 'Benefits', say: 'Open benefits', re: /\b(?:benefits?|cards? and permits?)\b/, run: act('go-benefits') },
     { id: 'offers', g: 'find', name: 'Offers', say: 'Show the offers', re: /\b(?:offers?|discounts?|free entr(?:y|ies))\b/, run: act('go-offers') },
@@ -126,7 +126,7 @@ const Does = (() => {
     { id: 'parking', g: 'find', name: 'Find parking', say: 'Find parking near me', ask: true, ai: false },
     { id: 'card-guide', g: 'find', name: 'Steps for the PoD card', say: 'How do I get a PoD card?', ask: true, ai: false },
     { id: 'letter', g: 'find', name: 'Read a letter', say: 'Read a letter for me', ask: true, ai: false },
-    { id: 'letters', g: 'find', name: 'Saved letters', say: 'Show my saved letters', re: /\b(?:saved (?:letters|documents)|(?:my )?letters|(?:my )?documents)\b/, no: /\bread\b/, run: sub('family', 'letters') },
+    { id: 'letters', g: 'find', name: 'Saved letters', say: 'Show my saved letters', re: /\b(?:saved (?:letters|documents)|(?:my )?letters|(?:my )?documents)\b/, no: /\bread\b/, run: sub('services', 'letters') },
     { id: 'task', g: 'find', name: 'Give me a task', say: 'Give me a task', ask: true, ai: false },
     // help
     { id: 'emergency', g: 'help', name: 'Emergency card', say: 'Open the emergency card', re: /\bemergency (?:card|page|info(?:rmation)?)\b/, ai: false, run: act('open-ecard') },
@@ -136,7 +136,8 @@ const Does = (() => {
     // me
     { id: 'pod-card', g: 'me', name: 'My PoD card', say: 'Show my card', re: /\b(?:(?:my|his|her|our|sons?|daughters?|the) (?:pod |p o d |people of determination |determination )?card|(?:pod|determination) card)\b/, no: /\b(?:get|apply|need|want|renew|how|help|emergency|bank|find|book|read)\b/, run: act('mc-open') },
     { id: 'person', g: 'me', name: 'Personal details', say: 'Change the personal details', re: /\b(?:(?:personal|persons?) (?:details?|info(?:rmation)?|data|page|profile)|profile|(?:sons?|daughters?|childs?) (?:details?|info(?:rmation)?|profile|page))\b/, run: act('edit-person') },
-    { id: 'medical', g: 'me', name: 'Medical information', say: 'Open the medical information', re: /\b(?:medical (?:info(?:rmation)?|details?|page|card|data|record|notes?)|allerg(?:y|ies)(?: list)?|blood (?:type|group))\b/, run: act('edit-medical') },
+    { id: 'medical-card', g: 'me', name: 'Medical card', say: 'Open the medical card', re: /\bmedical cards?\b/, run: sub('family', 'medcard') },
+    { id: 'medical', g: 'me', name: 'Medical information', say: 'Open the medical information', re: /\b(?:medical (?:info(?:rmation)?|details?|page|data|record|notes?)|allerg(?:y|ies)(?: list)?|blood (?:type|group))\b/, run: act('edit-medical') },
     // settings
     { id: 'settings', g: 'set', name: 'Settings', say: 'Open settings', re: /\bsettings?\b/, run: sub('family', 'settings') },
     { id: 'set-language', g: 'set', name: 'Language', say: 'Open the languages', re: /\b(?:languages?(?: settings?)?)\b/, bare: true, run: sub('family', 'set-lang') },
@@ -151,9 +152,9 @@ const Does = (() => {
   // games and learning
   game('feel', 'Feelings', /\b(?:feelings?|emotions?)(?: games?)?\b/, 'Play the feelings game'); game('word', 'First words', /\b(?:first words?|words?)(?: games?)?\b/, 'Start First words'); game('match', 'Matching', /\bmatch(?:ing)?(?: games?)?\b/, 'Play the matching game');
   game('shape', 'Shapes and colours', /\b(?:shapes?(?: and colou?rs?)?|colou?rs? and shapes?)(?: games?)?\b/, 'Play shapes and colours'); game('count', 'Counting', /\b(?:count(?:ing)?|numbers?)(?: games?)?\b/, 'Play the counting game'); game('next', 'What comes next', /\b(?:whats? comes? next|next step)(?: games?)?\b/, 'Play What comes next'); game('daily', 'Daily skills', /\b(?:daily (?:skills?|life|living))(?: games?)?\b/, 'Play Daily skills');
-  [ { id: 'games', g: 'play', name: 'Games', plan: 'Play and learn', say: 'Schedule the games tomorrow at 9 AM', re: /\b(?:(?:the )?(?:learning |play )?games?|learn and play|play time|playtime|learning|teaching|lessons? time)\b/, at: true, run: fs('learn') },
+  [ { id: 'games', g: 'play', name: 'Games', plan: 'Play and learn', say: 'Schedule the games tomorrow at 9 AM', re: /\b(?:(?:the )?(?:learning |play )?games?|play time|playtime|learning|teaching|lessons? time)\b/, at: true, run: fs('learn') },
     { id: 'own-pictures', g: 'play', name: 'Our own pictures', plan: 'Learn with our pictures', say: 'Schedule the picture teaching at 4 PM', re: /\b(?:(?:teach(?:ing)?|learn(?:ing)?|lessons?|games?)(?: \w+){0,3} (?:pictures?|photos?)|(?:own |our |family |my |his |her )(?:own )?(?:pictures?|photos?)|(?:pictures?|photos?)(?: (?:teaching|learning|lessons?|games?))?)\b/, no: /\b(?:take|day|card|send|profile)\b/, at: true, run: fs('lnpics') },
-    { id: 'family-support', g: 'play', name: 'Family Support', say: 'Open Family Support', re: /\bfamily support\b/, at: true, run: fs('home') },
+    { id: 'family-support', g: 'play', name: 'Learn and play', say: 'Open Learn and play', re: /\b(?:family support|learn(?:ing)? and play(?:ing)?)\b/, at: true, run: fs('home') },
     { id: 'routines', g: 'play', name: 'Routines', say: 'Show the routines', re: /\broutines?\b/, at: true, run: fs('routines') },
     { id: 'activities', g: 'play', name: 'Activities at home', say: 'Open the activities', re: /\b(?:activit(?:y|ies)(?: at home)?|home activities)\b/, at: true, run: fs('acts') },
     { id: 'notes', g: 'play', name: 'Notes about my child', say: 'Open my notes', re: /\b(?:(?:daily |my )?notes?|diary|journal|mood)\b/, no: /medical/, run: fs('notes') },

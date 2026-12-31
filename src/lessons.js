@@ -112,7 +112,6 @@ const Lessons = (() => {
   const bar = (act, listen) => `<div class="fsbar fscv-nav"><button class="fsback" data-act="${act}">${Paper.icon('back')}${h(fsLocal(LN_TXT.back))}</button><b></b>${listen ? `<button class="fsread" data-act="fs-read" aria-label="${h(t('listen'))}">${Paper.icon('sound')}</button>` : '<span></span>'}</div>`;
   const link = (k, cls, text) => `<a class="${cls}" target="_blank" rel="noopener" href="${h(LS_LINK[k][1])}">${h(text)}${cls.includes('btn') ? Paper.icon('next') : ''}</a>`;
   const cur = () => LESSONS.find(x => x.id === FS.arg) || LESSONS[0];
-  const entry = () => `<button class="fspanel lnplink" data-act="fs-go" data-v="parents"><span class="fssquare">${Paper.icon('help')}</span><span class="tx"><strong>${h(tx('title'))}</strong><small>${h(tx('sub'))}</small></span>${Paper.icon('go')}</button>`;
   const list = () => `<div class="fshome lnpar">${bar('fs-back')}<h1>${h(tx('title'))}</h1><p class="lnlead">${h(tx('lead'))}</p>
       <div class="lnless">${LESSONS.map(x => `<button class="fspanel" data-act="fs-go" data-v="lesson" data-id="${x.id}"><span class="lnthumb ln-${x.c}">${Paper.art(x.art, 58)}</span><strong>${h(fsLocal(x.t))}</strong>${Paper.icon('go')}</button>`).join('')}</div>
       <button class="fspanel lnspec" data-act="fs-go" data-v="lnask"><span class="tx"><strong>${h(tx('sT'))}</strong><small>${h(tx('sS'))}</small></span>${Paper.icon('go')}</button>
@@ -134,5 +133,5 @@ const Lessons = (() => {
   /** the listen button reads the lesson with the phone's own voice */
   const speech = () => { const x = cur(); return [x.t, ...x.s.flat(), LS_TXT.try, x.y].map(r => fsLocal(r).replace(/[.۔।?!]?$/, m => m || '.')).join(' '); };
   Act['ls-to'] = el => { const v = el.dataset.v; FS.stopRead(); if (v === 'talk') Paper.openTalk(); else if (v === 'note') FS.noteSheet(); else FS.go(v); };
-  return { entry, speech, view: v => ({ parents: list, lesson, lnask: ask })[v]?.() };
+  return { speech, view: v => ({ parents: list, lesson, lnask: ask })[v]?.() };
 })();
