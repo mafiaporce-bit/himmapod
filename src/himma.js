@@ -690,7 +690,7 @@ const Cue = {
 {
   const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) this.opening(); else if (was && !this.active) Cue.play('stop'); return r; };
   // Every tap on the heart or the microphone answers at once, also when it only stops her voice or she is still thinking.
-  const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) Cue.play(was && !Mic.active ? 'stop' : 'tap'); return r; };
+  const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) { if (Mic.active && Mic.open === false) { if (Cue.on()) buzz(25); } else Cue.play(was && !Mic.active ? 'stop' : 'tap'); } return r; };   // the microphone is just opening: felt at once, the sound comes when it is open
 }
 Act['tog-cue'] = el => { const S = State.get().settings; S.micCue = S.micCue === false; State.save(); el.classList.toggle('on', S.micCue); el.setAttribute('aria-checked', S.micCue); if (S.micCue) Cue.play('listen'); };
 Act['mic-wait'] = el => { State.get().settings.micWait = +el.dataset.v; State.save(); $$('[data-act=mic-wait]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };

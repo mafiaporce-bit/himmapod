@@ -40,9 +40,9 @@ def heart(b):
 
 def taps(b):
     p = start(page(b)); n0 = p.evaluate('[Cue.n, vib.length]'); cue = lambda: p.evaluate('n0 => [Cue.last, Cue.n - n0[0], vib.length - n0[1], notes]', n0)
-    p.click('#bigMic'); a = cue(); assert a[:3] == ['listen', 1, 1] and a[3] > 0 and p.evaluate('Mic.active'), a
-    p.click('#bigMic'); a = cue(); assert a[:3] == ['stop', 2, 2] and not p.evaluate('Mic.active'), a
-    p.evaluate('Agent.busy = true'); p.click('#bigMic'); a = cue(); assert a[:3] == ['tap', 3, 3], ('she felt it, also when busy', a); p.evaluate('Agent.busy = false')
+    p.click('#bigMic'); a = cue(); assert a[:3] == ['listen', 1, 2] and a[3] > 0 and p.evaluate('Mic.active'), a
+    p.click('#bigMic'); a = cue(); assert a[:3] == ['stop', 2, 3] and not p.evaluate('Mic.active'), a
+    p.evaluate('Agent.busy = true'); p.click('#bigMic'); a = cue(); assert a[:3] == ['tap', 3, 4], ('she felt it, also when busy', a); p.evaluate('Agent.busy = false')
     p.evaluate("UI.go('family'); Easy.open('set-voice')"); p.wait_for_timeout(300); sw = p.locator('#s-family [data-act=tog-cue]'); assert sw.get_attribute('aria-checked') == 'true'; sw.click()
     p.evaluate("UI.go('ask')"); p.wait_for_timeout(200); n = cue(); p.click('#bigMic'); assert cue() == n and p.evaluate('Mic.active'), 'switched off: silent and still, but she listens'
     assert p.evaluate("['en','ar','ur','hi','tl','ml'].every(l => STR[l].cueSet && STR[l].cueNote && STR[l].ocShow && STR[l].ocHide)"); p.close()
