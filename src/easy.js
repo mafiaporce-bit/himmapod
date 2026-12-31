@@ -7,7 +7,7 @@ Object.assign(STR.en, {
   ezJobQ: 'What should I do for you?', ezJobPh: 'Say it in your own words…', ezJobPick: 'Or pick one', ezJobSafe: 'I ask you before I move, stop or send anything.', ezJobOld: 'Earlier jobs', ezI1: 'Plan a mall visit', ezI2: 'Check our week', ezI3: 'Renew the PoD card', ezI4: 'Sample letter (demo)', ezStart: 'Start',
   ezBen: 'Benefits', ezNext: 'Do this next', ezShow: 'Show me how', ezMyPlan: 'Make my plan', ezMyPlanS: 'What to apply for, step by step', ezAct: 'Ready to use', ezApp: 'Waiting for an answer', ezTodo: 'Not started', ezNa: 'Not needed', ezUntil: 'Until {date}', ezAllGood: 'You have started everything on your list.',
   ezPlaces: 'Places', ezFind: 'Search a mall, clinic, park…', ezMap: 'Parking map', ezMapS: 'Shared by families', ezAddP: 'Add a place', ezAddPS: 'Save it for next time', ezMine: 'My places', ezCheck: 'Please check when you arrive. Details can change.',
-  ezFam: 'Family', ezEdit: 'Change', ezMed: 'Medical information', ezPeople: 'People', ezPeopleS: 'Call or send a message', ezLetters: 'Letters', ezSupport: 'Family Support', ezSupportS: 'Routines and notes', ezShare: 'Share with family', ezSet: 'Settings', ezSetS: 'Language, text size, voice',
+  ezFam: 'Family', ezEdit: 'Change', ezMed: 'Medical information', ezPeople: 'People', ezPeopleS: 'Call or send a message', ezLetters: 'Letters', ezSupport: 'Learn and play', ezSupportS: 'Routines and notes', ezShare: 'Share with family', ezSet: 'Settings', ezSetS: 'Language, text size, voice',
   ezSLang: 'Language', ezSLook: 'Look and text size', ezSVoice: 'Voice and reminders', ezSAi: 'AI and privacy', ezSHelp: 'Help and about', ezEm: 'Emergency', ezLost: 'I\'m lost', ezQr: 'QR code',
 });
 Object.assign(STR.ar, {
@@ -59,7 +59,8 @@ const Easy = {
     (cur ? cur.nodes : main).forEach(n => { if (!n) return; if (typeof n === 'string') box.insertAdjacentHTML('beforeend', n); else box.appendChild(n); });
     host.replaceChildren(box); document.body.classList.toggle('ezinsub', !!cur);
   },
-  open(k) { if (this.sub !== k) Overlays.push('ez'); this.sub = k; Speech.stop(); UI.render(); scrollTo(0, 0); const b = $('#s-' + UI.tab + ' .ezhead .iconbtn'); if (b) b.focus({ preventScroll: true }); },
+  /** Letters are in Services now. An old link that opens them from another page still works. */
+  open(k) { if (k === 'letters' && UI.tab !== 'services') UI.go('services'); if (this.sub !== k) Overlays.push('ez'); this.sub = k; Speech.stop(); UI.render(); scrollTo(0, 0); const b = $('#s-' + UI.tab + ' .ezhead .iconbtn'); if (b) b.focus({ preventScroll: true }); },
   back(fromPhone) { const was = this.sub; if (!was) return false; if (!fromPhone) Overlays.drop('ez', 1); this.sub = this.PARENT[was] || ''; UI.render(); scrollTo(0, 0); const b = $(`[data-act=ez-open][data-sub="${was}"]`); if (b) b.focus({ preventScroll: true }); return true; },
 };
 Act['ez-open'] = (el) => Easy.open(el.dataset.sub); Act['ez-back'] = () => Easy.back();
@@ -132,7 +133,7 @@ Mission.newSheet = function () {
 
 { const _p = Mission.paint; Mission.paint = function () { _p.apply(this, arguments); if (!State.get() || !State.get().onboarded || Easy.sub === 'plan') return; if (UI.tab === 'ask') Easy.dock(); else if (UI.tab === 'today') UI.renderToday(); }; }
 
-/* ---------- Services: everything that is not a talk, a post or the family, as big buttons ---------- */
+/* ---------- Services: going out, money and papers, as big buttons (tiles.js draws them as pictures) ---------- */
 Object.assign(STR.en, { tabCommunity: 'Community', tabServices: 'Services', svFsS: 'Routines, games, notes', svBoS: 'Pictures that speak', svBenS: 'Cards and permits', svPlS: 'Find and save places' });
 Object.assign(STR.ar, { tabCommunity: 'المجتمع', tabServices: 'الخدمات', svFsS: 'روتين وألعاب وملاحظات', svBoS: 'صور تتكلم', svBenS: 'البطاقات والتصاريح', svPlS: 'ابحث واحفظ الأماكن' });
 Object.assign(STR.ur, { tabCommunity: 'کمیونٹی', tabServices: 'خدمات', svFsS: 'معمولات، کھیل، نوٹس', svBoS: 'بولنے والی تصویریں', svBenS: 'کارڈ اور اجازت نامے', svPlS: 'جگہیں تلاش اور محفوظ کریں', ezBen: 'سہولتیں', ezPlaces: 'جگہیں' });
@@ -141,10 +142,17 @@ Object.assign(STR.tl, { tabCommunity: 'Komunidad', tabServices: 'Serbisyo', svFs
 Object.assign(STR.ml, { tabCommunity: 'കൂട്ടായ്മ', tabServices: 'സേവനം', svFsS: 'ദിനചര്യ, കളികൾ, കുറിപ്പുകൾ', svBoS: 'സംസാരിക്കുന്ന ചിത്രങ്ങൾ', svBenS: 'കാർഡുകളും പെർമിറ്റുകളും', svPlS: 'സ്ഥലങ്ങൾ കണ്ടെത്തി സൂക്ഷിക്കൂ', ezBen: 'ആനുകൂല്യങ്ങൾ', ezPlaces: 'സ്ഥലങ്ങൾ' });
 UI.renderServices = () => {
   if (Easy.sub === 'offers') Offers.load();
-  const T = (act, c, art, title, note) => Easy.tile(act, c, art, t(title), t(note));
-  Easy.frame('services', [`<div class="hello"><h1>${h(t('tabServices'))}</h1></div>`, `<div class="eztiles two svt">${T('go-benefits', 'blue', Easy.ART.ben, 'ezBen', 'svBenS')}${T('go-places', 'blue', Easy.ART.place, 'ezPlaces', 'svPlS')}${T('pk-open', 'blue', Easy.ART.map, 'ezMap', 'pkS')}${T('go-offers', 'blue', Easy.ART.ticket, 'ofT', 'ofS')}${FS.enabled() ? T('fs-open', 'blue', Easy.ART.support, 'ezSupport', 'svFsS') : ''}${T('open-board', 'blue', Easy.ART.talk, 'tBoard', 'svBoS')}${T('mc-open', 'blue', Easy.ART.mycard, 'mcT', MyCard.has.front ? 'mcReady' : 'mcS')}${T('hc-open', 'blue', Easy.ART.sign, 'hcT', 'hcS')}</div>`],
-    { offers: { title: t('ofT'), nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] } });
+  const T = (act, art, title, note, attr) => Easy.tile(act, 'blue', art, t(title), note ? t(note) : '', attr);
+  Easy.frame('services', [`<div class="hello"><h1>${h(t('tabServices'))}</h1></div>`, `<div class="eztiles two svt">${T('pk-open', Easy.ART.map, 'ezMap', 'pkS')}${T('go-places', Easy.ART.place, 'ezPlaces', 'svPlS')}${T('go-offers', Easy.ART.ticket, 'ofT', 'ofS')}${T('go-benefits', Easy.ART.ben, 'ezBen', 'svBenS')}${T('mc-open', Easy.ART.mycard, 'mcT', MyCard.has.front ? 'mcReady' : 'mcS')}${T('ez-open', ICON.doc, 'ezLetters', '', 'data-sub="letters"')}</div>`],
+    { offers: { title: t('ofT'), nodes: [Easy.sub === 'offers' ? Offers.listHTML() : ''] }, letters: { title: t('ezLetters'), nodes: [Easy.sub === 'letters' ? Easy.letters() : ''] } });
 };
+/** the saved letters, and the button to read a new one */
+Easy.letters = () => {
+  const l = State.get().docs.slice().sort((a, b) => b.created.localeCompare(a.created));
+  return `${l.length ? `<div class="list">${l.map(d => UI.item({ act: 'open-doc', id: d.id, icon: ICON.doc, title: d.title, sub: h(fmtDate(d.created.slice(0, 10), { abs: true, year: true })) + (d.dates && d.dates.length ? ' · ' + d.dates.length + ' 📅' : ''), end: ICON.chev })).join('')}</div>` : `<div class="card flat empty">${ICON.doc}<b>${h(t('noDocs'))}</b>${h(t('noDocsSub'))}</div>`}<div class="ezadd"><button class="link" data-act="read-letter">+ ${h(t('addDoc'))}</button></div>`;
+};
+/* the names of saved letters are private: like the plan and the people, they are read only with a voice of the phone itself */
+{ const _s = Act['read-screen']; Act['read-screen'] = function () { if (UI.tab === 'services' && Easy.sub === 'letters') Speech.toggle(UI.screenText(), true); else _s.apply(this, arguments); }; }
 /** the top line of a page inside Services: Back and the name */
 Easy.head = (title) => `<div class="ezhead"><button class="iconbtn" data-act="sv-back" aria-label="${h(t('ezBack'))}">${Easy.I.back}</button><h1>${h(title)}</h1></div>`;
 /** Back from Benefits or Places: to Services, on the button that opened the page */
@@ -172,18 +180,18 @@ Act['sv-back'] = () => Easy.up();
 /* ---------- Family: the person, help in one tap, and a short menu ---------- */
 { const _r = UI.renderFamily; UI.renderFamily = function () {
   _r.apply(this, arguments); const s = $('#s-family'); const st = State.get(), P = st.person, S = st.settings; const hello = s.querySelector('.hello'); const has = (a) => s.querySelector(`[data-act="${a}"]`); const item = (a) => { const e = has(a); return e ? e.closest('.item') || e : null; };
-  const people = has('add-contact') && has('add-contact').closest('.sect'), docs = [...s.querySelectorAll('.sect')].find(x => x.querySelector('[data-act=read-letter]')); const after = (sec) => sec && sec.nextElementSibling && !sec.nextElementSibling.classList.contains('sect') ? sec.nextElementSibling : null; const pl = after(people), dl = after(docs);
+  const people = has('add-contact') && has('add-contact').closest('.sect'); const after = (sec) => sec && sec.nextElementSibling && !sec.nextElementSibling.classList.contains('sect') ? sec.nextElementSibling : null; const pl = after(people);
   const setCard = has('test-voice') ? has('test-voice').closest('.card') : null; const wrap = (nodes, c = 'card') => { const l = nodes.filter(Boolean); if (!l.length) return null; const d = document.createElement('div'); d.className = c; l.forEach(n => d.appendChild(n)); return d; };
   const G = { 'set-lang': [], 'set-look': [], 'set-voice': [] }; if (setCard) [...setCard.children].forEach(n => { const m = (x) => n.matches(x) || n.querySelector(x); const k = m('[data-act=set-lang]') ? 'set-lang' : m('[data-act=text-size],[data-act=set-theme],[data-act=tog-contrast],[data-act=tog-simple],[data-act=tog-moving],[data-act=kid-look]') ? 'set-look' : 'set-voice'; G[k].push(n); });
   const main = (famNote) => [hello,
     `<button class="ezperson" data-act="edit-person"><span class="ezt"><b dir="auto">${h(P.name || t('personCard'))}</b><span>${h([P.age, emName(P.emirate)].filter(Boolean).join(' · '))}</span></span><span class="go">${h(t('ezEdit'))} ${Paper.icon('down')}</span></button>`,
     `<div class="eztiles two urgent">${Easy.tile('lost','sunny gl',Easy.I.compass,t('ezLost'),'')}${Easy.tile('qr-open','plain gl',Easy.I.qr,t('ezQr'),'')}</div>`,
-    `<div class="ezlist">${Easy.row({ sub:'people',icon:ICON.phone,title:t('ezPeople'),note:t('ezPeopleS') })}${Easy.row({ act:'edit-medical',icon:ICON.heart,title:t('ezMed') })}${Easy.row({ sub:'letters',icon:ICON.doc,title:t('ezLetters') })}</div>`,
+    `<div class="ezlist">${Easy.row({ sub:'people',icon:ICON.phone,title:t('ezPeople'),note:t('ezPeopleS') })}${Easy.row({ act:'edit-medical',icon:ICON.heart,title:t('ezMed') })}</div>`,
     `<div class="ezlist">${Easy.row({ act: 'fam-open', icon: Easy.I.share, c: '', title: t('ezShare'), note: famNote })}${Easy.row({ sub: 'settings', icon: Easy.I.gear, c: 'off', title: t('ezSet'), note: t('ezSetS') })}</div>`];
   const known = ['edit-person', 'edit-medical', 'fs-open', 'fam-open', 'pro-settings', 'wake-settings', 'agent-settings', 'data', 'tour-start', 'demo', 'about', 'edit-contact', 'open-doc']; const extra = [...s.querySelectorAll('.list .item')].filter(e => !known.includes(e.dataset.act));
   const fam = item('fam-open'), famNote = fam && fam.querySelector('.sub') ? fam.querySelector('.sub').textContent : '';
   Easy.frame('family', main(famNote), {
-    people: { title: t('ezPeople'), nodes: [pl, wrap([has('add-contact')], 'ezadd')] }, letters: { title: t('ezLetters'), nodes: [dl, wrap([docs && docs.querySelector('[data-act=read-letter]')], 'ezadd')] },
+    people: { title: t('ezPeople'), nodes: [pl, wrap([has('add-contact')], 'ezadd')] },
     settings: { title: t('ezSet'), nodes: [`<div class="ezlist">${Easy.row({ sub: 'set-lang', icon: Easy.I.globe, title: t('ezSLang'), note: S.lang === 'ar' ? 'العربية' : S.lang === 'en' ? 'English' : '' })}${Easy.row({ sub: 'set-look', icon: Easy.I.eye, c: 'med', title: t('ezSLook') })}${Easy.row({ sub: 'set-voice', icon: ICON.speak, c: 'therapy', title: t('ezSVoice') })}${Easy.row({ sub: 'set-ai', icon: Easy.I.lock, c: 'appointment', title: t('ezSAi') })}${Easy.row({ sub: 'set-conn', icon: Conn.svg(Conn.I.link), title: t('cnT'), note: t('cnS') })}${Easy.row({ sub: 'set-help', icon: ICON.info, c: 'off', title: t('ezSHelp') })}</div>`] },
     'set-lang': { title: t('ezSLang'), nodes: [wrap(G['set-lang'])] }, 'set-look': { title: t('ezSLook'), nodes: [wrap(G['set-look'])] }, 'set-voice': { title: t('ezSVoice'), nodes: [wrap(G['set-voice']), wrap([engRow(), waitRow(), pauseRow(), cueRow(), offRow()]), navRow(), wrap([item('pro-settings')], 'list'), has('wake-settings') ? wrap([item('wake-settings')], 'list') : null] },
     'set-ai': { title: t('ezSAi'), nodes: [wrap([item('agent-settings'), item('data')], 'list')] }, 'set-conn': { title: t('cnT'), nodes: [Easy.sub === 'set-conn' ? Conn.html() : ''] }, 'set-help': { title: t('ezSHelp'), nodes: [wrap([item('tour-start'), item('demo'), ...extra, item('about')], 'list')] },

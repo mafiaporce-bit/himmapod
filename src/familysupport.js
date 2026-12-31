@@ -1,4 +1,4 @@
-/* Himmapod — Family Support (optional toolkit for parents and carers of children with autism, ADHD or other
+/* Himmapod — Learn and play (its old name is Family Support, and it still has that name in the code and in the database: FS. An optional toolkit for parents and carers of children with autism, ADHD or other
    support needs). Picture routines with a one-step-at-a-time Child View, a library of home activities, neutral
    observation notes and mood check-ins, sensory preferences and functional goals, and a printable appointment report.
 
@@ -14,12 +14,15 @@
 
 const FS_STR = {
   en: {
-    openFs: 'Open Family Support', title: 'Family Support', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
-    privacy: 'Family Support is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
-    noStore: 'This browser cannot save Family Support (private mode?). Anything you add now is lost when you close the app.',
+    openFs: 'Open Learn and play', title: 'Learn and play', entrySub: 'Routines, activities and notes for your child. Saved only on this phone.',
+    privacy: 'Learn and play is saved only on this phone, in this app. It is not shared with family members, not sent to the AI, and not in Himmapod\'s backup file. If the phone\'s browser data is cleared, it is deleted, and it is not backed up automatically.',
+    noStore: 'This browser cannot save Learn and play (private mode?). Anything you add now is lost when you close the app.',
     sameNote: 'This was changed in two places. Both texts are kept.', childGone: 'This child was deleted in another window. Nothing was saved.', saveFail: 'Could not save on this phone.', delFail: 'Could not delete. Nothing was removed. Please try again.',
     back: 'Back', close: 'Close', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', done: 'Done', start: 'Start', optional: 'optional',
     forChild: 'For: {name}', switchChild: 'Switch child', child: 'Child {n}', noChild: 'No child added yet',
+    // the first page: English only, the other languages use the words they already have (FS.tx)
+    hAgeQ: 'How old is your child?', hSkip: 'Skip', hAge: 'Age: {age}', hAgeNo: 'Age: not set', hChange: 'Change', hKid: 'For my child', hPar: 'For parents', hMore: 'More', hMoreS: 'Today\'s routine, notes, goals, children',
+    hGames: 'Learning games', hGamesS: 'Feelings, words, shapes, numbers', hRout: 'Picture routines', hRoutS: 'The day, one picture at a time', hActs: 'Play ideas', hActsS: 'Easy things to do at home', hLess: 'Short lessons', hLessS: 'How to help your child at home', hSpec: 'When to ask a specialist', hSpecS: 'Signs, and who can help',
     // dashboard
     todayRoutine: 'Today\'s routine', noRoutine: 'No routine yet.', stepsDone: '{done} of {all} steps done today', notStarted: 'Not started today',
     childView: 'Child View', editRoutine: 'Edit routine', allRoutines: 'All routines',
@@ -32,7 +35,7 @@ const FS_STR = {
     starsL: 'Stars for trying', starsSub: 'A star for each step the child tries. Never taken away, and breaks are always fine.',
     active: 'Selected', switchTo: 'Switch to {name}', switched: 'Now showing {name}',
     delChild: 'Delete this child', delChildQ: 'Delete {name}?', delChildBody: 'This deletes {name}\'s routines, notes, mood check-ins, sensory notes, goals, activity log and own pictures from this phone. It cannot be undone.', deleted: '{name} and all their records were deleted.',
-    delAll: 'Delete all Family Support data', delAllQ: 'Delete all Family Support data?', delAllBody: 'This deletes every child and every record in Family Support from this phone. The rest of Himmapod is not changed. It cannot be undone.', delAllDone: 'All Family Support data was deleted.',
+    delAll: 'Delete all Learn and play data', delAllQ: 'Delete all Learn and play data?', delAllBody: 'This deletes every child and every record in Learn and play from this phone. The rest of Himmapod is not changed. It cannot be undone.', delAllDone: 'All Learn and play data was deleted.',
     // routines
     routines: 'Picture routines', newRoutine: 'New routine', routineName: 'Routine name', steps: 'Steps', step: 'Step', stepName: 'Step name', icon: 'Picture', timer: 'Timer (minutes)', timerHelp: 'Optional. Leave empty for no timer.',
     addStep: 'Add a step', up: 'Move up', down: 'Move down', removeStep: 'Remove step', delRoutine: 'Delete this routine', delRoutineQ: 'Delete the routine "{name}"?', needName: 'Give it a name first.', needStep: 'Add at least one step.',
@@ -68,7 +71,7 @@ const FS_STR = {
     questionsPh: 'e.g. How can we make mornings calmer? Is there a quieter time for appointments?',
     preview: 'Preview', savePdf: 'Save as PDF or print', pdfHelp: 'In the print screen, choose "Save as PDF".', repStale: 'Something changed after the preview. Tap Preview again before you print.',
     rTitle: 'Notes from home for an appointment', rDisclaimer: 'These are a caregiver\'s observations at home. They are not a clinical assessment or a diagnosis.',
-    rPeriod: 'Dates: {from} to {to}', rMade: 'Made on {date} with Himmapod Family Support.', rChild: 'Child: {name}', rAge: 'Age group: {age}',
+    rPeriod: 'Dates: {from} to {to}', rMade: 'Made on {date} with Himmapod, Learn and play.', rChild: 'Child: {name}', rAge: 'Age group: {age}',
     rRoutineLine: 'Used {n} times · steps done {d} · skipped {s} · breaks {b}', rStepLine: '{step}: done {d}, skipped {s}', rNone: 'Nothing recorded in these dates.', rEmpty: 'Choose at least one part to include.',
     rLikes: 'Likes', rAvoids: 'Avoids', rNotTried: 'Not tried yet',
   },
@@ -411,7 +414,7 @@ const FS = {
   base: new Map(),   // each child as it was last read or saved here: what is different now was changed in this window
   /** Saves the child. Another window may have saved too: both changes stay. true = it is saved. */
   async save(p) {
-    p = p || this.cur(); if (!p || !this.profiles.includes(p)) return false; if (!FSDB.db) return true;   // this browser keeps nothing: the page says so at the top
+    p = p || this.cur(); if (p && this.unsaved === p.id) this.unsaved = null; if (!p || !this.profiles.includes(p)) return false; if (!FSDB.db) return true;   // this browser keeps nothing: the page says so at the top
     const was = this.base.get(p.id); let gone = false, both = false;
     try {
       await FSDB.change(p.id, now => {
@@ -439,7 +442,7 @@ const FS = {
   /** deletes every child, record and draft without asking. Promise<boolean>: true only when it is really gone; false = nothing saved was deleted */
   async wipeSilent() {
     await this.load(); const keep = this.profiles, pid = this.pid;
-    this.clearDrafts(); this.profiles = []; this.pid = null; const base = this.base; this.base = new Map();   // first out of memory, so nothing can save a record again meanwhile
+    this.clearDrafts(); this.profiles = []; this.pid = null; this.unsaved = null; const base = this.base; this.base = new Map();   // first out of memory, so nothing can save a record again meanwhile
     let ok = true; try { await FSDB.wipe(); } catch (e) { ok = false; this.profiles = keep; this.pid = pid; this.base = base; }
     if (this.isOpen()) { this.view = 'profiles'; this.render(); } else if (this.el) this.el.innerHTML = '';
     return ok;
@@ -450,6 +453,17 @@ const FS = {
     FS_TEMPLATES.forEach(tp => p.routines.push(this.fromTemplate(tp)));
     return p;
   },
+  /** Nobody has to add a child first. A page that needs one gets a child without a name and without an age. It is only in memory until something is really changed. */
+  unsaved: null,
+  blank() { const p = this.newProfile('', 'na'); p.auto = true; this.profiles.push(p); this.pid = p.id; this.unsaved = p.id; return p; },
+  /** the name is only shown when it says something: a nickname, or more than one child */
+  named() { const p = this.cur(); return p && p.id !== this.unsaved && (p.nick || this.profiles.length > 1) ? p : null; },
+  /** the answer to "How old is your child?", kept with the child in this database only. 'na' = skipped */
+  setAge(v) {
+    if (!FS_AGES.includes(v)) return; let p = this.cur(); if (!p) p = this.blank(); p.age = v; delete p.auto; this.askAge = false; FSDB.setMeta('active', p.id).catch(() => { }); this.save(p); this.render();
+    const b = this.el.querySelector('[data-act=fs-age-ask]'); if (b) b.focus({ preventScroll: true });
+  },
+  tx(k, old, v) { const s = (FS_STR[L()] || {})[k]; return s == null ? old : ft(k, v); },
   fromTemplate(tp) { return { id: uid(), key: tp.key, icon: tp.icon, name: fl(tp.name), steps: tp.steps.map(([icon, name, mins], i) => ({ id: uid(), tpl: i, icon, name: fl(name), mins: mins || 0 })) }; },
   /** a starting routine the family has not renamed follows the app's language */
   rName(r) { const tp = FS_TEMPLATES.find(x => x.key === r.key); return tp && Object.values(tp.name).includes(r.name) ? fl(tp.name) : r.name; },
@@ -461,25 +475,27 @@ const FS = {
     this.el.classList.add('show'); document.body.classList.add('fs-open');   // shown at once (Back and focus handling see it open)
     Pro.collapse();
     await this.load(); await this.fresh(); if (!this.isOpen()) return;
-    this.go(view || (this.cur() ? 'home' : 'profiles'), arg);
+    this.go(view || 'home', arg);
   },
-  close() { if (!this.el) return; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
+  close() { if (!this.el) return; this.direct = ''; this.askAge = false; this.stopRead(); this.stopTimer(); this.cv = null; this.el.classList.remove('show'); document.body.classList.remove('fs-open', 'fs-print'); this.view = 'home'; this.fromToday = false; },
   go(view, arg) {
     this.stopTimer(); if (view !== 'child') this.fromToday = false; if (view !== 'report') document.body.classList.remove('fs-print');
-    if (!this.cur() && !['profiles', 'profile-new'].includes(view)) view = 'profiles';
+    if (!this.cur() && !['home', 'profiles', 'profile-new'].includes(view)) this.blank(); if (view === 'home') this.direct = ''; else this.askAge = false; if (view === 'lnask') this.askUp = this.view === 'home' ? 'home' : 'parents';
     this.view = view; this.arg = arg; this.render(); this.el.scrollTop = 0;
     setTimeout(() => { const f = this.el.querySelector('[data-focus]') || this.el.querySelector('h1'); if (f) { if (!f.hasAttribute('tabindex') && f.tagName === 'H1') f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { } } }, 30);
   },
   /** Back inside Family Support: up one level; closes it from the dashboard. Returns false when nothing was done. */
   back() {
     if (!this.isOpen()) return false;
-    const up = { home: null, profiles: this.cur() ? 'home' : null, 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home', game: 'learn', lnpics: 'learn', lesson: 'parents', lnask: 'parents' }[this.view];
+    if (this.direct && this.view === this.direct) { this.close(); return true; }   // opened with its own button on the Family page: Back goes there
+    const up = { home: null, profiles: 'home', 'routine-edit': 'routines', child: 'home', act: 'acts', report: 'home', game: 'learn', lnpics: 'learn', lesson: 'parents', lnask: this.askUp }[this.view];
     if (this.view === 'child') { this.endChild(); return true; }
     if (up === null || (up === undefined && this.view === 'home')) { this.close(); return true; }
     this.go(up || 'home'); return true;
   },
+  direct: '', askAge: false, askUp: 'parents',
   head(title, opts = {}) {
-    const p = this.cur(); const who = p ? ft('forChild', { name: this.label(p) }) : '';
+    const p = this.named(); const who = p ? ft('forChild', { name: this.label(p) }) : '';
     return `<div class="fshead"><button class="iconbtn" data-act="fs-back" aria-label="${h(this.view === 'home' ? ft('close') : ft('back'))}">${this.view === 'home' ? FS_SVG.x : FS_SVG.back}</button><h1>${h(title)}</h1>${p && !opts.noWho ? `<button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))}: ${h(this.label(p))}"><span>${h(who)}</span>${Paper.icon('down')}</button>` : ''}</div>`;
   },
   render() {
@@ -490,10 +506,8 @@ const FS = {
     this.el.classList.toggle('child', v === 'child' || v === 'game');
     this.el.innerHTML = (FSDB.mem ? `<div class="alert warn fsnostore" role="alert">${ICON.warn}<div>${h(ft('noStore'))}</div></div>` : '') + html;
     if (v === 'home') {
-      const parents = this.el.querySelector('.fsparents');
-      parents.addEventListener('toggle', () => {
-        if (parents.open) parents.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      });
+      const more = this.el.querySelector('.fsparents');
+      more.addEventListener('toggle', () => { if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
     }
     Pro.paintChip();
     if (v === 'routine-edit') this.bindRoutineEdit(); if (v === 'sensory') this.bindSensory(); if (v === 'report') this.bindReport(); if (v === 'notes') this.bindNotes();
@@ -527,33 +541,25 @@ const FS = {
     return this.picture(r.icon, size);
   },
   homeHTML() {
-    const p = this.cur(), r = this.todayRoutine(p), run = r && this.runToday(p, r);
+    const p = this.cur(), r = p && p.id !== this.unsaved && this.todayRoutine(p), run = r && this.runToday(p, r), named = this.named(), ask = !p || p.auto || this.askAge;
     const steps = run ? ft('stepsDone', { done: run.steps.filter(s => s.s === 'done').length, all: r.steps.length })
       : r && (r.steps.length === 1 ? ft('stepOf', { n: 1, all: 1 }) : fsWord('count', r.steps.length));
-    const tool = (view, icon, title) => `<button class="fstool" ${view ? `data-act="fs-go" data-v="${view}"` : 'data-act="fs-note-new"'}>${Paper.icon(icon)}<span>${h(ft(title))}</span>${Paper.icon('go')}</button>`;
-    const who = this.label(p);
-    return `<div class="fshome lnon">
-      <div class="fsbar"><button class="fsback" data-act="fs-back">${Paper.icon('back')}${h(UI.tab === 'today' ? t('hmHome') : ft('back'))}</button>
-        <button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))} ${h(who)}"><span>${h(ft('forChild', { name: who }))}</span>${Paper.icon('down')}</button></div>
-      <h1>${h(ft('title'))}</h1>
-      ${Learn.hero()}
-      <div class="fsbar fslabel"><h2 id="fsTodayH">${h(ft('todayRoutine'))}</h2><button data-act="fs-go" data-v="routines">${h(ft('allRoutines'))}${Paper.icon('go')}</button></div>
-      <section aria-labelledby="fsTodayH" class="fstoday fspanel">
-        ${r ? `<div class="fscopy"><h2 dir="auto">${h(this.rName(r))}</h2><p>${h(steps)}</p>
-          <button class="btn primary" data-act="fs-child" data-id="${h(r.id)}" data-focus>${h(ft('start'))}${Paper.icon('next')}</button></div>
-          ${this.routineArt(r, 'var(--fs-hero)')}`
-           : `<div><h2>${h(ft('noRoutine'))}</h2><button class="btn primary" data-act="fs-go" data-v="routine-edit" data-id="new">${h(ft('newRoutine'))}</button></div>`}
-      </section>
-      <div class="fsquick fsduo">
-        <button class="fspanel" data-act="fs-go" data-v="acts">${Paper.art('cups','var(--fs-duo)')}<span>${h(ft('acts'))}</span></button>
-        <button class="fspanel" data-act="fs-talk">${Paper.art('hand','var(--fs-duo)')}<span class="fsbubble">${Paper.icon('talk')}</span><span>${h(t('tBoard'))}</span></button>
-      </div>
-      ${Lessons.entry()}
-      <details class="fsparents fspanel"><summary><span class="fssquare">${Paper.icon('people')}</span><span><strong>${h(fsWord('parents'))}</strong><small>${h(fsWord('parentTools'))}</small></span>${Paper.icon('go')}</summary>
+    const tool = (act, icon, title) => `<button class="fstool" data-act="${act}">${Paper.icon(icon)}<span>${h(title)}</span>${Paper.icon('go')}</button>`, go = v => `fs-go" data-v="${v}`;
+    const row = (v, icon, k, old) => `<button data-act="fs-go" data-v="${v}">${Tiles.icon(icon)}<span><b>${h(this.tx(k, old))}</b>${this.tx(k + 'S') ? `<small>${h(this.tx(k + 'S'))}</small>` : ''}</span></button>`;
+    const age = ask ? `<h2 class="fsh" id="fsAgeQ">${h(this.tx('hAgeQ', ft('ageBand')))}</h2><div class="fsages" role="group" aria-labelledby="fsAgeQ">${FS_AGES.map(a => `<button data-act="fs-age" data-v="${a}"${this.askAge && p && p.age === a ? ' aria-pressed="true"' : ''}>${h(a !== 'na' ? ft('age_' + a) : this.askAge ? ft('age_na') : this.tx('hSkip', fsLocal(LN_TXT.skip)))}</button>`).join('')}</div>`
+      : `<div class="fsageline">${named ? `<button class="fswho" data-act="fs-go" data-v="profiles" aria-label="${h(ft('switchChild'))}: ${h(this.label(named))}"><span>${h(ft('forChild', { name: this.label(named) }))}</span>${Paper.icon('down')}</button>` : ''}<button class="fsagebtn" data-act="fs-age-ask"><span>${h(p.age === 'na' ? this.tx('hAgeNo', ft('ageBand')) : this.tx('hAge', ft('age_' + p.age), { age: ft('age_' + p.age) }))}</span><b>${h(this.tx('hChange', ft('edit')))}</b></button></div>`;
+    return `<div class="fshome fsfirst">
+      <div class="fshead"><button class="iconbtn" data-act="fs-back" aria-label="${h(ft('back'))}">${FS_SVG.back}</button><h1>${h(ft('title'))}</h1></div>
+      ${age}
+      <h2 class="fsh">${h(this.tx('hKid', fsLocal(LN_TXT.title)))}</h2><div class="fsrows">${row('learn', 'face', 'hGames', fsLocal(LN_TXT.sub))}${row('routines', 'plan', 'hRout', ft('tRoutines'))}${row('acts', 'support', 'hActs', ft('tActs'))}</div>
+      <h2 class="fsh">${h(this.tx('hPar', fsWord('parents')))}</h2><div class="fsrows">${row('parents', 'intellectual', 'hLess', fsLocal(LS_TXT.title))}${row('lnask', 'medical', 'hSpec', fsLocal(LS_TXT.sT))}</div>
+      <details class="fsparents fspanel"><summary><span class="fssquare">${Paper.icon('people')}</span><span><strong>${h(this.tx('hMore', fsWord('parentTools')))}</strong>${this.tx('hMoreS') ? `<small>${h(this.tx('hMoreS'))}</small>` : ''}</span>${Paper.icon('go')}</summary>
+        ${r ? `<section aria-labelledby="fsTodayH" class="fstoday"><div class="fscopy"><small id="fsTodayH">${h(ft('todayRoutine'))}</small><h2 dir="auto">${h(this.rName(r))}</h2><p>${h(steps)}</p>
+          <button class="btn primary" data-act="fs-child" data-id="${h(r.id)}">${h(ft('start'))}${Paper.icon('next')}</button></div>${this.routineArt(r, 'var(--fs-hero)')}</section>` : ''}
         <div class="fsquick fstools">
-          ${tool('', 'add', 'qNote')}${tool('notes', 'file', 'tNotes')}${tool('sensory','heart','tSensory')}${tool('report','calendar','qReport')}
-          ${r ? `<button class="fstool" data-act="fs-go" data-v="routine-edit" data-id="${h(r.id)}">${Paper.icon('tune')}<span>${h(ft('editRoutine'))}</span>${Paper.icon('go')}</button>` : ''}
-          ${tool('profiles','people','tProfiles')}
+          ${tool('fs-note-new', 'add', ft('qNote'))}${tool(go('notes'), 'file', ft('tNotes'))}${tool(go('sensory'), 'heart', ft('tSensory'))}${tool(go('report'), 'calendar', ft('qReport'))}
+          ${r ? tool(go('routine-edit') + `" data-id="${h(r.id)}`, 'tune', ft('editRoutine')) : ''}
+          ${tool('fs-talk', 'talk', t('tBoard'))}${tool(go('profiles'), 'people', ft('tProfiles'))}
         </div>
       </details>
       <details class="fsprivate"><summary>${Paper.icon('lock')}${h(fsWord('private'))}</summary><p>${h(ft('privacy'))}</p></details>
@@ -562,7 +568,7 @@ const FS = {
 
   /* ---------- children (profiles) ---------- */
   profilesHTML() {
-    const list = this.profiles;
+    const list = this.profiles.filter(p => p.id !== this.unsaved);
     return `${this.head(ft('profiles'), { noWho: true })}
       ${list.length ? `<div class="list">${list.map((p, i) => `<div class="fsprof ${p.id === this.pid ? 'on' : ''}"><button class="fspick" data-act="fs-switch" data-id="${h(p.id)}" aria-pressed="${p.id === this.pid}" aria-label="${h(ft('switchTo', { name: this.label(p, i) }))}"><span class="fsav" aria-hidden="true">${h((this.label(p, i)[0] || '?').toUpperCase())}</span><span class="tx"><b dir="auto">${h(this.label(p, i))}</b><span class="sub">${h(ft('age_' + p.age))}${p.id === this.pid ? ' · ' + h(ft('active')) : ''}</span></span></button><button class="btn sm" data-act="fs-prof-edit" data-id="${h(p.id)}">${h(ft('edit'))}</button></div>`).join('')}</div>` : `<section class="fswelcome">${Paper.art('school', 'min(215px,60vw)')}<h2>${h(ft('noChild'))}</h2><p>${h(ft('entrySub'))}</p></section>`}
       <button class="btn primary block" data-act="fs-prof-edit" data-focus style="margin-top:12px">＋ ${h(ft('addChild'))}</button>
@@ -578,8 +584,8 @@ const FS = {
       ${p ? `<button class="btn block danger-o" id="fsDelChild" style="margin-top:18px">${h(ft('delChild'))}</button>` : ''}`,
       [{ label: ft('cancel') }, { label: ft('save'), cls: 'primary', onClick: () => {
         const nick = $('#fsNick').value.trim();
-        if (p) { p.nick = P2.str(nick, 30); p.age = age; p.stars = stars; this.save(p); }
-        else { const np = this.newProfile(nick, age); np.stars = stars; this.profiles.push(np); this.setActive(np.id); this.save(np); }
+        if (p) { p.nick = P2.str(nick, 30); p.age = age; p.stars = stars; delete p.auto; this.save(p); }
+        else { if (this.unsaved) { this.profiles = this.profiles.filter(x => x.id !== this.unsaved); this.unsaved = null; } const np = this.newProfile(nick, age); np.stars = stars; this.profiles.push(np); this.setActive(np.id); this.save(np); }
         setTimeout(() => this.go(p ? 'profiles' : 'home'), 50);
       } }]);
     $$('#fsAge .chip').forEach(b => b.addEventListener('click', () => { age = b.dataset.v; $$('#fsAge .chip').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }));
@@ -663,7 +669,7 @@ const FS = {
     this.go('child');
     if (timed) this.actTimer(a.id);
   },
-  endChild() { const aid = this.cv && this.cv.aid; this.cv = null; if (aid) { this.go('act', aid); return; } if (this.fromToday) { this.fromToday = false; this.close(); return; } this.go('home'); },   // started from Today: back to Today
+  endChild() { const aid = this.cv && this.cv.aid; this.cv = null; if (aid) { this.go('act', aid); return; } if (this.fromToday) { this.fromToday = false; this.close(); return; } this.go(this.direct === 'routines' ? 'routines' : 'home'); },   // started from Today: back to Today
   cvRun() { const p = this.cur(); return p && this.cv ? p.runs.find(x => x.id === this.cv.run) : null; },
 
   childHTML() {
@@ -854,6 +860,7 @@ const FS = {
   },
   nowHM() { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; },
   noteSheet(id) {
+    if (!this.cur()) this.blank();
     const p = this.cur(); const n = id ? p.notes.find(x => x.id === id) : null; const ta = (k, q) => `<div class="field"><label for="fsN_${k}">${h(q)}</label><textarea class="input" id="fsN_${k}" rows="2" maxlength="1000" dir="auto">${h(n ? n[k] : '')}</textarea></div>`;
     UI.sheet(n ? ft('edit') : ft('addNote'), `<p class="small">${h(ft('noteHelp'))}</p>
       <div class="fsrange"><div class="field"><label for="fsNDate">${h(ft('date'))}</label><input class="input" type="date" id="fsNDate" value="${n ? n.date : todayKey()}" max="${todayKey()}"></div><div class="field"><label for="fsNTime">${h(ft('time'))}</label><input class="input" type="time" id="fsNTime" value="${n ? n.time : this.nowHM()}"></div></div>
@@ -1001,6 +1008,9 @@ FS.todayHTML = function () {
 /* ---------- actions ---------- */
 Act['fs-today-child'] = async (el) => { const id = el.dataset.id; await FS.open(); if (FS.cur() && FS.cur().routines.some(r => r.id === id)) { FS.startChild(id); FS.fromToday = true; } };
 Act['fs-open'] = () => FS.open();
+Act['fs-page'] = async el => { const v = el.dataset.v; await FS.open(v); if (FS.isOpen() && FS.view === v) FS.direct = v; };
+Act['fs-age'] = el => FS.setAge(el.dataset.v);
+Act['fs-age-ask'] = () => { FS.askAge = true; FS.render(); FS.el.querySelector('[data-act=fs-age]')?.focus({ preventScroll: true }); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) FS.stopRead(); });
 Act['fs-talk'] = () => Paper.openTalk();
 Act['fs-back'] = () => FS.back();

@@ -50,7 +50,7 @@ try:
         for bad in ["I'm lost with this form, what do I do?", "وضعت الدواء في الحقيبة"]: assert p.evaluate("Lost.heard(%r)" % bad) is False, bad
         for good in ["i am lost", "Im lost please help", "أنا تائه", "ضعت"]: assert p.evaluate("Lost.heard(%r)" % good) is True, good
         # --- Family screen buttons, no contacts, no location
-        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#s-family [data-act=lost]").is_visible() and p.locator("#s-family [data-act=qr-open]").is_visible()
+        p.evaluate("UI.go('family')"); p.wait_for_timeout(200); assert p.locator("#famHelp [data-act=lost]").is_visible() and p.locator("#s-family [data-sub=medcard]").is_visible()
         p.evaluate("State.get().contacts = []; State.get().person.name=''; State.saveNow()")
         # Clearing permissions alone leaves Chrome's cached fix available in this document.
         # Start a fresh document with explicit denial, on the same saved demo profile.
@@ -59,7 +59,7 @@ try:
         assert p.evaluate("async () => (await navigator.permissions.query({name:'geolocation'})).state") == "denied"
         p.click("#s-family [data-act=lost]"); p.wait_for_timeout(700)
         assert p.locator("#lost [data-act=lost-add]").count() == 1 and p.locator("#lost .lloc.ok").count() == 0 and p.locator("#lost [data-act=lost-locate]").count() == 1; shot(p, "04-lost-empty", True)
-        p.click("[data-act=lost-close]"); p.click("#s-family [data-act=qr-open]"); p.wait_for_timeout(300); assert p.locator("#qrCanvas").count() == 0 and "first" in p.locator("#ecardIn").inner_text().lower()
+        p.click("[data-act=lost-close]"); p.click("#s-family [data-sub=medcard]"); p.wait_for_timeout(200); p.click("#s-family [data-act=qr-open]"); p.wait_for_timeout(300); assert p.locator("#qrCanvas").count() == 0 and "first" in p.locator("#ecardIn").inner_text().lower()
         p.click("[data-act=close-ecard]")
         # Arabic screen
         p.evaluate("Demo.load && 0"); p.evaluate("State.get().settings.lang='ar'; State.get().person.name='Sami'; UI.applySettings(); UI.render(); Lost.open()"); p.wait_for_timeout(500); assert "أنا تائه" in p.locator("#lost h1").inner_text(); shot(p, "05-lost-ar", True)

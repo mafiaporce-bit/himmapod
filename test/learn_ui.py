@@ -20,7 +20,7 @@ def page(b, w=390, h=844, lang='en', size=1, extra=''):
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(('file:', 'data:', 'blob:')) else (NET.append(r.request.url), r.abort()))
     p.add_init_script(VOICE + extra); p.goto((ROOT / 'index.html').as_uri()); p.click('[data-act=ob-demo]')
     p.evaluate(f"Pro.show=()=>{{}};Pro.autoSpeak=()=>{{}};Pro.hide();Object.assign(State.get().settings,{{lang:'{lang}',textSize:{size}}});UI.applySettings();UI.render()")
-    p.evaluate("(async()=>{await FS.open();const x=FS.newProfile('Sami','3-5');FS.profiles.push(x);FS.setActive(x.id);await FS.save(x);FS.go('home')})()"); p.wait_for_selector('#fsv .lnhero'); p.wait_for_timeout(200); NET.clear(); return p
+    p.evaluate("(async()=>{await FS.open();const x=FS.newProfile('Sami','3-5');FS.profiles.push(x);FS.setActive(x.id);await FS.save(x);FS.go('home')})()"); p.wait_for_selector('#fsv [data-v=learn]'); p.wait_for_timeout(200); NET.clear(); return p
 
 
 def db(p): return p.evaluate("()=>new Promise(r=>{const q=indexedDB.open('himmapod-family-support');q.onsuccess=()=>{const g=q.result.transaction('profiles').objectStore('profiles').getAll();g.onsuccess=()=>{q.result.close();r(g.result)}}})")
@@ -29,7 +29,7 @@ def nxt(p): p.wait_for_timeout(320); p.click('[data-act=ln-next]')
 
 
 def play(b):
-    p = page(b); p.click('.lnhero'); assert view(p) == 'learn' and p.locator('.lngames button').count() == 8
+    p = page(b); p.click('#fsv [data-v=learn]'); assert view(p) == 'learn' and p.locator('.lngames button').count() == 8
     p.screenshot(path=str(SHOTS / f'learn-{SCHEME}-hub.png'))
     for lv in range(3):
         p.click(f'[data-act=ln-level][data-i="{lv}"]'); p.wait_for_timeout(120); assert db(p)[0]['lv'] == lv and p.evaluate(CONTRAST, f'[data-act=ln-level][data-i="{lv}"]') >= 4.5
@@ -111,7 +111,7 @@ def languages(b):
 
 
 def lessons(b):
-    p = page(b); p.click('#fsv .lnplink'); assert view(p) == 'parents' and p.locator('.lnless button').count() == 8
+    p = page(b); p.click('#fsv [data-v=parents]'); assert view(p) == 'parents' and p.locator('.lnless button').count() == 8
     bad = p.evaluate("""()=>{const out=[],script=[/^[\\x00-\\x7f’…]+$/,/[\\u0600-\\u06ff]/,/[\\u0600-\\u06ff]/,/[\\u0900-\\u097f]/,/^[\\x00-\\x7f’…]+$/,/[\\u0d00-\\u0d7f]/];const row=(k,r)=>{if(!Array.isArray(r)||r.length!==6||r.some((x,i)=>!x||!script[i].test(x)))out.push(k)};
       Object.entries(LS_TXT).forEach(([k,r])=>row(k,r));LS_SIGNS.forEach((r,i)=>row('sign'+i,r));for(const x of LESSONS){row(x.id,x.t);row(x.id+' try',x.y);if(x.a)row(x.id+' ask',x.a);if(x.to)row(x.id+' to',x.to[1]);if(x.s.length!==4)out.push(x.id);x.s.forEach((s,i)=>s.forEach((r,j)=>row(x.id+i+j,r)));if(!LS_LINK[x.src])out.push(x.id+' source')}return out}"""); assert not bad, bad
     ok = ('https://openwho.org/', 'https://www.nhs.uk/', 'https://www.hse.ie/', 'https://www.cdc.gov/', 'https://dubaihealth.ae/'); assert all(x[1].startswith(ok) for x in p.evaluate('Object.values(LS_LINK)')), 'official pages only'

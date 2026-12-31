@@ -30,7 +30,7 @@ try:
         b = pw.chromium.launch(); p = page(b)
         # --- Today and Himmapod fit on one phone screen; the other pages are short
         bottom = lambda sel: p.evaluate("s => { const e = [...document.querySelectorAll(s)].filter(x => x.offsetParent); return Math.max(...e.map(x => x.getBoundingClientRect().bottom)) + scrollY; }", sel); bar = p.evaluate("document.querySelector('.tabbar').getBoundingClientRect().top")
-        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 90, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; go(p, "services"); assert p.locator("#s-services [data-act=fs-open]").is_visible(), "Family Support is on Services"
+        go(p, "today"); assert bottom("#s-today .ezmain") <= bar + 90, (bottom("#s-today .ezmain"), bar); assert p.locator("#s-today button:visible").count() <= 14; go(p, "family"); assert p.locator("#s-family [data-act=fs-open]").is_visible(), "Learn and play is on Family"
         go(p, "ask"); assert bottom("#ezActs") <= p.evaluate("document.querySelector('#composer').getBoundingClientRect().top") + 2 and p.locator("#ezActs [data-act=ms-new]").is_visible() and p.locator("#bigMic").is_visible()
         for t, mx in {"benefits": 1360, "places": 900, "family": 1000}.items(): go(p, t); assert bottom(f"#s-{t} .ezmain") < mx, (t, bottom(f"#s-{t} .ezmain"))
         assert p.locator("#s-family button:visible").count() <= 14

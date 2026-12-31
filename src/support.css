@@ -75,6 +75,28 @@
   #fsv .fsduo button:nth-child(2) {background:var(--fs-cool)}
   #fsv .fsbubble {position:absolute;inset-inline-end:12%;top:14px;color:#007065;transform:rotate(7deg)}
   #fsv .fsbubble .paper-icon {height:34px;width:34px;fill:white;stroke-width:1.6}
+  /* the first page: the age, two short lists, and a quiet "More" */
+  #fsv .fsfirst .fshead {margin-bottom:4px;flex-wrap:nowrap}
+  #fsv .fsfirst .fshead .iconbtn {border-radius:50%;min-width:50px;min-height:50px}
+  #fsv .fsh {margin:16px 4px 9px;font-size:1.08rem;font-weight:650;line-height:1.3;color:var(--ink)}
+  #fsv .fsages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  #fsv .fsages button {min-height:50px;padding:5px 4px;border:1px solid var(--night-edge,var(--line));border-radius:17px;background:var(--night-fill,var(--accent));color:var(--night-text,var(--accent-ink));font-size:1rem;font-weight:650;line-height:1.2}
+  body.bigtext #fsv .fsages {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #fsv .fsages [aria-pressed=true] {outline:2px solid currentColor;outline-offset:-4px}
+  #fsv .fsageline {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 0}
+  #fsv .fsagebtn {display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:6px 15px;border:1px solid var(--line);border-radius:17px;color:var(--ink-2);font-size:.95rem;text-align:start}
+  #fsv .fsagebtn b {color:var(--accent);font-weight:650}
+  #fsv .fsrows {display:grid;gap:11px}
+  #fsv .fsrows button {display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:7px 14px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--surface) 86%,transparent);color:var(--ink);text-align:start}
+  #fsv .fsrows .tli {--s:54px}
+  #fsv .fsrows b {display:block;font-size:1.12rem;font-weight:650;line-height:1.25}
+  #fsv .fsrows small {display:block;margin-top:2px;color:var(--ink-2);font-size:.95rem;line-height:1.35}
+  #fsv .fsfirst .fsparents {margin-top:20px}
+  #fsv .fsfirst .fsparents summary {min-height:68px}
+  #fsv .fsfirst .fstoday {min-height:0;padding:10px 14px 12px;border-top:1px solid var(--line);--fs-hero:min(30vw,120px)}
+  #fsv .fsfirst .fstoday small {color:var(--ink-2);font-size:.92rem}
+  #fsv .fsfirst .fstoday h2 {font-size:1.2rem}
+  :root[data-contrast="high"] #fsv :is(.fsages button,.fsrows button,.fsagebtn) {border:2px solid var(--line);background:var(--bg);color:var(--ink)}
   #fsv .fsparents {margin-bottom:10px}
   #fsv .fsparents summary {display:flex;align-items:center;gap:14px;min-height:90px;padding:11px 13px}
   #fsv .fsparents summary strong {display:block;margin-bottom:3px;font-size:1rem}

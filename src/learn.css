@@ -5,15 +5,7 @@
   #fsv .ln-cool {background:var(--fs-cool)}
   #fsv .ln-soft {background:var(--fs-soft)}
   /* the way in, on the first page */
-  #fsv .fshome.lnon {--fs-hero:min(38vw,150px);--fs-duo:min(25vw,96px)}
-  #fsv .fshome.lnon .fstoday {min-height:0;padding-block:12px}
-  #fsv .lnhero {--fs-hero:min(43vw,172px);display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin-bottom:14px;padding:14px 12px 0 18px;padding-inline:18px 12px;background:var(--fs-warm);color:var(--ink);text-align:start;overflow:hidden}
-  #fsv .lnhero .tx {flex:1;min-width:0;display:grid;gap:5px;justify-items:start;padding-bottom:16px}
-  #fsv .lnhero strong {font-size:1.6rem;line-height:1.16;font-weight:650;letter-spacing:-.02em}
-  #fsv .lnhero small {font-size:1rem;line-height:1.3;color:var(--ink-2)}
-  #fsv .lnhero .btn {margin-top:8px;min-height:50px;padding-inline:20px;font-size:1.08rem}
-  #fsv .lnhero .paper-art {flex:none}
-  #fsv :is(.lnhero,.lngames,.lnsay,.lncount) .paper-art {mix-blend-mode:var(--ln-mix)}
+  #fsv :is(.lngames,.lnsay,.lncount) .paper-art {mix-blend-mode:var(--ln-mix)}
   /* the games */
   #fsv :is(.lnhub,.lnown) h1 {margin:6px 0 14px}
   #fsv .lngames {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -87,11 +79,6 @@
   .lnfile:focus-visible + .lnprev {outline:3px solid var(--accent);outline-offset:3px}
   .lnprev .lnphoto {display:block;width:132px;height:132px;margin:12px auto 0;object-fit:cover;border-radius:20px}
   /* lessons for parents */
-  #fsv .lnplink {display:flex;align-items:center;gap:14px;width:100%;min-height:80px;margin-top:14px;padding:11px 13px;text-align:start;color:var(--ink)}
-  #fsv .lnplink .tx {flex:1;min-width:0}
-  #fsv .lnplink strong {display:block;margin-bottom:3px;font-size:1rem}
-  #fsv .lnplink small {display:block;font-size:.84rem;color:var(--ink-2)}
-  #fsv .lnplink + .fsparents {margin-top:12px}
   #fsv :is(.lnpar,.lnles) h1 {margin:6px 0 10px;line-height:1.2}
   #fsv .lnless {display:grid;gap:10px}
   #fsv .lnless button {display:flex;align-items:center;gap:13px;width:100%;padding:9px 14px 9px 9px;padding-inline:9px 14px;text-align:start;color:var(--ink)}
@@ -119,11 +106,8 @@
   #fsv .lnsos svg {width:22px;height:22px;flex:none}
   #fsv .lnsrc {margin:14px 0 4px;font-size:.92rem;line-height:1.5;color:var(--ink-2)}
   #fsv .lnlink {display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent);text-decoration:underline}
-  #fsv[dir="rtl"] :is(.lnhero .btn,.lntry .btn:not([data-v=report]),.lnplink,.lnless button,.lnspec,.lnseq,.lngame [data-act=ln-next].ok) > .paper-icon:last-of-type {transform:scaleX(-1)}
-  #fsv :is(.lnhero,.lngames,.lnpick) :is(.btn,b,strong) {overflow-wrap:break-word;hyphens:auto}
-  body.bigtext #fsv .lnhero {--fs-hero:25vw}
-  body.bigtext #fsv .lnhero strong {font-size:1.32rem}
-  body.bigtext #fsv .lnhero .btn {padding-inline:12px}
+  #fsv[dir="rtl"] :is(.lntry .btn:not([data-v=report]),.lnless button,.lnspec,.lnseq,.lngame [data-act=ln-next].ok) > .paper-icon:last-of-type {transform:scaleX(-1)}
+  #fsv :is(.lngames,.lnpick) :is(.btn,b,strong) {overflow-wrap:break-word;hyphens:auto}
   body.bigtext #fsv .lngame .fscv-nav b {visibility:hidden;height:0;overflow:hidden}
   :root[data-theme="dark"] #fsv {--ln-mix:normal}
   :root[data-contrast="high"] #fsv {--ln-mix:normal}

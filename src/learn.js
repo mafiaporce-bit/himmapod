@@ -1,10 +1,10 @@
-/* Family Support: Learn and play. Seven short picture games and "Our own pictures", for a child who learns at their own pace.
+/* Learn and play (Family Support in the code): the learning games. Seven short picture games and "Our own pictures", for a child who learns at their own pace.
    No timer, no score, no losing: after a wrong answer the right picture is shown and the child taps it. Nothing here tests
    or diagnoses, and no answer is saved. Each child keeps only a level, the "read aloud" choice and the family's own pictures.
    PRIVACY: the pictures are part of the child's record in Family Support's own database. They are never sent, shared or backed up.
    Every text row follows the order English, Arabic, Urdu, Hindi, Tagalog, Malayalam (fsLocal). */
 const LN_TXT = {
-  title: ['Learn and play', 'تعلّم والعب', 'سیکھیں اور کھیلیں', 'सीखो और खेलो', 'Matuto at maglaro', 'പഠിക്കാം, കളിക്കാം'],
+  title: ['Learning games', 'تعلّم والعب', 'سیکھیں اور کھیلیں', 'सीखो और खेलो', 'Matuto at maglaro', 'പഠിക്കാം, കളിക്കാം'],
   sub: ['Short picture games', 'ألعاب قصيرة بالصور', 'تصویروں والے چھوٹے کھیل', 'चित्रों वाले छोटे खेल', 'Maiikling larong may larawan', 'ചിത്രങ്ങളുള്ള ചെറിയ കളികൾ'],
   start: ['Start', 'ابدأ', 'شروع کریں', 'शुरू करें', 'Magsimula', 'തുടങ്ങാം'],
   back: ['Back', 'رجوع', 'واپس', 'वापस', 'Bumalik', 'തിരികെ'],
@@ -118,7 +118,6 @@ const Learn = (() => {
   const bar = (title, act = 'fs-back', end = '') => `<div class="fsbar fscv-nav"><button class="fsback" data-act="${act}">${Paper.icon('back')}${h(tx('back'))}</button><b dir="auto">${h(title)}</b>${end || '<span></span>'}</div>`;
 
   /* ---------- screens ---------- */
-  const hero = () => `<button class="fspanel lnhero" data-act="fs-go" data-v="learn"><span class="tx"><strong>${h(tx('title'))}</strong><small>${h(tx('sub'))}</small><span class="btn primary">${h(tx('start'))}${Paper.icon('next')}</span></span>${Paper.art('🤩', 'var(--fs-hero)')}</button>`;
   function hub() {
     const lv = level(), auto = !!FS.cur().lnAloud, n = mine().length;
     return `<div class="fshome lnhub">${bar('')}<h1>${h(tx('title'))}</h1>
@@ -201,5 +200,5 @@ const Learn = (() => {
   Act['ln-level'] = el => { const p = FS.cur(); p.lv = +el.dataset.i; FS.save(p); FS.render(); FS.el.querySelector(`[data-act=ln-level][data-i="${p.lv}"]`)?.focus({ preventScroll: true }); };
   Act['ln-auto'] = () => { const p = FS.cur(); p.lnAloud = !p.lnAloud; FS.save(p); FS.render(); FS.el.querySelector('[data-act=ln-auto]')?.focus({ preventScroll: true }); };
   Act['ln-add'] = addSheet; Act['ln-del'] = el => delSheet(el.dataset.id);
-  return { hero, speech, view: v => ({ learn: hub, game, lnpics: pics })[v]?.(), get now() { return g; } };
+  return { speech, view: v => ({ learn: hub, game, lnpics: pics })[v]?.(), get now() { return g; } };
 })();
