@@ -1,5 +1,6 @@
 /* Himmapod: everyday questions, answered at once on this phone. Often one or two words are enough: "toilet", "it hurts", "home".
-   need   = "I am hungry", "I need the toilet": a big card for the carer, English and Arabic, "Say it loud", "Call someone".
+   need   = "I am hungry", "I need the toilet": she asks "Shall I call someone, or show it to a person near you?" (ask, needed), with a card for the carer in English and Arabic.
+            "Show it" = the yellow sign (HelpCard.show in mycard.js) with only this sentence. "Say it loud" says the sentence itself.
    pain   = first "Is it very bad, or did something bad happen?" (998), then where, then the card. Chest pain opens the emergency card. Nothing of it is kept.
    home   = the way home (State.home = the address that the person typed; missing = not known). where = "Where am I?": the position is only in the memory of this page.
    me     = the name, age, blood type, allergies, medicines, a phone number, the plan. The message keeps only WHAT was asked: the answer is read from the phone each time it is drawn.
@@ -10,6 +11,8 @@
      https://u.ae/en/information-and-services/public-holidays-and-religious-affairs/public-holidays . No official page gives the 2027 dates of Ramadan or Eid, so she does not say one.
    Taxi numbers: Abu Dhabi https://itc.gov.ae/en/taxi-booking , Dubai (People of Determination taxi) https://dubaitaxi.ae/en/our-services/special-needs-taxi */
 Object.assign(STR.en, {
+  evAsk: 'Shall I call someone, or show it to a person near you?', evWhich: 'Please say: call, or show it.', evShow: 'Show it', evHelpT: 'Please help me',
+  evYfood: 'Okay, you are hungry.', evYwater: 'Okay, you want water.', evYtoilet: 'Okay, you need the toilet.', evYtired: 'Okay, you are tired.', evYrest: 'Okay, you need a break.', evYloud: 'Okay, it is too loud for you.', evYhot: 'Okay, you are hot.', evYcold: 'Okay, you are cold.', evYout: 'Okay, you want to go outside.', evYwet: 'Okay, you need clean clothes.',
   evLoud: 'Say it loud', evCall: 'Call someone', evVoice: 'Say it in', evEn: 'English', evAr: 'العربية', evNoAr: 'This phone has no Arabic voice. Please show the screen.', evQuiet: 'Quiet screen', evToilet: 'Toilet near me',
   evBad: 'Is it very bad, or did something bad happen?', evYes: 'Yes, call 998', evNo: 'No', evWhere: 'Where does it hurt?', evElse: 'Other', evWorse: 'Very bad: call 998', evOther: 'I cannot say what it is. A doctor or a pharmacist can help.', evOk: 'OK. I am here if you need me.',
   evHomeS: 'I want to go home', evWay: 'Show the way home', evAddHome: 'Add the home address', evNoHome: 'I do not know your home address yet.', evHasHome: 'I know the way. Tap the button. The map opens.', evLost: 'I am lost', evHomeT: 'Home address', evHomeL: 'Street, building and area', evHomeP: 'It stays on this phone. Only the map gets it, when you tap “Show the way home”.', evHomeX: 'You can also paste a link from Google Maps.', evHomeB: 'Please type the address, or paste a link from Google Maps.', evChange: 'Change',
@@ -186,6 +189,20 @@ const Every = (() => {
     if (a.k === 'where') { Pos.state = ''; Pos.at = null; } if (a.k === 'fun' && a.q === 'story') return bot({ ev: 'fun', q: 'story', i: tale++ });
     const { k, bare, say, ...o } = a; return bot({ ev: k, ...o, ...(k === 'fun' ? { said: say } : {}) });
   }
+  /** her question after a need. Fixed sentences: they are recorded in her own voice */
+  const ask = m => m.which ? t('evWhich') : `${t('evY' + m.n)} ${t('evAsk')}`;
+  const need = () => { const m = State.get().chat.slice(-1)[0]; return m?.ev === 'need' && m.role === 'bot' && !(m.at && Date.now() - Date.parse(m.at) > 6e5) ? m : null; };
+  /** the answer to "Shall I call someone, or show it…?". true = it was for here */
+  function needed(raw) {
+    const m = need(); if (!m || L() !== 'en') return false; const s = n1(raw).replace(LEAD, '').replace(END, '').replace(/^(?:yes|yeah|yep) (?=\S)/, ''), WHO = '(?:it|this|that|them|him|her|someone|somebody|a person|the person|people|(?:my |the )?(?:family|staff|waiter|teacher|nurse|sign|card|screen))';
+    if (/^(?:call|phone|ring)(?: (?:someone|somebody|them|(?:my )?family))?$|^(?:the )?first(?: one)?$/.test(s)) { Speech.stop(); Act['do-family'](); return true; }
+    if (R(`^(?:i will |ill |let me )?(?:show|display)(?: ${WHO})?(?: ${WHO})?(?: to ${WHO})?(?: near (?:me|us|here))?$|^(?:the )?second(?: one)?$`).test(s)) { show(m); return true; }
+    if (/^(?:say|speak|read|tell)(?: it| them)?(?: (?:out )?(?:loud|aloud|louder))?$/.test(s)) { say(m); return true; }
+    if (/^(?:no|nope|no thanks?|no thank you|never ?mind|stop|cancel|nothing|not now|(?:i am|im|it is|its) (?:ok|okay|fine|good))$/.test(s)) { Chat.push(bot({ text: t('evOk'), ev: 'end' })); UI.renderAsk(); aloud(State.get().chat.slice(-1)[0]); return true; }
+    if (/^(?:yes|yeah|yep|sure|ok|okay|do it|both)$/.test(n1(raw))) { m.which = 1; State.save(); UI.renderAsk(); aloud(m); return true; }
+    return false;
+  }
+  function show(m) { if (window.Lock?.on) { UI.toast(t('doLock')); return; } const x = set(m); buzz(15); HelpCard.show({ pic: art(x[0], 'min(30vh,170px)'), en: words(x, 'en'), ar: words(x, 'ar') }); }
   const live = () => { const m = State.get().chat.slice(-1)[0]; return m?.ev === 'pain' ? m : null; };
   /** what hurts is not kept: gone with the next sentence, and when the app opens again */
   function clean() { const c = State.get()?.chat; if (!Array.isArray(c) || !c.some(m => m.ev === 'pain')) return false; for (let i = c.length - 1; i >= 0; i--) if (c[i].ev === 'pain') c.splice(i, 1); Calm.mark(); State.save(); return true; }
@@ -204,7 +221,7 @@ const Every = (() => {
   function pick(p) { if (p === 'chest') { clean(); Chat.push(reply({ k: 'pain', now: 1 })); UI.renderAsk(); sos(); return; } put(bot({ ev: 'pain', st: 'card', part: p })); }
   /** what she says. A card: only the sentence for the carer. */
   function speech(m) {
-    if (m.ev === 'sos' || m.ev === 'end') return m.text; if (m.ev === 'pain' && m.st !== 'card') return t({ safe: 'evBad', where: 'evWhere', other: 'evOther' }[m.st]); if (m.ev === 'home' && lang(m) === 'en') return view(m).say; if (carded(m)) return words(set(m), lang(m));
+    if (m.ev === 'sos' || m.ev === 'end') return m.text; if (m.ev === 'pain' && m.st !== 'card') return t({ safe: 'evBad', where: 'evWhere', other: 'evOther' }[m.st]); if (m.ev === 'home' && lang(m) === 'en') return view(m).say; if (m.ev === 'need' && L() === 'en') return ask(m); if (carded(m)) return words(set(m), lang(m));
     const v = view(m); return v.say || [v.sub && v.sub + '.', v.big, v.note].filter(Boolean).join(' ');
   }
   const priv = m => m.ev === 'me' || m.ev === 'day' && m.appt;
@@ -222,7 +239,7 @@ const Every = (() => {
     const now = i === State.get().chat.length - 1, box = (x, c = '') => `<div class="msg bot evm ${c}" dir="auto">${x}</div>`, red = (n, x) => `<a class="cmsos s" href="tel:${n}">${h(x)}</a>`;
     if (m.ev === 'end') return box(`<span id="reply-${i}">${h(m.text)}</span>`); if (m.ev === 'sos') return box(`<span id="reply-${i}">${h(m.text)}</span>${now ? `<a class="cmsos" href="tel:998">${ICON.phone}<span>${h(t('evYes'))}</span></a>` : ''}`);
     if (!now) return box(`<span id="reply-${i}">${h(window.Lock?.on ? '…' : carded(m) ? words(set(m), 'en') : m.ev === 'pain' ? t('evWhere') : [view(m).sub, view(m).big].filter(Boolean).join(': '))}</span>`, 'old');
-    if (m.ev === 'need') return box(cardHTML(m, i) + tools([...(m.n === 'toilet' ? [link(Help.near('public toilet'), t('evToilet'))] : ['tired', 'loud', 'rest'].includes(m.n) ? [but('cm-quiet', t('evQuiet'))] : []), but('do-family', t('evCall'))]), 'evcard');
+    if (m.ev === 'need') return box(`<p class="cmbig sm evask">${h(ask(m))}</p>` + tools([but('do-family', t('evCall'), 'primary'), but('ev-show', t('evShow'), 'primary', { i })]) + cardHTML(m, i, ' ') + tools([...(m.n === 'toilet' ? [link(Help.near('public toilet'), t('evToilet'))] : ['tired', 'loud', 'rest'].includes(m.n) ? [but('cm-quiet', t('evQuiet'))] : [])]), 'evcard need');
     if (m.ev === 'pain') {
       if (m.st === 'safe') return box(`<p class="cmbig" id="reply-${i}">${h(t('evBad'))}</p><a class="cmsos" href="tel:998">${ICON.phone}<span>${h(t('evYes'))}</span></a><button type="button" class="btn primary cmbtn" data-act="ev-no">${h(t('evNo'))}</button><div class="acts">${listen(m, i)}</div>`);
       if (m.st === 'where') return box(`<p class="cmbig" id="reply-${i}">${h(t('evWhere'))}</p><div class="evgrid">${SHOW.map(([k, n]) => `<button type="button" data-act="ev-part" data-p="${k}">${art(HURT[k][0], 'var(--ev-tile)')}<b>${h(n)}</b></button>`).join('')}<button type="button" data-act="ev-part" data-p="pain">${art('❓', 'var(--ev-tile)')}<b>${h(t('evElse'))}</b></button></div><div class="acts cma">${red('998', t('evWorse'))}</div>`);
@@ -244,9 +261,10 @@ const Every = (() => {
   }
   function goHome() { const x = homeAt(); if (window.Lock?.on) { UI.toast(t('doLock')); return; } if (!x) return addr(); Speech.stop(); if (x.p) return Way.go({ place: x.p.name, lat: x.p.lat, lng: x.p.lng }); if (!maps(x.a)) return Way.go({ place: x.a.replace(/\s+/g, ' ') }); if (window.HimmaAndroid || Nav.small) location.href = x.a; else window.open(x.a, '_blank', 'noopener'); }
 
-  return { hear, reply, view, html, speech, cmd, clean, live, next, pick, put, aloud, say, addr, goHome, Pos, priv, sos, tell: i => State.get().chat[+i], get stories() { return STORY; } };
+  return { hear, reply, view, html, speech, cmd, needed, show, clean, live, next, pick, put, aloud, say, addr, goHome, Pos, priv, sos, tell: i => State.get().chat[+i], get stories() { return STORY; } };
 })();
 Act['ev-say'] = el => { const m = Every.tell(el.dataset.i); if (m) Every.say(m); };
+Act['ev-show'] = el => { const m = Every.tell(el.dataset.i); if (m) { Speech.stop(); Every.show(m); } };
 Act['ev-lang'] = el => { const m = Every.tell(el.dataset.i), v = el.dataset.v === 'ar' ? 'ar' : 'en'; if (!m) return; Speech.stop(); m.lang = v; State.get().settings.sayIn = v; State.save(); const y = scrollY; UI.renderAsk(); scrollTo({ top: y, behavior: 'instant' }); $(`#chat [data-act=ev-lang][data-v=${v}]`)?.focus({ preventScroll: true }); };
 Act['ev-no'] = () => { Speech.stop(); const m = Every.live(); if (m) Every.put(Every.next(m)); };
 Act['ev-part'] = el => { Speech.stop(); if (Every.live()) Every.pick(el.dataset.p); };
@@ -266,6 +284,7 @@ Act['ev-day'] = () => { UI.go('today'); Easy.open('plan'); }; Act['ev-msg'] = ()
   if (Chat.isEmergency(text) || Lost.heard(text) || Calm.danger(text)) { Every.clean(); return _s.apply(this, arguments); } if (Msg.live() || Agent.busy) return _s.apply(this, arguments);
   const take = () => { const v = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Easy.typed(); if (Soon.cur) Soon.end(true); return v; };
   if (Every.live() && Every.cmd(text)) { take(); return; }
+  if (Every.needed(text)) { take(); return; }
   const r = Every.hear(text), s = Does.norm(text), a = Stock.hear(s, text), wait = Chat.waiting() || Himma.pending || Task.waits();
   if (!r || a && a.k !== 'pass' || Calm.hear(text) || Calm.live() && r.q === 'next' || wait && (r.bare || !['need', 'pain', 'home', 'where', 'me'].includes(r.k))) { Every.clean(); return _s.apply(this, arguments); }
   const voice = take(); Himma.leave(); Every.clean(); Calm.clean(); const me = { role: 'me', local: true, text }; if (r.k === 'pain') me.ev = 'pain'; Chat.push(me); const m = Every.reply(r); Chat.push(m); UI.renderAsk(); if (r.now) Every.sos();

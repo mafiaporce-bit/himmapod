@@ -16,3 +16,5 @@ body.hm-chat #chat .evs{margin:0;font-size:min(1.78rem,8.4vw);font-weight:680;li
 :root[data-contrast=high] .evlang .on{outline:3px solid currentColor;outline-offset:-6px}
 .evm .cmsos+.cmbtn{margin-top:12px}.evloud:not(.primary){border:1px solid var(--line)}
 .evt .primary+.btn:last-child{grid-column:1/-1}
+.evm.need .evask{margin:0 0 2px}.evm.need .evt .btn{min-height:60px}.evm.need .evtop{margin-top:16px}
+.evm.need .evask+.evt{grid-template-columns:repeat(2,minmax(0,1fr))}.evm.need .evask+.evt .btn{grid-column:auto}

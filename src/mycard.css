@@ -42,3 +42,5 @@
 @media print{.mclayer{display:none!important}}
 #helpcard.sign.long .mchead{margin-bottom:0}#helpcard.sign.long section{padding:11px 16px 13px;margin-top:9px;border-radius:24px}#helpcard.sign.long section h2{font-size:1.34rem;margin-bottom:2px}#helpcard.sign.long section p{font-size:1.06rem;margin-top:7px;line-height:1.32}#helpcard.sign.long section p.first{font-size:.98rem;margin-top:0}
 @media (min-height:780px) and (min-width:400px){#helpcard.sign.long section{padding:15px 18px 17px}#helpcard.sign.long section h2{font-size:1.55rem}#helpcard.sign.long section p{font-size:1.2rem;margin-top:9px}#helpcard.sign.long section p.first{font-size:1.05rem}}
+/* one sentence from Ask ("I am hungry"): very big */
+#helpcard .hcone{display:grid;place-items:center;margin:0 0 4px}#helpcard .hcone .paper-art{background-color:#fff;border-radius:26%;mix-blend-mode:normal}#helpcard.sign.one section{text-align:center}#helpcard.sign.one section h2{font-size:1.3rem;font-weight:600}#helpcard.sign.one section p.first{font-size:clamp(1.9rem,8.4vw,3rem);line-height:1.18;font-weight:750}

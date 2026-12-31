@@ -99,6 +99,12 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.5.1
+- **One word is enough.** "Sign language", "offers", "camera", "reminder", "voice", "my medicine": Himma opens it, without "open" or "can you". When she waits for an answer, one word is the answer.
+- **"I am hungry", "I need the toilet":** she asks "Shall I call someone, or show it to a person near you?" The yellow sign says it in Arabic and English.
+- The small pictures in "Himma guides me" are clear in Light mode.
+- The review form also asks about Himma sees, Himma listens, Sign language, Himma guides me and the Talk board.
+
 ## What is new in version 5.5.0
 
 **Himma fits each person.** The profile has the official UAE types (Cabinet Resolution 3 of 2018), and the first start asks "What fits you?". The right helper then comes first on Ask and on the new page **My help**.

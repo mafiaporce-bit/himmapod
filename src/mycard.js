@@ -81,25 +81,26 @@ const HC = {   // [English, Arabic] · second pair: when it is for someone with 
   talk: ['I do not speak. I use this phone to talk.', 'أنا لا أتكلم. أستخدم هذا الهاتف للتواصل.', 'This person does not speak. Please be patient with us.', 'هذا الشخص لا يتكلم. من فضلكم تحلّوا بالصبر.'],
 };
 const HelpCard = {
-  el: null, view: 'pick', MAX: 3, lock: null,
+  el: null, view: 'pick', MAX: 3, lock: null, one: null,   // one = only this sentence is on the sign ("I am hungry"): { pic, en, ar }
+  show(one) { this.open(); if (!this.isOpen()) return; this.one = one; this.view = 'show'; this.paint(); this.awake(true); },
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
   cfg() { const st = State.get(); let c = st.helpCard; if (!c || typeof c !== 'object') c = st.helpCard = { who: st.user.role === 'self' ? 'me' : 'with', picks: [] }; if (!Array.isArray(c.picks)) c.picks = []; c.picks = c.picks.filter(k => HC[k]).slice(0, this.MAX); if (c.who !== 'me') c.who = 'with'; return c; },
   /** what the sign says: the opening line, then what was picked, in one language (0 English, 1 Arabic) */
-  lines(l) { const c = this.cfg(), w = c.who === 'with'; return [w ? ['I am with a Person of Determination.', 'معي شخص من أصحاب الهمم.'][l] : ['I am a Person of Determination.', 'أنا من أصحاب الهمم.'][l], ...c.picks.map(k => (w && HC[k][2 + l]) || HC[k][l])]; },
-  title(l) { return this.cfg().who === 'with' ? ['Please help us', 'من فضلكم ساعدونا'][l] : ['Please help me', 'من فضلكم ساعدوني'][l]; },
-  open(pick) { if (McLocked()) return; if (!this.el) this.el = mcLayer('helpcard'); this.el.setAttribute('aria-label', t('hcT')); if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); const c = this.cfg(); if (pick && HC[pick] && !c.picks.includes(pick)) { c.picks = [pick, ...c.picks].slice(0, this.MAX); State.save(); } this.view = 'pick'; document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); this.paint(); },
-  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.awake(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); if (!MyCard.isOpen()) document.body.classList.remove('board-open'); },
+  lines(l) { if (this.one) return [l ? this.one.ar : this.one.en]; const c = this.cfg(), w = c.who === 'with'; return [w ? ['I am with a Person of Determination.', 'معي شخص من أصحاب الهمم.'][l] : ['I am a Person of Determination.', 'أنا من أصحاب الهمم.'][l], ...c.picks.map(k => (w && HC[k][2 + l]) || HC[k][l])]; },
+  title(l) { return !this.one && this.cfg().who === 'with' ? ['Please help us', 'من فضلكم ساعدونا'][l] : ['Please help me', 'من فضلكم ساعدوني'][l]; },
+  open(pick) { if (McLocked()) return; if (!this.el) this.el = mcLayer('helpcard'); this.el.setAttribute('aria-label', t('hcT')); if (UI.sheetOpen) UI.closeSheet(); Speech.stop(); this.one = null; const c = this.cfg(); if (pick && HC[pick] && !c.picks.includes(pick)) { c.picks = [pick, ...c.picks].slice(0, this.MAX); State.save(); } this.view = 'pick'; document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); this.paint(); },
+  close() { if (!this.el) return; this.el.classList.remove('show'); this.el.innerHTML = ''; this.one = null; this.awake(false); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { } Speech.stop(); if (!MyCard.isOpen()) document.body.classList.remove('board-open'); },
   /** the sign must not go dark while someone reads it */
   async awake(on) { try { if (on && navigator.wakeLock && !this.lock) this.lock = await navigator.wakeLock.request('screen'); else if (!on && this.lock) { const l = this.lock; this.lock = null; await l.release(); } } catch (e) { this.lock = null; } },
   paint() {
-    if (!this.isOpen()) return; const c = this.cfg(); this.el.classList.toggle('sign', this.view === 'show'); this.el.classList.toggle('long', c.picks.length > 2);
+    if (!this.isOpen()) return; const c = this.cfg(); this.el.classList.toggle('sign', this.view === 'show'); this.el.classList.toggle('long', !this.one && c.picks.length > 2); this.el.classList.toggle('one', !!this.one);
     if (this.view === 'pick') this.el.innerHTML = `<div class="in"><div class="mchead"><button class="iconbtn" data-act="hc-close" aria-label="${h(t('ezBack'))}">${McIC.back}</button><h1>${h(t('hcT'))}</h1></div>
       <h2>${h(t('hcWho'))}</h2><div class="mcseg">${[['me', 'hcMe'], ['with', 'hcWith']].map(([k, l]) => `<button class="${c.who === k ? 'on' : ''}" aria-pressed="${c.who === k}" data-act="hc-who" data-k="${k}">${h(t(l))}</button>`).join('')}</div>
       <h2>${h(t('hcQ'))} <small>${h(t('hcMax'))}</small></h2><div class="hcgrid">${Object.keys(HC).map(k => `<button class="hcpick ${c.picks.includes(k) ? 'on' : ''}" aria-pressed="${c.picks.includes(k)}" data-act="hc-pick" data-k="${k}">${McIC[k]}<b>${h(t('hc_' + k))}</b></button>`).join('')}</div></div>
       <div class="hcfoot"><button class="btn block" data-act="hc-show">${h(t('hcShow'))}</button></div>`;
     else { const block = (l) => { const x = this.lines(l); return `<section lang="${l ? 'ar' : 'en'}" dir="${l ? 'rtl' : 'ltr'}"><h2>${h(this.title(l))}</h2>${x.map((s, i) => `<p class="${i ? '' : 'first'}">${h(s)}</p>`).join('')}</section>`; };
-      this.el.innerHTML = `<div class="in"><div class="mchead"><button class="iconbtn" data-act="hc-close" aria-label="${h(t('close'))}">✕</button><button class="btn" data-act="hc-edit">${h(t('hcChange'))}</button></div>${block(1)}${block(0)}</div>
-      <div class="hcfoot two"><button class="btn" data-act="hc-say">${ICON.speak}<span>${h(t('hcSay'))}</span></button>${MyCard.has.front ? `<button class="btn" data-act="mc-open">${McIC.pic}<span>${h(t('mcShow'))}</span></button>` : ''}</div>`; }
+      this.el.innerHTML = `<div class="in"><div class="mchead"><button class="iconbtn" data-act="hc-close" aria-label="${h(t('close'))}">✕</button>${this.one ? '' : `<button class="btn" data-act="hc-edit">${h(t('hcChange'))}</button>`}</div>${this.one ? `<div class="hcone" aria-hidden="true">${this.one.pic}</div>` : ''}${block(1)}${block(0)}</div>
+      <div class="hcfoot two"><button class="btn" data-act="hc-say">${ICON.speak}<span>${h(t('hcSay'))}</span></button>${MyCard.has.front && !this.one ? `<button class="btn" data-act="mc-open">${McIC.pic}<span>${h(t('mcShow'))}</span></button>` : ''}</div>`; }
     this.el.scrollTop = 0;
   },
 };

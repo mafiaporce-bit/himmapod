@@ -50,18 +50,23 @@ const Does = (() => {
   }
   const VERBS = new RegExp(`\\b(?:${VERB}|where|lets|take|to)\\b`), PLAN = /\b(?:schedule|plan|remind|book|set|add)\b/;
 
+  /** is a question of hers still open (not older than 3 minutes)? Then one word is an answer to it, not the name of a page */
+  const asked = raw => { const m = State.get().chat.slice(-1)[0]; if (m?.role !== 'bot' || m.at && Date.now() - Date.parse(m.at) > 18e4) return false; const w = norm(raw); return P2.arr(m.choices).some(c => norm(c) === w) || /[?؟]\s*$/.test(m.q || m.text || ''); };
   /** what a microphone adds or gets wrong: "uh", a word said twice, and "when you open…" or "then open…" for "can you open…".
       Only in front of a clear order word; a question ("when do you…", "what…") stays a question. */
   const tidy = s => s.replace(/\b(?:uh+|erm+|ehm+|hmm+)\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b([a-z]{2,})(?: \1\b)+/g, '$1')
     .replace(/^(?:(?:when|then|than) (?:you|u) |(?:then|than) )(?=(?:please )?(?:open|show|start|play|launch|read|turn|set|schedule|remind|put|make|change)\b)/, 'can you ');
   /** a text of the person → what to do, or null */
+  /** the name of a page exactly as it is written in the app, or its example sentence: "Look and letter size", "open Daily skills" */
+  const named = (s, raw) => { const x = s.replace(/^(?:(?:please|hey|hi|ok|okay|himma|can you|could you|i want|i want to|lets|let us|open|show|show me|go to|take me to|start|play|see|use|do) )+/, '').replace(/(?: (?:please|now|page|himma))+$/, ''), d = LIST.find(d => d.run && !d.fill && d.show !== false && d.id !== 'game-next' && (norm(d.name) === x || d.say && norm(d.say) === s)) || LIST.find(d => d.id === 'game-next' && x !== s && norm(d.name) === x); return d && !(x === s && asked(raw)) ? { d } : null; };
   function hear(text) {
     const raw = String(text || ''), s = tidy(norm(raw)); if (!s || raw.length > 200) return null;
     for (const d of LIST) { if (!d.hear || !d.any && L() !== 'en') continue; const a = d.hear(s, raw); if (a) return { d, a }; }
     if (L() !== 'en') return null; const last = State.get().chat.slice(-1)[0];
     if (last?.role === 'bot' && last.doAsk) { const w = when(/^\d{1,2}$/.test(s) ? 'at ' + s : s), d = get(last.doAsk.id); if (d && w.time && !w.rest.replace(SMALL, '').trim()) return { d, w: { ...last.doAsk, time: w.time, ...(w.date ? { date: w.date } : {}) } }; }
+    const nm = named(s, raw); if (nm) return nm;
     const w = when(s), f = find(w.any ? w.rest : s); if (!f) return null; if (w.any || /\b(?:schedule|remind)\b/.test(s)) return f.d.at ? { d: f.d, w } : null;
-    return !f.bare || VERBS.test(f.d.name.toLowerCase()) || f.d.bare ? { d: f.d } : null;   // only the name of a page ("offers"): as before
+    return !f.bare || VERBS.test(f.d.name.toLowerCase()) || f.d.bare || !asked(raw) && !/^(?:look|colou?rs?|theme|ai|demo|tour)$/.test(s) ? { d: f.d } : null;   // only the name is enough ("offers"), like a phone assistant. Not when it can be the answer to a question of hers
   }
   const get = id => LIST.find(d => d.id === id) || null;
 
@@ -86,7 +91,7 @@ const Does = (() => {
       else { const b4 = Actions.snap(), c = plan(d, w); m = bot({ text: c.ok ? t('doPlan') : '', cards: [c], say: c.ok ? `OK. ${d.plan || d.name}, ${c.text.split(' · ').slice(1).join(', ')}. ${t('doPlan')}` : c.text }); if (c.ok) { const id = uid(); State.get().undo = { id, ops: Undo.diff(b4) }; m.undoId = id; } }
     } else {
       const r = d.reply ? d.reply(a) : null; m = bot(typeof r === 'string' ? { text: r } : r || { text: t(d.g === 'play' ? 'doStart' : 'doOpen', { name: d.name }) });
-      if (d.run && !m.stay) { then = () => run(d.id, a); if (!d.hear) m.does = d.id; }
+      if (d.run && !m.stay) { then = () => run(d.id, a); if (!a) m.does = d.id; }
     }
     Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(State.get().chat.slice(-1)[0]); if (then) setTimeout(then, d.now ? 0 : voice ? 900 : 620); return m;
   }
@@ -237,9 +242,9 @@ const Does = (() => {
   Act['do-run'] = el => { const id = el.dataset.id, occ = el.dataset.occ; if (occ && !window.Lock?.on) { Sched.setStatus(occ, 'done'); Pro.hide(); UI.render(); } run(id); };
   Act['do-back'] = el => { const m = State.get().chat[+el.dataset.i]; if (!m || !m.back) return; const S = State.get().settings; for (const [k, v] of Object.entries(m.back)) if (v === null) delete S[k]; else S[k] = v; delete m.back; fresh(); UI.toast(t('doGoneT')); };
 
-  return { LIST, G, add, get, hear, when, find, norm, tidy, run, plan, answer, setting, helpHTML, all, rowHTML,
+  return { LIST, G, add, get, hear, when, find, norm, tidy, asked, run, plan, answer, setting, helpHTML, all, rowHTML,
     /** what the AI is told: the same list, only names. Never what is inside. */
-    forAI: () => LIST.filter(d => d.run && d.ai !== false && !d.hear).map(d => ({ id: d.id, what: d.name, ...(d.at ? { at: true } : {}) })),
+    forAI: () => LIST.filter(d => d.run && d.ai !== false && (!d.hear || d.re)).map(d => ({ id: d.id, what: d.name, ...(d.at ? { at: true } : {}) })),
     topHTML: () => `<div class="docan">${TOP.map(get).filter(Boolean).map(rowHTML).join('')}<button type="button" class="btn block" data-act="do-all">${h(t('doCanAll'))}</button></div>` };
 })();
 
@@ -259,7 +264,7 @@ const Does = (() => {
   const _a = Actions.apply; Actions.apply = function (list, o = {}) {
     const mine = P2.arr(list).filter(a => a && a.type === 'do'), out = _a.call(this, P2.arr(list).filter(a => !a || a.type !== 'do'), o); if (!mine.length) return out;
     mine.slice(0, 4).forEach(a => {
-      const d = Does.get(P2.str(a.id, 40)); if (!d || !d.run || d.ai === false || d.hear) return; if (window.Lock?.on) { out.cards.push({ ok: false, text: t('doLock') }); return; }
+      const d = Does.get(P2.str(a.id, 40)); if (!d || !d.run || d.ai === false || d.hear && !d.re) return; if (window.Lock?.on) { out.cards.push({ ok: false, text: t('doLock') }); return; }
       const days = [...new Set(P2.arr(a.days).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort(), time = P2.time(a.time), date = isKey(a.date) ? a.date : '';
       if (time || days.length || date) { if (!d.at) return; if (!time) { out.cards.push({ ok: false, text: `${d.name}: ${t('aNoTime')}` }); return; } const c = Does.plan(d, { date, days, time }); out.cards.push(c); if (c.ok) out.changed = true; }
       else if (o.ask && !out.opened) { out.opened = true; setTimeout(() => Does.run(d.id), 1100); }

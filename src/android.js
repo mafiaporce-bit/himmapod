@@ -385,7 +385,7 @@ if (InApp) (() => {
     if (MyCard.isOpen() && MyCard.turned) { Act['mc-turn'](); return true; }
     if (MyCard.isOpen() && HelpCard.isOpen()) { if (MyCard.el.compareDocumentPosition(HelpCard.el) & 4) HelpCard.close(); else MyCard.close(); return true; }   // the one on top
     if (MyCard.isOpen()) { MyCard.close(); return true; }
-    if (HelpCard.isOpen()) { if (HelpCard.view === 'show') Act['hc-edit'](); else HelpCard.close(); return true; }
+    if (HelpCard.isOpen()) { if (HelpCard.view === 'show' && !HelpCard.one) Act['hc-edit'](); else HelpCard.close(); return true; }
     if (typeof Board !== 'undefined' && Board.isOpen()) { Board.close(); return true; }
     if (typeof FS !== 'undefined' && FS.isOpen()) return FS.back();
     if (typeof CMap !== 'undefined' && CMap.isOpen()) { CMap.close(); return true; }

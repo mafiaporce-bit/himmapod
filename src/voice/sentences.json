@@ -52,5 +52,17 @@
  "st_care": "I’m glad you told me. You matter, and you don’t have to be alone with this. Please go to someone you trust now, or call them. If you are in danger, use the emergency card.",
  "st_joke1": "Why did the star go to school? To get brighter!",
  "st_joke2": "What do you call a camel with no humps? Humphrey!",
- "st_joke3": "Why was the phone wearing glasses? It lost its contacts!"
+ "st_joke3": "Why was the phone wearing glasses? It lost its contacts!",
+ "evAsk": "Shall I call someone, or show it to a person near you?",
+ "evWhich": "Please say: call, or show it.",
+ "evYfood": "Okay, you are hungry.",
+ "evYwater": "Okay, you want water.",
+ "evYtoilet": "Okay, you need the toilet.",
+ "evYtired": "Okay, you are tired.",
+ "evYrest": "Okay, you need a break.",
+ "evYloud": "Okay, it is too loud for you.",
+ "evYhot": "Okay, you are hot.",
+ "evYcold": "Okay, you are cold.",
+ "evYout": "Okay, you want to go outside.",
+ "evYwet": "Okay, you need clean clothes."
 }

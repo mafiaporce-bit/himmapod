@@ -44,7 +44,7 @@ export function cleanEntry(b) {
 /* ---------- the short review ---------- */
 export const SHORT = {
   role: ['pod', 'parent', 'family', 'pro'], help: ['yes', 'little', 'notyet', 'unsure'],
-  liked: ['voice', 'reminders', 'letters', 'benefits', 'parking', 'community', 'tasks', 'easy'],
+  liked: ['sees', 'listens', 'sign', 'guides', 'board', 'voice', 'reminders', 'letters', 'benefits', 'parking', 'community', 'tasks', 'easy'],
   better: ['hears', 'easier', 'faster', 'bigger', 'voice', 'places', 'nothing'],
 };
 const STARS = ['useful', 'look', 'easy'];
