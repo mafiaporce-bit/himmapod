@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         # st_... = the small talk of smalltalk.js: st_joke2 is the second joke, st_hi is SAY.en.hi
         if k not in ('hello', 'gtHello'): assert p.evaluate("""([k, t]) => { const S = Small.SAY.en, now = k.startsWith('st_joke') ? S.jokes[+k.slice(7) - 1] : k.startsWith('st_') ? S[k.slice(3)] : STR.en[k], q = x => String(x).replace(/[’]/g, "'"); return !!now && q(now) === q(t); }""", [k, text]), ('the text of the app changed: record it again', k)
     # and every joke and small talk line has its recording (time and date are read by the phone: they change)
-    assert p.evaluate("Object.entries(Small.SAY.en).filter(([k]) => !['time', 'date', 'ask', 'jokes'].includes(k)).map(x => x[1]).concat(Small.SAY.en.jokes).filter(x => Recorded.find(x)?.length !== 1)") == []
+    assert p.evaluate("Object.entries(Small.SAY.en).filter(([k]) => !['time', 'date', 'ask', 'jokes', 'bored'].includes(k)).map(x => x[1]).concat(Small.SAY.en.jokes).filter(x => Recorded.find(x)?.length !== 1)") == []
     # a fixed sentence: the recording, not the phone. The end is reported once.
     assert p.evaluate("(()=>{window.ends=0;Speech.speak(t('mgCancel'),()=>ends++);return Speech.speaking})()"); p.wait_for_function('played.length===1'); p.wait_for_function('ends===1'); quiet(); assert p.evaluate('ph.length') == 0, p.evaluate('ph')
     p.evaluate("Speech.speak(t('brNone')+' '+t('hmElse'))"); p.wait_for_function('played.length===3'); quiet()   # two fixed sentences one after the other

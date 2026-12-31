@@ -86,20 +86,20 @@ try:
         sp = last(p, "speak"); assert sp and sp[2] == "en" and len(sp[1]) > 10, sp
         assert "needs my ai" in sp[1].lower(), sp[1]
         assert "Speaking" in p.inner_text("#handsBar"); p.screenshot(path=str(OUT / f"{SCHEME}-and-02-speaking.png"))
-        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200)
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(1400)   # 5.5: one second, then she listens
         assert last(p, "listen"), "listens again after answering"; assert not calls(p, "endConversation")
         # --- tap answers are read out, and a tap counts as the reply during the talk
         p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Shall I go ahead?', choices: ['Confirm', 'Cancel'] }); State.save(); UI.renderAsk(); })()""")
         assert p.locator("#chat .choice").count() == 2
         clear(p); p.click("#chat .choice >> nth=1"); p.wait_for_timeout(1200)
         assert any(m["role"] == "me" and m["text"] == "Cancel" for m in p.evaluate("State.get().chat")), "tap sent as the reply"
-        sp = last(p, "speak"); assert sp, "answered out loud"; p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen"), "still in the talk"
+        sp = last(p, "speak"); assert sp, "answered out loud"; p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(1400); assert last(p, "listen"), "still in the talk"
         p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Which one?', choices: ['The card', 'Therapy', 'School support'] }); State.save(); })()""")
         assert p.evaluate("(() => { const m = State.get().chat.slice(-1)[0]; return m.choices.length; })()") == 3
         # saying "Cancel" when it is one of the offered answers is an answer too, not "stop talking"
         p.evaluate("""(() => { const st = State.get(); st.chat.push({ role: 'bot', ai: true, text: 'Shall I go ahead?', choices: ['Confirm', 'Cancel'] }); State.save(); UI.renderAsk(); })()""")
         clear(p); p.evaluate("HimmaNative.onHeard('cancel')"); p.wait_for_timeout(1200); sp = last(p, "speak"); assert sp and "Hey Himma" not in sp[1], sp
-        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); assert last(p, "listen") and not calls(p, "endConversation")
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(1400); assert last(p, "listen") and not calls(p, "endConversation")
         # --- the phone closes its microphone too early: she goes on listening quietly; when the time is over she stops and hands the mic back to the wake listener
         clear(p); p.evaluate("HimmaNative.onListenEnd('nomatch')"); p.wait_for_timeout(300); assert last(p, "listen") and not last(p, "speak")
         clear(p); p.evaluate("Wait.t0 -= 60000"); p.wait_for_timeout(400)
@@ -107,7 +107,7 @@ try:
         # --- the Talk tile and the mic both start the hands-free talk; "thank you" ends it politely
         p.click(".tab[data-tab=today]"); clear(p); p.click(".tab.mid"); p.wait_for_timeout(300); assert last(p, "listen") and p.evaluate("Hands.on && Mic.active"), "changed: one tap on Ask starts the talk (before: Ask, then a tap on her)"
         clear(p); p.evaluate("HimmaNative.onHeard('thank you')"); p.wait_for_timeout(300); sp = last(p, "speak"); assert "Hey Himma" in sp[1]
-        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(200); [p.wait_for_timeout(150) for _ in range(20) if not calls(p, "endConversation")]; assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
+        p.evaluate(f"HimmaNative.onSpeakDone('{sp[3]}')"); p.wait_for_timeout(1400); [p.wait_for_timeout(150) for _ in range(20) if not calls(p, "endConversation")]; assert calls(p, "endConversation") and p.locator("#handsBar[hidden]").count() == 1
         # --- tapping the bar stops at once
         clear(p); p.click("#micBtn"); p.wait_for_timeout(200); assert last(p, "listen"); p.click("#handsBar"); p.wait_for_timeout(200)
         assert calls(p, "stopListening") and calls(p, "endConversation")

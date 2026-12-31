@@ -90,7 +90,7 @@ try:
         a = page(b, True); reply["r"] = {"ok": True, "message": "Hello.", "actions": [], "questions": [], "choices": []}
         calls = lambda n: [x for x in a.evaluate("window.__calls") if x[0] == n]
         def hear(t, wait=300): a.evaluate("window.__calls = []"); a.evaluate("t => HimmaNative.onHeard(t)", t); a.wait_for_timeout(wait); return calls("speak")[-1]
-        def done(sp): a.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); a.wait_for_timeout(450)
+        def done(sp): a.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); a.wait_for_timeout(1450)   # 5.5: one second, then she listens
         a.evaluate("HimmaNative.onWake(false)"); a.wait_for_timeout(300)
         s = hear("send a message to my mom"); assert "What do you want to say to Mariam" in s[1]; done(s); assert calls("listen"), "listens for the words"
         s = hear("thank you"); assert "Your message to Mariam (Mother): Thank you." in s[1] and "You can say: Yes, send it, No or Read it again" in s[1], s; done(s)
@@ -106,7 +106,7 @@ try:
         q = page(b, True); q.evaluate("""(() => { window.__sms = 'ask'; HimmaAndroid.smsState = () => window.__sms; HimmaAndroid.askSms = () => { window.__calls.push(['askSms']); }; HimmaAndroid.sendSms = (n, x, i) => { window.__calls.push(['sendSms', n, x, i]); }; })()""")
         qc = lambda n: [x for x in q.evaluate("window.__calls") if x[0] == n]
         def qh(t, wait=300): q.evaluate("window.__calls = []"); q.evaluate("t => HimmaNative.onHeard(t)", t); q.wait_for_timeout(wait); return qc("speak")[-1]
-        def qd(sp, wait=200): q.evaluate("window.__calls = []"); q.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); q.wait_for_timeout(wait)
+        def qd(sp, wait=1400): q.evaluate("window.__calls = []"); q.evaluate("i => HimmaNative.onSpeakDone(i)", sp[3]); q.wait_for_timeout(wait)
         q.evaluate("HimmaNative.onWake(false)"); q.wait_for_timeout(200)
         s = qh("send a message to my mom saying I am ready"); assert s[1].count("SMS") == 0; qd(s); s = qh("yes"); assert "Your phone company may charge" in s[1] and "Yes, use SMS or No, WhatsApp" in s[1] and not opened(q), s; qd(s)
         s = qh("yes"); assert "press Allow" in s[1] and not qc("askSms"); qd(s); assert qc("askSms") and not qc("sendSms"); q.evaluate("window.__sms = 'ok'; HimmaNative.onSmsPermission(true)"); q.wait_for_timeout(300)

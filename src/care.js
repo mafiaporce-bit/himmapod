@@ -278,7 +278,7 @@ const Calm = (() => {
   /** one soft word. In a browser: her counting, quietly. In the Android app only "Breathe in" and "Breathe out". */
   function soft(text, count) {
     if (Quiet.on || document.hidden) return; if (window.HimmaAndroid) { if (!count) Speech.speak(text); return; }
-    try { const u = new SpeechSynthesisUtterance(text), v = Speech.own('en-US') || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang || '')); u.lang = 'en-US'; if (v) u.voice = v; u.rate = .85; u.volume = .6; speechSynthesis.speak(u); } catch (e) { }
+    try { const u = new SpeechSynthesisUtterance(text), v = OwnVoice.get('en-US'); u.lang = 'en-US'; if (v) u.voice = v; u.rate = .85; u.volume = .6; speechSynthesis.speak(u); } catch (e) { }
   }
   /** in 4 seconds, out 6 seconds, never holding the breath */
   function breathe() {

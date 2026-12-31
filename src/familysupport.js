@@ -760,8 +760,7 @@ const FS = {
         Mic.rec.onresult = null;
         Mic.rec.abort();
       }
-      const voice = window.speechSynthesis.getVoices().find(v => v.localService &&
-        (v.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && v.lang.toLowerCase().startsWith('tl'))));
+      const voice = Speech.own(lang === 'en' ? 'en-US' : lang);   // the same voice every time (OwnVoice), and only one of this device
       if (voice) {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = voice.lang; u.voice = voice; u.rate = .9;

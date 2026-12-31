@@ -122,9 +122,9 @@ const Board = {
   say(text, open) {
     text = String(text || '').trim(); if (!text) return; const ss = window.speechSynthesis;
     if (window.HimmaAndroid || !ss) { Speech.speak(text, null, null, !open); return; }
-    const n = this.said = (this.said || 0) + 1, run = Speech.run, tag = speechTag(text), pre = tag.split('-')[0];
+    const n = this.said = (this.said || 0) + 1, run = Speech.run, tag = speechTag(text);
     const go = () => {
-      const v = Speech.own(tag) || (open ? ss.getVoices().find(x => x.lang && (x.lang.toLowerCase().startsWith(pre) || pre === 'fil' && x.lang.toLowerCase().startsWith('tl'))) : null);
+      const v = Speech.own(tag) || (open ? OwnVoice.get(tag) : null);
       if (!v && !open) { if (Date.now() - (this.told || 0) > 15000) { this.told = Date.now(); voiceNotice('own'); } return; }   // the words stay on the screen
       const u = new SpeechSynthesisUtterance(text); u.lang = tag === 'ar-AE' ? 'ar-SA' : tag; if (v) u.voice = v; u.rate = .95; ss.speak(u);
     };
