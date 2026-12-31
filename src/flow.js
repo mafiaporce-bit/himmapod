@@ -44,7 +44,7 @@ const Flow = (() => {
       const said = this.said, full = eq(text), left = said && full.startsWith(said) ? full.slice(said.length).trim() : full, me = this;
       clearTimeout(this.timer); this.on = false; this.said = '';
       if (Mic.active) this.cut = true;
-      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) { Natural.keep = said ? me.voice : ''; return nice.call(Speech, left, done, false, reply); } if (done) done(); else Talk.again(120); };
+      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) { Natural.keep = said ? me.voice : ''; return nice.call(Speech, left, done, false, reply); } if (done) done(); else Talk.again(); };
       if (this.busy) { this.end = go; if (reply) { Speech.reply = reply; Chat.paintSpeech(); } } else go();
     },
     off() { clearTimeout(this.timer); clearInterval(this.look); this.id++; this.on = this.busy = this.cut = false; this.said = ''; this.q = []; this.lost = []; this.end = null; },

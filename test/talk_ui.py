@@ -14,7 +14,7 @@ window.voices = []; window.recs = [];
 Object.defineProperty(window, 'speechSynthesis', {value: { getVoices() {return []}, cancel() {}, speak(u) {voices.push(u)} }});
 window.SpeechRecognition = class {
   constructor() { recs.push(this); }
-  start() { if (recs.some(r => r !== this && r.live)) window.twoMics = true; this.live = true; if (Mic.rec === this) window.recorder = this; else window.over = this; this.onstart?.() }
+  start() {setTimeout(()=>this.onstart&&this.onstart(),5); if (recs.some(r => r !== this && r.live)) window.twoMics = true; this.live = true; if (Mic.rec === this) window.recorder = this; else window.over = this; this.onstart?.() }
   stop() { this.live = false; this.onend?.() }
   abort() { this.live = false; this.onend?.() }
   hear(text, isFinal = true) { const line = [{transcript: text}]; line.isFinal = isFinal; this.onresult?.({resultIndex: 0, results: [line]}); if (isFinal && Mic.rec === this) Wait.changed -= 3000; }   // 2.5 seconds of silence are over

@@ -30,11 +30,13 @@ const Talk = (() => {
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
   const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
-  function end() { on = auto = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
-  /** listen again, a moment after she has finished */
-  function again(ms = 380) {
-    if (!on || app) return; clearTimeout(timer);
+  let gap = false;   // she has just finished: the second before the microphone opens
+  function end() { on = auto = gap = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
+  /** listen again, one second after she has finished (sooner after a tap or "stop") */
+  function again(ms = Turn.GAP) {
+    if (!on || app) return; clearTimeout(timer); gap = ms >= Turn.GAP;
     timer = setTimeout(() => {
+      gap = false;
       if (!on || Speech.speaking || Mic.active) return;
       if (Agent.busy) return;                                   // the answer comes later and is spoken then
       if (!here() || !keep() || $('#askInput').value.trim()) { end(); return; }
@@ -130,5 +132,5 @@ const Talk = (() => {
     card.insertAdjacentHTML('beforeend', `<div class="switch"><div class="t"><b>${h(t('tkT'))}</b><span class="sub">${h(t('tkS'))}</span></div><button class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" data-act="tog-keep" aria-label="${h(t('tkT'))}"></button></div>`);
   }; }
   Act['tog-keep'] = el => { const S = State.get().settings; S.keepTalking = !keep(); if (!S.keepTalking) end(); State.save(); el.classList.toggle('on', S.keepTalking); el.setAttribute('aria-checked', S.keepTalking); };
-  return { heard, missed, again, end, stops, mic, mine, waits, hush, get on() { return on; }, get listeningOver() { return !!over; } };
+  return { heard, missed, again, end, stops, mic, mine, waits, hush, get on() { return on; }, get gap() { return on && gap; }, get listeningOver() { return !!over; } };
 })();

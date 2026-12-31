@@ -688,7 +688,7 @@ const Cue = {
   }
 };
 {
-  const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) Cue.play('listen'); else if (was && !this.active) Cue.play('stop'); return r; };
+  const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) this.opening(); else if (was && !this.active) Cue.play('stop'); return r; };
   // Every tap on the heart or the microphone answers at once, also when it only stops her voice or she is still thinking.
   const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) Cue.play(was && !Mic.active ? 'stop' : 'tap'); return r; };
 }

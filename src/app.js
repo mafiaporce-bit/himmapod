@@ -372,6 +372,11 @@ const Wait = {
   open() { return this.more() && Date.now() - this.heard < this.need(this.text) - 150; },
 };
 const Mic = {
+  /** open = the phone or the browser has said that it really hears now. Only then "Listening…", the ear and the soft sound (Cue in himma.js) */
+  open: null, late: 0,
+  opened() { clearTimeout(this.late); if (!this.active || this.open !== false) return; this.open = true; Cue.play('listen'); Himma.paintVoice?.(); window.Hands?.paint(); },
+  /** called right after the microphone was asked for. An old app never says "open": there it counts at once. */
+  opening() { this.open = false; clearTimeout(this.late); const old = window.HimmaAndroid && typeof HimmaAndroid.listenMore !== 'function'; if (old) this.opened(); else { this.late = setTimeout(() => this.opened(), 2000); window.Hands?.paint(); } },
   rec: null, active: false, again: false,   // again = nobody spoke: "Tap to talk again"
   ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   listen(onText, onEnd) {
@@ -407,12 +412,13 @@ const Mic = {
       x.maxAlternatives = 5;     // up to 5 guesses: Heard.pick chooses (hear.js)
       x.interimResults = true;   // the words show while the person talks (Live in himma.js)
       x.continuous = long;
+      x.onstart = () => { if (this.rec === x) this.opened(); };
       // Reuse browser speech events. No second microphone stream is opened.
       x.onspeechstart = () => { if (this.active && this.rec === x) { Wait.voice(true); HimmaFace.level?.(1, true); } };
       x.onspeechend = () => { if (this.rec === x) { Wait.voice(false); HimmaFace.level?.(0, false); } };
       x.onresult = e => {
         if (this.rec !== x) return;
-        const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
+        const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return; this.opened();
         words = join(said, text); Heard.web(all, said, words); Wait.words(words); Live.words(words);
         if (all.every(y => y.isFinal) && Wait.now(words)) send();
       };
@@ -447,17 +453,20 @@ const Mic = {
 /* ONE place that says what Himma is doing right now. Only one thing at a time: while she listens for words her voice is off,
    and while she speaks no words are heard. The picture (ear, cube, star), the labels and the checks all ask here. */
 const Turn = {
+  /** her turn is over: this long it is quiet, then the microphone opens. A tap never waits. */
+  GAP: 1000,
   /** 'listening' | 'speaking' | 'thinking' | 'ready' */
   now() {
     const H = window.Hands;
-    if (Mic.active) return 'listening';
+    if (Mic.active) return Mic.open === false ? 'ready' : 'listening';
     if (Speech.voicing) return 'speaking';
+    if (H?.gap) return 'ready';
     return Agent.busy || H?.thinking || H?.on || Speech.speaking || Speech.reply || UI.tab === 'ask' && Task.busy() ? 'thinking' : 'ready';
   },
   /** the microphone opens for words: her voice ends first */
   ear() { if (Speech.speaking || Speech.voicing) Speech.stop(); },
   /** a voice begins: the microphone closes first, and a longer talk ends (the voice was asked for by a tap, or is a reminder) */
-  voice() { if (!Mic.active) return; if (window.Hands?.on) window.Hands.park(); else { Talk.end(); Mic.listen(); } },
+  voice() { if (window.Hands?.gap) { window.Hands.park(); return; } if (!Mic.active) return; if (window.Hands?.on) window.Hands.park(); else { Talk.end(); Mic.listen(); } },
 };
 /* leaving the app or the browser page closes the microphone at once */
 document.addEventListener('visibilitychange', () => { if (document.hidden && Mic.active && !window.HimmaAndroid) Mic.listen(); });
