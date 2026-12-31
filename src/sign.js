@@ -98,6 +98,8 @@ const SgCore = {
     for (const m of [false, true]) { const N = 16, D = []; for (let i = 0; i < N; i++) { D.push([]); for (let j = 0; j < N; j++) { const c = this.cost(A.q[i], B.q[j], m); let b = (i === 0 && j < 4) || (j === 0 && i < 4) ? [0, 0] : null; for (const p of [i && j ? D[i - 1][j - 1] : null, i ? D[i - 1][j] : null, j ? D[i][j - 1] : null]) if (p && (!b || p[0] / Math.max(1, p[1]) < b[0] / Math.max(1, b[1])) && !(b && b[1] === 0)) b = p; D[i].push(b ? [b[0] + c, b[1] + 1] : [9, 1]); } } const e = D[N - 1][N - 1]; best = Math.min(best, e[0] / e[1]); }
     return best;
   },
+  /** how much longer the waits are when a slow phone gives only few pictures */
+  slow(fr) { const g = fr.slice(1).map((f, i) => f.t - fr[i].t).sort((a, b) => a - b); return Math.max(1, (g[g.length >> 1] || 0) / 160); },
   /** a still hand (or two) against one example */
   still(h, ex) {
     const H = h.filter(Boolean); if (!H.length) return 9; if (ex.n === 1) return Math.min(...H.map(A => Math.min(this.shape(A, ex.hold[0]), this.shape(A, ex.hold[0], true)))) + (H.length > 1 ? .04 : 0);
@@ -110,30 +112,30 @@ const SgCore = {
   },
   /** parts where the hand keeps still: [first, last] frame */
   holds(fr, min = .35) {
-    const out = []; let i = 0; while (i < fr.length) { let j = i; const A = fr[i].h.find(Boolean), slot = A ? fr[i].h.indexOf(A) : 0; if (!A) { i++; continue; } while (j + 1 < fr.length && fr[j + 1].h[slot] && this.gap(A, fr[j + 1].h[slot]) < .26 && fr[j + 1].t - fr[j].t < 700) j++; if (fr[j].t - fr[i].t >= min * 1000) { out.push([i, j]); i = j + 1; } else i++; } return out;
+    const k = this.slow(fr), out = []; let i = 0; while (i < fr.length) { let j = i; const A = fr[i].h.find(Boolean), slot = A ? fr[i].h.indexOf(A) : 0; if (!A) { i++; continue; } while (j + 1 < fr.length && fr[j + 1].h[slot] && this.gap(A, fr[j + 1].h[slot]) < .26 && fr[j + 1].t - fr[j].t < 700 * k) j++; if (fr[j].t - fr[i].t >= min * 1000) { out.push([i, j]); i = j + 1; } else i++; } return out;
   },
   /** side to side with an open hand: at least left, right, left */
   waves(fr, used) {
-    const out = []; let run = []; const end = () => {
-      if (run.length > 4) { const x = run.map(i => { const v = fr[i].h.find((a, k) => a && fr[i].op[k]); return v ? fr[i].tip[fr[i].h.indexOf(v)] / v.s : null; }), S = x.filter(v => v != null); let dir = 0, top = S[0], lo = S[0], hi = S[0], turns = 0; S.forEach(v => { if (!dir) { lo = Math.min(lo, v); hi = Math.max(hi, v); if (hi - lo > .38) { dir = v === hi ? 1 : -1; top = v; } } else if ((v - top) * dir > 0) top = v; else if ((top - v) * dir > .38) { dir = -dir; top = v; turns++; } }); if (turns >= 2) out.push([run[0], run[run.length - 1]]); } run = []; };
-    fr.forEach((f, i) => { const o = f.h.some((a, k) => a && f.op[k]); if (o && !used[i] && (!run.length || f.t - fr[run[run.length - 1]].t < 450)) run.push(i); else if (!o && !used[i] && run.length && f.t - fr[run[run.length - 1]].t < 300) return; else { end(); if (o && !used[i]) run.push(i); } }); end(); return out;
+    const k = this.slow(fr), out = []; let run = []; const end = () => {
+      if (run.length > 4) { const x = run.map(i => { const v = fr[i].h.find((a, n) => a && fr[i].op[n]); return v ? fr[i].tip[fr[i].h.indexOf(v)] / v.s : null; }), S = x.filter(v => v != null); let dir = 0, top = S[0], lo = S[0], hi = S[0], turns = 0; S.forEach(v => { if (!dir) { lo = Math.min(lo, v); hi = Math.max(hi, v); if (hi - lo > .38) { dir = v === hi ? 1 : -1; top = v; } } else if ((v - top) * dir > 0) top = v; else if ((top - v) * dir > .38) { dir = -dir; top = v; turns++; } }); if (turns >= 2) out.push([run[0], run[run.length - 1]]); } run = []; };
+    fr.forEach((f, i) => { const o = f.h.some((a, n) => a && f.op[n]); if (o && !used[i] && (!run.length || f.t - fr[run[run.length - 1]].t < 450 * k)) run.push(i); else if (!o && !used[i] && run.length && f.t - fr[run[run.length - 1]].t < 300 * k) return; else { end(); if (o && !used[i]) run.push(i); } }); end(); return out;
   },
 
   /** the signs of one turn, in order. my = taught signs. → [{ id } | { my } | { ask:[…] } | { unsure:true, near:[…] }] */
   read(fr, my = []) {
-    fr = fr.filter(f => f.h.some(Boolean)); if (fr.length < 3) return [{ unsure: true, near: [] }]; const used = fr.map(() => 0), out = [], holds = this.holds(fr), dyn = my.filter(s => !s.still), st = my.filter(s => s.still);
+    fr = fr.filter(f => f.h.some(Boolean)); if (fr.length < 3) return [{ unsure: true, near: [] }]; const W = this.slow(fr), used = fr.map(() => 0), out = [], holds = this.holds(fr), dyn = my.filter(s => !s.still), st = my.filter(s => s.still);
     // 1. taught signs with a movement, between the places where the hand stops or comes back
     if (dyn.length) {
-      const cut = new Set([0, fr.length - 1]); holds.forEach(([a, b]) => { cut.add(a); cut.add(b); }); fr.forEach((f, i) => { if (i && f.t - fr[i - 1].t > 350) { cut.add(i); cut.add(i - 1); } }); const c = [...cut].sort((a, b) => a - b).slice(0, 26), hit = [];
+      const cut = new Set([0, fr.length - 1]); holds.forEach(([a, b]) => { cut.add(a); cut.add(b); }); fr.forEach((f, i) => { if (i && f.t - fr[i - 1].t > 350 * W) { cut.add(i); cut.add(i - 1); } }); const c = [...cut].sort((a, b) => a - b).slice(0, 26), hit = [];
       for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const a = c[i], b = c[j], T = fr[b].t - fr[a].t; if (T < 250 || T > 9000 || b - a < 3) continue; const inner = holds.filter(([x, y]) => x > a && y < b).length; if (inner > 3) continue; const q = this.steps(fr.slice(a, b + 1)); if (!q || q.path < .5) continue; for (const s of dyn) { const d = Math.min(...s.ex.map(e => this.dtw(q, e))) / s.thr; if (d < 1) hit.push({ a, b, s, d: d + inner * .12 }); } }
       hit.sort((x, y) => x.d - y.d).forEach(x => { for (let i = x.a + 1; i < x.b; i++) if (used[i]) return; for (let i = x.a; i <= x.b; i++) used[i] = 1; const l = holds.find(([p, q]) => p <= x.b && q > x.b); if (l) for (let i = x.b; i <= l[1]; i++) used[i] = 1; out.push({ at: x.a, it: { my: x.s } }); });
     }
     // 2. Hello
     this.waves(fr, used).forEach(([a, b]) => { for (let i = a; i <= b; i++) used[i] = 1; out.push({ at: a, it: { id: 'hello' } }); });
     // 3. shapes that are held: taught ones first
-    const lab = fr.map((f, i) => { if (used[i]) return null; const l = f.l.filter((x, k) => f.h[k] && x !== 'rest'), b = l.find(Boolean) ?? (l.length ? '' : 'rest'); let best = null, bd = 9; for (const s of st) { const d = Math.min(...s.ex.map(e => this.still(f.h, e))); if (d < s.thr && d / s.thr < bd && (d < .19 || !b || b === 'rest' || b === s.bl)) { best = s; bd = d / s.thr; } } return best ? 'my:' + best.id : b; });
-    let runs = []; lab.forEach((l, i) => { const r = runs[runs.length - 1]; if (r && r.l === l && fr[i].t - fr[r.b].t < 450) { r.b = i; r.n++; } else runs.push({ l, a: i, b: i, n: 1 }); });
-    const T = r => (fr[r.b].t - fr[r.a].t) / 1000, long = r => T(r) >= this.HOLD && r.n >= 3; runs = runs.filter(r => r.l !== null && (T(r) >= .2 && r.n > 1)); const merged = []; for (const r of runs) { const p = merged[merged.length - 1]; if (p && p.l === r.l && fr[r.a].t - fr[p.b].t < 450) { p.b = r.b; p.n += r.n; } else merged.push(r); }
+    const lab = fr.map((f, i) => { if (used[i]) return null; const l = f.l.filter((x, k) => f.h[k] && x !== 'rest'), b = l.find(Boolean) ?? (l.length ? '' : 'rest'); let best = null, bd = 9; for (const s of st) { const d = Math.min(...s.ex.map(e => this.still(f.h, e))); if (d < s.thr && d / s.thr < bd && (d < .19 || s.ex[0].n === 2 || !b || b === 'rest' || b === s.bl)) { best = s; bd = d / s.thr; } } return best ? 'my:' + best.id : b; });
+    let runs = []; lab.forEach((l, i) => { const r = runs[runs.length - 1]; if (r && r.l === l && fr[i].t - fr[r.b].t < 450 * W) { r.b = i; r.n++; } else runs.push({ l, a: i, b: i, n: 1 }); });
+    const T = r => (fr[r.b].t - fr[r.a].t) / 1000, long = r => T(r) >= this.HOLD && r.n >= (W > 1.6 ? 2 : 3); runs = runs.filter(r => r.l !== null && (T(r) >= .2 && r.n > 1)); const merged = []; for (const r of runs) { const p = merged[merged.length - 1]; if (p && p.l === r.l && fr[r.a].t - fr[p.b].t < 450 * W) { p.b = r.b; p.n += r.n; } else merged.push(r); }
     for (const r of merged) { if (r.l === 'rest' || !r.l || !long(r)) continue; const it = r.l.startsWith('my:') ? { my: st.find(s => s.id === r.l.slice(3)) } : r.l === 'open' ? { ask: ['stop', 'n5'] } : { id: r.l }; for (let i = r.a; i <= r.b; i++) used[i] = 1; it.near = this.near(this.mean(fr.slice(r.a, r.b + 1)), my, it); out.push({ at: r.a, it }); }
     // 4. a shape that was held and is not known
     holds.forEach(([a, b]) => { if (fr[b].t - fr[a].t < 800) return; let n = 0, rest = 0; for (let i = a; i <= b; i++) { n += used[i] ? 1 : 0; rest += lab[i] === 'rest' ? 1 : 0; } if (n > (b - a) * .3 || rest > (b - a) * .5) return; out.push({ at: a, it: { unsure: true, near: this.near(this.mean(fr.slice(a, b + 1)), my) } }); });
@@ -162,7 +164,7 @@ const SgCore = {
   },
   /** an old sign that a new one could be mixed up with: { id } or { my } */
   like(s, my) {
-    let best = null, bd = 1; for (const o of my) { if (o.still !== s.still || o.text.toLowerCase() === s.text.toLowerCase()) continue; const d = Math.min(...s.ex.flatMap(a => o.ex.map(b => this.exd(a, b, s.still)))) / Math.max(o.thr, s.thr); if (d < bd) { bd = d; best = { my: o }; } } if (best) return best;
+    let best = null, bd = 1; for (const o of my) { if (o.still !== s.still || o.text.toLowerCase() === s.text.toLowerCase()) continue; const d = Math.min(...s.ex.flatMap(a => o.ex.map(b => this.exd(a, b, s.still)))) / Math.max(o.thr, s.thr); if (d < bd) { bd = d; best = { my: o }; } } if (best) return best; if (s.ex[0].n === 2) return null;
     return s.bl === 'hello' ? { id: 'hello' } : s.still && s.bl ? { id: s.bl === 'open' ? 'stop' : s.bl } : null;
   },
 };
@@ -177,15 +179,15 @@ const SignDB = {
 };
 
 const SgIC = ((p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`])))({
-  back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', none: '<path d="M7 12.500V6.800a1.500 1.500 0 0 1 3 0V11M10 11V4.800a1.500 1.500 0 0 1 3 0V11M13 11V5.800a1.500 1.500 0 0 1 3 0V12M16 12V8.800a1.500 1.500 0 0 1 3 0v5.700c0 4-2.500 6.500-6 6.500-2.800 0-4.300-1.200-5.600-3.400L4.600 13.500a1.500 1.500 0 0 1 2.500-1.500z"/>', left: '<path d="M20 12H4.500M11 5l-7 7 7 7"/>', right: '<path d="M4 12h15.500M13 5l7 7-7 7"/>', up: '<path d="M12 20V4.500M5 11l7-7 7 7"/>', down: '<path d="M12 4v15.500M5 13l7 7 7-7"/>',
+  back: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', left: '<path d="M20 12H4.500M11 5l-7 7 7 7"/>', right: '<path d="M4 12h15.500M13 5l7 7-7 7"/>', up: '<path d="M12 20V4.500M5 11l7-7 7 7"/>', down: '<path d="M12 4v15.500M5 13l7 7 7-7"/>',
   back2: '<path d="M4 4l5.500 5.500M9.500 5v4.500H5M20 4l-5.500 5.500M14.500 5v4.500H19M4 20l5.500-5.500M9.500 19v-4.500H5M20 20l-5.500-5.500M14.500 19v-4.500H19"/>', closer: '<path d="M9.500 9.500L4 4M4 8.500V4h4.500M14.500 9.500L20 4M15.500 4H20v4.500M9.500 14.500L4 20M4 15.500V20h4.500M14.500 14.500L20 20M15.500 20H20v-4.500"/>', dark: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', good: '<path d="M4 12.500 9.500 18 20 6.500"/>', read: '<path d="M5 7h14M5 12h14M5 17h8"/>',
   flip: '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 3.500V8h-4.500M20 15a8 8 0 0 1-14 3l-2-2M4 20.500V16h4.500"/>', cam: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z"/><circle cx="12" cy="13.300" r="3.300"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/>', key: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>', bin: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>', mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', plus: '<path d="M12 5v14M5 12h14"/>', again: '<path d="M19 12a7 7 0 1 1-2.500-5.400M19 4v4h-4"/>',
 });
 /** a small friendly drawing of a hand, made from the same 21 points that the camera finds */
 function sgDraw(q, o = {}) {
   let x0 = 9, x1 = -9, y0 = 9, y1 = -9; q.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); const S = SgCore.size(q), k = 74 / Math.max(x1 - x0 + .3 * S, y1 - y0 + .3 * S), w = .235 * S * k, X = p => (50 + (p[0] - (x0 + x1) / 2) * k).toFixed(1) + ' ' + (50 + (p[1] - (y0 + y1) / 2) * k).toFixed(1);
-  const line = l => 'M' + l.map(i => X(q[i])).join('L'), both = (d, wd, z) => `<path class="o" d="${d}${z || ''}" stroke-width="${(wd + 4.500).toFixed(1)}"/>`, fill = (d, wd, z) => `<path class="${z ? 'f' : 's'}" d="${d}${z || ''}" stroke-width="${wd.toFixed(1)}"/>`;
-  const fin = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], up = fin.filter(f => SgCore.d(q[f[3]], q[0]) > SgCore.d(q[f[1]], q[0])), dn = fin.filter(f => !up.includes(f)), palm = line([0, 1, 5, 9, 13, 17]), th = line([1, 2, 3, 4]);
+  const wr = (a, b, m) => [q[0][0] + (q[a][0] - q[b][0]) * m, q[0][1] + (q[a][1] - q[b][1]) * m], pt = i => i === 'a' ? wr(5, 17, .16) : i === 'b' ? wr(17, 5, .42) : q[i], line = l => 'M' + l.map(i => X(pt(i))).join('L'), both = (d, wd, z) => `<path class="o" d="${d}${z || ''}" stroke-width="${(wd + 4.500).toFixed(1)}"/>`, fill = (d, wd, z) => `<path class="${z ? 'f' : 's'}" d="${d}${z || ''}" stroke-width="${wd.toFixed(1)}"/>`;
+  const fin = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], up = fin.filter(f => SgCore.d(q[f[3]], q[0]) > SgCore.d(q[f[1]], q[0])), dn = fin.filter(f => !up.includes(f)), palm = line(['a', 1, 5, 9, 13, 17, 'b']), th = line([1, 2, 3, 4]);
   return `<svg class="sghand" viewBox="0 0 100 100" aria-hidden="true">${up.map(f => both(line(f), w)).join('')}${both(palm, w * 1.05, 'Z')}${both(th, w)}${up.map(f => fill(line(f), w)).join('')}${fill(th, w)}${fill(palm, w * 1.05, 'Z')}${dn.map(f => both(line(f), w * .86) + fill(line(f), w * .86)).join('')}${dn.length ? both(th, w) + fill(th, w) : ''}${o.wave ? '<path class="m" d="M11 40q-6 10 0 20M89 40q6 10 0 20M4 44q-3 6 0 12M96 44q3 6 0 12"/>' : ''}</svg>`;
 }
 const sgUn = (v) => { const c = Math.cos(v.a), s = Math.sin(v.a), q = [[0, 0, 0]]; for (let i = 0; i < 40; i += 2) q.push([v.p[i] * c - v.p[i + 1] * s, v.p[i] * s + v.p[i + 1] * c, 0]); return q; };   // stored numbers → points
@@ -248,21 +250,21 @@ const Sign = {
   },
 
   /* ---- what the hands do ---- */
-  reset() { this.live = false; this.rec = null; this.tr = [null, null]; this.lost = [0, 0]; this.anchor = null; this.moved = 0; this.seen = 0; this.cand = ''; this.candAt = 0; this.hint = ''; this.sp = this.sp || { at: -1e9, k: '' }; this.sp.k = ''; this.phase = 'hand'; },
+  reset() { this.live = false; this.dt = 90; this.prev = 0; this.rec = null; this.tr = [null, null]; this.lost = [0, 0]; this.anchor = null; this.moved = 0; this.seen = 0; this.cand = ''; this.candAt = 0; this.hint = ''; this.sp = this.sp || { at: -1e9, k: '' }; this.sp.k = ''; this.phase = 'hand'; },
   /** result = { hands: [21 × { x, y, z }], luma, w, h } in the camera's own picture (not mirrored), time in ms */
   feed(res, time) {
-    if (!this.live || !this.isOpen()) return; const w = res.w || 480, ht = res.h || 640, box = this.el.querySelector('.sgcam'), bw = box?.clientWidth || w, bh = box?.clientHeight || ht, k = Math.max(bw / w, bh / ht), ox = (w * k - bw) / 2, oy = (ht * k - bh) / 2;
+    if (!this.live || !this.isOpen()) return; if (this.prev) this.dt += (Math.min(1500, time - this.prev) - this.dt) * .25; this.prev = time; const slow = Math.max(1, this.dt / 160), w = res.w || 480, ht = res.h || 640, box = this.el.querySelector('.sgcam'), bw = box?.clientWidth || w, bh = box?.clientHeight || ht, k = Math.max(bw / w, bh / ht), ox = (w * k - bw) / 2, oy = (ht * k - bh) / 2;
     const px = (res.hands || []).slice(0, 2).map(l => (l.pts || l).map(p => [(Array.isArray(p) ? p[0] : p.x) * w * k - ox, (Array.isArray(p) ? p[1] : p.y) * ht * k - oy, ((Array.isArray(p) ? p[2] : p.z) || 0) * w * k])).filter(q => q.length === 21 && q.every(p => p.every(Number.isFinite))).sort((a, b) => SgCore.size(b) - SgCore.size(a));   // as on the screen
     const view = px.map(q => q.map(p => [p[0] / bw, p[1] / bh])), g = SgCore.guide(view, res.luma, this.mirror, bw / bh);
     // each hand keeps its own place in the list, and its points are made calm
     const slot = [null, null]; px.forEach(q => { const near = [0, 1].map(i => slot[i] ? 1e9 : this.tr[i] ? Math.hypot(this.tr[i][0][0] - q[0][0], this.tr[i][0][1] - q[0][1]) : 1e6 + i); slot[near[0] <= near[1] ? 0 : 1] = q; });
-    [0, 1].forEach(i => { if (slot[i]) { const o = this.tr[i], S = SgCore.size(slot[i]); if (o && Math.hypot(o[0][0] - slot[i][0][0], o[0][1] - slot[i][0][1]) < 2 * S) slot[i] = slot[i].map((p, n) => p.map((x, j) => o[n][j] + (x - o[n][j]) * .65)); this.tr[i] = slot[i]; this.lost[i] = time; } else if (this.tr[i] && time - this.lost[i] > 350) this.tr[i] = null; });
-    if (this.any = !!px.length) { const i = slot[0] ? 0 : 1, q = slot[i], S = SgCore.size(q), A = this.anchor; let m = 9; if (A && A.i === i) { m = 0; for (let n = 0; n < 21; n++) m += Math.hypot(A.q[n][0] - q[n][0], A.q[n][1] - q[n][1]); m /= 21 * S; } if (m > .3 || (this.seen && time - this.seen > 600)) { this.anchor = { i, q }; this.moved = time; } this.seen = time; } else if (this.anchor && time - this.seen > 600) this.anchor = null;
+    [0, 1].forEach(i => { if (slot[i]) { const o = this.tr[i], S = SgCore.size(slot[i]); if (o && Math.hypot(o[0][0] - slot[i][0][0], o[0][1] - slot[i][0][1]) < 2 * S) slot[i] = slot[i].map((p, n) => p.map((x, j) => o[n][j] + (x - o[n][j]) * .65)); this.tr[i] = slot[i]; this.lost[i] = time; } else if (this.tr[i] && time - this.lost[i] > 350 * slow) this.tr[i] = null; });
+    if (this.any = !!px.length) { const i = slot[0] ? 0 : 1, q = slot[i], S = SgCore.size(q), A = this.anchor; let m = 9; if (A && A.i === i) { m = 0; for (let n = 0; n < 21; n++) m += Math.hypot(A.q[n][0] - q[n][0], A.q[n][1] - q[n][1]); m /= 21 * S; } if (m > .3 || (this.seen && time - this.seen > 600 * slow)) { this.anchor = { i, q }; this.moved = time; } this.seen = time; } else if (this.anchor && time - this.seen > 600 * slow) this.anchor = null;
     const fine = g === 'good', fr = fine ? { t: time, h: slot.map(q => q && SgCore.norm(q)), l: slot.map(q => q ? SgCore.label(q) : ''), op: slot.map(q => !!q && SgCore.open(q)), tip: slot.map(q => q ? (q[12][0] + q[9][0]) / 2 : 0) } : null;
     this.paint(slot, fine); if (this.teach) this.teachStep(fr, time, g); else this.signStep(fr, time, g);
   },
   signStep(fr, time, g) {
-    if (fr) { if (!this.rec) this.rec = { fr: [], at: time }; this.rec.fr.push(fr); } const R = this.rec; if (R && R.fr.length > 3 && time - this.seen > 900 && R.fr[R.fr.length - 1].t - R.at < 350) this.rec = null;   // only a hand that went by
+    if (fr) { if (!this.rec) this.rec = { fr: [], at: time }; this.rec.fr.push(fr); } const R = this.rec; if (R && time - this.seen > 900 && R.fr[R.fr.length - 1].t - R.at < 350) this.rec = null;   // only a hand that went by
     const on = this.rec, still = on ? (time - Math.max(this.moved, on.at)) / 1000 : 0; this.ring(still > .5 ? still / SgCore.STOP : 0);
     this.hintStep(on && !this.any && g !== 'dark' ? 'read' : g, time);
     if (on && (still >= SgCore.STOP || time - on.at > 40000 || on.fr.length > 520)) this.finish();
@@ -276,7 +278,7 @@ const Sign = {
     if (k !== 'read' && this.hint === k && steady >= this.WAIT && this.sp.k !== k && time - this.sp.at >= this.EVERY && !Speech.speaking) { this.sp = { at: time, k }; this.say(t('sg_' + k)); }
   },
   show(k, quiet) {
-    this.hint = quiet ? '' : k; const b = this.el.querySelector('.sgsay'), c = this.el.querySelector('.sgcam'); if (!b) return; const ok = k === 'good' || k === 'read', wait = k === 'ready'; b.className = 'sgsay ' + (wait ? 'wait' : ok ? 'ok' : 'do'); b.dataset.k = k; b.innerHTML = `${wait ? '<i class="sgdots" aria-hidden="true"><i></i><i></i><i></i></i>' : SgIC[k === 'back' ? 'back2' : k]}<b>${h(t(wait ? 'sgReady' : 'sg_' + k))}</b>`; if (c) c.className = 'sgcam ' + (wait ? '' : ok ? 'ok' : 'do');
+    this.hint = quiet ? '' : k; const b = this.el.querySelector('.sgsay'), c = this.el.querySelector('.sgcam'); if (!b) return; const ok = k === 'good' || k === 'read', wait = k === 'ready'; b.className = 'sgsay ' + (wait ? 'wait' : ok ? 'ok' : 'do'); b.dataset.k = k; b.innerHTML = `${k === 'none' ? sgDraw(SgCore.tpl('n5')) : wait ? '<i class="sgdots" aria-hidden="true"><i></i><i></i><i></i></i>' : SgIC[k === 'back' ? 'back2' : k]}<b>${h(t(wait ? 'sgReady' : 'sg_' + k))}</b>`; if (c) c.className = 'sgcam ' + (wait ? '' : ok ? 'ok' : 'do');
   },
   ring(p) { const r = this.el.querySelector('.sgring'); if (!r) return; r.classList.toggle('on', p > 0); r.querySelector('.v').style.strokeDashoffset = (100 - Math.min(1, p) * 100).toFixed(1); },
   paint(hands, ok) {
