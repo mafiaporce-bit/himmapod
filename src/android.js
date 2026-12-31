@@ -195,9 +195,9 @@ if (InApp) (() => {
   const here = () => UI.tab === 'ask' && !UI.sheetOpen && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
   const inFront = () => { try { return typeof Native.inFront !== 'function' || !!Native.inFront(); } catch (e) { return true; } };
   const Hands = {
-    on: false, misses: 0, bar: null, soft: 0, check: 0, goOn: 0, cut: false, partAt: 0,
+    on: false, turn: 0, misses: 0, bar: null, soft: 0, check: 0, goOn: 0, cut: false, partAt: 0,
     start() {
-      if (this.on) return; this.on = true; this.misses = 0; this.goOn = 0; this.cut = false; this.false_ = Math.min(this.false_, 1); Wait.call = false; Flow.warm();   // a new talk: the phone may listen for a voice over hers again, more carefully
+      if (this.on) return; this.on = true; this.turn++; this.misses = 0; this.goOn = 0; this.cut = false; this.false_ = Math.min(this.false_, 1); Wait.call = false; Flow.warm();   // a new talk: the phone may listen for a voice over hers again, more carefully
       if (UI.sheetOpen) UI.closeSheet();
       if (UI.tab !== 'ask') UI.go('ask');
       this.paint(); this.listen();
@@ -221,10 +221,11 @@ if (InApp) (() => {
       // "wait" or "hold on", and "stop" said over her voice: she is quiet and listens on. Nothing is sent.
       if (!fromTap && !isAnswer && !Msg.live() && !Talk.mic(text) && (Talk.waits(text) || over && Talk.hush(text))) { Nav.cancel(); this.listen(true); return; }
       if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { Nav.cancel(); State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
-      const mark = State.get().chat.slice(-1)[0];
+      const mark = State.get().chat.slice(-1)[0], turn = this.turn;
       this.thinking = true; this.paint();
       let response;
       try { response = await Chat.put(text); } catch (e) { }
+      if (turn !== this.turn) return;   // stopped, and a new talk began while this answer was still on its way: it is on the screen, she does not say it over the person
       this.thinking = false; this.paint();
       if (!this.on) return;
       if (response && response.again) { Speech.himma(response.say, () => { if (this.on) this.listen(true); }, response.again.role ? response.again : undefined); return; }   // "say it again": the same answer once more, also when her voice is off
