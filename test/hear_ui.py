@@ -24,7 +24,7 @@ const F=window.fetch;window.fetch=async(u,o)=>{u=String(u);if(!u.includes('/api/
  bodies.push(JSON.parse(o.body));await new Promise(f=>setTimeout(f,window.SLOW||60));return new Response(JSON.stringify({ok:true,...reply}),{headers:{'content-type':'application/json'}})};
 document.addEventListener('DOMContentLoaded',()=>{try{Recorded.find=()=>null}catch(e){}});"""
 # a pretend browser microphone: hear(['first guess','second guess']) = one finished sentence with its guesses
-WEB = AI + """window.recs=[];window.said=[];window.SpeechRecognition=class{constructor(){recs.push(this)}start(){this.on=true;const bad=(window.NOLANG||[]).includes(this.lang);if(bad){const f=this.onerror;setTimeout(()=>f&&f({error:'language-not-supported'}),5)}}abort(){this.on=false;const f=this.onend;setTimeout(()=>f&&f(),5)}stop(){}};
+WEB = AI + """window.recs=[];window.said=[];window.SpeechRecognition=class{constructor(){recs.push(this)}start(){setTimeout(()=>this.onstart&&this.onstart(),5);this.on=true;const bad=(window.NOLANG||[]).includes(this.lang);if(bad){const f=this.onerror;setTimeout(()=>f&&f({error:'language-not-supported'}),5)}}abort(){this.on=false;const f=this.onend;setTimeout(()=>f&&f(),5)}stop(){}};
 window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};let cur=null;Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{lang:'en-US',name:'Test voice',localService:true}],cancel(){if(cur){clearTimeout(cur);cur=null}},speak(u){said.push(u.text);setTimeout(()=>u.onstart&&u.onstart(),10);cur=setTimeout(()=>{cur=null;u.onend&&u.onend()},window.LONG||250)}}});
 window.R=()=>recs[recs.length-1];window.hear=l=>R().onresult({results:[Object.assign(l.map(t=>({transcript:t,confidence:.8})),{isFinal:true})]});"""
 # a pretend Android app
@@ -35,6 +35,7 @@ window.HimmaAndroid=Object.assign(Object.fromEntries(['beep','endConversation','
  wakeStatus:()=>'{}',isLocked:()=>false,version:()=>'t',crashReport:()=>'null',crashSeen:()=>0,canOverlay:()=>true,batteryOk:()=>true,micAllowed:()=>true,
  callState:()=>'ok',call:(n,s)=>{calls.push(['call',n,s]);return 'dial'}},
  window.OLD?{}:{knownWords(j){calls.push(['knownWords',j])},offlineCheck(l){calls.push(['offlineCheck',l])},offlineWords(l){calls.push(['offlineWords',l])}});"""
+APP += "{const l=HimmaAndroid.listen;HimmaAndroid.listen=function(){l.apply(this,arguments);setTimeout(()=>HimmaNative.onListening&&HimmaNative.onListening(),5)}}"   # the phone says when its microphone is really open
 PEOPLE = [dict(id="c1", name="Mom", phone="+971 50 000 0001", relation="Mom"), dict(id="c2", name="John Demo", phone="0500000002", relation="Friend"), dict(id="c3", name="Sami", phone="0500000003", relation="Brother")]
 tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
 SETUP = """([s,z,q,eng])=>{Demo.load();const st=State.get();Object.assign(st.settings,{lang:'en',theme:s,textSize:z,nowCard:false,brief:false,aiConsent:true,liveVoice:false,liveVoiceV:2,handDone:true,himmaVoice:false,micPause:1,askListen:false});if(eng)st.settings.myEnglish=eng;
