@@ -26,7 +26,7 @@ On first use, choose a language. Set up a profile, try the demo family, take the
 | `netlify/functions/offers.mjs` | Offers shared by families. Stores only the place, the offer and yes/no answers. |
 | `feedback.html` | The short review form (`/feedback`, 3 pages) and my results (`/feedback#results`, only with `FEEDBACK_CODE`). Built from `src/feedback.html`. |
 | `reviews.html` | The judges page (`/reviews`): live numbers and approved comments, no code, no nicknames. |
-| `showcase.html` | What the app can do, with 4 pictures (`/showcase`). |
+| `showcase.html` | What the app can do, page by page, with real app pictures in Light, Aurora and Dark, and how to put it on a phone (`/showcase`). |
 | `feedback-long.html` | The old 10-minute form (`/feedback-long`). |
 | `netlify/functions/voice.mjs`, `src/natural.js` | The natural voice for the adult assistant. Children's screens, letters, medicine and the emergency card always use the phone's own voice. |
 | `netlify/functions/feedback.mjs` | Saves the testers' answers in Netlify Blobs. No names, phone numbers or IP addresses. |
@@ -119,7 +119,7 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 - **A short review form** at `/feedback`: 3 pages, almost all tapping, no code, no login, no phone number. Every question can be skipped. The old long form is at `/feedback-long`, and old answers are kept.
 - **My results** at `/feedback#results`: numbers, filters, mark a review as a test, delete after a question, "Copy all for my pitch". A comment is public only after I tap "Show the words to judges".
 - **The judges page** at `/reviews`: the same live numbers, good and bad comments, how many wait, how many are tests and how many were removed. No nicknames. Search engines are asked not to list it.
-- **What Himmapod can do** at `/showcase`, with 4 pictures.
+- **What Himmapod can do** at `/showcase`: how she changes for each person, what to say, every page, Settings, and the steps for iPhone and Android. Pictures in `assets/showcase/{light,aurora,dark}`.
 
 ## What is new in version 5.3.0
 - **The talk:** she finishes her answer. Her own voice, a pause or a noise no longer stops her. One tap on Ask and she listens. "Say it again", "slower please".
