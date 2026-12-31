@@ -72,10 +72,10 @@ try:
 
     if sect("A"):
         print("A. the first start")
-        p = fresh(b, WEB, onboard=False, locale="en-PH"); ok(p.evaluate("Onboard.step") == 0 and p.evaluate("Start.ALL") == ["lang", "name", "look", "on", "ready"], "a new person: the page comes first, before the name", str(p.evaluate("Start.ALL")))
+        p = fresh(b, WEB, onboard=False, locale="en-PH"); ok(p.evaluate("Onboard.step") == 0 and p.evaluate("Start.ALL") == ["lang", "name", "fit", "look", "on", "ready"], "a new person: the page comes first, before the name", str(p.evaluate("Start.ALL")))
         p.click("[data-act=ob-next]"); p.wait_for_timeout(400); ok(p.evaluate("Onboard.step") == "lang" and "Which language do you use?" in p.inner_text("#obRoot h1"), "“Which language do you use?”")
         names = p.evaluate("[...document.querySelectorAll('.hrlangs button')].map(b=>b.textContent)"); ok(names == ["English", "العربية", "اردو", "हिन्दी", "Tagalog", "മലയാളം"], f"the six languages in their own names {names}")
-        ok(p.evaluate("document.querySelectorAll('#obRoot .obdots i').length") == 5 and p.evaluate("document.querySelector('#obRoot .obdots i.on')===document.querySelector('#obRoot .obdots i')"), "one dot more, the first one is on")
+        ok(p.evaluate("document.querySelectorAll('#obRoot .obdots i').length") == 6 and p.evaluate("document.querySelector('#obRoot .obdots i.on')===document.querySelector('#obRoot .obdots i')"), "one dot more, the first one is on")
         ok("How do you speak English?" in p.inner_text("#obRoot") and p.evaluate("[...document.querySelectorAll('[data-act=hr-eng]')].map(b=>b.textContent)") == ["Philippines", "India", "UK", "US"], "under it: “How do you speak English?” with Philippines, India, UK, US")
         ok(p.evaluate("document.querySelector('[data-act=hr-eng][aria-pressed=true]').dataset.v") == "en-PH" and p.evaluate("document.querySelector('.hrlangs [aria-pressed=true]').dataset.v") == "en", "a phone set to English (Philippines): Philippines and English are chosen already"); pic(p, "first-start")
         ok(p.evaluate(SMALL, "#obRoot button") == 0, "every button is at least 44 px"); ok(p.evaluate("State.get().settings.myEnglish") is None, "nothing is saved before Next")
