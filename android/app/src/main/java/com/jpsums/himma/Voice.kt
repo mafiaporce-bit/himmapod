@@ -24,6 +24,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice as TtsVoice
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -93,6 +94,68 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         act.js("HimmaNative.onSpeakDone(${JSONObject.quote(uid.substringBefore(':'))})")
     }
 
+    /* ---------- one voice of the phone ----------
+       For each language ONE voice, the same one every time: another voice would scare people. It is chosen once (a voice that is on the
+       phone itself, a woman's voice before one we know nothing about, a man's voice last) and its name is remembered on this phone only.
+       It changes only when the person picks another one in Settings, or when it is gone from the phone. */
+    private val usKnown = mapOf("tpc" to 0, "sfg" to 0, "iob" to 0, "iog" to 0, "tpf" to 0, "iom" to 2, "iol" to 2, "tpd" to 2)   // Google, en-US
+    private fun group(lang: String) = when (val l = lang.lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')) { "tl" -> "fil"; "eng" -> "en"; "ara" -> "ar"; else -> l }
+
+    /** 0 = known to be a woman's voice, 1 = not known, 2 = a man's */
+    private fun kind(v: TtsVoice): Int {
+        val s = (v.name + " " + v.features.orEmpty().joinToString(" ")).lowercase(Locale.ROOT)
+        if (Regex("female|smtf|(^|[-_#])f\\d\\d").containsMatchIn(s)) return 0
+        if (Regex("(?<!fe)male|smtm|(^|[-_#])m\\d\\d").containsMatchIn(s)) return 2
+        val code = Regex("^en-us-x-([a-z]{3})").find(v.name.lowercase(Locale.ROOT))?.groupValues?.get(1)
+        return usKnown[code] ?: 1
+    }
+
+    /** The voices of one language that are ready on this phone, the best first, always in the same order. */
+    private fun voicesFor(engine: TextToSpeech, lang: String): List<TtsVoice> {
+        val l = group(lang)
+        val usual = try { engine.defaultVoice?.name } catch (_: Exception) { null }
+        val all = try { engine.voices } catch (_: Exception) { null }
+        return all.orEmpty().filter { it != null && group(it.locale.language) == l && !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+            .sortedWith(compareBy<TtsVoice>(
+                { when (kind(it)) { 0 -> 0; 1 -> 5; else -> 100 } + if (it.isNetworkConnectionRequired) 10 else 0 },
+                { if (l != "en" || it.locale.country == "US" || it.locale.country == "USA") 0 else 1 },
+                { if (it.name == usual) 0 else 1 },
+                { it.name }))
+    }
+
+    private fun prefs() = act.getSharedPreferences("himma_voice", android.content.Context.MODE_PRIVATE)
+    private fun mine(engine: TextToSpeech, lang: String): TtsVoice? {
+        val key = "v_" + group(lang)
+        val list = voicesFor(engine, lang)
+        val saved = prefs().getString(key, null)
+        // a voice on the internet was all there was, and now the phone has its own: that one can also read private words
+        val v = list.firstOrNull { it.name == saved }?.takeUnless { it.isNetworkConnectionRequired && list.any { x -> !x.isNetworkConnectionRequired } } ?: list.firstOrNull() ?: return null
+        if (v.name != saved) prefs().edit().putString(key, v.name).apply()
+        return v
+    }
+
+    /** For Settings: up to 4 voices to hear. Only those on the phone itself, when there are any: they also read private words. */
+    fun voiceList(lang: String): String {
+        val out = JSONArray()
+        val engine = tts
+        if (!ready || engine == null) return out.toString()
+        try {
+            val now = mine(engine, lang)
+            val all = voicesFor(engine, lang)
+            val own = all.filter { !it.isNetworkConnectionRequired }.ifEmpty { all }
+            var four = own.take(4)
+            if (now != null && four.none { it.name == now.name }) four = own.take(3) + now
+            four.forEach { out.put(JSONObject().put("name", it.name).put("on", it.name == now?.name)) }
+        } catch (_: Exception) { }
+        return out.toString()
+    }
+
+    fun chooseVoice(lang: String, name: String) {
+        val engine = tts ?: return
+        if (!ready) return
+        if (voicesFor(engine, lang).any { it.name == name }) prefs().edit().putString("v_" + group(lang), name).apply()
+    }
+
     /** Speaks the text in English or Arabic. Long text is split so nothing is cut off. */
     fun speak(text: String, lang: String, id: String) {
         val t = tts
@@ -123,7 +186,8 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
             }
             if (lang == "ar") act.js("HimmaNative.onNoArabicVoice()")
             else act.js("HimmaNative.onNoVoice(${JSONObject.quote(lang)})")
-        }
+            mine(t, if (lang == "ar") Locale.getDefault().language else "en")?.let { t.voice = it }
+        } else mine(t, lang)?.let { t.voice = it }   // always the same voice, never the engine's own choice
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val parts = chunk(text.ifBlank { " " }, max)
         var offset = 0
@@ -142,13 +206,7 @@ class Voice(private val act: MainActivity) : TextToSpeech.OnInitListener {
         if (!ready && !failed && engine != null) { pending = Triple(text, lang, id); pendingLocal = true; return }   // the engine is still starting
         val spoken = try {
             if (!ready || engine == null || text.isBlank()) false else {
-                val mine = engine.voices.orEmpty().filter { voice ->
-                    !voice.isNetworkConnectionRequired &&
-                        !voice.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
-                        (voice.locale.language == lang || (lang == "fil" && voice.locale.language == "tl"))
-                }
-                val usual = engine.defaultVoice?.name
-                val local = mine.firstOrNull { it.name == usual } ?: mine.firstOrNull { lang == "en" && it.locale.country == "US" } ?: mine.firstOrNull()
+                val local = mine(engine, lang)?.takeIf { !it.isNetworkConnectionRequired }   // the one voice of the phone
                 if (local == null || engine.setVoice(local) != TextToSpeech.SUCCESS ||
                     engine.voice?.name != local.name || engine.voice?.isNetworkConnectionRequired != false) false
                 else {

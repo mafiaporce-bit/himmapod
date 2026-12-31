@@ -36,6 +36,9 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun earsStop() { a.runOnUiThread { a.voice.earsStop() } }
     /** a new part of her answer begins: learn again how loud she is */
     @JavascriptInterface fun earsPart() { a.voice.earsPart() }
+    /** Himma's voice on this phone: a JSON list of up to 4 voices { name, on }, and the choice of the person (Settings, Voice) */
+    @JavascriptInterface fun voices(lang: String?): String = a.voice.voiceList((lang ?: "en").take(12))
+    @JavascriptInterface fun setVoice(lang: String?, name: String?) { val l = (lang ?: "en").take(12); val n = (name ?: "").take(200); a.runOnUiThread { a.voice.chooseVoice(l, n) } }
     /** "Slower please": 100 = normal speed */
     @JavascriptInterface fun speechRate(percent: Int) { a.runOnUiThread { a.voice.rate(percent) } }
     /** "Louder": the media volume goes up, and the phone shows its volume bar. Returns up, max or nothing (the phone did not allow it). */

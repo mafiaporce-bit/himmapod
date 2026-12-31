@@ -1,7 +1,7 @@
 /* Himma's recorded English voice (Deepgram, Thalia). Only fixed sentences: src/voice/sentences.json, recorded once on GitHub
    by src/voice/record.py. Nothing is sent while the app runs, and it works without internet.
    A text that is not made completely of recorded sentences (a plan, a medicine, a place, a name, an answer of the AI) is read
-   by the phone's own voice from start to end: never two voices in one text. Arabic and the other languages: always the phone.
+   by the live voice or the one voice of the phone from start to end: never two voices in one text. Arabic and the other languages: always the phone.
    Not on children's pages. */
 const Recorded = (() => {
   const TEXT = /*@@voice-text@@*/{}, SOUND = /*@@voice-sound@@*/{};
@@ -15,7 +15,7 @@ const Recorded = (() => {
     return out;
   }
   const on = () => State.get().settings.himmaVoice !== false;
-  const allowed = () => on() && Natural.adult() && !FS.isOpen() && !Board.isOpen();
+  const allowed = () => on() && !Natural.plain && Natural.adult() && !FS.isOpen() && !Board.isOpen();
   const me = { find, now: '', get on() { return on(); } };
   const phone = Speech.speak;
   Speech.speak = function (text, done, reply) {
@@ -26,10 +26,15 @@ const Recorded = (() => {
     const app = window.HimmaAndroid;
     Speech.unlock(); if (Speech.speaking) Speech.stop(); else Natural.halt();
     try { if (app) { app.stopSpeaking(); if (app.pauseWake) app.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; me.now = parts.map(p => p[0]).join(' '); Said.begin(me.now, { done, reply, audio: true }); Speech.reply = reply || null; Speech.speaking = Natural.playing = true; Natural.paint();
+    const run = ++Speech.run; me.now = parts.map(p => p[0]).join(' '); Said.begin(me.now, { done, reply, audio: true }); Speech.reply = reply || null; Speech.speaking = Natural.playing = true; Natural.heard = false; Natural.paint();
     for (let i = 0; i < parts.length; i++) {
-      try { await Natural.sound(sound(parts[i][1]), parts[i][0]); if (run !== Speech.run) return; }
-      catch (e) { if (run !== Speech.run) return; Natural.playing = false; me.now = ''; phone.call(Speech, parts.slice(i).map(p => p[0]).join(' '), done, reply); return; }   // the phone says the rest
+      for (let go = 0; ; go++) {
+        try { await Natural.sound(sound(parts[i][1]), parts[i][0]); if (run !== Speech.run) return; break; }
+        catch (e) {
+          if (run !== Speech.run) return; if (go < 1) continue;   // once more
+          Natural.playing = false; me.now = ''; if (Natural.heard) Natural.hush(); else phone.call(Speech, parts.map(p => p[0]).join(' '), done, reply); return;   // never another voice in the middle
+        }
+      }
     }
     Natural.playing = Speech.speaking = false; me.now = ''; Said.end(); Natural.paint();
     if (done) done(); else if (app && !(window.Hands && window.Hands.on)) app.endConversation();
@@ -43,3 +48,14 @@ const Recorded = (() => {
   Act['tog-himma-voice'] = el => { const S = State.get().settings; S.himmaVoice = !on(); Speech.stop(); State.save(); el.classList.toggle('on', S.himmaVoice); el.setAttribute('aria-checked', S.himmaVoice); };
   return me;
 })();
+/* Settings, Voice: which voice of this phone is Himma's. A tap says one sentence with it and keeps it. */
+Object.assign(STR.en, { ovT: "Himma's voice on this phone", ovS: 'For private words and without internet. Tap to hear it. The one you tap stays.', ovN: 'Voice {n}', ovSay: 'Hello! This is how I sound on this phone.' });
+Act['own-voice'] = el => {
+  const l = speechTag(t('ovSay')), v = OwnVoice.choices(l)[+el.dataset.i]; if (!v || v.name !== el.dataset.v) { UI.renderFamily(); return; }
+  if (window.Hands?.on) window.Hands.stop(); Speech.stop(); OwnVoice.choose(l, v.name);
+  $$('[data-act=own-voice]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); phoneSay(t('ovSay'), null, null, true);
+};
+{ const f = UI.renderFamily; UI.renderFamily = function () {
+  f.apply(this, arguments); if (L() !== 'en' || $('#s-family .ownvoice')) return; const e = $('#s-family [data-act=tog-simple]'), card = e && e.closest('.switch')?.parentElement, l = card ? OwnVoice.choices('en-US') : []; if (l.length < 2) return;
+  card.insertAdjacentHTML('beforeend', `<div class="waitrow ownvoice" role="group" aria-label="${h(t('ovT'))}"><b>${h(t('ovT'))}</b><span>${h(t('ovS'))}</span><div class="seg">${l.map((v, i) => `<button type="button" class="${v.on ? 'on' : ''}" aria-pressed="${!!v.on}" data-act="own-voice" data-i="${i}" data-v="${h(v.name)}">${h(t('ovN', { n: i + 1 }))}</button>`).join('')}</div></div>`);
+}; }

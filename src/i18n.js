@@ -40,7 +40,7 @@ const STR = {
     rTrip: 'Here are your saved places, with their parking for People of Determination.',
     rBenefits: 'Here is your benefits list. Tap one to see what to do next.',
     rEmergency: 'Opening the emergency card. Call 998 for an ambulance.', rUnknown: 'I can\'t do that yet. Try one of the suggestions, or open a tab below.',
-    openIt: 'Open', listening: 'Listening…', micDenied: 'Microphone permission was denied', micNo: 'Voice input is not supported on this browser',
+    ovNone: 'My voice is not ready on this phone. Please read.', openIt: 'Open', listening: 'Listening…', micDenied: 'Microphone permission was denied', micNo: 'Voice input is not supported on this browser',
     // benefits
     benefitsTitle: 'Benefits & services', benefitsLead: 'Track what you have applied for and when it needs renewing.',
     benefitsNote: 'Eligibility and steps differ by emirate and authority. Always check with the issuing authority. In the next update, Himmapod\'s agent will build a personal plan for you.',
