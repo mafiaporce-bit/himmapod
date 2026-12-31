@@ -43,8 +43,8 @@ def services(b):
 
 def family(b):
     p = page(b); tab(p, 'family'); shot(p, 'family')
-    order = p.evaluate("[...document.querySelectorAll('#s-family .ezmain button')].map(e=>e.dataset.sub||e.dataset.v||e.dataset.act)"); ok('Family: the order', order == ['settings', 'person', 'fs-open', 'learn', 'routines', 'parents', 'ft-open', 'lost', 'hc-open', 'open-board', 'people', 'medcard', 'fam-open'], order)
-    ok('the two groups', names(p, '#s-family .tlh') == ['When I need help', 'My people'] and p.locator('#famHelp .tlgrid .tlb').count() == 4); ok('the picture of the school boy', p.evaluate("(()=>{const e=document.querySelector('.tlkid .paper-art');return e.getBoundingClientRect().width>70&&getComputedStyle(e).backgroundImage!=='none'})()"))
+    order = p.evaluate("[...document.querySelectorAll('#s-family .ezmain button')].map(e=>e.dataset.sub||e.dataset.v||e.dataset.act)"); ok('Family: the order', order == ['settings', 'person', 'fs-open', 'learn', 'routines', 'parents', 'ft-open', 'mm-open', 'lost', 'hc-open', 'open-board', 'people', 'medcard', 'fam-open'], order)
+    ok('the two groups', names(p, '#s-family .tlh') == ['When I need help', 'My people'] and p.locator('#famHelp .tlgrid .tlb').count() == 5); ok('the picture of the school boy', p.evaluate("(()=>{const e=document.querySelector('.tlkid .paper-art');return e.getBoundingClientRect().width>70&&getComputedStyle(e).backgroundImage!=='none'})()"))
     r = p.locator('#famHelp [data-act=lost]').bounding_box(); ok('I am lost is in sight without scrolling', r['y'] + r['height'] < 740, r)
     for q, v in [('lost', 'lost'), ('hc-open', 'hc'), ('open-board', 'board')]:
         tap(p, f'#famHelp [data-act={q}]', 450); ok(f'{q} opens', p.evaluate(OPEN, v)); p.go_back(); p.wait_for_timeout(450); ok(f'{q}: Back is Family', at(p) == ['family', ''] and not p.evaluate(OPEN, v))

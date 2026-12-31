@@ -7,6 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; P = next((a for a in sys.
 srv = subprocess.Popen(['node', 'test/dev_server.mjs', P], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2); bad = []
 def ok(name, good, note=''):
     print('ok  ' if good else 'BAD ', name, note); bad.extend([] if good else [name])
+# a flash in the web rules (WCAG 2.3.1) = the light changes by 10% or more, again and again. Here: one change, usually 4%, a little more when a slow computer leaves pictures out. Limit 7%
 WATCH = """async ([ms, act]) => { const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d', {willReadFrequently: true}), bg = getComputedStyle(document.documentElement).getPropertyValue('--mo2').trim() || '#0d1840', out = [], t0 = performance.now(); let done = false, cube = 0;
   while (performance.now() - t0 < ms) { const t = performance.now() - t0; if (!done && t > 400) { done = true; new Function(act)(); } await new Promise(requestAnimationFrame); const o = document.querySelector('#hmAgent .hm-orb'); x.globalAlpha = 1; x.fillStyle = bg; x.fillRect(0, 0, 48, 48); x.drawImage(o, 0, 0, 48, 48);
     const d = x.getImageData(0, 0, 48, 48).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .21 + d[i + 1] * .72 + d[i + 2] * .07; out.push([performance.now() - t0, s / 2304 / 255]); if (Cube.on) cube ||= t; }
@@ -29,7 +30,7 @@ try:
         for theme in ('dark', 'light'):
             for style in ('star', 'aurora'):
                 p = page(theme, style); tag = f'{style} {theme}:'; busy = 'Agent.busy=true;Himma.paintVoice();'
-                r = p.evaluate(WATCH, [4600, busy + 'setTimeout(()=>{Agent.busy=false;Himma.paintVoice()},2400)']); ok(tag + ' the cube comes after 0.9 s and goes away', 1200 < r['cube'] < 2300 and not r['end'], f"at {r['cube'] - 400:.0f} ms, {r['n']} pictures"); ok(tag + ' star/orb to cube and back does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}% in 100 ms")
+                r = p.evaluate(WATCH, [4600, busy + 'setTimeout(()=>{Agent.busy=false;Himma.paintVoice()},2400)']); ok(tag + ' the cube comes after 0.9 s and goes away', 1200 < r['cube'] < 2300 and not r['end'], f"at {r['cube'] - 400:.0f} ms, {r['n']} pictures"); ok(tag + ' star/orb to cube and back does not flash', r['top'] < .07, f"{r['top'] * 100:.1f}% in 100 ms")
                 r = p.evaluate(WATCH, [1800, busy + 'setTimeout(()=>{Agent.busy=false;Himma.paintVoice()},600)']); ok(tag + ' a short answer has no cube', not r['cube'])
                 r = p.evaluate(WATCH, [2600, "const u=HimmaFace.update;u('listening');let i=0;window.q=setInterval(()=>HimmaFace.level(i++%4<2?1:.1),130);"]); ok(tag + ' listening does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}%")
                 r = p.evaluate(WATCH, [2600, "clearInterval(window.q);HimmaFace.update('speaking')"]); ok(tag + ' speaking does not flash', r['top'] < .05, f"{r['top'] * 100:.1f}%"); ok(tag + ' she jumps softly at the words, and keeps her figure', p.evaluate('Stage.hops') > 2 and p.evaluate('agentMood.I') > .95, str(p.evaluate('Stage.hops'))); p.close()
