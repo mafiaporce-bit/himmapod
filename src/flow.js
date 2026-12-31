@@ -9,13 +9,13 @@ Object.assign(STR.en, { flLook: 'Let me look.', flWait: 'One moment.' });
 const Flow = (() => {
   const nice = Speech.nice, eq = s => String(s || '').replace(/\s+/g, ' ').trim();
   return {
-    on: false, early: '', said: '', cut: false, q: [], busy: false, end: null, id: 0, timer: 0, look: 0, lost: [],
+    on: false, early: '', said: '', voice: '', cut: false, q: [], busy: false, end: null, id: 0, timer: 0, look: 0, lost: [],
     /** the lists about parking and offers are only worth waiting for when the question is about them */
     wait(text) { return Know.PARK.test(text) || Know.PROMO.test(text) ? 2500 : 300; },
     /** the microphone opened: wake the server and read the lists now, not after the question */
     warm() { try { if (navigator.onLine === false || !State.get()?.settings.aiConsent) return; Agent.health(); Know.load(''); if (State.get().settings.liveVoice === true && L() === 'en') Natural.ready(); } catch (e) { } },
     open(talk) {
-      this.off(); this.early = ''; const my = ++this.id; this.on = !!talk && !Quiet.on && !window.Lock?.on; this.cut = false; Said.kept = null; this.lost = [];
+      this.off(); this.early = ''; this.voice = ''; const my = ++this.id; this.on = !!talk && !Quiet.on && !window.Lock?.on; this.cut = false; Said.kept = null; this.lost = [];
       if (this.on && L() === 'en') this.timer = setTimeout(() => this.small(my, 'flWait'), 2600);
       return x => { if (my !== this.id) return; if (x.say) this.hear(eq(x.say)); else if (x.doing) this.small(my, 'flLook'); };
     },
@@ -23,13 +23,14 @@ const Flow = (() => {
     hear(text) {
       clearTimeout(this.timer); if (!text) return; this.early = text; if (Agent.busy && UI.tab === 'ask') UI.renderAsk(); if (!this.on || this.said) return; this.said = text;
       if (Mic.active) this.cut = true;   // the person is talking right now: she does not talk over them. The answer is on the screen.
-      if (this.cut) return; if (this.busy) this.q.push(text); else this.play(text);
+      if (this.cut) return; this.lead = text; if (this.busy) this.q.push(text); else this.play(text);
     },
     /** speaks one part and notices how it ended: read to the end, or stopped by the person */
     play(text) {
-      const my = this.id, run0 = Speech.run, at = Date.now(); let run = -1; this.busy = true; clearInterval(this.look); nice.call(Speech, text, null, false, null);
+      const my = this.id, run0 = Speech.run, at = Date.now(); let run = -1; this.busy = true; clearInterval(this.look); Natural.used = ''; nice.call(Speech, text, null, false, null); const lead = text === this.lead;
       this.look = setInterval(() => {
         if (my !== this.id) { clearInterval(this.look); return; }
+        if (lead && Natural.used) this.voice = Natural.used;   // the rest of this answer keeps the voice of its first sentence
         if (run < 0) { if (Speech.speaking) run = Speech.run; else if (Speech.run > run0 + 1 || Date.now() - at > 7000) this.over(false); return; }
         if (Speech.run !== run) { if (Speech.speaking && Speech.run === run + 1 && !this.cut) { run = Speech.run; return; } this.over(false); }   // the phone's voice took over the same words
         else if (!Speech.speaking) this.over(true);
@@ -43,7 +44,7 @@ const Flow = (() => {
       const said = this.said, full = eq(text), left = said && full.startsWith(said) ? full.slice(said.length).trim() : full, me = this;
       clearTimeout(this.timer); this.on = false; this.said = '';
       if (Mic.active) this.cut = true;
-      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) return nice.call(Speech, left, done, false, reply); if (done) done(); else Talk.again(120); };
+      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) { Natural.keep = said ? me.voice : ''; return nice.call(Speech, left, done, false, reply); } if (done) done(); else Talk.again(120); };
       if (this.busy) { this.end = go; if (reply) { Speech.reply = reply; Chat.paintSpeech(); } } else go();
     },
     off() { clearTimeout(this.timer); clearInterval(this.look); this.id++; this.on = this.busy = this.cut = false; this.said = ''; this.q = []; this.lost = []; this.end = null; },
@@ -55,9 +56,9 @@ const Flow = (() => {
 /** After a false alarm she goes on with the rest of her answer, from the sentence where she stopped. false = nothing was left to say. */
 Speech.again = function () {
   const c = Said.cut, k = Said.kept; Said.cut = Said.kept = null; if (c && Date.now() - c.at > 8000 || !c && !k) return false;
-  if (k) { const text = [c && c.rest, ...k.lost, k.left].filter(Boolean).join(' '); if (!text) return false; Speech.nice(text, k.done, false, k.reply); return true; }   // her first sentence was cut: the rest of it, then the rest of the answer
+  if (k) { const text = [c && c.rest, ...k.lost, k.left].filter(Boolean).join(' '); if (!text) return false; Natural.keep = Flow.voice; try { Speech.nice(text, k.done, false, k.reply); } finally { Natural.keep = ''; } return true; }   // her first sentence was cut: the rest of it, then the rest of the answer
   if (!c.rest) return false;
-  if (c.live) Natural.say(c.rest, c.live, c.done, c.reply); else Speech.speak(c.rest, c.done, c.reply, c.secret);
+  if (c.live) Natural.say(c.rest, c.live, c.done, c.reply, ''); else { Natural.plain = !c.tape; try { Speech.speak(c.rest, c.done, c.reply, c.secret); } finally { Natural.plain = false; } }   // the same voice goes on
   return true;
 };
 Speech.again.can = () => !!(Said.kept || Said.cut && Said.cut.rest && Date.now() - Said.cut.at < 8000);

@@ -175,8 +175,41 @@ const Said = {
     const j = this.job; this.job = null; if (!j) return; let pos = j.pos; const a = Speech.audio;
     if (j.audio && j.len && a && a.duration > 0 && isFinite(a.duration)) pos = j.at + Math.floor(j.len * Math.min(1, a.currentTime / a.duration));
     const all = [...j.text.slice(0, pos).matchAll(/[.!?؟…]+["”’)]*\s+/g)], m = all[all.length - 1], from = m ? m.index + m[0].length : 0;
+    if (j.audio && !j.live) { this.cut = { rest: j.text, whole: true, tape: true, done: j.done || null, reply: j.reply || null, live: '', at: Date.now() }; return; }   // a recorded sentence: once more as a whole, so the voice stays the same
     this.cut = { rest: j.text.slice(from).trim(), whole: from === 0, done: j.done || null, reply: j.reply || null, secret: j.secret, live: j.live || '', at: Date.now() };
   },
+};
+/* ONE voice of this device for each language, the same one every time: another voice would scare people. It is chosen once and remembered
+   on this device only (himma.voice; never synced or shared), and changes only when the person picks another in Settings, or when it is gone
+   from the device. First a voice that is on the device itself (it also works without internet, and only such a voice may read private words),
+   then a woman's voice, then one we know nothing about. A man's voice comes last: silence would be worse for somebody who cannot read.
+   A voice of another language is never used. The Android app does the same in Voice.kt. */
+const OwnVoice = {
+  KEY: 'himma.voice', mem: {}, told: false,
+  WOMAN: /(?:^|[^\p{L}])(?:female|woman|samantha|zira|jenny|aria|ava|allison|susan|victoria|karen|moira|tessa|serena|kate|fiona|veena|hazel|heera|sonia|libby|emma|michelle|ana|joanna|salli|kendra|kimberly|ivy|catherine|natasha|neerja|rosa|hoda|salma|fatima|zariyah|laila|kalpana|swara|lekha|uzma|gul|blessica|sobhana)(?=$|[^\p{L}])|^google us english$/iu,
+  MAN: /(?:^|[^\p{L}])(?:male|man|david|mark|guy|davis|tony|jason|daniel|alex|fred|george|ryan|james|ravi|prabhat|rishi|oliver|thomas|arthur|aaron|gordon|william|liam|brian|andrew|eric|roger|steffan|christopher|naayf|hamed|shakir|majed|maged|hemant|madhur|asad|salman|angelo|midhun)(?=$|[^\p{L}])/iu,
+  lang(tag) { const l = String(tag).split(/[-_]/)[0].toLowerCase(); return l === 'tl' ? 'fil' : l; },
+  all() { try { return window.speechSynthesis ? Array.from(speechSynthesis.getVoices()) : []; } catch (e) { return []; } },
+  read() { let j = null; try { j = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { } return j && typeof j === 'object' && !Array.isArray(j) ? j : this.mem; },
+  keep(l, name) { const j = { ...this.read(), [l]: name }; this.mem = j; try { localStorage.setItem(this.KEY, JSON.stringify(j)); } catch (e) { } },
+  /** the voices of one language, the best first. Always in the same order. */
+  list(tag) {
+    const l = this.lang(tag), rank = v => { const n = v.name || ''; return (this.WOMAN.test(n) ? 0 : this.MAN.test(n) ? 100 : 5) + (v.localService === true ? 0 : 10); }, exact = v => String(v.lang).replace('_', '-').toLowerCase() === String(tag).toLowerCase() ? 0 : 1, fine = v => /natural|enhanced|premium/i.test(v.name || '') ? 0 : 1;
+    return this.all().filter(v => v.lang && this.lang(v.lang) === l).sort((a, b) => rank(a) - rank(b) || exact(a) - exact(b) || fine(a) - fine(b) || (b.default === true) - (a.default === true) || (String(a.name) < String(b.name) ? -1 : 1));
+  },
+  /** the one voice for this language, or null */
+  get(tag) {
+    const l = this.lang(tag), list = this.list(tag); if (!list.length) return null; const mine = this.read()[l], v = list.find(x => x.name === mine); if (v && (v.localService === true || !list.some(x => x.localService === true))) return v;
+    this.keep(l, list[0].name); return list[0];
+  },
+  /** for Settings: up to 4 voices to hear, { name, on }. Only those on the device itself, when there are any. An old Android app has no list. */
+  choices(tag) {
+    if (window.HimmaAndroid) { try { return typeof HimmaAndroid.voices === 'function' ? P2.arr(JSON.parse(HimmaAndroid.voices(this.lang(tag)))).filter(v => v && typeof v.name === 'string').slice(0, 4) : []; } catch (e) { return []; } }
+    const now = this.get(tag), all = this.list(tag), own = all.filter(v => v.localService === true), l = own.length ? own : all, four = l.slice(0, 4); if (now && !four.includes(now)) four[3] = now; return four.map(v => ({ name: v.name, on: v === now }));
+  },
+  choose(tag, name) { if (!window.HimmaAndroid) { if (this.list(tag).some(v => v.name === name)) this.keep(this.lang(tag), name); return; } try { if (typeof HimmaAndroid.setVoice === 'function') HimmaAndroid.setVoice(this.lang(tag), name); } catch (e) { } },
+  /** no voice for this language: the words stay on the screen, and she says so once */
+  none() { if (this.told) return; this.told = true; UI.toast(t('ovNone'), 6000); },
 };
 const Speech = {
   /** how fast she speaks: 1 = normal. "Slower please" makes it 0.8 and it stays so (settings.voiceRate) */
@@ -203,7 +236,7 @@ const Speech = {
     Said.begin(text, { done: onDone, reply, secret });
     this.reply = reply || null; this.speaking = true; this.paint();
     try {
-      if (own && window.speechSynthesis && !speechSynthesis.getVoices().length) { await this.voices(); if (run !== this.run) return; }
+      if (window.speechSynthesis && !OwnVoice.all().length && (own || Date.now() - this.born < 1000)) { await this.voices(); if (run !== this.run) return; }
       if (!own || !window.speechSynthesis || this.own(speechTag(text))) this.phone(text, speechTag(text), run, own);
       else {   // no voice of its own: only what is not private is said. The rest stays on the screen.
         const open = secret === true || L() !== 'en' ? '' : Natural.safe(text); if (!open || Natural.secret(open)) this.stop(); else this.phone(open, speechTag(open), run);
@@ -212,8 +245,9 @@ const Speech = {
     } catch (_) { this.phoneError(run); }
   },
   /** a voice for this language that is installed on the device */
-  own(tag) { const l = tag.split('-')[0].toLowerCase(), all = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.localService === true && v.lang && (v.lang.toLowerCase().startsWith(l) || l === 'fil' && v.lang.toLowerCase().startsWith('tl'))); return all.find(v => /natural|enhanced|premium/i.test(v.name)) || all[0] || null; },
+  own(tag) { const v = OwnVoice.get(tag); return v && v.localService === true ? v : null; },
   /** some browsers bring the list of voices a moment later */
+  born: Date.now(),
   voices() { return new Promise(res => { const at = Date.now(), look = setInterval(() => { if (speechSynthesis.getVoices().length || Date.now() - at > 1000) { clearInterval(look); res(); } }, 50); }); },
   phoneError(run) {
     if (run !== this.run || !this.speaking) return;
@@ -223,7 +257,7 @@ const Speech = {
   phone(text, lang, run, own) {
     if (!window.speechSynthesis) { this.phoneError(run); return; }
     const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
-    const vs = speechSynthesis.getVoices(); const fits = (x) => x.lang && (x.lang.toLowerCase().startsWith(lang) || (lang === 'fil' && x.lang.toLowerCase().startsWith('tl'))); const v = own ? this.own(tag) : vs.find(x => fits(x) && /google|natural|enhanced|premium/i.test(x.name)) || vs.find(fits);
+    const v = own ? this.own(tag) : OwnVoice.get(tag); if (!v && OwnVoice.all().length) { this.stop(); OwnVoice.none(); return; }   // never a voice of another language
     const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
     let active = -1;
     parts.forEach((x, i) => {

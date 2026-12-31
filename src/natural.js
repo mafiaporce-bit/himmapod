@@ -1,11 +1,13 @@
 /* Himmapod — Himma's voice for new English answers (Deepgram, Thalia, through this app's own server).
    Only for the ADULT assistant, and only after the adult says yes: answers in Ask, jobs, guides and the morning briefing.
    Always the phone's own voice: the talk board, picture routines, "I'm lost", the emergency card, letters and medicine reminders.
-   Medicine names, medical details and phone numbers are not sent (Natural.safe): she says "It is on the screen", and "Read it to me" uses the phone's own voice. Fixed sentences: voice.js.
-   If the internet or the service fails, the phone's own voice says the rest. */
+   Medicine names, medical details and phone numbers are not sent (Natural.secret, Natural.safe). Fixed sentences: voice.js.
+   ONE ANSWER = ONE VOICE, decided before the first sound (Speech.nice): an answer with private words, or without internet, is said as a whole
+   by the one voice of the phone (OwnVoice in app.js, Voice.kt). When the live voice fails in the middle, that part is tried once more; then
+   she is quiet and the words stay on the screen. */
 Object.assign(STR.en, {
   nvT: "Himma's voice for new answers", nvSub: 'An AI voice, for English answers. For adults (18+).', nvAskT: "Use Himma's voice for answers?", nvAskL: 'Then new answers in English sound the same as Himma. It is an AI voice.',
-  nvSent: 'What Himmapod says to you is sent to Deepgram, a voice company, to be read aloud. It can include names, plans, the messages you write with me and what a letter says in short.', nvNot: 'Never sent: medicine names, medical details, phone numbers, the emergency card and the children’s screens. For these I say: it is on the screen.',
+  nvSent: 'What Himmapod says to you is sent to Deepgram, a voice company, to be read aloud. It can include names, plans, the messages you write with me and what a letter says in short.', nvNot: 'Never sent: medicine names, medical details, phone numbers, the emergency card and the children’s screens. An answer with one of these is read by the voice of this phone.',
   nvYes: 'Yes, use it', nvNo: 'No, use the phone voice', nvMed: 'medicine',
 });
 Object.assign(STR.ar, {
@@ -14,17 +16,20 @@ Object.assign(STR.ar, {
   nvYes: 'نعم، استخدمه', nvNo: 'لا، استخدم صوت الهاتف', nvMed: 'الدواء',
 });
 const Natural = {
-  on: null, at: 0, ctl: null, cut: null, cache: new Map(), playing: false, now: '',   // now: what she is saying, so "stop" from the person is not taken for her own word
+  on: null, at: 0, asking: null, used: '', keep: '', plain: false, heard: false, ctl: null, cut: null, cache: new Map(), playing: false, now: '',   // now: what she is saying, so "stop" from the person is not taken for her own word
   url() { const u = CMap.url(); return u ? u.replace(/\/api\/map$/, '/api/voice') : ''; },
   adult() { const st = State.get(); const a = parseInt(st.person.age, 10); return !(st.user.role === 'self' && a > 0 && a < 18); },
-  /** is the voice switched on at the server? (asked at most every 10 minutes, and only when it could be used) */
-  async check(force) {
-    if (!force && this.on !== null && Date.now() - this.at < 600000) return this.on; const u = this.url(); if (!u || navigator.onLine === false) return false;
+  /** is the voice switched on at the server? A yes counts for 10 minutes, a no for 30 seconds: it may only have been a bad connection */
+  known() { return this.on !== null && Date.now() - this.at < (this.on ? 600000 : 30000); },
+  check(force) { if (!force && this.known()) return Promise.resolve(this.on); return this.asking || (this.asking = this.look().finally(() => { this.asking = null; })); },
+  async look() {
+    const u = this.url(); if (!u || navigator.onLine === false) return false;
     try { const r = await Agent.fetchT(u + '?by=deepgram', { headers: Agent.headers() }, 5000); const j = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null; this.on = !!(r.ok && j && j.service === 'himma-voice' && j.on && j.by === 'deepgram'); } catch (e) { this.on = false; }
     this.at = Date.now(); return this.on;
   },
-  /** the quick answer when someone is waiting to hear something: what is known, or at most 1.5 seconds of asking */
-  ready() { if (this.on !== null) { if (Date.now() - this.at > 600000) this.check(); return Promise.resolve(this.on); } return Promise.race([this.check(), new Promise(r => setTimeout(() => r(false), 1500))]); },
+  /** when someone is waiting to hear something: what is known, or up to 4 seconds of asking (she is "thinking"). A slow check alone never brings the other voice. */
+  WAIT: 4000,
+  ready() { if (navigator.onLine === false) return Promise.resolve(false); if (this.on) { if (!this.known()) this.check(); return Promise.resolve(true); } if (this.known()) return Promise.resolve(false); return Promise.race([this.check(), new Promise(r => setTimeout(() => r(false), this.WAIT))]); },
   /** One voice for every answer. What may not leave the phone is not said: "It is on the screen" takes its place, and "Read it to me" reads it with the phone's own voice.
       Private = medicine (names, doses), the medical details of the emergency card and phone numbers. "Medical report" or "medical centre" are ordinary words. */
   safe(text) {
@@ -46,8 +51,9 @@ const Natural = {
   /** is a part of it private? Then only a voice on this device may read it */
   secret(text) { const s = [t('spMed'), t('spCare')].reduce((x, y) => x.split(y).join(' '), String(text || '')).replace(/\s+/g, ' ').trim();   // her own sentence "This part is about medicine" tells nothing
     return !!s && this.safe(s).replace(/\s+/g, ' ') !== s; },
-  /** would she leave something out? Then the answer gets a "Read it to me" button */
-  hides(text) { const s = String(text || '').trim(); return !!s && L() === 'en' && State.get().settings.liveVoice === true && this.safe(s).replace(/\s+/g, ' ') !== s.replace(/\s+/g, ' '); },
+  /** did she leave something out? Only when the private words came after her first sentence had been said with the live voice. Then the answer gets a "Read it to me" button. */
+  left: new Set(),
+  hides(text) { const s = String(text || '').replace(/\s+/g, ' ').trim(); return !!s && [...this.left].some(x => s.includes(x)); },
   split(text) {
     const out = []; let cur = ''; const flush = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
     String(text).replace(/\s+/g, ' ').split(/(?<=[.!?؟])\s+/).forEach(p => { while (p.length > 500) { const k = p.lastIndexOf(' ', 480) > 100 ? p.lastIndexOf(' ', 480) : 480; flush(); out.push(p.slice(0, k)); p = p.slice(k).trim(); } if (cur && (cur + ' ' + p).length > (out.length ? 320 : 60)) flush(); cur += (cur ? ' ' : '') + p; }); flush();
@@ -56,9 +62,9 @@ const Natural = {
   async get(text, lang) {
     text = hidePhones(Meds.hide(text), t('spNum'));   // the last gate, also when a new caller forgets safe()
     const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
-    const c = this.ctl; const tm = setTimeout(() => c.abort(), 15000);
+    const all = this.ctl, c = new AbortController(), off = () => c.abort(); if (all.signal.aborted) throw new Error('stopped'); all.signal.addEventListener('abort', off); const tm = setTimeout(off, 9000);
     try { const r = await fetch(this.url(), { method: 'POST', headers: { 'content-type': 'application/json', ...Agent.headers() }, body: JSON.stringify({ text, lang, by: 'deepgram' }), signal: c.signal }); if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) throw new Error('voice ' + r.status); const b = await r.blob(); if (b.size < 200) throw new Error('empty'); this.cache.set(k, b); if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value); return b; }
-    finally { clearTimeout(tm); }
+    finally { clearTimeout(tm); all.signal.removeEventListener('abort', off); }
   },
   sound(blob, text) {
     return new Promise((res, rej) => {
@@ -75,7 +81,7 @@ const Natural = {
       const cut = () => { try { a.pause(); } catch (e) { } end(res); };
       this.cut = cut;
       a.onplaying = () => {
-        if (this.cut === cut && !a.paused && a.src === url) Speech.cue('start', text, 0, a.playbackRate);
+        this.heard = true; if (this.cut === cut && !a.paused && a.src === url) Speech.cue('start', text, 0, a.playbackRate);
       };
       a.onwaiting = a.onpause = () => { if (this.cut === cut) Speech.cue('end'); };
       a.onended = () => end(res);
@@ -86,14 +92,24 @@ const Natural = {
   },
   halt() { this.playing = false; this.now = ''; if (this.ctl) { try { this.ctl.abort(); } catch (e) { } this.ctl = null; } if (this.cut) this.cut(); },
   paint() { Speech.paint(); if (window.Hands) window.Hands.paint(); },
-  async say(text, lang, done, reply) {
+  /** she cannot go on with this voice: quiet, and the words are on the screen. Nothing goes on by itself (no microphone, no waiting job). */
+  hush() { this.playing = false; if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); },
+  /** whole = the whole text for the voice of the phone, when the live voice cannot even start. '' = this answer has begun with the live voice: then rather quiet. */
+  async say(text, lang, done, reply, whole) {
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
-    const run = ++Speech.run; this.ctl = new AbortController(); Said.begin(text, { done, reply, live: lang, audio: true }); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.paint();
+    const run = ++Speech.run; this.ctl = new AbortController(); Said.begin(text, { done, reply, live: lang, audio: true }); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.used = 'live'; this.heard = false; this.paint();
     const parts = this.split(text); this.now = parts[0] || ''; const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
-      try { const b = await next; if (run !== Speech.run) return; next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; }
-      catch (e) { if (run !== Speech.run) return; console.warn('natural voice', e && e.message); this.playing = false; phoneSay(parts.slice(i).join(' '), done, reply); return; }   // the phone says the rest
+      for (let go = 0; ; go++) {
+        try { const b = await (go ? this.get(parts[i], lang) : next); if (run !== Speech.run) return; if (!go) next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; break; }
+        catch (e) {
+          if (run !== Speech.run) return; if (go < 1) continue;   // once more
+          console.warn('natural voice', e && e.message); this.playing = false;
+          if (whole && !this.heard) { this.on = false; this.at = Date.now(); phoneSay(whole, done, reply, true); } else this.hush();
+          return;
+        }
+      }
     }
     this.playing = false; this.now = ''; Said.end(); Speech.speaking = false; this.paint();
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
@@ -109,16 +125,20 @@ const Natural = {
   },
 
 };
-const phoneSay = (text, done, reply) => Speech.speak(text, done, reply);
+/** the voice of the phone. plain = also when this text is one of the recorded sentences, because the rest of the answer is in this voice */
+const phoneSay = (text, done, reply, plain) => { Natural.plain = !!plain; if (plain || !Recorded.find(text)) Natural.used = 'phone'; try { return Speech.speak(text, done, reply); } finally { Natural.plain = false; } };
 Object.assign(STR.en, { spMed: 'This part is about medicine. It is on the screen.', spCare: 'The medical details are on the screen.', spNum: 'the number on the screen', spRead: 'Read it to me' });
 /* anything else that speaks or stops also ends the natural voice */
 { const _s = Speech.speak; Speech.speak = function () { Natural.halt(); return _s.apply(this, arguments); }; const _x = Speech.stop; Speech.stop = function () { Natural.halt(); return _x.apply(this, arguments); }; }
 /** say something from the adult assistant. tapped: the person pressed a button, so Himmapod may ask about the natural voice once */
 Speech.nice = async function (text, done, tapped, reply) {
   text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'en-US' && L() === 'en' ? 'en' : '';
+  const keep = Natural.keep; Natural.keep = '';   // the voice this answer has begun with (flow.js)
+  if (keep === 'phone') return phoneSay(text, done, reply, true);
+  if (keep === 'live') { const s = Natural.safe(text); if (s !== text) { Natural.left.add(text.replace(/\s+/g, ' ')); if (Natural.left.size > 30) Natural.left.delete(Natural.left.values().next().value); setTimeout(() => { if (UI.tab === 'ask' && !Agent.busy) UI.renderAsk(); }, 60); } return Natural.say(s, 'en', done, reply, ''); }   // private words that come later: "it is on the screen"
   if (Recorded.on && Recorded.find(text)) return phoneSay(text, done, reply);   // a fixed sentence is already in the app
+  if (Natural.secret(text)) return phoneSay(text, done, reply, true);   // a private word: the whole answer in the voice of the phone
   if (!text || !lang || S.liveVoice === false || (S.liveVoice === undefined && !tapped) || !Natural.adult()) return phoneSay(text, done, reply);
-  const s = Natural.safe(text);
   this.unlock(); const run = this.run;
   if (reply) { this.reply = reply; this.preparingRun = run; Chat.paintSpeech(); }
   const on = await Natural.ready();
@@ -126,13 +146,13 @@ Speech.nice = async function (text, done, tapped, reply) {
   const accepted = on && (S.liveVoice === true || await Natural.offer());
   if (run !== this.run) return; // Stop, another reply or leaving the chat cancelled this request
   if (!accepted) return phoneSay(text, done, reply);
-  return Natural.say(s, lang, done, reply);
+  return Natural.say(Natural.safe(text), lang, done, reply, text);
 };
 /** everything Himma says to an adult: one voice. The children's screens, reminders that are due, "I'm lost" and the emergency card keep Speech.speak (the phone's own voice, also without internet). */
 Speech.himma = function (text, done, reply) { return this.nice(text, done || null, false, reply); };
 Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.nice(text, null, true); };
 Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.liveVoice === true) { S.liveVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.liveVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
 { const row = () => { const e = $('#s-family [data-act=test-voice]'); if (!e || !Natural.on || L() !== 'en' || !Natural.adult() || $('#s-family [data-act=tog-natural]')) return; const on = State.get().settings.liveVoice === true; e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('nvT'))}</b><span>${h(t('nvSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-natural" aria-label="${h(t('nvT'))}"></button></div>`); };
-  const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family') return; row(); if (Natural.on === null || Date.now() - Natural.at > 600000) Natural.check().then(row); }; }
+  const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family') return; row(); if (!Natural.known()) Natural.check().then(row); }; }
 /* someone who uses the natural voice: find out early that it is there, so the first answer starts at once */
 setTimeout(() => { const st = State.get(); if (st && st.onboarded && st.settings.liveVoice !== false && st.settings.lang === 'en') Natural.check(); }, 1200);
