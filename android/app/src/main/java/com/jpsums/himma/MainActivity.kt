@@ -6,6 +6,7 @@ import org.json.JSONObject
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ClipData
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,9 +15,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -80,6 +83,8 @@ class MainActivity : Activity() {
     private var camRetry = 0
     private var shotPick: Intent? = null    // "Take a photo" waits for the answer about the camera; this is the file list if the answer is no
     @Volatile private var pageReady = false
+    private var lostAt = 0L
+    @Volatile private var pageGone = false   // Android ended the page's own process
     private var pendingWake = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,16 +93,25 @@ class MainActivity : Activity() {
         instance = WeakReference(this)
         voice = Voice(this)
         sms = Sms(this)
-        web = WebView(this)
-        web.setBackgroundColor(getColor(R.color.bg))
-        setContentView(web)
-        setSystemBars(getColor(R.color.sky), getColor(R.color.surface))
         // At default priority Android hides an open keyboard before asking the page to go back.
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
             ) { handleBack() }
         }
+        openPage()
+        if (savedInstanceState != null) intent?.removeExtra(Reminders.OPEN)   // opened again by Android: that tap was long ago
+        handleIntent(intent)
+        askFirstPermissions()
+    }
+
+    /** The page itself. Also called again when Android closed the page to get memory back. */
+    private fun openPage() {
+        pageGone = false
+        web = WebView(this)
+        web.setBackgroundColor(getColor(R.color.bg))
+        setContentView(web)
+        setSystemBars(getColor(R.color.sky), getColor(R.color.surface))
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -119,6 +133,12 @@ class MainActivity : Activity() {
                 val u = request.url
                 if (u.host == HOST) return false
                 openOutside(u)
+                return true
+            }
+
+            /** The page runs in its own process. Without this, the whole app is closed when Android ends that process. */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (view === web && !pageGone) lostPage(detail.didCrash())
                 return true
             }
 
@@ -177,9 +197,6 @@ class MainActivity : Activity() {
         }
         File(cacheDir, "photos").deleteRecursively()   // the last photo does not stay on the phone
         web.loadUrl(START)
-        if (savedInstanceState != null) intent?.removeExtra(Reminders.OPEN)   // opened again by Android: that tap was long ago
-        handleIntent(intent)
-        askFirstPermissions()
     }
 
     /** App theme and time of day can change independently. Choose readable icons for each bar. */
@@ -515,9 +532,27 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun lostPage(crashed: Boolean) {
+        pageGone = true; pageReady = false
+        Crash.note(this, (if (crashed) "the page stopped" else "Android closed the page to get memory") + (if (inForeground) ", app open" else ", in the background"))
+        try { voice.stopListening(); voice.earsStop() } catch (_: Throwable) { }
+        try { (web.parent as? ViewGroup)?.removeView(web); web.destroy() } catch (_: Throwable) { }
+        if (!inForeground || gone) return   // in the background: when the app is opened again
+        val now = System.currentTimeMillis()
+        if (now - lostAt < 8000) finish() else { lostAt = now; openPage() }   // two times at once: stop here, not again and again
+    }
+
+    /** The app is not on the screen, or the phone needs memory: the page lets go of what it can make again. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (gone || pageGone) return
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) { js("HimmaNative.onTrim&&HimmaNative.onTrim()"); try { web.clearCache(false) } catch (_: Throwable) { } }
+    }
+
     override fun onResume() {
         super.onResume()
         inForeground = true
+        if (pageGone) openPage()
         if (prefs(this).getBoolean("wake_wait", false)) wakeFiles()   // the microphone was allowed in Android's own settings
         startWake()
         js("HimmaNative.onResume(${phoneLocked()})")
@@ -552,7 +587,7 @@ class MainActivity : Activity() {
         gone = true
         voice.destroy()
         if (instance?.get() === this) instance = null
-        web.destroy()
+        if (!pageGone) web.destroy()
         super.onDestroy()
     }
 }

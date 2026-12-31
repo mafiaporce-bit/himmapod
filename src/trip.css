@@ -1,0 +1,30 @@
+/* "I want to go by myself" (trip.js): the plan in the chat, the page of the day, the card on Today, the button on Ask */
+.tpm{width:100%;max-width:100%}
+.tpc h3{margin:0;font-size:1.36rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.tpc .tpw{margin:2px 0 12px;color:var(--ink-2);font-size:1.04rem;font-weight:600}
+.tpc ol{display:grid;gap:13px;margin:0 0 14px;padding:0;list-style:none}.tpc li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:start}.tpc li .tli{--s:46px}
+.tpc li b{display:block;font-size:1.06rem;font-weight:700;line-height:1.25}.tpc li span span{display:block;color:var(--ink-2);font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.tpc q{display:block;margin-top:6px;padding:9px 12px;border-radius:14px;background:#ffd84d;color:#241a00;font-size:1.02rem;font-weight:650;line-height:1.35;quotes:none;overflow-wrap:anywhere}
+.tpc.s h3{font-size:1.24rem}.tpc.s .tpw{margin-bottom:10px}.tpc.s ol{gap:9px;margin-bottom:10px}.tpc.s li{grid-template-columns:38px minmax(0,1fr);gap:11px}.tpc.s .tli{--s:38px}.tpc.s li b{font-size:.98rem;line-height:1.15}.tpc.s li span span{font-size:.96rem;line-height:1.25}.tpc.s q{padding:7px 11px;font-size:.98rem;line-height:1.28}.tpm .msgq{margin:2px 0 8px!important;padding:0!important}
+.tpb{margin:0 0 10px;padding:9px 12px;border-radius:14px;border:1px solid #e0b13a;color:var(--ink);font-size:.98rem}
+.tpm .btn{min-height:52px;justify-content:center;font-size:1.05rem}.tpm .acts .btn{min-height:44px;font-size:.95rem}.tp2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.tp2>:only-child{grid-column:1/-1}
+/* the page */
+#trip{position:fixed;inset:0;z-index:35;display:none;overflow:auto;overscroll-behavior:contain;color:#fff;background:radial-gradient(120% 60% at 80% 0,#12407a,#0a1a3f 60%,#07112e);padding:calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+#trip.show{display:block}#trip .in{display:flex;flex-direction:column;gap:12px;max-width:600px;min-height:100%;margin:0 auto}#trip :is(h1,h2,p){margin:0;color:inherit;overflow-wrap:anywhere}
+#trip h1{font-size:1.5rem;font-weight:700;line-height:1.2;outline:0}.tph{flex:1;min-width:0}.tph p{color:#c7d8f5!important;font-size:1.02rem;font-weight:600}#trip .ftback svg{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#trip :is(button,input):focus-visible{outline:4px solid #ffd25c;outline-offset:2px}
+#trip .tpc{padding:18px 16px 6px;border-radius:26px;border:1px solid #3d5f96;background:#0b1d45}#trip .tpc li span span{color:#c7d8f5}
+.tpdots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tpdots i{height:10px;border-radius:6px;background:#3d5f96}.tpdots .d{background:#4fe0a8}.tpdots .n{background:#ffd25c}
+.tpb1{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:68px;padding:8px 14px;border-radius:24px;border:1px solid #6fb3ee;background:linear-gradient(135deg,#1d5a9e,#24407f);color:#fff;font:inherit;font-size:1.2rem;font-weight:700;line-height:1.2;text-align:center}.tpb1 span{min-width:0;overflow-wrap:anywhere}.tpb1 .tli{--s:44px;flex:none}
+.tpb1.y{min-height:76px;border-color:#ffd25c;background:#ffd25c;color:#2b1d00;font-size:1.32rem}.tpb1.g{min-height:76px;border-color:#7ff0c4;background:#8ff0c8;color:#06301f;font-size:1.32rem}.tpb1.q{min-height:54px;border-color:#4a6da6;background:#14284f;font-size:1.04rem;font-weight:600}.tpb1.em{min-height:54px;border-color:#ff8a9c;background:#b3123a;font-size:1.06rem}
+#trip .tp2{margin-top:0}
+.tpnow{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:28px;background:#eef5ff;color:#10244d;text-align:center}.tpnow b{font-size:1.6rem;font-weight:700;line-height:1.2}.tpnow p{font-size:1.14rem;line-height:1.4}#trip .paper-art{flex:none;border-radius:22%;background-color:#fff;mix-blend-mode:normal;background-blend-mode:normal}
+.tpnow.tpyel{align-items:stretch;gap:11px;background:#ffd84d;color:#241a00}.tpnow.tpyel small{font-size:1rem;font-weight:700}.tpnow.tpyel p{font-size:min(1.32rem,7vw);font-weight:700;line-height:1.32}#trip .tpnow.tpyel .tpb1{border-color:#241a00;background:#241a00;color:#ffe27a}
+.tpnow .tpo{color:#33507f;font-size:.98rem;font-weight:600}
+#trip .tpq{margin:8px 2px 2px;font-size:1.5rem;font-weight:700;line-height:1.25;text-align:center}.tpask{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tpask .tpb1{flex-direction:column;min-height:176px}
+/* Today and Ask */
+.tpday{margin-bottom:14px}.tpday .tpt{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:12px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start}.tpday .tli{--s:54px;flex:none}.tpday .tpt span{min-width:0}.tpday .tpt b{display:block;font-size:1.22rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.tpday .tpt small{color:var(--ink-2);font-size:.98rem}.tpday .btn{min-height:54px;font-size:1.1rem}
+#tpGo{position:relative;z-index:3;width:100%;margin:6px 0 0}.hm-shell #tpGo button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;padding:7px 14px;border-radius:24px;border:1px solid #ffd25c;background:#ffd25c;color:#2b1d00;text-align:start}#tpGo .tli{--s:42px;flex:none}#tpGo span{min-width:0}#tpGo small{display:block;font-size:.92rem;font-weight:600}#tpGo b{display:block;font-size:1.16rem;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+:root[data-contrast=high] #trip{background:#000}:root[data-contrast=high] #trip :is(.tpc,.tpb1:not(.y,.g,.em),.ftback){background:#000;border:2px solid #fff;color:#fff}:root[data-contrast=high] #trip :is(.tph p,.tpc li span span,.ftn){color:#fff!important}
+body.bigtext #trip .tp2,body.bigtext .tpm .tp2{grid-template-columns:1fr}
+@media(max-width:339px){#trip{padding-inline:11px}#trip .tp2{grid-template-columns:1fr}}
+@media print{#trip{display:none!important}}

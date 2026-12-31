@@ -419,13 +419,15 @@ if (InApp) (() => {
   };
   /* ---------- why Himmapod closed by itself (Android's own record; technical facts only) ---------- */
   const crashRep = () => { try { return JSON.parse(Native.crashReport()); } catch (e) { return null; } };
-  const badSince = (r) => { let seen = 0; try { seen = Native.crashSeen(); } catch (e) { } return r ? P2.arr(r.exits).filter(x => x.bad && x.at > seen) : []; };
+  /** closed for memory while nobody used it: every phone does that. No warning */
+  const calm = x => /memory/.test(x.reason) && !!x.where && x.where !== 'open';
+  const badSince = (r) => { let seen = 0; try { seen = Native.crashSeen(); } catch (e) { } return r ? P2.arr(r.exits).filter(x => x.bad && !calm(x) && x.at > seen) : []; };
   const when = (ms) => { const d = new Date(ms); return t('crWhen', { date: fmtDate(dkey(d), { abs: true }), time: fmtTime(`${pad(d.getHours())}:${pad(d.getMinutes())}`) }); };
   Act['crash-report'] = () => {
     const r = crashRep() || {}; const exits = P2.arr(r.exits).filter(x => x.bad); const notes = P2.arr(r.notes);
-    const text = [`Himmapod ${APP.version} / app ${r.app || '?'} / Android ${r.android || '?'} / ${r.device || '?'}`, ...P2.arr(r.exits).map(x => `${new Date(x.at).toISOString()} ${x.reason}${x.detail ? ': ' + x.detail : ''}`), r.java ? '--- last error ---\n' + r.java : '', ...notes.map(n => `${new Date(n.at).toISOString()} note: ${n.text}`)].filter(Boolean).join('\n');
+    const text = [`Himmapod ${APP.version} / app ${r.app || '?'} / Android ${r.android || '?'} / ${r.device || '?'}`, ...P2.arr(r.exits).map(x => `${new Date(x.at).toISOString()} ${x.reason}${x.where ? ` (${x.where}, ${x.mb || '?'} MB)` : ''}${x.detail ? ': ' + x.detail : ''}`), r.java ? '--- last error ---\n' + r.java : '', ...notes.map(n => `${new Date(n.at).toISOString()} note: ${n.text}`)].filter(Boolean).join('\n');
     UI.sheet(t('crT'), `<p class="muted">${h(t('crLead'))}</p>
-      ${exits.length ? `<ol class="mslog" style="margin-top:12px">${exits.map(x => `<li class="k-no"><span class="mi" aria-hidden="true">⚠️</span><span class="mt"><b>${h(when(x.at))} · ${h(x.reason)}</b>${x.detail ? `<span class="why" dir="ltr">${h(x.detail)}</span>` : ''}</span></li>`).join('')}</ol>` : `<div class="alert ok" style="margin-top:12px">${ICON.check}<div>${h(t('crNone'))}</div></div>`}
+      ${exits.length ? `<ol class="mslog" style="margin-top:12px">${exits.map(x => `<li class="${calm(x) ? '' : 'k-no'}"><span class="mi" aria-hidden="true">${calm(x) ? 'ℹ️' : '⚠️'}</span><span class="mt"><b>${h(when(x.at))} · ${h(x.reason)}</b>${x.where ? `<span>${h(t(x.where === 'open' ? 'crOpen' : calm(x) ? 'crCalm' : 'crBack'))}</span>` : ''}${x.detail ? `<span class="why" dir="ltr">${h(x.detail)}</span>` : ''}</span></li>`).join('')}</ol>` : `<div class="alert ok" style="margin-top:12px">${ICON.check}<div>${h(t('crNone'))}</div></div>`}
       ${r.java ? `<span class="lbl" style="margin-top:12px;display:block">${h(t('crJava'))}</span><pre class="crpre" dir="ltr">${h(r.java)}</pre>` : ''}
       ${notes.length ? `<span class="lbl" style="margin-top:12px;display:block">${h(t('crNotes'))}</span><pre class="crpre" dir="ltr">${h(notes.map(n => `${when(n.at)} ${n.text}`).join('\n'))}</pre>` : ''}`,
       [{ label: t('crClear'), onClick: () => { try { Native.crashClear(); } catch (e) { } UI.toast(t('crCleared')); } }, { label: t('crCopy'), cls: 'primary', onClick: () => { P2.copy(text); return false; } }]);

@@ -1,6 +1,7 @@
 package com.jpsums.himma
 
 import android.app.ActivityManager
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
@@ -71,6 +72,7 @@ object Crash {
             val am = c.getSystemService(ActivityManager::class.java)
             for (x in am.getHistoricalProcessExitReasons(c.packageName, 0, 5)) {
                 exits.put(JSONObject().put("at", x.timestamp).put("reason", reasonName(x.reason)).put("code", x.reason)
+                    .put("where", if (x.importance <= RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "open" else if (x.importance <= RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE) "wake" else "back").put("mb", x.rss / 1024)
                     .put("bad", x.reason in listOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR, ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE))
                     .put("detail", (x.description ?: "").take(300)))
             }

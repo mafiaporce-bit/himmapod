@@ -50,7 +50,8 @@ const Overlays = (() => {
   Object.entries(views).forEach(([name, v]) => wire(name, v));
   /** a full-screen page of a later file (fit.js, sign.js). back() = one page back inside it, true = it is still open */
   const more = [], add = (name, v) => { views[name] = v; more.unshift(name); wire(name, v); };
-  const top = () => { const n = more.find(k => views[k].open()); return n ? views[n] : null; };
+  // under: a page that opens other pages over it (trip.js). It is on top only when no other one is open
+  const top = () => { const n = more.find(k => views[k].open() && !(views[k].under && Object.keys(views).some(o => o !== k && views[o].open()))); return n ? views[n] : null; };
   // Ask and the tabs it opens share one browser step above Home, below their overlays.
   // A form on Home uses that step only until it closes. No text enters history.
   const needsStep = () => State.get()?.onboarded && !Tour.isOpen() &&

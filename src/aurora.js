@@ -77,7 +77,7 @@ void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec
   const LINES = 54, SEG = 40, DUST = 420, EAR = 15000; let g = null, tries = 0, spare = null;
   function setup() {
     const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); g = null; });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (g?.canvas === canvas) g = null; });
     const prog = (v, f, un, at) => { const p = gl.createProgram(); for (const [k, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(k); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p);
       const o = { p }; for (const x of un) o[x] = gl.getUniformLocation(p, x); for (const x of at) o['_' + x] = gl.getAttribLocation(p, x); return o; };
     let seed = 9; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); return b; };
@@ -111,7 +111,7 @@ void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec
     c.restore();
   }
   /** part: which part of the lines and the dust */
-  return function draw(target, v, part = 1) {
+  function draw(target, v, part = 1) {
     const c = target.getContext('2d'), W = target.width, light = Style.light, speak = Math.max(0, Math.min(1, v.V || 0)); if (!c) throw new Error('2D drawing unavailable');
     if (!g && tries < 3) { tries++; try { g = setup(); } catch (e) { console.warn('orb', e); g = null; } }
     if (!g) { simple(c, W, v, light, speak); return; }
@@ -129,7 +129,8 @@ void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec
     }
     if (gl.isContextLost()) { g = null; simple(c, W, v, light, speak); return; }
     c.drawImage(canvas, 0, 0, W, W); if (ear > .01) waves(c, W, v, light);
-  };
+  }
+  return Object.assign(draw, { free() { if (!g) return false; const { gl, canvas } = g; g = null; tries = 0; try { gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; } catch (e) { } return true; } });   // the memory is given back, the next picture makes it again
 })();
 
 /* The picture of Himma: the grains or the orb. cube.js puts the cube around this. */

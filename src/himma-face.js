@@ -78,7 +78,7 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=
   // Every circle on every page is drawn on this one hidden canvas and copied, so the phone keeps one set of grains.
   function setup() {
     const canvas = document.createElement('canvas'); const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return null;
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); g = null; });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (g?.canvas === canvas) g = null; });
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, x] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); return p; };
     const P = prog(VS, FS); let seed = 7; const rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
     const grains = 68000, soft = 11000, hairs = 1500, per = 24, n = grains + soft + hairs * per, D = new Float32Array(n * 14); let o = 0;
@@ -178,7 +178,9 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=
       const s = Math.max(0, Math.min(1, (v.I - .55) / .4)) * Math.min(1, v.D ?? 1); if (s > .01) { const e = .24 * Math.sin(v.T * .42), z = W / 2 * .94 * (v.S ?? 1), q = 1 / (1 - .2 * .28); c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0)); c.scale(z * q * Math.cos(e), z * q); c.globalAlpha = s * .96; c.drawImage(base, -Look.SIZE - Math.sin(e) * .2, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2); c.restore(); } }
     c.drawImage(canvas, 0, 0, W, W); extras(c, W, v);
   }
-  return Object.assign(draw, { ear: earShape });   // aurora.js makes its ear of light from the same shape
+  /** the memory of the grains is given back. The next picture makes them again */
+  const free = () => { if (!g) return false; const { gl, canvas } = g; g = null; tries = 0; try { gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; } catch (e) { } return true; };
+  return Object.assign(draw, { ear: earShape, free });   // aurora.js makes its ear of light from the same shape
 })();
 
 /* The mood of the agent follows what Himma does, and every change is soft.

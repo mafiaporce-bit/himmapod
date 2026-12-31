@@ -117,10 +117,10 @@ const Way = {
     if (gone.size) { st.reminders = st.reminders.filter(r => !gone.has(r.id)); gone.forEach(wipe); hit = true; } return hit;
   },
   /** after the visit: one question, once, for three days */
-  pending() { return State.get().reminders.find(r => { const w = r.way; if (!w || !r.once || w.told) return false; const n = this.left(w.on || r.date, w.at), v = this.visit(w); return n < -90 && n > -4 * 1440 && !(v && (v.status === 'skipped' || !v.active)); }) || null; },
+  pending() { return State.get().reminders.find(r => { const w = r.way; if (!w || !r.once || w.told || r.run) return false; const n = this.left(w.on || r.date, w.at), v = this.visit(w); return n < -90 && n > -4 * 1440 && !(v && (v.status === 'skipped' || !v.active)); }) || null; },
   visit(w) { const x = w.visit && State.get().reminders.find(r => r.id === w.visit); return x ? this.at(x) : null; },
   /** the visit that is near: from three hours before until half an hour after. Not after the visit or this reminder was ticked. */
-  due() { const n = r => this.left(r.way.on || r.date, r.way.at); return State.get().reminders.filter(r => { const w = r.way; if (!w || !r.once || r.active === false && !w.off) return false; const v = this.at(r), x = this.visit(w); return !v.status && !(x && (x.status || !x.active)) && this.left(w.on || r.date, w.at) > -30 && this.left(v.date, v.time) < 120; }).sort((a, b) => n(a) - n(b))[0] || null; },
+  due() { const n = r => this.left(r.way.on || r.date, r.way.at); return State.get().reminders.filter(r => { const w = r.way; if (!w || !r.once || r.run || r.active === false && !w.off) return false; const v = this.at(r), x = this.visit(w); return !v.status && !(x && (x.status || !x.active)) && this.left(w.on || r.date, w.at) > -30 && this.left(v.date, v.time) < 120; }).sort((a, b) => n(a) - n(b))[0] || null; },
   askHTML() { const r = this.pending(); return r ? `<section class="gtpan gttop waytop" aria-label="${h(t('wyBack'))}"><img src="${LOGO_FULL}" alt=""><div><p class="gtq" dir="auto">${h(t('wyAsk', { place: r.way.place }))}</p><div class="gtyn"><button class="yes" data-act="way-told" data-id="${h(r.id)}" data-v="yes">${h(t('yes'))}</button><button data-act="way-told" data-id="${h(r.id)}" data-v="no">${h(t('wyNo'))}</button></div><div class="gtyn one"><button data-act="way-told" data-id="${h(r.id)}" data-v="">${h(t('wyNl'))}</button></div></div></section>` : ''; },
 };
 Act['way-go'] = el => { let w; try { w = JSON.parse(el.dataset.w); } catch (e) { } Speech.stop(); Way.go(w); };

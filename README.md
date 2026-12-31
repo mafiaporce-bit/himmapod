@@ -99,6 +99,11 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.6.0
+
+- **I want to go by myself.** Say "I want to go to the clinic by myself tomorrow at 10". Himma makes a plan that fits the person (deaf, blind, autistic, hard to speak, wheelchair…), shows it and waits for a yes. One hour before she reminds. On the day: "I'm going now" (parking, the way, or picture steps), "I'm here" (a yellow card for the staff in English and Arabic, and the helper of this person), "I'm done" ("Did you do it by yourself?"). She writes to the family only after a yes. It works without the AI, and only this phone knows the number of trips.
+- **Less memory (Android app).** The app gives memory back when it is not on the screen. When Android ends the page, the app opens it again and does not close. "If Himmapod closed by itself" now says if the app was open, and warns only then.
+
 ## What is new in version 5.5.1
 - **One word is enough.** "Sign language", "offers", "camera", "reminder", "voice", "my medicine": Himma opens it, without "open" or "can you". When she waits for an answer, one word is the answer.
 - **"I am hungry", "I need the toilet":** she asks "Shall I call someone, or show it to a person near you?" The yellow sign says it in Arabic and English.

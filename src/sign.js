@@ -237,6 +237,8 @@ const Sign = {
     };
     this.loading = limit(all2(), 150).finally(() => { this.loading = null; Object.values(urls).forEach(u => URL.revokeObjectURL(u)); }); return this.loading;
   },
+  /** the hand finder needs a lot of memory: it goes when the page is closed and the app is left */
+  free() { if (!this.H || this.isOpen() || this.loading) return false; const H = this.H; this.H = this.out = null; try { H.close(); } catch (e) { } return true; },
   loop(r, v) {
     let bad = 0, lumaAt = 0, luma = null; const c = document.createElement('canvas'); c.width = 16; c.height = 12; const g = c.getContext('2d', { willReadFrequently: true });
     const next = ms => { this.timer = setTimeout(step, ms); }; const step = async () => {
