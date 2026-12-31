@@ -15,6 +15,7 @@
 //   AI_DAILY_PER_IP       optional; AI requests per connection per day (default 150). With HimmaPOD codes (lib/codes.mjs) it counts only
 //                         older apps, place searches and sorting a post; the tasks of newer apps are counted for each phone or code
 //   AI_DAILY_LIMIT        optional; AI requests per day in total (off unless set; also set a spending limit on the key)
+//   SEE_DAILY_PER_IP      optional; photos of "Himma sees" for one internet connection per day (40), SEE_DAILY_LIMIT for everybody together (600)
 //   ALLOWED_ORIGIN        optional; your site's address, e.g. https://himma.netlify.app
 //                         (several allowed, comma-separated; the Android app is https://appassets.androidplatform.net)
 //   GOOGLE_MAPS_API_KEY   optional; enables Google Places accessibility data (PoD parking, entrance, toilet).
@@ -471,8 +472,9 @@ export default async (req) => {
   const job = body.job; body = hideDeep(body);   // no phone number goes to the AI, also not from an older app
   const task = String(body.task || ''); if (!TASKS.has(task)) return json(400, { ok: false, error: 'Unknown task' }, c);
   // a newer app: tasks are counted for this phone or its code. Everything else, and older apps: requests per connection, as before.
-  const me = await who(req), tasks = (me.kind === 'guest' || me.kind === 'code') && task !== 'places' && task !== 'share_post'; let undo = null;
+  const me = await who(req), tasks = (me.kind === 'guest' || me.kind === 'code') && task !== 'places' && task !== 'share_post' && task !== 'see'; let undo = null;
   { const over = await daily(req, 'ai', tasks ? 0 : num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
+  if (task === 'see' && apiKey) { const over = await daily(req, 'see', num('SEE_DAILY_PER_IP', 40), num('SEE_DAILY_LIMIT', 600), c); if (over) return over; }   // looking has its own number: a blind person needs it more often than 10 times a day
   if (tasks && apiKey) { const r = await countTask(req, me, { task, mode: body.mode, job }, c); if (r.over) return r.over; undo = r.undo; }
   const ctx = body.context && typeof body.context === 'object' ? body.context : {};
   // spoken words (newer apps): only true counts, and at most 2 short other guesses

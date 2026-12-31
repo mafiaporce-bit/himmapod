@@ -122,7 +122,7 @@ const Sees = {
     try {
       const r = await Agent.call({ task: 'see', mode, ...(question ? { question } : {}), context: { lang: L() }, image: { media_type: 'image/jpeg', data: this.photo } }, 45000); if (run !== Fit.run) return;
       buzz([40, 60, 40]); this.tell(P2.str(r.say, 3000) || t('fsFail'), mode === 'read');
-    } catch (e) { if (run !== Fit.run) return; this.tell(t(e.limit ? 'fsLimit' : 'fsFail')); }
+    } catch (e) { if (run !== Fit.run) return; this.tell(t(e.limit || e.status === 429 ? 'fsLimit' : 'fsFail')); }
   },
   async fresh() { const run = Fit.run; this.photo = this.say = ''; this.ask = false; Speech.stop(); buzz(20); await this.camera(run); if (run === Fit.run && !this.stream) this.look('look'); },
   hear() { if (Mic.active) { Mic.listen(); return; } Speech.stop(); const put = x => { const i = $('#fsQ'); if (i) i.value = x; }; this.sink = put; Mic.listen(x => { put(x); Live.sink = null; this.send(); }, () => { Live.sink = null; }); Live.sink = Mic.active ? put : null; $('[data-act=fs1-mic]')?.classList.toggle('on', Mic.active); },
