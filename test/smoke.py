@@ -25,6 +25,7 @@ try:
         p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         assert p.locator("[data-act=hr-eng]").count() == 4, "5.4: the language and My English come first"; shot(p, "02-language"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         p.fill("#obU", "Mariam"); shot(p, "02-name"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
+        assert p.locator("#obNeeds .ppt").count() == 12, "5.5: what fits you"; shot(p, "02-fits"); p.click("[data-act=ob-skip2]"); p.wait_for_timeout(200)
         shot(p, "03-look"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         p.click("[data-act=ob-big]"); p.wait_for_timeout(150); shot(p, "04-turn-on"); p.click("[data-act=ob-next]"); p.wait_for_timeout(200)
         p.click(".obback"); p.wait_for_timeout(300); assert p.get_attribute("[data-act=ob-big]", "aria-checked") == "true", "Back keeps the choice"

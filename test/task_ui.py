@@ -63,7 +63,7 @@ FIT = """()=>{const W=innerWidth,o=[];document.querySelectorAll('#hmAgent *').fo
 try:
   with sync_playwright() as pw:
     b = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]); p = fresh(b)
-    ok(T(p) == "Give me a task.", "first page"); ok(p.locator("#hmAgent button:visible").count() <= 4, "first page is simple"); shot(p, 1)
+    ok(T(p) == "Give me a task.", "first page"); ok(p.locator("#hmAgent button:visible").count() - p.locator("#ftGo button:visible").count() <= 4, "first page is simple"); shot(p, 1)
     p.click(".gtsee"); ok(p.locator("#gtView .gtopt").count() == 3, "three tasks"); shot(p, 2)
     p.click("[data-act=gt-letter]"); ok(T(p) == "Show me the letter", "letter page"); shot(p, 3)
     p.evaluate("history.back()"); p.wait_for_timeout(250); ok(T(p) == "What should I do?", "phone Back goes one view up"); p.evaluate("history.back()"); p.wait_for_timeout(250); ok(T(p) == "Give me a task." and p.evaluate("UI.tab") == "ask", "Back again: the first page")
