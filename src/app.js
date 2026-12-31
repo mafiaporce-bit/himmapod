@@ -376,7 +376,7 @@ const Mic = {
   open: null, late: 0,
   opened() { clearTimeout(this.late); if (!this.active || this.open !== false) return; this.open = true; Cue.play('listen'); Himma.paintVoice?.(); window.Hands?.paint(); },
   /** called right after the microphone was asked for. An old app never says "open": there it counts at once. */
-  opening() { this.open = false; clearTimeout(this.late); const old = window.HimmaAndroid && typeof HimmaAndroid.listenMore !== 'function'; if (old) this.opened(); else this.late = setTimeout(() => this.opened(), 2000); },
+  opening() { this.open = false; clearTimeout(this.late); const old = window.HimmaAndroid && typeof HimmaAndroid.listenMore !== 'function'; if (old) this.opened(); else { this.late = setTimeout(() => this.opened(), 2000); window.Hands?.paint(); } },
   rec: null, active: false, again: false,   // again = nobody spoke: "Tap to talk again"
   ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   listen(onText, onEnd) {
