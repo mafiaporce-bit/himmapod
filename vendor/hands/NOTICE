@@ -1,0 +1,4 @@
+MediaPipe Hands for JavaScript: npm package @mediapipe/hands 0.4.1675469240, unchanged files.
+Copyright 2019-2023 The MediaPipe Authors. Licensed under the Apache License, Version 2.0 (see LICENSE).
+Himmapod uses it only on the device: the camera picture is not saved and not sent. src/sign.js loads these files from Himmapod itself.
+Left out: hand_landmark_full.tflite (not used) and the empty hands_solution_simd_wasm_bin.data.
