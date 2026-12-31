@@ -17334,7 +17334,7 @@ const Does = (() => {
     { id: 'parking-map', g: 'find', name: 'Parking map', say: 'Open the parking map', re: /\b(?:parking map|map of (?:the )?parking|shared map)\b/, run: act('cmap-open') },
     { id: 'parking', g: 'find', name: 'Find parking', say: 'Find parking near me', ask: true, ai: false },
     { id: 'card-guide', g: 'find', name: 'Steps for the PoD card', say: 'How do I get a PoD card?', ask: true, ai: false },
-    { id: 'letter', g: 'find', name: 'Read a letter', say: 'Read a letter for me', ask: true, ai: false },
+    { id: 'letter', g: 'find', name: 'Read a letter', say: 'Read a letter for me', ask: true, ai: false, re: /\b(?:read|scan|explain|check) (?:a |the |my |this )?(?:new )?(?:letter|document)\b/, run: act('read-letter') },
     { id: 'letters', g: 'find', name: 'Saved letters', say: 'Show my saved letters', re: /\b(?:saved (?:letters|documents)|(?:my )?letters|(?:my )?documents)\b/, no: /\bread\b/, run: sub('services', 'letters') },
     { id: 'task', g: 'find', name: 'Give me a task', say: 'Give me a task', ask: true, ai: false },
     // help
@@ -20121,7 +20121,7 @@ const Short = {
   LIST: [
     [/^(?:(?:my |the )?(?:medicines?|meds|medications?|pills?|tablets?))$/, 'What medicines do I take?'],
     [/^(?:(?:(?:a|add|add a|set|set a|make a|create a) )?reminder|remind me)$/, 'Open a new reminder'], [/^(?:my )?reminders$/, 'Show the week plan'],
-    [/^(?:(?:my |the )?(?:plan|schedule|day))$/, 'What is my plan today?'], [/^(?:(?:the )?time|clock)$/, 'What time is it?'],
+    [/^(?:(?:my |the )?(?:plan|schedule|day)|(?:my )?todays (?:plan|schedule)|(?:my |the )?plan for today)$/, 'What is my plan today?'], [/^(?:(?:the )?time|clock)$/, 'What time is it?'],
     [/^(?:(?:(?:a|new|send|send a|write|write a) )?(?:message|text|sms)|(?:text|message) (?:someone|somebody))$/, 'Write a message'],
     [/^(?:(?:the |your |her )?voice|(?:change|another|other|choose|pick)(?: the| your| her| a| another)? voice)$/, 'Open the voice settings'],
     [/^(?:calm|calm down|relax)$/, 'Help me calm down'], [/^(?:(?:a |my |the |read |read a |scan |scan a )?letter)$/, 'Read my letter'],

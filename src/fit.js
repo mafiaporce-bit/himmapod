@@ -248,7 +248,7 @@ const Short = {
   LIST: [
     [/^(?:(?:my |the )?(?:medicines?|meds|medications?|pills?|tablets?))$/, 'What medicines do I take?'],
     [/^(?:(?:(?:a|add|add a|set|set a|make a|create a) )?reminder|remind me)$/, 'Open a new reminder'], [/^(?:my )?reminders$/, 'Show the week plan'],
-    [/^(?:(?:my |the )?(?:plan|schedule|day))$/, 'What is my plan today?'], [/^(?:(?:the )?time|clock)$/, 'What time is it?'],
+    [/^(?:(?:my |the )?(?:plan|schedule|day)|(?:my )?todays (?:plan|schedule)|(?:my |the )?plan for today)$/, 'What is my plan today?'], [/^(?:(?:the )?time|clock)$/, 'What time is it?'],
     [/^(?:(?:(?:a|new|send|send a|write|write a) )?(?:message|text|sms)|(?:text|message) (?:someone|somebody))$/, 'Write a message'],
     [/^(?:(?:the |your |her )?voice|(?:change|another|other|choose|pick)(?: the| your| her| a| another)? voice)$/, 'Open the voice settings'],
     [/^(?:calm|calm down|relax)$/, 'Help me calm down'], [/^(?:(?:a |my |the |read |read a |scan |scan a )?letter)$/, 'Read my letter'],

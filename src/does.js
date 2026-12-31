@@ -130,7 +130,7 @@ const Does = (() => {
     { id: 'parking-map', g: 'find', name: 'Parking map', say: 'Open the parking map', re: /\b(?:parking map|map of (?:the )?parking|shared map)\b/, run: act('cmap-open') },
     { id: 'parking', g: 'find', name: 'Find parking', say: 'Find parking near me', ask: true, ai: false },
     { id: 'card-guide', g: 'find', name: 'Steps for the PoD card', say: 'How do I get a PoD card?', ask: true, ai: false },
-    { id: 'letter', g: 'find', name: 'Read a letter', say: 'Read a letter for me', ask: true, ai: false },
+    { id: 'letter', g: 'find', name: 'Read a letter', say: 'Read a letter for me', ask: true, ai: false, re: /\b(?:read|scan|explain|check) (?:a |the |my |this )?(?:new )?(?:letter|document)\b/, run: act('read-letter') },
     { id: 'letters', g: 'find', name: 'Saved letters', say: 'Show my saved letters', re: /\b(?:saved (?:letters|documents)|(?:my )?letters|(?:my )?documents)\b/, no: /\bread\b/, run: sub('services', 'letters') },
     { id: 'task', g: 'find', name: 'Give me a task', say: 'Give me a task', ask: true, ai: false },
     // help
