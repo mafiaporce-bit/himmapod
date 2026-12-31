@@ -54,8 +54,8 @@ const Start = {
     return this.page(k, `${this.star()}${this.h1('obReady')}<p class="obsub">${h(t('obReadyS'))}</p>`, `<p class="obq" id="obQ">${h(t('obFirst'))}</p>${this.btn('ob-task', 'obTask', true)}${this.btn('ob-around', 'obAround')}`);
   },
   render() {
-    const k = Onboard.step, r = $('#obRoot'), a = document.activeElement, act = a && r.contains(a) ? a.dataset.act : '';
-    r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]`, r)?.focus({ preventScroll: true });
+    const k = Onboard.step, r = $('#obRoot'), a = document.activeElement, act = a && r.contains(a) ? a.dataset.act : '', val = act === 'ob-who' ? a.dataset.v : '';
+    r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]${val ? `[data-v=${val}]` : ''}`, r)?.focus({ preventScroll: true });
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
     if (k === 'fit') $$('#obNeeds .ppt', r).forEach(b => b.addEventListener('click', () => { const n = b.dataset.n, on = !Onboard.d.needs.has(n); on ? Onboard.d.needs.add(n) : Onboard.d.needs.delete(n); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); buzz(20); }));

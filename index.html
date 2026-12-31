@@ -4026,7 +4026,7 @@ body.hm-chat #chat .fe .feq{margin:10px 0 4px;font-size:1.5rem;font-weight:640;l
 #sign .in{display:flex;flex-direction:column;gap:13px;width:100%;min-height:100%;height:max-content}
 #sign .in>*{flex:none;margin-block:0}
 #sign h2{margin:4px 2px 0;font-size:1.12rem}
-#sign .sghead h1{flex:1;font-size:min(1.26rem,5.1vw,1.6em);line-height:1.2}.sghead .iconbtn{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--line)}
+#sign .sghead h1{flex:1;min-width:0;overflow-wrap:normal;font-size:min(1.26rem,4.7vw,1.6em);line-height:1.2}.sghead .iconbtn{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--line)}
 #sign .sgsos{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 13px;border:0;border-radius:24px;background:#b3223c;color:#fff;font:inherit;font-size:.92rem;font-weight:650;flex:none}#sign .sgsos svg{width:20px;height:20px}
 /* the camera */
 #sign .in>.sgcam{position:relative;flex:1 1 300px;min-height:230px;max-height:62vh;border-radius:26px;overflow:hidden;background:#050d24;box-shadow:0 0 0 3px var(--line)}.sgcam.do{box-shadow:0 0 0 4px var(--sgy)!important}.sgcam.ok{box-shadow:0 0 0 4px var(--sgg)!important}
@@ -4759,6 +4759,11 @@ const Wait = {
   open() { return this.more() && Date.now() - this.heard < this.need(this.text) - 150; },
 };
 const Mic = {
+  /** open = the phone or the browser has said that it really hears now. Only then "Listening…", the ear and the soft sound (Cue in himma.js) */
+  open: null, late: 0,
+  opened() { clearTimeout(this.late); if (!this.active || this.open !== false) return; this.open = true; Cue.play('listen'); Himma.paintVoice?.(); window.Hands?.paint(); },
+  /** called right after the microphone was asked for. An old app never says "open": there it counts at once. */
+  opening() { this.open = false; clearTimeout(this.late); const old = window.HimmaAndroid && typeof HimmaAndroid.listenMore !== 'function'; if (old) this.opened(); else { this.late = setTimeout(() => this.opened(), 2000); window.Hands?.paint(); } },
   rec: null, active: false, again: false,   // again = nobody spoke: "Tap to talk again"
   ok() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   listen(onText, onEnd) {
@@ -4794,12 +4799,13 @@ const Mic = {
       x.maxAlternatives = 5;     // up to 5 guesses: Heard.pick chooses (hear.js)
       x.interimResults = true;   // the words show while the person talks (Live in himma.js)
       x.continuous = long;
+      x.onstart = () => { if (this.rec === x) this.opened(); };
       // Reuse browser speech events. No second microphone stream is opened.
       x.onspeechstart = () => { if (this.active && this.rec === x) { Wait.voice(true); HimmaFace.level?.(1, true); } };
       x.onspeechend = () => { if (this.rec === x) { Wait.voice(false); HimmaFace.level?.(0, false); } };
       x.onresult = e => {
         if (this.rec !== x) return;
-        const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return;
+        const all = Array.from(e.results), text = all.map(y => y[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim(); if (!text) return; this.opened();
         words = join(said, text); Heard.web(all, said, words); Wait.words(words); Live.words(words);
         if (all.every(y => y.isFinal) && Wait.now(words)) send();
       };
@@ -4834,17 +4840,20 @@ const Mic = {
 /* ONE place that says what Himma is doing right now. Only one thing at a time: while she listens for words her voice is off,
    and while she speaks no words are heard. The picture (ear, cube, star), the labels and the checks all ask here. */
 const Turn = {
+  /** her turn is over: this long it is quiet, then the microphone opens. A tap never waits. */
+  GAP: 1000,
   /** 'listening' | 'speaking' | 'thinking' | 'ready' */
   now() {
     const H = window.Hands;
-    if (Mic.active) return 'listening';
+    if (Mic.active) return Mic.open === false ? 'ready' : 'listening';
     if (Speech.voicing) return 'speaking';
+    if (H?.gap) return 'ready';
     return Agent.busy || H?.thinking || H?.on || Speech.speaking || Speech.reply || UI.tab === 'ask' && Task.busy() ? 'thinking' : 'ready';
   },
   /** the microphone opens for words: her voice ends first */
   ear() { if (Speech.speaking || Speech.voicing) Speech.stop(); },
   /** a voice begins: the microphone closes first, and a longer talk ends (the voice was asked for by a tap, or is a reminder) */
-  voice() { if (!Mic.active) return; if (window.Hands?.on) window.Hands.park(); else { Talk.end(); Mic.listen(); } },
+  voice() { if (window.Hands?.gap) { window.Hands.park(); return; } if (!Mic.active) return; if (window.Hands?.on) window.Hands.park(); else { Talk.end(); Mic.listen(); } },
 };
 /* leaving the app or the browser page closes the microphone at once */
 document.addEventListener('visibilitychange', () => { if (document.hidden && Mic.active && !window.HimmaAndroid) Mic.listen(); });
@@ -10580,7 +10589,7 @@ Object.assign(STR.ml, { rTrip: 'നിങ്ങൾ സേവ് ചെയ്ത 
    • merge3() / adopt(): two tabs of Himmapod on one device keep both changes.
    • backupOK(): a backup file is checked completely before it replaces the plan.
    • Undo: only what the agent changed goes back; what the family did later stays. */
-Object.assign(STR.en, { sfAgain: 'Your plan changed in the meantime, so I did nothing yet. Please look again.', sfKept: 'I kept {list}, because you changed it later.', aNoTime: 'I do not know the time, so I did not add it. What time?', rdTime: 'The letter gives no time. What time?', rdSure: 'Is this time right?', sfNoPhone: 'Everyone can see this name. Please take out the phone number.', sfNeedPhone: 'Please enter a phone number.', sfLong: '{what}: {n} letters too long. Please make it shorter, so nothing gets lost.', sfQrCut: 'Not everything fits in the code. Cut short: {list}. Make it shorter, or show the card itself.', sfMiss: 'Not marked as done', sfNoMedAdd: 'I never add medicine. Please add it yourself: My plan, then Add reminder.', sfYear: 'The letter does not say the year. Please check the date.', sfDay: '{date}: {n} planned.', sfDayNone: '{date}: nothing is planned.', sfPlanOf: 'Plan: {date}', sfExOld: 'The text of the letter has changed. Tap Explain again.', sfFs: 'Also delete Family Support', sfFsS: 'Its children, notes, goals and routines are kept separately on this device.', sfFsFail: 'Family Support could not be deleted. Nothing was deleted. Please try again.', sfAiOff: 'The AI is switched off, so this task stopped. Nothing more was sent.', sfPhoto: 'A phone number printed on a photo or PDF goes with it. To hide it, paste the text instead.', sfBackup: 'This backup is damaged. Your plan was not changed.', sfOld: 'Your plan changed in the meantime. Please ask me again.' });
+Object.assign(STR.en, { sfAgain: 'Your plan changed in the meantime, so I did nothing yet. Please look again.', sfKept: 'I kept {list}, because you changed it later.', aNoTime: 'I do not know the time, so I did not add it. What time?', rdTime: 'The letter gives no time. What time?', rdSure: 'Is this time right?', sfNoPhone: 'Everyone can see this name. Please take out the phone number.', sfNeedPhone: 'Please enter a phone number.', sfLong: '{what}: {n} letters too long. Please make it shorter, so nothing gets lost.', sfQrCut: 'Not everything fits in the code. Cut short: {list}. Make it shorter, or show the card itself.', sfMiss: 'Not marked as done', sfNoMedAdd: 'I never add medicine. Please add it yourself: My plan, then Add reminder.', sfYear: 'The letter does not say the year. Please check the date.', sfDay: '{date}: {n} planned.', sfDayNone: '{date}: nothing is planned.', sfPlanOf: 'Plan: {date}', sfExOld: 'The text of the letter has changed. Tap Explain again.', sfFs: 'Also delete Learn and play', sfFsS: 'Its children, notes, goals and routines are kept separately on this device.', sfFsFail: 'Learn and play could not be deleted. Nothing was deleted. Please try again.', sfAiOff: 'The AI is switched off, so this task stopped. Nothing more was sent.', sfPhoto: 'A phone number printed on a photo or PDF goes with it. To hide it, paste the text instead.', sfBackup: 'This backup is damaged. Your plan was not changed.', sfOld: 'Your plan changed in the meantime. Please ask me again.' });
 Object.assign(STR.ar, { sfNoPhone: 'يستطيع الجميع رؤية هذا الاسم. يرجى حذف رقم الهاتف.', sfNeedPhone: 'يرجى إدخال رقم هاتف.', sfLong: '{what}: النص أطول من المسموح بـ {n} حرفاً. يرجى اختصاره حتى لا يضيع شيء.', sfQrCut: 'لا يتسع الرمز لكل شيء. تم اختصار: {list}. اختصر النص، أو أظهر البطاقة نفسها.', sfMiss: 'لم يُعلَّم كمنجز', sfNoMedAdd: 'لا أضيف الأدوية أبداً. يرجى إضافتها بنفسك: خطتي، ثم إضافة تذكير.', sfYear: 'لا تذكر الرسالة السنة. يرجى التحقق من التاريخ.', sfDay: '{date}: عدد المواعيد {n}.', sfDayNone: '{date}: لا يوجد شيء مخطط.', sfPlanOf: 'الخطة: {date}', sfExOld: 'تغيّر نص الرسالة. اضغط على الشرح مرة أخرى.', sfFs: 'احذف دعم العائلة أيضاً', sfFsS: 'الأطفال والملاحظات والأهداف والروتين فيه محفوظة بشكل منفصل على هذا الجهاز.', sfFsFail: 'تعذر حذف دعم العائلة. لم يُحذف أي شيء. يرجى المحاولة مرة أخرى.', sfAiOff: 'الذكاء الاصطناعي متوقف، لذلك توقفت هذه المهمة. لم يُرسل أي شيء آخر.', sfPhoto: 'رقم الهاتف المطبوع على صورة أو ملف PDF يُرسل معها. لإخفائه، الصق النص بدلاً من ذلك.', sfBackup: 'ملف النسخة الاحتياطية تالف. لم تتغير خطتك.', sfOld: 'تغيّرت خطتك في هذه الأثناء. يرجى أن تطلب مني مرة أخرى.' });
 Object.assign(STR.tl, { sfNoPhone: 'Makikita ng lahat ang pangalang ito. Pakialis ang numero ng telepono.', sfNeedPhone: 'Pakilagay ang numero ng telepono.', sfLong: '{what}: sobra ng {n} letra. Pakiiklian para walang mawala.', sfQrCut: 'Hindi kasya ang lahat sa code. Naputol: {list}. Iklian ito, o ipakita mismo ang card.', sfMiss: 'Hindi pa minarkahang tapos', sfNoMedAdd: 'Hindi ako kailanman nagdadagdag ng gamot. Ikaw ang magdagdag: Plano ko, tapos Magdagdag ng paalala.', sfYear: 'Walang taon sa sulat. Pakitingnan ang petsa.', sfDay: '{date}: {n} ang nakaplano.', sfDayNone: '{date}: walang nakaplano.', sfPlanOf: 'Plano: {date}', sfExOld: 'Nagbago ang teksto ng sulat. Pindutin ulit ang paliwanag.', sfFs: 'Burahin din ang Family Support', sfFsS: 'Hiwalay na nakatago sa device na ito ang mga bata, tala, layunin at routine nito.', sfFsFail: 'Hindi mabura ang Family Support. Walang nabura. Pakisubukan ulit.', sfAiOff: 'Naka-off ang AI, kaya huminto ang gawaing ito. Wala nang ipinadala pa.', sfPhoto: 'Kasamang ipinapadala ang numero ng telepono na nakasulat sa larawan o PDF. Para itago ito, i-paste ang teksto.', sfBackup: 'Sira ang backup na ito. Hindi nabago ang plano mo.', sfOld: 'Nagbago na ang plano mo. Pakitanong ulit sa akin.' });
 Object.assign(STR.hi, { sfNoPhone: 'यह नाम सबको दिखता है। कृपया फ़ोन नंबर हटा दें।', sfNeedPhone: 'कृपया फ़ोन नंबर लिखें।', sfLong: '{what}: {n} अक्षर ज़्यादा हैं। कृपया छोटा करें, ताकि कुछ छूटे नहीं।', sfQrCut: 'कोड में सब कुछ नहीं आ सकता। छोटा किया गया: {list}। इसे छोटा करें, या कार्ड ही दिखाएँ।', sfMiss: 'पूरा हुआ चिह्नित नहीं है', sfNoMedAdd: 'मैं दवा कभी नहीं जोड़ता। कृपया खुद जोड़ें: मेरी योजना, फिर रिमाइंडर जोड़ें।', sfYear: 'पत्र में साल नहीं लिखा है। कृपया तारीख़ जाँचें।', sfDay: '{date}: {n} तय हैं।', sfDayNone: '{date}: कुछ तय नहीं है।', sfPlanOf: 'योजना: {date}', sfExOld: 'पत्र का पाठ बदल गया है। समझाने का बटन फिर दबाएँ।', sfFs: 'Family Support भी मिटाएँ', sfFsS: 'इसके बच्चे, नोट, लक्ष्य और दिनचर्या इस डिवाइस पर अलग रखे जाते हैं।', sfFsFail: 'Family Support नहीं मिट सका। कुछ भी नहीं मिटाया गया। कृपया फिर कोशिश करें।', sfAiOff: 'AI बंद है, इसलिए यह काम रुक गया। आगे कुछ नहीं भेजा गया।', sfPhoto: 'फ़ोटो या PDF पर छपा फ़ोन नंबर उसके साथ जाता है। छिपाने के लिए पाठ पेस्ट करें।', sfBackup: 'यह बैकअप ख़राब है। आपकी योजना नहीं बदली।', sfOld: 'इस बीच आपकी योजना बदल गई। कृपया मुझसे फिर पूछें।' });
@@ -11463,7 +11472,7 @@ const _clearMsg = Act['chat-clear']; Act['chat-clear'] = function () { Msg.cur =
    ("Hey Himma" → listen → answer out loud → listen again) and the wake-word settings. */
 Object.assign(STR.en, {
   hfAgain: "Sorry, I didn't catch that. Please say it again.", hfBye: 'Okay. Say "Hey Himma" when you need me.', hfDraft: 'I wrote a message for you. It is on the screen.',
-  hfChoices: 'You can say: {list}.', hfOr: 'or', hfListening: 'Listening… tap to stop', hfSpeaking: 'Speaking… tap to stop', hfThinking: 'Working on it…', hfNoAgent: 'I am in basic mode, so I can only do simple things.',
+  hfChoices: 'You can say: {list}.', hfOr: 'or', hfListening: 'Listening… tap to stop', hfSpeaking: 'Speaking… tap to stop', hfPause: 'One moment… tap to stop', hfThinking: 'Working on it…', hfNoAgent: 'I am in basic mode, so I can only do simple things.',
   wakeTitle: 'Voice wake-up', wakeSub: 'Say "Hey Himma" to start, even with the screen off', wakeOn: 'Listen for "Hey Himma"', wakeOnSub: 'Runs on this phone only. Nothing is recorded or sent.',
   crT: 'If Himmapod closed by itself', crToast: 'Himmapod closed unexpectedly last time.', crSee: 'See why', crNone: 'Himmapod has not closed by itself recently.', crLead: 'This shows why Android closed Himmapod. It has only technical facts (no plan, no names, nothing you said) and stays on this phone. Copy it and send it to the developer if you want help.', crCopy: 'Copy the report', crClear: 'Clear', crCleared: 'Cleared.', crJava: 'Last error inside the app', crNotes: 'Notes', crWhen: '{date} {time}',
   wsOff: 'Off', wsReady: 'Listening for "Hey Himma"', wsStarting: 'Starting…', wsNone: 'Needs a one-time download (about 40 MB).', wsDownloading: 'Downloading the listener… {p}%', wsUnpacking: 'Getting the listener ready…', wsFailed: 'The download failed. Check the internet and try again.',
@@ -11582,8 +11591,7 @@ if (InApp) (() => {
       Speech.speaking = false; Speech.paint(); Hands.paint();
       if (cb) cb(); else if (!Hands.on) Native.endConversation();
     };
-    // in a talk the microphone opens next: her voice has really ended a moment after the phone says so
-    if (Hands.on) setTimeout(end, 140); else end();
+    end();   // in a talk the microphone opens one second later (Hands.listen)
   };
   HimmaNative.onSpeakError = id => {
     if (!utterance || utterance.id !== id) return;
@@ -11611,13 +11619,13 @@ if (InApp) (() => {
   // The phone closes its microphone after a short silence. Open it again without a sound while there is time.
   const reopen = () => { Mic._s = Mic._w; Mic._o = Date.now(); setTimeout(() => { if (!Mic.active || !Wait.more()) return; try { if (typeof Native.listenMore === 'function') Native.listenMore(Heard.ear()); else Native.listen(Heard.ear()); } catch (e) { HimmaNative.onListenEnd('unavailable'); } }, 120); };
   const micDone = () => { Mic.active = false; Wait.stop(); const t2 = Mic._t, e2 = Mic._e; Mic._t = Mic._e = null; Hands.paint(); return [t2, e2]; };
-  HimmaNative.onListening = () => { };   // the page plays its own soft sound (Cue in himma.js)
+  HimmaNative.onListening = () => Mic.opened();   // the phone hears now: the page plays its own soft sound (Cue in himma.js)
   HimmaNative.onMicLevel = level => {
     if (Mic.active && Number.isInteger(level)) Wait.sound(level);   // the voice itself, also when the words come late
     if (!Hands.on || !Mic.active || Lock.on || document.hidden || UI.tab !== 'ask') return;
     if (Number.isInteger(level) && level >= 0 && level <= 10) HimmaFace.level?.(level / 10);
   };
-  HimmaNative.onPartial = (text) => { if (!Mic.active || !String(text || '').trim()) return; Mic._w = [Mic._s, String(text).trim()].filter(Boolean).join(' '); Wait.words(Mic._w); Live.words(Mic._w); };
+  HimmaNative.onPartial = (text) => { if (!Mic.active || !String(text || '').trim()) return; Mic.opened(); Mic._w = [Mic._s, String(text).trim()].filter(Boolean).join(' '); Wait.words(Mic._w); Live.words(Mic._w); };
   Mic.take = () => { const text = Mic._w; if (!Mic.active || !(text || Live.kept)) return; try { Native.stopListening(); } catch (e) { } if (text) { const [f] = micDone(); if (f) f(text); } else { micDone(); if (Hands.on) Hands.stop(); Live.give(); } };
   HimmaNative.onOffline = () => { if (Mic.active) { Live.note = t('lwPhone'); Live.draw(); } };   // the phone itself writes the words now
   /** others = a JSON list of the phone's other guesses (new apps). An old app sends only the text. */
@@ -11654,16 +11662,24 @@ if (InApp) (() => {
   const here = () => UI.tab === 'ask' && !UI.sheetOpen && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
   const inFront = () => { try { return typeof Native.inFront !== 'function' || !!Native.inFront(); } catch (e) { return true; } };
   const Hands = {
-    on: false, turn: 0, misses: 0, bar: null, soft: 0, check: 0, goOn: 0, cut: false, partAt: 0,
+    on: false, gap: 0, quietAt: 0, turn: 0, misses: 0, bar: null, soft: 0, check: 0, goOn: 0, cut: false, partAt: 0,
+    /** no waiting microphone any more: a tap, a stop, another page, or the person has answered in another way */
+    calm() { clearTimeout(this.gap); this.gap = 0; this.quietAt = 0; },
+    /** a tap on her in that second: she listens at once */
+    now() { this.calm(); this.listen(); },
     start() {
-      if (this.on) return; this.on = true; this.turn++; this.misses = 0; this.goOn = 0; this.cut = false; this.false_ = Math.min(this.false_, 1); Wait.call = false; Flow.warm();   // a new talk: the phone may listen for a voice over hers again, more carefully
+      if (this.on) return; this.calm(); this.on = true; this.turn++; this.misses = 0; this.goOn = 0; this.cut = false; this.false_ = Math.min(this.false_, 1); Wait.call = false; Flow.warm();   // a new talk: the phone may listen for a voice over hers again, more carefully
       if (UI.sheetOpen) UI.closeSheet();
       if (UI.tab !== 'ask') UI.go('ask');
       this.paint(); this.listen();
     },
     /** after: she listens again after her own answer. Then the page must still be the talk, and in front. */
     listen(after) {
-      if (!this.on || Mic.active) return;
+      if (!this.on || Mic.active) return; clearTimeout(this.gap); this.gap = 0;
+      // she has just finished: one second of quiet first. A stop, a tap or a new talk in that second cancels it.
+      const left = this.quietAt ? this.quietAt + Turn.GAP - Date.now() : 0, turn = this.turn;
+      if (left > 0) { this.gap = setTimeout(() => { this.calm(); if (this.on && turn === this.turn && !Speech.speaking && !this.thinking) this.listen(after); }, left); this.paint(); return; }
+      this.quietAt = 0;
       if (after && (!here() || !inFront())) { this.stop(); return; }   // a sheet, another page or another app came in between: no microphone there
       Mic.listen(text => this.heard(text), why => {
         if (!this.on) return;
@@ -11671,9 +11687,9 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly, reply) { const f = () => { if (this.on && then) then(); }; if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
+    say(text, then, phoneOnly, reply) { const turn = this.turn, f = () => { if (!this.on || turn !== this.turn) return; if (!this.cut) this.quietAt = Date.now() - (Quiet.on ? 500 : 0); if (then) then(); }; this.calm(); if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
     async heard(text, fromTap) {
-      if (!this.on) return; this.misses = 0; Wait.call = true; clearTimeout(this.check); this.soft = 0; const over = this.cut; this.cut = false; this.goOn = 0;
+      if (!this.on) return; this.calm(); this.misses = 0; Wait.call = true; clearTimeout(this.check); this.soft = 0; const over = this.cut; this.cut = false; this.goOn = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
       const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
@@ -11687,7 +11703,7 @@ if (InApp) (() => {
       if (turn !== this.turn) return;   // stopped, and a new talk began while this answer was still on its way: it is on the screen, she does not say it over the person
       this.thinking = false; this.paint();
       if (!this.on) return;
-      if (response && response.again) { Speech.himma(response.say, () => { if (this.on) this.listen(true); }, response.again.role ? response.again : undefined); return; }   // "say it again": the same answer once more, also when her voice is off
+      if (response && response.again) { Speech.himma(response.say, () => { if (this.on) { this.quietAt = Date.now(); this.listen(true); } }, response.again.role ? response.again : undefined); return; }   // "say it again": the same answer once more, also when her voice is off
       // A local navigation question stays off the chat record and uses only the phone voice.
       if (response && response.himma) {
         // a task is running: she says so, and listens again when she has a question or is done (Task.tell)
@@ -11717,7 +11733,7 @@ if (InApp) (() => {
         her own echo): she goes on from the sentence where she stopped. A tap, "stop" or "wait" is never soft. */
     cutIn(soft) {
       Nav.cancel(); if (!this.on || !Speech.speaking) return; if (Msg.pending) { this.stop(); return; }
-      clearTimeout(this.check); this.cut = true; this.soft = 0; Speech.stop(); this.paint();
+      this.calm(); clearTimeout(this.check); this.cut = true; this.soft = 0; Speech.stop(); this.paint();
       setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60);
       if (soft === true) { const at = this.soft = Date.now(); this.check = setTimeout(() => this.unsure(at), this.SURE); }
     },
@@ -11733,9 +11749,9 @@ if (InApp) (() => {
       if (!Speech.again()) this.listen();
     },
     /** another voice begins while she listens (a reminder that is due, a tap on "Listen"): the microphone closes and the talk ends. That voice goes on. */
-    park(end) { if (!this.on) return; this.on = this.thinking = false; Wait.call = false; clearTimeout(this.check); this.soft = 0; Flow.off(); if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } this.paint(); if (end && !Speech.speaking) Native.endConversation(); },
+    park(end) { if (!this.on) return; this.calm(); this.on = this.thinking = false; Wait.call = false; clearTimeout(this.check); this.soft = 0; Flow.off(); if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } this.paint(); if (end && !Speech.speaking) Native.endConversation(); },
     /** her voice was switched off in the middle: she is quiet, and the talk goes on with listening */
-    hush() { if (Msg.pending) { this.stop(); return; } Flow.off(); Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
+    hush() { if (Msg.pending) { this.stop(); return; } this.calm(); Flow.off(); Speech.stop(); this.paint(); setTimeout(() => { if (this.on && !Mic.active && !Speech.speaking && !this.thinking) this.listen(); }, 60); },
     /** "stop", "wait" or "cancel" while she talks. Only those words, heard on the phone itself. */
     ears() {
       const want = this.on && Speech.speaking && !Mic.active && !Lock.on; if (want === !!this.open) return;
@@ -11749,7 +11765,7 @@ if (InApp) (() => {
     /** a new part of her answer begins: the phone learns again how loud she is (new apps) */
     part() { this.partAt = Date.now(); try { if (this.open && this.any && typeof Native.earsPart === 'function') Native.earsPart(); } catch (e) { } },
     stop() {
-      const was = this.on; this.on = false; this.thinking = false; Wait.call = false; clearTimeout(this.check); this.soft = 0; this.cut = false; Flow.off();
+      const was = this.on; this.calm(); this.on = false; this.thinking = false; Wait.call = false; clearTimeout(this.check); this.soft = 0; this.cut = false; Flow.off();
       if (Msg.pending) { const s = Msg.pending.sms; Msg.pending = null; Msg.cur = null; if (s) { Msg.post({ text: t('mgCancel') }); UI.renderAsk(); } }   // stopped before the phone was asked to send
       if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); }
       if (Speech.speaking || Speech.reply) Speech.stop();
@@ -11767,7 +11783,7 @@ if (InApp) (() => {
       }
       this.ears();
       const show = this.on; this.bar.hidden = !show;
-      if (show) { const key = Speech.speaking ? 'hfSpeaking' : Mic.active ? 'hfListening' : 'hfThinking'; this.bar.className = Mic.active ? 'live' : ''; this.bar.innerHTML = `${Mic.active ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
+      if (show) { const ear = Mic.active && Mic.open !== false, key = Speech.speaking ? 'hfSpeaking' : ear ? 'hfListening' : Mic.active || this.gap ? 'hfPause' : 'hfThinking'; this.bar.className = ear ? 'live' : ''; this.bar.innerHTML = `${ear ? ICON.mic : Speech.speaking ? ICON.speak : '<span class="spin"></span>'}<span>${h(t(key))}</span>`; }
       ['#micBtn', '#bigMic'].forEach(s => { const el = $(s); if (el) el.classList.toggle('on', this.on); });
     },
   };
@@ -12172,11 +12188,13 @@ const Talk = (() => {
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
   const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
-  function end() { on = auto = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
-  /** listen again, a moment after she has finished */
-  function again(ms = 380) {
-    if (!on || app) return; clearTimeout(timer);
+  let gap = false;   // she has just finished: the second before the microphone opens
+  function end() { on = auto = gap = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
+  /** listen again, one second after she has finished (sooner after a tap or "stop") */
+  function again(ms = Turn.GAP) {
+    if (!on || app) return; clearTimeout(timer); gap = ms >= Turn.GAP;
     timer = setTimeout(() => {
+      gap = false;
       if (!on || Speech.speaking || Mic.active) return;
       if (Agent.busy) return;                                   // the answer comes later and is spoken then
       if (!here() || !keep() || $('#askInput').value.trim()) { end(); return; }
@@ -12272,7 +12290,7 @@ const Talk = (() => {
     card.insertAdjacentHTML('beforeend', `<div class="switch"><div class="t"><b>${h(t('tkT'))}</b><span class="sub">${h(t('tkS'))}</span></div><button class="toggle ${v ? 'on' : ''}" role="switch" aria-checked="${v}" data-act="tog-keep" aria-label="${h(t('tkT'))}"></button></div>`);
   }; }
   Act['tog-keep'] = el => { const S = State.get().settings; S.keepTalking = !keep(); if (!S.keepTalking) end(); State.save(); el.classList.toggle('on', S.keepTalking); el.setAttribute('aria-checked', S.keepTalking); };
-  return { heard, missed, again, end, stops, mic, mine, waits, hush, get on() { return on; }, get listeningOver() { return !!over; } };
+  return { heard, missed, again, end, stops, mic, mine, waits, hush, get on() { return on; }, get gap() { return on && gap; }, get listeningOver() { return !!over; } };
 })();
 
 
@@ -14202,7 +14220,7 @@ return {
     en: { hi: 'Hello! So happy to see you!', how: 'I’m great, thank you for asking!', morning: 'Good morning, sunshine!', noon: 'Good afternoon! Lovely to see you!', evening: 'Good evening! Lovely to see you!', what: 'What shall we do today?',
       night: 'Good night! Sleep well. I’ll be right here tomorrow.', thanks: 'You’re very welcome! I love helping you.', bye: 'Bye for now! Come back any time.', who: 'I’m Himma, your happy little helper! I’m an AI agent for People of Determination and their families.', real: 'I’m an AI, not a person. But I really like helping you!',
       age: 'I’m very new! I was born in 2026, so I learn something every day.', maker: 'JPSums made me here in the UAE, with a lot of love.', can: 'Lots of things! I can plan your day, read a letter, find parking, look for benefits and write a message.', love: 'Aww, thank you! You just made my star shine brighter!',
-      good: 'Yay, that makes me happy!', bored: 'Let’s do something fun! We can plan a trip, or play a game in Family Support.', here: 'Yes, I’m here, and I’m listening!', sorry: 'No problem at all! We can always try again.', sing: 'La la la! I sing better as a star than as a singer!', party: 'Thank you! I wish you and your family a wonderful time!',
+      good: 'Yay, that makes me happy!', bored: 'Let’s do something fun! We can plan a trip, or play a learning game.', here: 'Yes, I’m here, and I’m listening!', sorry: 'No problem at all! We can always try again.', sing: 'La la la! I sing better as a star than as a singer!', party: 'Thank you! I wish you and your family a wonderful time!',
       sad: 'I’m sorry you feel this way. I’m here with you. It can help to talk to someone you trust. I can help you write to them.', care: 'I’m glad you told me. You matter, and you don’t have to be alone with this. Please go to someone you trust now, or call them. If you are in danger, use the emergency card.',
       time: 'It’s {x}.', date: 'Today is {x}.', none: 'That one needs my AI, and it is off right now. But I can still show your day, read a letter or write a message!',
       jokes: ['Why did the star go to school? To get brighter!', 'What do you call a camel with no humps? Humphrey!', 'Why was the phone wearing glasses? It lost its contacts!'], ask: ['What is my plan today?', 'Tell me a joke'] },
@@ -14990,7 +15008,7 @@ const Cue = {
   }
 };
 {
-  const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) Cue.play('listen'); else if (was && !this.active) Cue.play('stop'); return r; };
+  const listen = Mic.listen; Mic.listen = function () { const was = this.active, r = listen.apply(this, arguments); if (!was && this.active) this.opening(); else if (was && !this.active) Cue.play('stop'); return r; };
   // Every tap on the heart or the microphone answers at once, also when it only stops her voice or she is still thinking.
   const tap = Act.mic; Act.mic = function (el) { const n = Cue.n, was = Mic.active, r = tap.apply(this, arguments); if (el && Cue.n === n) Cue.play(was && !Mic.active ? 'stop' : 'tap'); return r; };
 }
@@ -16774,8 +16792,8 @@ const Start = {
     return this.page(k, `${this.star()}${this.h1('obReady')}<p class="obsub">${h(t('obReadyS'))}</p>`, `<p class="obq" id="obQ">${h(t('obFirst'))}</p>${this.btn('ob-task', 'obTask', true)}${this.btn('ob-around', 'obAround')}`);
   },
   render() {
-    const k = Onboard.step, r = $('#obRoot'), a = document.activeElement, act = a && r.contains(a) ? a.dataset.act : '';
-    r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]`, r)?.focus({ preventScroll: true });
+    const k = Onboard.step, r = $('#obRoot'), a = document.activeElement, act = a && r.contains(a) ? a.dataset.act : '', val = act === 'ob-who' ? a.dataset.v : '';
+    r.innerHTML = this.html(k); r.dataset.page = k; if (act && act !== 'ob-next') $(`[data-act=${act}]${val ? `[data-v=${val}]` : ''}`, r)?.focus({ preventScroll: true });
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
     if (k === 'fit') $$('#obNeeds .ppt', r).forEach(b => b.addEventListener('click', () => { const n = b.dataset.n, on = !Onboard.d.needs.has(n); on ? Onboard.d.needs.add(n) : Onboard.d.needs.delete(n); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); buzz(20); }));
@@ -16962,7 +16980,7 @@ const Flow = (() => {
       const said = this.said, full = eq(text), left = said && full.startsWith(said) ? full.slice(said.length).trim() : full, me = this;
       clearTimeout(this.timer); this.on = false; this.said = '';
       if (Mic.active) this.cut = true;
-      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) { Natural.keep = said ? me.voice : ''; return nice.call(Speech, left, done, false, reply); } if (done) done(); else Talk.again(120); };
+      const go = () => { if (me.cut) { me.cut = false; Said.kept = { left, done, reply, lost: me.lost }; me.lost = []; if (done) done(); else if (!window.Hands?.on) Talk.again(120); return; } if (left) { Natural.keep = said ? me.voice : ''; return nice.call(Speech, left, done, false, reply); } if (done) done(); else Talk.again(); };
       if (this.busy) { this.end = go; if (reply) { Speech.reply = reply; Chat.paintSpeech(); } } else go();
     },
     off() { clearTimeout(this.timer); clearInterval(this.look); this.id++; this.on = this.busy = this.cut = false; this.said = ''; this.q = []; this.lost = []; this.end = null; },
@@ -18871,8 +18889,9 @@ Does.add({ id: 'feelings', g: 'help', name: 'Kind help for feelings (scared, sad
 /* ================= turns.js ================= */
 /* Himmapod: the small rules of a talk that sit above everything else (loaded last).
    AskTap = one tap on "Ask" in the bottom bar and she listens at once (settings.askListen, on at first). A tap again stops it.
-            Never by itself: only a real tap of a finger. Not on a locked phone, over a sheet, the tour or the first start, and not into a
-            question that has its own flow (a task, a yes or no, a message): there the tap does what it always did.
+            Never by itself: only a real tap of a finger. Not on a locked phone, over a sheet, the tour or the first start.
+            An old question is open: she asks it once more in short, then listens. Something new puts it aside; only a clear yes does it.
+            She still works: "One moment", the answer, then she listens.
    Again  = "say it again", "slower please", "faster", "normal speed", "louder": her last answer once more, on the phone itself.
             Slower stays slower (settings.voiceRate) until "normal speed".
    Who is doing what (listening, thinking, speaking) is decided in ONE place: Turn in app.js. Going on after a false alarm: Hands.unsure
@@ -18883,33 +18902,98 @@ Object.assign(STR.en, {
 });
 
 /* ===================== a tap on Ask ===================== */
+Object.assign(STR.en, { akStill: 'Do you still want to {x}?', akOld: 'I still have a question.', akSend: 'send the message to {who}' });
 const AskTap = {
   no: false,   // the microphone was refused: the tap only opens the page, with no message every time
+  n: 0,        // one tap, one plan: a later tap, a word or another page makes the earlier one old
+  old: '',     // the open question she has just asked again: 'chat', 'msg' or 'himma'
   on() { return State.get()?.settings.askListen !== false; },
   /** something is open that the bar does not belong to */
   over() { return !State.get()?.onboarded || document.hidden || !!window.Lock?.on || UI.sheetOpen || Tour.isOpen() || !!Intro.el || $('#onboard').classList.contains('show') || $('#ecard').classList.contains('show') || FS.isOpen() || Board.isOpen() || Park.isOpen() || (typeof CMap !== 'undefined' && CMap.isOpen()) || MyCard.isOpen() || HelpCard.isOpen(); },
-  /** a question with its own flow is open, or she works: the tap does what it always did */
+  /** a question with its own flow is open, or she works (hear.js asks this too) */
   own() { return Agent.busy || Task.busy() || !!Task.step || !!Himma.pending || !!Chat.waiting() || !!Msg.live() || !!Msg.pending || !!Soon.cur || !!Calm.live(); },
+  /** she works right now */
+  busy() { return Agent.busy || Task.busy() || !!window.Hands?.thinking; },
+  /** a call or an SMS is about to go: the tap is not for that */
+  going() { return !!Soon.cur || !!Msg.pending; },
   can() { try { return InApp ? typeof Native.micAllowed !== 'function' || !!Native.micAllowed() : Mic.ok(); } catch (e) { return false; } },
-  free() { return this.on() && !this.no && !this.over() && !this.own() && !Mic.active && this.can(); },
+  free() { return this.on() && !this.no && !this.over() && !this.busy() && !this.going() && !Mic.active && this.can(); },
   /** the page is open now: listen, like a tap on her */
   listen() {
-    const go = () => { const el = $('#bigMic'); if (!el || UI.tab !== 'ask' || Mic.active || window.Hands?.on || this.over() || this.own()) return; Act.mic(el); };
+    const go = () => { const el = $('#bigMic'); if (!el || UI.tab !== 'ask' || Mic.active || window.Hands?.on || this.over() || this.busy() || this.going()) return; const was = this.old; Act.mic(el); this.old = was; };
     if (InApp || !navigator.permissions?.query) { go(); return; }
     navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'denied') this.no = true; else go(); }, go);   // refused before: only the page
   },
-  tap(e) {
-    if (!e.isTrusted || !this.on() || this.over()) return;
-    if (UI.tab === 'ask' && !this.own()) {
-      const H = window.Hands, stay = () => { e.stopImmediatePropagation(); e.preventDefault(); };
-      if (Mic.active) { stay(); if (H?.on) H.stop(); else { Talk.end(); Mic.listen(); Himma.paintVoice(); } Cue.play('stop'); return; }   // she listens: the tap stops it
-      if (Speech.speaking && !document.body.classList.contains('hm-front')) {   // she is speaking an answer: quiet, and listen
-        stay(); if (H?.on) { H.cutIn(); return; } Talk.end(); Speech.stop(); if (!this.no && this.can()) this.listen(); return;
-      }
+  /** the old question that waits for an answer: { kind, text, m } or null. Asked again in short words. It does nothing without a clear yes. */
+  question() {
+    const calm = Calm.live(); if (calm) return { kind: 'calm', text: Msg.speech(calm), m: calm };
+    const last = State.get().chat.slice().reverse().find(x => x.role === 'bot') || null;
+    if (Msg.live()) { const p = Msg.cur.step === 'review' && Msg.contact(); return { kind: 'msg', text: p && L() === 'en' ? t('akStill', { x: t('akSend', { who: Msg.who(p) }) }) : last ? Msg.speech(last) : '', m: last }; }
+    const w = Chat.waiting();
+    if (w) { const q = w.q.text, call = L() === 'en' && w.q.a?.type === 'call' && /^(call .+?)[?.!]*$/i.exec(q); return { kind: 'chat', text: call ? t('akStill', { x: 'c' + call[1].slice(1) }) : [L() === 'en' ? t('akOld') : '', w.q.plain ? q : `${t('msAskT')} ${q}`].filter(Boolean).join(' '), m: w.m }; }
+    const h1 = Himma.pending?.prompt; return h1 ? { kind: 'himma', text: h1.question || h1.title, m: null } : null;
+  },
+  /** when her voice has ended by itself: one second, then f. Stopped in the middle: nothing. */
+  after(my, f) {
+    const at = Date.now(); let run = -1, quiet = 0; clearInterval(this.look);
+    this.look = setInterval(() => {
+      if (my !== this.n || UI.tab !== 'ask' || this.over() || Mic.active) { clearInterval(this.look); return; }
+      if (Speech.speaking) { run = Speech.run; quiet = 0; return; }
+      if (run < 0 && Date.now() - at < (Speech.reply ? 7000 : 700)) return;   // the voice is still on its way
+      if (run >= 0 && Speech.run > run + 1) { clearInterval(this.look); return; }
+      if (!quiet) { if (run >= 0 && Speech.run !== run) { clearInterval(this.look); return; } quiet = Date.now(); }
+      if (Date.now() - quiet >= Turn.GAP) { clearInterval(this.look); f(); }
+    }, 50);
+  },
+  ask(q) {
+    if (UI.tab !== 'ask' || this.over()) return; const my = ++this.n, H = window.Hands; if (H?.on) H.stop(); else { Talk.end(); if (Speech.speaking || Speech.reply) Speech.stop(); }
+    if (q.kind !== 'himma') { Himma.leave(); UI.renderAsk(); } const go = () => { if (!this.no && this.can()) this.listen(); };
+    this.old = q.kind; if (Quiet.on || !q.text) { setTimeout(() => { if (my === this.n) go(); }, 300); return; }
+    Speech.himma(q.text, () => { }, q.m || undefined); this.after(my, go);
+  },
+  /** she still works: "One moment", then the answer, then she listens */
+  wait() {
+    const my = ++this.n, H = window.Hands, last = () => State.get().chat.slice().reverse().find(x => x.role === 'bot'), was = last(), t0 = Date.now(); let free = 0; UI.toast(t('flWait'));
+    if (Agent.busy && UI.tab === 'ask' && Himma.front && !Task.step) { Himma.leave(); UI.renderAsk(); }   // the talk is on the screen, so the answer is too
+    if (!Quiet.on && !Speech.speaking && !Mic.active) { if (Flow.on) Flow.small(Flow.id, 'flWait'); else Speech.himma(t('flWait'), () => { }); }
+    if (H?.on) return;   // a talk in the app goes on by itself: the answer, one second, the microphone
+    clearInterval(this.hold); this.hold = setInterval(() => {
+      if (my !== this.n || UI.tab !== 'ask' || this.over() || Mic.active || H?.on || Date.now() - t0 > 120000) { clearInterval(this.hold); return; }
+      if (this.busy()) { free = 0; return; } if (!free) { free = Date.now(); return; } if (Date.now() - free < 450) return;
+      clearInterval(this.hold); const m = last(), go = () => { if (!this.no && this.can()) this.listen(); };
+      if (!Speech.speaking && !Speech.reply && m && m !== was && !Quiet.on) Chat.say(m, false);   // nobody has said it yet
+      if (Quiet.on) go(); else this.after(my, go);
+    }, 100);
+  },
+  /** the person says something else than an answer: the old question is put aside, and nothing of it is done */
+  aside(text) {
+    const old = this.old; this.old = ''; if (!old || window.Lock?.on || Chat.isEmergency(text) || Lost.heard(text)) return;
+    const said = Msg.yes(text) || Msg.no(text) || Msg.stop(text) || Msg.is(text, 'msYes') || Msg.is(text, 'msNo');
+    if (old === 'chat') { const w = Chat.waiting(); if (!w || said) return; w.m.asks.forEach(x => { if (!x.done) x.done = 'aside'; }); State.save(); }
+    else if (old === 'himma') { if (Himma.pending && !HimmaActions.reply(text)) Himma.leave(); }
+    else if (old === 'msg') {
+      const c = Msg.live(), l = State.get().chat.slice().reverse().find(x => x.role === 'bot'); if (!c || said || !['review', 'wa', 'offer', 'nonum', 'sok'].includes(c.step)) return;   // the other steps wait for free words
+      if (P2.arr(l?.choices).some(x => Msg.norm(x) === Msg.norm(text)) || Msg.AGAIN.test(Msg.norm(text)) || Msg.phone(text) || /^(?:no[, ]+)?(?:change it to|say|write) |whats ?app|\bsms\b|text message/i.test(text)) return;
+      Msg.cur = null;
     }
-    if (this.free()) setTimeout(() => this.listen(), 0);   // after the page has opened
+  },
+  tap(e) {
+    if (!e.isTrusted) return; if (Cue.on()) buzz(25);   // felt at once, on every page
+    if (!this.on() || this.over() || this.going()) return;
+    const H = window.Hands, here = UI.tab === 'ask', stay = () => { e.stopImmediatePropagation(); e.preventDefault(); };
+    if (here && Mic.active) { stay(); this.n++; if (H?.on) H.stop(); else { Talk.end(); Mic.listen(); Himma.paintVoice(); } Cue.play('stop'); return; }   // she listens: the tap stops it
+    if (here && (H?.gap || Talk.gap)) { stay(); this.n++; if (H?.gap) H.now(); else Talk.again(0); return; }   // she is about to listen: at once
+    if (this.busy()) { if (here) { stay(); this.wait(); } else setTimeout(() => this.wait(), 0); return; }
+    if (here && Speech.speaking && !document.body.classList.contains('hm-front')) {   // she is speaking an answer: quiet, and listen
+      stay(); this.n++; if (H?.on) { H.cutIn(); return; } Talk.end(); Speech.stop(); if (!this.no && this.can()) this.listen(); return;
+    }
+    const q = this.question(); if (q) { if (here) stay(); setTimeout(() => this.ask(q), 0); return; }
+    this.n++; if (this.free()) setTimeout(() => this.listen(), 0);   // after the page has opened
   },
 };
+{ const send = Act.send; Act.send = function () { const text = $('#askInput')?.value.trim(); if (text) { AskTap.n++; AskTap.aside(text); } return send.apply(this, arguments); }; }
+/* a tap on her or on the microphone in the second after her answer: at once */
+{ const mic = Act.mic; Act.mic = function (el) { AskTap.n++; AskTap.old = ''; if (el && window.Hands?.gap) { Cue.play('tap'); window.Hands.now(); return; } if (el && Talk.gap) { Cue.play('tap'); Talk.again(0); return; } return mic.apply(this, arguments); }; }
 document.addEventListener('click', e => { if (e.target.closest?.('.tab[data-tab=ask]')) AskTap.tap(e); }, true);
 /* refused once: no message at every tap on Ask */
 { const v = window.voiceNotice; if (typeof v === 'function') window.voiceNotice = function (kind) { if (kind === 'denied' || kind === 'unsupported') AskTap.no = true; return v.apply(this, arguments); }; }
@@ -19079,7 +19163,7 @@ const Heard = {
   /* ---- what we know ---- */
   KNOWN: ['Himma', 'Himmapod', 'Hey Himma', 'Sakina', 'Salik', 'Zayed Authority', 'Zayed Higher Organization', 'PoD card', 'People of Determination', 'Al Wahda Mall',
     'TAMM', 'DubaiNow', 'Darb', 'Mawaqif', 'Nol card', 'Emirates ID', 'Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah', 'Al Ain',
-    'Today', 'Community', 'Ask', 'Services', 'Family', 'Benefits', 'Offers', 'Places', 'Parking', 'Talk board', 'Family Support', 'Emergency card', 'Settings', 'Give me a task', 'My plan', 'Reminder', 'Try again', 'Fix words'],
+    'Today', 'Community', 'Ask', 'Services', 'Family', 'Benefits', 'Offers', 'Places', 'Parking', 'Talk board', 'Family Support', 'Learn and play', 'My help', 'Himma sees', 'Himma listens', 'Himma guides me', 'Sign language', 'Emergency card', 'Settings', 'Give me a task', 'My plan', 'Reminder', 'Try again', 'Fix words'],
   /** the public list for the phone's ears: fixed words, the names of pages, official places. At most 150 short ones. NEVER anything of the family. */
   words() {
     const out = [], add = x => { const s = String(x || '').replace(/[^\p{L}\p{M}\p{N}' &-]+/gu, ' ').replace(/\s+/g, ' ').trim(); if (s.length > 1 && s.length <= 40 && !out.some(y => y.toLowerCase() === s.toLowerCase())) out.push(s); };
@@ -19776,9 +19860,9 @@ Object.assign(STR.en, {
   ft_sees: 'Himma sees', ft_sees_s: 'Says what is there, reads text', ft_listens: 'Himma listens', ft_listens_s: 'Shows what people say', ft_sign: 'Sign language', ft_sign_s: 'She learns your signs. Early version', ft_speaks: 'Himma speaks for me', ft_speaks_s: 'Tap a picture, she says it',
   ft_guides: 'Himma guides me', ft_guides_s: 'One picture, one step', ft_calm: 'Himma calms me', ft_calm_s: 'Breathe and feel better', ft_goout: 'Himma helps me go out', ft_goout_s: 'Parking near the place',
   // sees
-  fsLook: 'Look', fsAgain: 'Look again', fsRead: 'Read text', fsAsk: 'Ask', fsWait: 'I am looking…', fsReady: 'Point the phone. Then tap Look.', fsNote: 'I can be wrong. Never use me to cross a road.', fsPhoto: 'Take a photo',
-  fsFirstT: 'I can look for you', fsFirst: 'Your photo goes to the AI. Then I can tell you what is there. I do not keep it. Please do not take photos of medicine, bank cards or passwords. I can be wrong. Never use me to cross a road.', fsOk: 'OK, start',
-  fsNoNet: 'I need the internet to see.', fsOff: 'The AI is not ready right now. Please try again later.', fsFail: 'I could not see it. Please try again.', fsNoAi: 'I can only see for you when the AI may help. You can allow it in Settings.', fsAskQ: 'Ask about this photo', fsAskPh: 'What do you want to know?', fsFirstLook: 'First tap Look.', fsLimit: 'That is all for today. Tomorrow I can look again.', fsHear: 'Say it. I am listening.',
+  fsLook: 'Look', fsAgain: 'Look again', fsRead: 'Read text', fsAsk: 'Ask', fsWait: 'I am looking…', fsReady: 'Point the phone. Then tap Look.', fsReady2: 'Tap the button to take a photo.', fsNote: 'I can be wrong. Never use me to cross a road.', fsPhoto: 'Take a photo',
+  fsFirstT: 'I can look for you', fsFirst: 'Your photo goes to the AI. My voice service may read the answer. I do not keep the photo. Please do not take photos of medicine, bank cards or passwords. I can be wrong. Never use me to cross a road.', fsOk: 'OK, start',
+  fsNoNet: 'I need the internet to see.', fsOff: 'The AI is not ready right now. Please try again later.', fsFail: 'I could not see it. Please try again.', fsNoAi: 'I can only see for you when the AI may help. You can allow it in Settings.', fsAskQ: 'Ask about this photo', fsAskPh: 'What do you want to know?', fsFirstLook: 'First tap Look.', fsLimit: 'That is all for today. Tomorrow I can look again.', fsHear: 'Say it. I am listening.', fsBusy: 'I am busy. Please try again in a minute.',
   // listens
   flOn: 'Listening', flOff: 'Not listening', flStart: 'Listen', flPause: 'Pause', flEmpty: 'What people say comes here in big letters.', flType: 'Type here…', flSay: 'Say it for me', flQ1: 'Say it again, please', flQ2: 'I cannot hear. I read.', flQ3: 'Please speak slowly', flQ4: 'Thank you', flYou: 'You said', flClear: 'Clear', flNone: 'This browser cannot listen. Please use Chrome, or the Himma app.', flMic: 'Please allow the microphone. Then tap Listen.', flNote: 'I can hear wrong. The speech service of your phone writes the words. I do not keep them.', flEn: 'English', flAr: 'Arabic', flLang: 'They speak',
   // guides
@@ -19814,18 +19898,21 @@ const Fit = {
   close() { if (!this.el) return; this.leave(); this.el.classList.remove('show'); this.el.innerHTML = ''; document.body.classList.remove('board-open'); Speech.stop(); this.awake(false); },
   /** everything that runs in a view ends here */
   leave() { this.run++; Sees.stop(); Cap.stop(); },
-  go(view) { this.leave(); Speech.stop(); this.view = view; this.paint(); this.el.scrollTop = 0; this.awake(['sees', 'listens', 'steps'].includes(view)); if (view === 'sees') Sees.start(); if (view === 'listens' && Cap.ok()) Cap.start(); },
+  go(view) { this.leave(); Speech.stop(); this.view = view; this.paint(); $('h1', this.el)?.focus({ preventScroll: true }); this.el.scrollTop = 0; this.awake(['sees', 'listens', 'steps'].includes(view)); if (view === 'sees') Sees.start(); if (view === 'listens' && Cap.ok()) Cap.start(); },
   /** one page back. false = close it */
   back() { if (this.view === 'help' || this.view === this.from && this.view !== 'steps') return false; if (this.view === 'steps' && Guide1.rest) { Guide1.rest = false; this.paint(); return true; } this.go({ steps: 'guides', make: 'guides' }[this.view] || 'help'); return true; },
   start(k) { const a = this.ALL[k]; if (!a) return; if (a.act) { this.close(); setTimeout(() => Act[a.act]?.({ dataset: {} }), 60); } else if (k === 'calm') { this.close(); this.calm(); } else this.open(k); },
   /** calm help for the person: the same as saying "I am scared" */
   calm() { UI.go('ask'); setTimeout(() => Chat.ask('Help me calm down'), 120); },
-  lock: null, async awake(on) { try { if (on && navigator.wakeLock && !this.lock) this.lock = await navigator.wakeLock.request('screen'); else if (!on && this.lock) { const l = this.lock; this.lock = null; await l.release(); } } catch (e) { this.lock = null; } },
+  lock: null, want: false,
+  /** the screen stays on while it is needed. The phone lets go of it when the app is not in front */
+  async awake(on) { this.want = on; try { if (on && navigator.wakeLock && (!this.lock || this.lock.released)) { const l = await navigator.wakeLock.request('screen'); if (this.want) this.lock = l; else await l.release(); } else if (!on && this.lock) { const l = this.lock; this.lock = null; await l.release(); } } catch (e) { this.lock = null; } },
   svg(d) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; },
   I: { cam: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>', say: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', back: '<path d="M14.500 5.500 8 12l6.500 6.500"/>', pause: '<path d="M9 6v12M15 6v12"/>', text: '<path d="M4 6h16M4 11h16M4 16h9"/>' },
   head(title, tool = '') { return `<div class="fth"><button type="button" class="ftback" data-act="ft-back" aria-label="${h(t('ezBack'))}">${this.svg(this.I.back)}</button><h1 tabindex="-1">${h(title)}</h1>${tool}</div>`; },
   btn(act, label, icon, cls = '', attr = '') { return `<button type="button" class="ftb ${cls}" data-act="${act}" ${attr}>${icon ? this.svg(this.I[icon]) : ''}<span>${h(label)}</span></button>`; },
-  paint() { if (!this.isOpen()) return; const v = this.view; this.el.dataset.v = v; this.el.setAttribute('aria-label', v === 'help' ? t('ftHelp') : v === 'steps' ? Guide1.name() : v === 'make' ? t('fgMake') : t('ft_' + v)); this.el.innerHTML = `<div class="in">${v === 'help' ? this.help() : v === 'sees' ? Sees.html() : v === 'listens' ? Cap.html() : v === 'steps' ? Guide1.html() : v === 'make' ? Guide1.make() : Guide1.list()}</div>`; },
+  /** the same button keeps the focus, so a screen reader does not jump away */
+  paint() { if (!this.isOpen()) return; const v = this.view, a = document.activeElement, act = this.el.contains(a) ? a.dataset.act || a.id || 'x' : '', id = a?.dataset?.id; this.el.dataset.v = v; this.el.setAttribute('aria-label', v === 'help' ? t('ftHelp') : v === 'steps' ? Guide1.name() : v === 'make' ? t('fgMake') : t('ft_' + v)); this.el.innerHTML = `<div class="in">${v === 'help' ? this.help() : v === 'sees' ? Sees.html() : v === 'listens' ? Cap.html() : v === 'steps' ? Guide1.html() : v === 'make' ? Guide1.make() : Guide1.list()}</div>`; if (act) (this.el.querySelector(`[data-act="${act}"]${id ? `[data-id="${CSS.escape(id)}"]` : ''}:not([disabled])`) || $('.ftb.y:not([disabled])', this.el) || $('h1', this.el))?.focus({ preventScroll: true }); },
   row(k, best) { return `<button type="button" class="ftr ${best ? 'best' : ''}" data-act="ft-start" data-k="${k}">${Tiles.icon(this.ALL[k].icon)}<span><b>${h(t('ft_' + k))}</b><small>${h(t('ft_' + k + '_s'))}</small></span></button>`; },
   help() {
     const m = this.mine(), rest = Object.keys(this.ALL).filter(k => this.can(k) && !m.includes(k));
@@ -19846,25 +19933,25 @@ const Sees = {
   stream: null, photo: '', say: '', busy: false, note: '', ask: false, file: null,
   html() {
     const S = State.get().settings; if (!S.seesOk) return `${Fit.head(t('ft_sees'))}<div class="fscard"><h2>${h(t('fsFirstT'))}</h2><p>${h(t('fsFirst'))}</p></div>${Fit.btn('fs1-ok', t('fsOk'), '', 'y')}`;
-    const has = !!this.photo;
+    const has = !!this.photo, off = this.busy || !this.tried && !has ? 'disabled' : '';
     return `${Fit.head(t('ft_sees'))}<div class="fscam" id="fsCam">${has ? `<img src="data:image/jpeg;base64,${this.photo}" alt="">` : '<video id="fsVid" playsinline muted autoplay aria-hidden="true"></video>'}</div>
-      <div class="fssay ${this.busy ? 'busy' : ''}" id="fsSay" role="status" dir="auto">${h(this.busy ? t('fsWait') : this.say || this.note || t('fsReady'))}</div>
+      <div class="fssay ${this.busy ? 'busy' : ''}" id="fsSay" role="status" dir="auto">${h(this.busy ? t('fsWait') : this.say || (this.tried && !this.stream && !has ? t('fsReady2') : t('fsReady')))}</div>
       ${this.ask ? `<div class="fsask"><input class="input" id="fsQ" maxlength="200" placeholder="${h(t('fsAskPh'))}" aria-label="${h(t('fsAskQ'))}" dir="auto">${Mic.ok() ? `<button type="button" class="ftmic" data-act="fs1-mic" aria-label="${h(t('fsHear'))}">${Fit.svg(Fit.I.mic)}</button>` : ''}</div>` : ''}
-      ${Fit.btn(this.ask ? 'fs1-send' : has ? 'fs1-new' : 'fs1-look', t(this.ask ? 'fsAsk' : has ? 'fsAgain' : this.stream || !this.tried ? 'fsLook' : 'fsPhoto'), this.ask ? '' : 'cam', 'y', this.busy ? 'disabled' : '')}
-      <div class="ft2">${Fit.btn('fs1-read', t('fsRead'), 'text', '', this.busy ? 'disabled' : '')}${Fit.btn('fs1-ask', t('fsAsk'), 'mic', '', this.busy ? 'disabled' : '')}</div><p class="ftn">${h(t('fsNote'))}</p>`;
+      ${Fit.btn(this.ask ? 'fs1-send' : has ? 'fs1-new' : 'fs1-look', t(this.ask ? 'fsAsk' : has ? 'fsAgain' : this.stream || !this.tried ? 'fsLook' : 'fsPhoto'), this.ask ? '' : 'cam', 'y', off)}
+      <div class="ft2">${Fit.btn('fs1-read', t('fsRead'), 'text', '', off)}${Fit.btn('fs1-ask', t('fsAsk'), 'mic', '', off)}</div><p class="ftn">${h(t('fsNote'))}</p>`;
   },
-  tried: false,
+  tried: false, cam: 0, mic: false,
   async start() {
-    const S = State.get().settings, run = Fit.run; this.photo = this.say = this.note = ''; this.busy = this.ask = this.tried = false; Fit.paint(); if (!S.seesOk) { this.voice(t('fsFirst')); return; } await this.camera(run); if (run === Fit.run && !this.say) this.voice(t('fsReady'));
+    const S = State.get().settings, run = Fit.run; this.photo = this.say = this.note = ''; this.busy = this.ask = this.tried = false; Fit.paint(); if (!S.seesOk) { this.voice(t('fsFirst')); return; } await this.camera(run); if (run === Fit.run && !this.say && !this.photo) this.voice(t(this.stream ? 'fsReady' : 'fsReady2'));
   },
   /** the live picture stays on the phone. Only the photo of a tap on Look is sent. No camera here: a photo with the phone's own camera page */
   async camera(run) {
-    this.off(); try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 } }, audio: false }); if (run !== Fit.run || !Fit.isOpen()) { s.getTracks().forEach(x => x.stop()); return; } this.stream = s; } catch (e) { this.stream = null; }
+    this.off(); const me = ++this.cam; try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 } }, audio: false }); if (me !== this.cam || run !== Fit.run || !Fit.isOpen() || document.hidden || this.photo) { s.getTracks().forEach(x => x.stop()); return; } this.stream = s; } catch (e) { if (me !== this.cam) return; this.stream = null; }
     this.tried = true; if (run !== Fit.run) return; Fit.paint(); this.show();
   },
   show() { const v = $('#fsVid'); if (v && this.stream) { v.srcObject = this.stream; v.play?.().catch(() => { }); } $('#fsCam')?.classList.toggle('none', !this.stream && !this.photo); },
   off() { this.stream?.getTracks().forEach(x => x.stop()); this.stream = null; },
-  stop() { this.off(); this.photo = ''; this.busy = false; if (Live.sink === this.sink) Live.sink = null; },
+  stop() { this.cam++; this.off(); this.photo = ''; this.busy = false; if (this.mic && Mic.active) Mic.listen(); this.mic = false; if (Live.sink === this.sink) Live.sink = null; },
   voice(text, priv) { if (text) Speech.nice(text, null, true, priv ? { role: 'bot', local: true, priv: true, text } : undefined); },
   tell(text, priv) { this.busy = false; this.say = text; Fit.paint(); this.show(); this.voice(text, priv); },
   async grab() {
@@ -19883,10 +19970,10 @@ const Sees = {
     try {
       const r = await Agent.call({ task: 'see', mode, ...(question ? { question } : {}), context: { lang: L() }, image: { media_type: 'image/jpeg', data: this.photo } }, 45000); if (run !== Fit.run) return;
       buzz([40, 60, 40]); this.tell(P2.str(r.say, 3000) || t('fsFail'), mode === 'read');
-    } catch (e) { if (run !== Fit.run) return; this.tell(t(e.limit || e.status === 429 ? 'fsLimit' : 'fsFail')); }
+    } catch (e) { if (run !== Fit.run) return; this.tell(t(e.limit || /tomorrow/i.test(e.message || '') ? 'fsLimit' : e.status === 429 ? 'fsBusy' : 'fsFail')); }
   },
   async fresh() { const run = Fit.run; this.photo = this.say = ''; this.ask = false; Speech.stop(); buzz(20); await this.camera(run); if (run === Fit.run && !this.stream) this.look('look'); },
-  hear() { if (Mic.active) { Mic.listen(); return; } Speech.stop(); const put = x => { const i = $('#fsQ'); if (i) i.value = x; }; this.sink = put; Mic.listen(x => { put(x); Live.sink = null; this.send(); }, () => { Live.sink = null; }); Live.sink = Mic.active ? put : null; $('[data-act=fs1-mic]')?.classList.toggle('on', Mic.active); },
+  hear() { if (Mic.active) { Mic.listen(); return; } Speech.stop(); const put = x => { const i = $('#fsQ'); if (i) i.value = x; }; this.sink = put; this.mic = true; Mic.listen(x => { this.mic = false; put(x); Live.sink = null; this.send(); }, () => { this.mic = false; Live.sink = null; $('[data-act=fs1-mic]')?.classList.remove('on'); }); Live.sink = Mic.active ? put : null; $('[data-act=fs1-mic]')?.classList.toggle('on', Mic.active); },
   send() { const q = $('#fsQ')?.value.trim(); if (Mic.active) Mic.listen(); if (q) this.look('ask', q); else $('#fsQ')?.focus(); },
 };
 Act['fs1-ok'] = () => { State.get().settings.seesOk = true; State.save(); Speech.stop(); Sees.start(); };
@@ -19915,7 +20002,7 @@ const Cap = {
   start() { this.why = ''; this.fails = 0; this.on = true; this.last = 0; this.draw(); Speech.stop(); if (window.HimmaAndroid) this.app(); else this.web(); },
   /** the website: its own long listening, so nothing is sent to the chat */
   web() {
-    if (!this.on || this.rec || document.hidden) return; const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = this.rec = new SR(); r.lang = this.lang === 'ar' ? 'ar-AE' : Heard.tag(); r.interimResults = true; r.continuous = true; let done = 0; const at = Date.now();
+    if (!this.on || this.rec || document.hidden) return; const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = this.rec = new SR(); r.lang = this.lang === 'ar' ? 'ar-AE' : Heard.tag(); r.interimResults = true; r.continuous = matchMedia('(pointer:fine)').matches; let done = 0; const at = Date.now();
     r.onresult = e => { if (this.rec !== r) return; let live = ''; for (let i = done; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) { done = i + 1; this.put(x[0]?.transcript, true); } else live += ' ' + (x[0]?.transcript || ''); } if (live.trim()) this.put(live); };
     r.onerror = e => { if (this.rec !== r) return; if (['not-allowed', 'service-not-allowed'].includes(e.error)) { this.halt('flMic'); } else if (e.error === 'network') this.halt('lwDeaf'); };
     r.onend = () => { if (this.rec !== r) return; this.rec = null; if (this.now) this.put(this.now, true); if (!this.on) return; this.fails = Date.now() - at < 500 ? this.fails + 1 : 0; if (this.fails > 5) { this.halt(''); return; } setTimeout(() => this.web(), this.fails ? 500 : 80); };
@@ -19931,14 +20018,14 @@ const Cap = {
   /** she says it for the person. She does not listen to her own voice, and goes on listening after it */
   tell(x) {
     x = String(x || '').trim(); if (!x) { $('#flT')?.focus(); return; } const on = this.on || this.wait, run = Fit.run; this.stop(true); this.lines.push({ x, me: true }); this.draw(); buzz(30);
-    let over = false; const go = () => { if (over) return; over = true; clearInterval(tick); if (on && run === Fit.run) this.wait = setTimeout(() => { this.wait = 0; if (run === Fit.run) { this.start(); } }, 500); }; let quiet = 0; const tick = setInterval(() => { if (run !== Fit.run) { over = true; clearInterval(tick); return; } quiet = Speech.speaking || Speech.voicing ? 0 : quiet + 1; if (quiet > 14) go(); }, 250);
+    let over = false, began = false, n = 0, quiet = 0; const go = () => { if (over) return; over = true; clearInterval(tick); if (on && run === Fit.run) this.wait = setTimeout(() => { this.wait = 0; if (run === Fit.run) { this.start(); } }, 500); }; const tick = setInterval(() => { if (run !== Fit.run) { over = true; clearInterval(tick); return; } if (UI.sheetOpen) { n = quiet = 0; return; } n++; if (Speech.speaking || Speech.voicing || Speech.reply) { began = true; quiet = 0; } else quiet++; if (began && quiet > 1 || quiet > 48) go(); }, 250);   // the question about the voice can be open first. The browser's own voice does not always say when it is done
     Speech.nice(x, go, true);
   },
 };
 Act['fl-mic'] = () => { buzz(20); if (Cap.on) Cap.stop(true); else Cap.start(); }; Act['fl-clear'] = () => { Cap.lines = []; Cap.now = ''; Cap.draw(); }; Act['fl-q'] = el => Cap.tell(t(el.dataset.k)); Act['fl-say'] = () => { const i = $('#flT'), x = i.value; i.value = ''; Cap.tell(x); };
 Act['fl-lang'] = el => { Cap.lang = el.dataset.k; $$('[data-act=fl-lang]').forEach(b => b.setAttribute('aria-pressed', String(b === el))); const on = Cap.on; Cap.stop(true); if (on || Cap.why) setTimeout(() => { if (Fit.view === 'listens') Cap.start(); }, 250); };
 { const e = Heard.ear; Heard.ear = function () { return Cap.on && Cap.lang === 'ar' ? 'ar' : e.apply(this, arguments); }; const c = Cue.play; Cue.play = function () { if (Cap.on) return; return c.apply(this, arguments); }; const v = window.voiceNotice; if (typeof v === 'function') window.voiceNotice = function (k) { if (Cap.on) return; return v.apply(this, arguments); }; }
-document.addEventListener('visibilitychange', () => { if (!Fit.isOpen()) return; if (document.hidden) { Sees.off(); if (Cap.on) Cap.stop(true); } else if (Fit.view === 'sees' && !Sees.photo && State.get().settings.seesOk) Sees.camera(Fit.run); });
+document.addEventListener('visibilitychange', () => { if (!Fit.isOpen()) return; if (!document.hidden && Fit.want) Fit.awake(true); if (document.hidden) { Sees.cam++; Sees.off(); if (Cap.on) Cap.stop(true); } else if (Fit.view === 'sees' && !Sees.photo && State.get().settings.seesOk) Sees.camera(Fit.run); });
 
 /* ===================== Himma guides me ===================== */
 const Guide1 = {

@@ -104,7 +104,7 @@ const Heard = {
   /* ---- what we know ---- */
   KNOWN: ['Himma', 'Himmapod', 'Hey Himma', 'Sakina', 'Salik', 'Zayed Authority', 'Zayed Higher Organization', 'PoD card', 'People of Determination', 'Al Wahda Mall',
     'TAMM', 'DubaiNow', 'Darb', 'Mawaqif', 'Nol card', 'Emirates ID', 'Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah', 'Al Ain',
-    'Today', 'Community', 'Ask', 'Services', 'Family', 'Benefits', 'Offers', 'Places', 'Parking', 'Talk board', 'Family Support', 'Emergency card', 'Settings', 'Give me a task', 'My plan', 'Reminder', 'Try again', 'Fix words'],
+    'Today', 'Community', 'Ask', 'Services', 'Family', 'Benefits', 'Offers', 'Places', 'Parking', 'Talk board', 'Family Support', 'Learn and play', 'My help', 'Himma sees', 'Himma listens', 'Himma guides me', 'Sign language', 'Emergency card', 'Settings', 'Give me a task', 'My plan', 'Reminder', 'Try again', 'Fix words'],
   /** the public list for the phone's ears: fixed words, the names of pages, official places. At most 150 short ones. NEVER anything of the family. */
   words() {
     const out = [], add = x => { const s = String(x || '').replace(/[^\p{L}\p{M}\p{N}' &-]+/gu, ' ').replace(/\s+/g, ' ').trim(); if (s.length > 1 && s.length <= 40 && !out.some(y => y.toLowerCase() === s.toLowerCase())) out.push(s); };

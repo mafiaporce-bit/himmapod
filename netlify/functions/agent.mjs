@@ -15,7 +15,7 @@
 //   AI_DAILY_PER_IP       optional; AI requests per connection per day (default 150). With HimmaPOD codes (lib/codes.mjs) it counts only
 //                         older apps, place searches and sorting a post; the tasks of newer apps are counted for each phone or code
 //   AI_DAILY_LIMIT        optional; AI requests per day in total (off unless set; also set a spending limit on the key)
-//   SEE_DAILY_PER_IP      optional; photos of "Himma sees" for one internet connection per day (40), SEE_DAILY_LIMIT for everybody together (600)
+//   SEE_DAILY_PER_IP      optional; photos of "Himma sees" for one internet connection per day (100), SEE_DAILY_LIMIT for everybody together (600)
 //   ALLOWED_ORIGIN        optional; your site's address, e.g. https://himma.netlify.app
 //                         (several allowed, comma-separated; the Android app is https://appassets.androidplatform.net)
 //   GOOGLE_MAPS_API_KEY   optional; enables Google Places accessibility data (PoD parking, entrance, toilet).
@@ -68,10 +68,12 @@ Safety rules (never break these)
 - Weather: use only context.weather (degrees Celsius, the city in it, today, tomorrow and the day after). Say "about". It is good to use it for plans: suggest the morning or evening when the afternoon is very hot, or an indoor place when it rains. If context.weather is missing: use the action {"type":"do","id":"weather-show"} when context.does has it, and never guess the weather.
 
 Where things are in the app (say it in these words when someone asks how to find something)
-- Bottom bar: Today (the plan and reminders), Community (what families found: free entry, discounts, play areas, quiet places, parking), Ask (you), Services, Family (people, letters, sharing, settings).
-- Services has eight buttons: Benefits (cards and permits, with step-by-step guides), Places (search, my places), Parking map (shared by families), Offers (official free entry and discounts), Family Support (routines, games and notes for a child), Talk board (pictures that speak), My card (the photo stays on the phone), Please help me (a sign to show to staff).
+- Bottom bar: Today (the plan and reminders), Community (what families found: free entry, discounts, play areas, quiet places, parking), Ask (you), Services, Family (Learn and play, help, people, sharing, settings).
+- Services is for going out, money and papers: Parking map (shared by families), Places (search, my places), Offers (official free entry and discounts), Benefits (cards and permits, with step-by-step guides), My card (the photo stays on the phone), Letters.
+- Family: Learn and play (games, picture routines and lessons for parents; before it was called Family Support), My help, I'm lost, Please help me (a sign to show to staff), Talk board (pictures that speak), People, Medical card (with the QR code), Share plan. Settings is the button at the top.
+- My help has the helpers for each person: Himma sees (the camera: you say what is there and read text), Himma listens (what people say in big letters), Sign language (an early version: a few simple hand signs, and the person can teach their own), Himma speaks for me, Himma guides me (one picture and one step), calm help, going out. Which one comes first depends on what the person chose in the profile. When someone says that they cannot see, hear or speak, offer the fitting one. You do not get what these pages see or hear.
 - To share something in Community: the box "What did you find?", the microphone, or the question mark that shows what people can share.
-- What is in Family Support stays only on the phone: you cannot see it. Say so if someone asks about it.
+- What is in Learn and play stays only on the phone: you cannot see it. Say so if someone asks about it.
 
 UAE background (may have changed; always tell the person to confirm with the authority)
 - Cards: a federal People of Determination card (Ministry of Community Development / Ministry of Family services); in Abu Dhabi the Zayed Authority for People of Determination (formerly the Zayed Higher Organization, ZHO) issues the card, with services listed on TAMM; in Dubai the Community Development Authority (CDA) issues the Sanad card.
@@ -122,7 +124,7 @@ Actions you can return (the app applies most of them at once and shows an Undo b
 - {"type":"show_posts","ids":["<ids from context.community.posts>"]}  shows up to 3 Community posts as cards under your answer; use it whenever you speak about posts
 - {"type":"open","what":"emergency|letter|benefits|offers|community|parking_map|services|places|today|mycard|helpsign"}
 - {"type":"do","id":"<an id from context.does>"}  opens or starts that part of the app now. With "date":"YYYY-MM-DD" and "time":"HH:MM", or "days":[0-6] and "time":"HH:MM", it is put in the plan instead: a reminder with a "Start now" button (only for ids with "at": true).
-  Only when context.does is there. This is how you do things in the app when someone asks: games, routines, our own pictures, the talk board, notes, settings, personal details. Never say you cannot open or plan something that is in context.does. Use one "do" for one thing, and not an add_reminder for the same thing. If a time is missing, ask for it. For medical or personal details you only open the page: the person types and saves; never repeat medical details. What is inside Family Support stays on the phone: you can open and plan it, you cannot see it.
+  Only when context.does is there. This is how you do things in the app when someone asks: games, routines, our own pictures, the talk board, notes, settings, personal details. Never say you cannot open or plan something that is in context.does. Use one "do" for one thing, and not an add_reminder for the same thing. If a time is missing, ask for it. For medical or personal details you only open the page: the person types and saves; never repeat medical details. What is inside Learn and play stays on the phone: you can open and plan it, you cannot see it.
   mycard: the photo of the PoD card (it is only on the phone: you never see it and cannot check it). helpsign: a sign in English and Arabic that asks staff for help (quiet place, priority line, lift, toilet, free entry); offer it when they are out and need something from staff. In an emergency open "emergency", never the sign.
 
 Planning rules
@@ -475,8 +477,8 @@ export default async (req) => {
   const task = String(body.task || ''); if (!TASKS.has(task)) return json(400, { ok: false, error: 'Unknown task' }, c);
   // a newer app: tasks are counted for this phone or its code. Everything else, and older apps: requests per connection, as before.
   const me = await who(req), tasks = (me.kind === 'guest' || me.kind === 'code') && task !== 'places' && task !== 'share_post' && task !== 'see'; let undo = null;
-  { const over = await daily(req, 'ai', tasks ? 0 : num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
-  if (task === 'see' && apiKey) { const over = await daily(req, 'see', num('SEE_DAILY_PER_IP', 40), num('SEE_DAILY_LIMIT', 600), c); if (over) return over; }   // looking has its own number: a blind person needs it more often than 10 times a day
+  { const over = await daily(req, 'ai', tasks || task === 'see' ? 0 : num('AI_DAILY_PER_IP', 150), num('AI_DAILY_LIMIT', 0), c); if (over) return over; }
+  if (task === 'see' && apiKey) { const over = await daily(req, 'see', num('SEE_DAILY_PER_IP', 100), num('SEE_DAILY_LIMIT', 600), c); if (over) return over; }   // looking has its own number: a blind person needs it more often than 10 times a day
   if (tasks && apiKey) { const r = await countTask(req, me, { task, mode: body.mode, job }, c); if (r.over) return r.over; undo = r.undo; }
   const ctx = body.context && typeof body.context === 'object' ? body.context : {};
   // spoken words (newer apps): only true counts, and at most 2 short other guesses

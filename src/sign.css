@@ -7,7 +7,7 @@
 #sign .in{display:flex;flex-direction:column;gap:13px;width:100%;min-height:100%;height:max-content}
 #sign .in>*{flex:none;margin-block:0}
 #sign h2{margin:4px 2px 0;font-size:1.12rem}
-#sign .sghead h1{flex:1;font-size:min(1.26rem,5.1vw,1.6em);line-height:1.2}.sghead .iconbtn{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--line)}
+#sign .sghead h1{flex:1;min-width:0;overflow-wrap:normal;font-size:min(1.26rem,4.7vw,1.6em);line-height:1.2}.sghead .iconbtn{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--line)}
 #sign .sgsos{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 13px;border:0;border-radius:24px;background:#b3223c;color:#fff;font:inherit;font-size:.92rem;font-weight:650;flex:none}#sign .sgsos svg{width:20px;height:20px}
 /* the camera */
 #sign .in>.sgcam{position:relative;flex:1 1 300px;min-height:230px;max-height:62vh;border-radius:26px;overflow:hidden;background:#050d24;box-shadow:0 0 0 3px var(--line)}.sgcam.do{box-shadow:0 0 0 4px var(--sgy)!important}.sgcam.ok{box-shadow:0 0 0 4px var(--sgg)!important}

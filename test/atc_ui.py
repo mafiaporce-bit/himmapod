@@ -109,7 +109,7 @@ def _(b):
     p = page(b); has = p.evaluate("typeof FS.hasData") == "function"; seed_child(p)
     if has: assert p.evaluate("FS.hasData()") is True
     p.reload(); p.wait_for_timeout(500); p.evaluate("Act['delete-all'](); 0"); p.wait_for_timeout(400); pic(p, "C10"); tx = p.inner_text("#sheetBody")
-    if "Family Support" not in tx: raise AssertionError("the question does not say that Family Support stays")
+    if "Learn and play" not in tx: raise AssertionError("the question does not say that Learn and play stays")
     p.locator("#sheetFoot .btn").last.click(); p.wait_for_timeout(1500); assert p.locator("#onboard.show").count() == 1 and p.evaluate("localStorage.getItem('himma.v1') === null || !State.get().onboarded"); p.click("[data-act=ob-demo]"); p.wait_for_timeout(400); assert p.evaluate("FS.hasData()") is False
     # and the choice to keep it
     seed_child(p); p.evaluate("Act['delete-all'](); 0"); p.wait_for_timeout(400); p.click("#delFs"); p.locator("#sheetFoot .btn").last.click(); p.wait_for_timeout(1500); assert p.locator("#onboard.show").count() == 1 and p.evaluate("FS.hasData()") is True
