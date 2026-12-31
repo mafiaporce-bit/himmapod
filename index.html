@@ -4069,6 +4069,7 @@ body.hm-chat #chat .fe .feq{margin:10px 0 4px;font-size:1.5rem;font-weight:640;l
 :root[data-contrast=high] #sign :is(.btn,.sgsay,.sgsaid,.sggrid>div,.sgpick button,.sgmine>div,.sgwords button,.sgflip,.sgsos){box-shadow:none;border:2px solid currentColor}:root[data-contrast=high] .sgwords [aria-pressed=true]{outline:4px solid var(--accent);outline-offset:1px}
 @media(max-width:359px){.sghead{gap:8px}#sign .sgsos{padding:6px 10px;font-size:.8rem}#sign .sgsos svg{display:none}.sgsay{gap:10px;font-size:1.4rem;padding:10px 13px}#sign .sgsay svg{width:40px;height:40px}}
 @media(max-height:620px){#sign .in>.sgcam{min-height:200px}#sign[data-v=teach] .in>.sgcam{min-height:150px;flex-basis:150px}#sign[data-v=teach] .in{gap:9px}.sgstep{min-height:120px;gap:4px}.sg3 i{width:36px;height:36px}.sgsay{min-height:66px}.sghero{min-height:130px}}
+.sgnow{min-height:62px;display:grid;place-items:center;text-align:center}.sgnow b{padding:8px 20px;border-radius:20px;background:#ffd25c;color:#2b1d00;font-size:min(2rem,9vw);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 
 /* Himma fits each person (fit.js): the page My help, Himma sees, Himma listens, Himma guides me, and the big button on Ask.
    Always dark blue like Ask, for a calm look and clear letters. High contrast: black and white. */
@@ -19561,10 +19562,11 @@ Act['hr-eng'] = el => { Heard.set(el.dataset.v); $$('[data-act=hr-eng]').forEach
 Object.assign(STR.en, {
   sgT: 'Sign language', sgPriv: 'The camera picture stays on this phone. I do not save it or send it.', sgStartQ: 'Show me signs with your hands. I tell you what they mean.', sgStart: 'Start the camera', sgType: 'Type instead', sgReady: 'Getting ready…', sgReadyL: 'The first time takes a little longer.', sgCamT: 'Camera picture', sgFlip: 'Use the other camera', sgEm: 'Emergency',
   sg_none: 'Show me your hands', sg_left: 'Move a little to the left', sg_right: 'Move a little to the right', sg_up: 'Move a little up', sg_down: 'Move a little down', sg_back: 'Move back a little', sg_closer: 'Come a little closer', sg_dark: 'I need more light', sg_good: 'I see your hand', sg_read: 'I am reading your signs',
-  sgTip: 'Make a sign. Stop for a moment after each one. Then keep still for 3 seconds.', sgKnow: 'Which signs do you know?',
+  sgTip: 'Make a sign. I show the word at once. Put your hand down when you are done.', sgKnow: 'Which signs do you know?',
   sgSaid: 'I think you said', sgYes: 'Yes, say it aloud', sgAgainSay: 'Say it again', sgNo: 'Not right', sgAgain: 'Sign again', sgTeach: 'Teach Himma my sign', sgWhich: 'Which one did you mean?', sgUnsure: 'I am not sure. Can you sign it again?', sgSorry: 'Sorry. Can you sign it again?', sgMaybe: 'Or was it one of these?',
-  sgKnowL: 'These are simple hand signs. I am still learning. Sign languages are different in each country. You can teach me your own.', sgBuilt: 'Signs I know', sgMine: 'My signs', sgNone: 'You have no signs of your own yet.', sgDel: 'Delete', sgDelQ: 'Delete the sign "{w}"?', sgDelAll: 'Delete all my signs', sgDelAllQ: 'Delete all your signs?', sgDelL: 'It is removed from this phone. You can teach it again.', sgGone: 'Deleted',
+  sgKnowL: 'These are simple hand signs. I am still learning. Goodbye, please, thank you, yes, no and sorry are from American Sign Language (ASL). Emirati signs can be different. You can teach me your own.', sgBuilt: 'Signs I know', sgMine: 'My signs', sgNone: 'You have no signs of your own yet.', sgDel: 'Delete', sgDelQ: 'Delete the sign "{w}"?', sgDelAll: 'Delete all my signs', sgDelAllQ: 'Delete all your signs?', sgDelL: 'It is removed from this phone. You can teach it again.', sgGone: 'Deleted',
   sg_hello: 'Hello', sg_stop: 'Stop', sg_thumb: 'Good', sg_bad: 'Not good', sg_ok: 'OK', sg_ily: 'I love you', sg_helloL: 'Move your hand from side to side', sg_stopL: 'Hold your open hand still',
+  sg_bye: 'Goodbye', sg_please: 'Please', sg_thanks: 'Thank you', sg_welcome: 'You’re welcome', sg_yes: 'Yes', sg_no: 'No', sg_sorry: 'Sorry', sg_byeL: 'Close and open your fingers, two times', sg_pleaseL: 'Open hand on your chest, make a circle', sg_thanksL: 'Open hand at your chin, move it down and stop', sg_welcomeL: 'Open hand to the side, move it down to you and stop', sg_yesL: 'Make a fist and nod it, two times', sg_noL: 'Two fingers close on your thumb, two times', sg_sorryL: 'Fist on your chest, make a circle',
   sgMeanQ: 'What does your sign mean?', sgMeanP: 'Type it here', sgMeanMic: 'Say it', sgNext: 'Next', sgLocal: 'I keep only the points of your hand, no picture. They stay on this phone.', sgEmpty: 'Type what it means first.',
   sgq_water: 'Water', sgq_food: 'Food', sgq_toilet: 'Toilet', sgq_pain: 'Pain', sgq_help: 'Help', sgq_home: 'Home', sgq_yes: 'Yes', sgq_no: 'No', sgq_thanks: 'Thank you', sgq_mother: 'Mother', sgq_father: 'Father', sgq_tired: 'Tired',
   sgOf: '{n} of 3', sgHand: 'Hold up your hand', sgGo: 'Go', sgGoL: 'Make your sign now. Then keep still.', sgGood1: 'Good. Again, the same way.', sgDiff: 'The 3 signs were not the same. Let us try again, slowly.', sgLike: 'This looks like "{w}". Make it a little different?', sgMakeD: 'Make it different', sgKeep: 'Keep it', sgSavedT: 'I know your sign now', sgTry: 'Try it', sgMore: 'Teach another sign', sgNoSave: 'This browser cannot keep your signs. Try the Himmapod app, or a normal (not private) window.',
@@ -19573,7 +19575,8 @@ Object.assign(STR.en, {
 
 /* ------------------------------------------------------------ the numbers */
 const SgCore = {
-  STOP: 3,            // seconds: hands still or gone, then the signs are read
+  STOP: 1.4,          // seconds: a hand keeps still, then the words are ready. A known sign is on the screen much earlier (Sign.quick)
+  GONE: .9,           // seconds: the same when the hands went away
   TEACH_STOP: 1.2,    // seconds: the end of one example when teaching (after a movement)
   TEACH_WAIT: 2.4,    // seconds: the same when the hand did not move at all (some people need time to begin)
   HOLD: .45,          // seconds: a hand shape counts from here
@@ -19587,7 +19590,9 @@ const SgCore = {
     const r = (o.rot || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return P.map(([x, y]) => [x * c - y * s, x * s + y * c, 0]);
   },
   BUILT: { hello: [[1, 1, 1, 1, 1], { rot: 8 }], stop: [[1, 1, 1, 1, 1]], thumb: [['side', 0, 0, 0, 0], { rot: 72 }], bad: [['side', 0, 0, 0, 0], { rot: -108 }], ok: [[1, 1, 1, 1, 1], { ring: 1 }], ily: [[1, 1, 0, 0, 1]], n1: [[0, 1, 0, 0, 0]], n2: [[0, 1, 1, 0, 0]], n3: [[0, 1, 1, 1, 0]], n4: [[0, 1, 1, 1, 1]], n5: [[1, 1, 1, 1, 1]] },
-  tpl(id) { this._t = this._t || {}; return this._t[id] || (this._t[id] = this.pose(...this.BUILT[id])); },
+  /** signs that move, from American Sign Language: the hand for the drawing, and how it moves. moves() finds them */
+  MOVES: { bye: [[1, 1, 1, 1, 1], {}, 'v'], please: [[1, 1, 1, 1, 1], { rot: 62 }, 'o'], thanks: [[1, 1, 1, 1, 1], { rot: 14 }, 'd'], welcome: [[1, 1, 1, 1, 1], { rot: 84 }, 'd'], yes: [[0, 0, 0, 0, 0], {}, 'v'], no: [[0, 1, 1, 0, 0], {}, 'v'], sorry: [[0, 0, 0, 0, 0], { rot: 40 }, 'o'] },
+  tpl(id) { this._t = this._t || {}; return this._t[id] || (this._t[id] = this.pose(...(this.BUILT[id] || this.MOVES[id]).slice(0, 2))); },
   d(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], ((a[2] || 0) - (b[2] || 0)) * .6); },
   size(q) { return Math.max(this.d(q[0], q[9]), this.d(q[0], q[5]) * .98, this.d(q[5], q[17]) * 1.35, 1e-6); },
   /** size and turn taken out: s = palm, w = wrist, a = how far the hand is turned, p = 20 points */
@@ -19675,6 +19680,40 @@ const SgCore = {
     fr.forEach((f, i) => { const o = f.h.some((a, n) => a && f.op[n]); if (o && !used[i] && (!run.length || f.t - fr[run[run.length - 1]].t < 450 * k)) run.push(i); else if (!o && !used[i] && run.length && f.t - fr[run[run.length - 1]].t < 300 * k) return; else { end(); if (o && !used[i]) run.push(i); } }); end(); return out;
   },
 
+  /** what the fingers do, for signs that move. No angle here: a hand turns while it moves.
+      k: O open, F fist, P two fingers and thumb. e = how open the fingers are, n = two fingers to the thumb, x y = middle of the palm in the picture */
+  hand(q) {
+    const S = this.size(q), d = (a, b) => this.d(q[a], q[b]), far = [5, 9, 13, 17].map(m => d(m + 3, 0) / (d(m + 1, 0) || 1)), out = far.filter(v => v > 1.08).length, low = far[2] < 1.08 && far[3] < 1.08;
+    return { S, k: out >= 4 ? 'O' : low && (far[0] > 1.02 || far[1] > 1.02) ? 'P' : out <= 1 ? 'F' : '', e: ([8, 12, 16, 20].reduce((a, i) => a + d(i, 0), 0) / 4) / S, n: (d(4, 8) + d(4, 12)) / 2 / S, low, x: (q[0][0] + q[5][0] + q[9][0] + q[13][0] + q[17][0]) / 5, y: (q[0][1] + q[5][1] + q[9][1] + q[13][1] + q[17][1]) / 5, ky: (q[5][1] + q[9][1] + q[13][1] + q[17][1]) / 4 };
+  },
+  /** how often a value goes up and down by at least min: { n: turns, lo, hi } */
+  swing(v, min) { let dir = 0, top = v[0], lo = v[0], hi = v[0], n = 0; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); if (!dir) { if (hi - lo > min) { dir = x === hi ? 1 : -1; top = x; } } else if ((x - top) * dir > 0) top = x; else if ((top - x) * dir > min) { dir = -dir; top = x; n++; } } return { n, lo, hi, on: dir !== 0 }; },
+  /** signs that move: please and sorry (a circle), yes (a fist that nods), no (two fingers close on the thumb), goodbye (the fingers close and open), thank you and you're welcome (one way with an open hand, then a short stop).
+      → [{ a, b, it }] first and last frame. used = frames that are taken already */
+  moves(fr, used) {
+    const W = this.slow(fr), out = [], M = fr.map((f, i) => { if (used[i]) return null; const k = f.h[0] ? 0 : 1; return f.m && f.h[k] ? f.m[k] : null; }), taken = i => used[i] || out.some(o => i >= o.a && i <= o.b);
+    const runs = ok => { const l = []; let r = null; M.forEach((m, i) => { if (m && ok(m) && !taken(i)) { if (r && fr[i].t - fr[r[1]].t < 320 * W) r[1] = i; else l.push(r = [i, i]); } }); return l.filter(([a, b]) => b - a >= 3 && fr[b].t - fr[a].t >= 300); };
+    const part = (a, b) => { const l = []; for (let i = a; i <= b; i++) if (M[i]) l.push([i, M[i]]); return l; }, mid = v => [...v].sort((x, y) => x - y)[v.length >> 1], add = (l, it) => out.push({ a: l[0][0], b: l[l.length - 1][0], it });
+    // the middle of a run where the hand really moves: the still beginning and end do not count
+    const lively = l => { const S = mid(l.map(x => x[1].S)), near = (p, q) => Math.hypot(p[1].x - q[1].x, p[1].y - q[1].y) / S < .16 && Math.abs(p[1].ky - q[1].ky) / S < .1 && Math.abs(p[1].e - q[1].e) < .16 && Math.abs(p[1].n - q[1].n) < .14; let a = 0, b = l.length - 1; while (a < b && near(l[a + 1], l[0])) a++; while (b > a && near(l[b - 1], l[l.length - 1])) b--; return l.slice(a, b + 1); };
+    // 1. goodbye: open, closed, open, while the hand stays where it is
+    for (const [a, b] of runs(m => !!m)) { const l = lively(part(a, b)); if (l.length < 5) continue; const S = mid(l.map(x => x[1].S)), sw = this.swing(l.map(x => x[1].e), .42), four = l.filter(x => x[1].k === 'O').length, shut = l.filter(x => x[1].k === 'F').length, dx = Math.max(...l.map(x => x[1].x)) - Math.min(...l.map(x => x[1].x)); if (sw.n >= 2 && four >= 2 && shut >= 1 && sw.hi > 1.5 && dx / S < .9) add(l, { id: 'bye' }); }
+    // 2. no: ring and little finger stay folded, the other two close on the thumb
+    for (const [a, b] of runs(m => m.low && m.k !== 'O')) { const l = lively(part(a, b)); if (l.length < 4) continue; const sw = this.swing(l.map(x => x[1].n), .3); if (sw.n >= 2 && sw.lo < .5 && l.filter(x => x[1].k === 'P').length >= l.length * .4) add(l, { id: 'no' }); }
+    // 3. circles and nods
+    const ring = l => { const S = mid(l.map(x => x[1].S)), X = l.map(x => x[1].x / S), Y = l.map(x => x[1].y / S), w = Math.max(...X) - Math.min(...X), ht = Math.max(...Y) - Math.min(...Y); if (Math.min(w, ht) < .38 || Math.max(w, ht) > 4 || w / ht > 3 || ht / w > 3) return 0; const cx = (Math.max(...X) + Math.min(...X)) / 2, cy = (Math.max(...Y) + Math.min(...Y)) / 2; let sum = 0, last = null; for (let i = 0; i < X.length; i++) { const t = Math.atan2((Y[i] - cy) / ht, (X[i] - cx) / w), r = Math.hypot((Y[i] - cy) / ht, (X[i] - cx) / w); if (r < .2) continue; if (last != null) sum += Math.atan2(Math.sin(t - last), Math.cos(t - last)); last = t; } return Math.abs(sum) * 180 / Math.PI; };
+    for (const [k, id] of [['F', 'sorry'], ['O', 'please']]) for (const [a, b] of runs(m => m.k === k)) { const l = lively(part(a, b)); if (l.length >= 6 && ring(l) > 300) add(l, { id }); }
+    for (const [a, b] of runs(m => m.k === 'F')) { const all = part(a, b), l = lively(all); if (l.length < 4 || all.filter(([i]) => fr[i].l.some(x => x === 'thumb' || x === 'bad')).length > all.length * .5) continue; const S = mid(l.map(x => x[1].S)), sw = this.swing(l.map(x => x[1].ky / S), .16), dx = (Math.max(...l.map(x => x[1].x)) - Math.min(...l.map(x => x[1].x))) / S; if (sw.n >= 2 && dx < Math.max(.35, (sw.hi - sw.lo) * .9)) add(l, { id: 'yes' }); }
+    // 4. one way with an open hand, and then a short stop in the picture (a hand that only goes down and away is no sign)
+    for (const [a, b] of runs(m => m.k === 'O')) {
+      const all = part(a, b), l = lively(all); if (l.length < 3) continue; const T = fr[l[l.length - 1][0]].t - fr[l[0][0]].t, rest = fr[all[all.length - 1][0]].t - fr[l[l.length - 1][0]].t; if (T < 160 || T > 2200 * W || rest < 220) continue;
+      const S = mid(l.map(x => x[1].S)), P = l.map(x => [x[1].x / S, x[1].y / S]), n = P.length - 1, dx = P[n][0] - P[0][0], dy = P[n][1] - P[0][1], net = Math.hypot(dx, dy); let path = 0; for (let i = 1; i <= n; i++) path += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (net < .75 || net / path < .72 || dy < .25) continue;
+      const tilt = i => { const k = fr[i].h[0] ? 0 : 1; return this.turn(fr[i].h[k].a); }, A = tilt(l[0][0]), side = l.filter(x => tilt(x[0]) > .95).length / l.length;
+      add(all.slice(all.findIndex(x => x[0] === l[0][0])), A < .7 && side < .8 ? { id: 'thanks' } : side > .8 && A > 1.15 ? { id: 'welcome' } : { ask: ['thanks', 'welcome'] });
+    }
+    return out;
+  },
+
   /** the signs of one turn, in order. my = taught signs. → [{ id } | { my } | { ask:[…] } | { unsure:true, near:[…] }] */
   read(fr, my = []) {
     fr = fr.filter(f => f.h.some(Boolean)); if (fr.length < 3) return [{ unsure: true, near: [] }]; const W = this.slow(fr), used = fr.map(() => 0), out = [], holds = this.holds(fr), dyn = my.filter(s => !s.still), st = my.filter(s => s.still);
@@ -19684,7 +19723,8 @@ const SgCore = {
       for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const a = c[i], b = c[j], T = fr[b].t - fr[a].t; if (T < 250 || T > 9000 || b - a < 3) continue; const inner = holds.filter(([x, y]) => x > a && y < b).length; if (inner > 3) continue; const q = this.steps(fr.slice(a, b + 1)); if (!q || q.path < .5) continue; for (const s of dyn) { const d = Math.min(...s.ex.map(e => this.dtw(q, e))) / s.thr; if (d < 1) hit.push({ a, b, s, d: d + inner * .12 }); } }
       hit.sort((x, y) => x.d - y.d).forEach(x => { for (let i = x.a + 1; i < x.b; i++) if (used[i]) return; for (let i = x.a; i <= x.b; i++) used[i] = 1; const l = holds.find(([p, q]) => p <= x.b && q > x.b); if (l) for (let i = x.b; i <= l[1]; i++) used[i] = 1; out.push({ at: x.a, it: { my: x.s } }); });
     }
-    // 2. Hello
+    // 2. signs that move: please, sorry, yes, no, goodbye, thank you, you're welcome. Then Hello
+    this.moves(fr, used).forEach(({ a, b, it }) => { for (let i = a; i <= b; i++) used[i] = 1; const l = holds.find(([p, q]) => p <= b && q > b); if (l) for (let i = b; i <= l[1]; i++) used[i] = 1; out.push({ at: a, it }); });
     this.waves(fr, used).forEach(([a, b]) => { for (let i = a; i <= b; i++) used[i] = 1; out.push({ at: a, it: { id: 'hello' } }); });
     // 3. shapes that are held: taught ones first
     const lab = fr.map((f, i) => { if (used[i]) return null; const l = f.l.filter((x, k) => f.h[k] && x !== 'rest'), b = l.find(Boolean) ?? (l.length ? '' : 'rest'); let best = null, bd = 9; for (const s of st) { const d = Math.min(...s.ex.map(e => this.still(f.h, e))); if (d < s.thr && d / s.thr < bd && (d < .19 || s.ex[0].n === 2 || !b || b === 'rest' || b === s.bl)) { best = s; bd = d / s.thr; } } return best ? 'my:' + best.id : b; });
@@ -19742,7 +19782,7 @@ function sgDraw(q, o = {}) {
   let x0 = 9, x1 = -9, y0 = 9, y1 = -9; q.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); const S = SgCore.size(q), k = 74 / Math.max(x1 - x0 + .3 * S, y1 - y0 + .3 * S), w = .235 * S * k, X = p => (50 + (p[0] - (x0 + x1) / 2) * k).toFixed(1) + ' ' + (50 + (p[1] - (y0 + y1) / 2) * k).toFixed(1);
   const wr = (a, b, m) => [q[0][0] + (q[a][0] - q[b][0]) * m, q[0][1] + (q[a][1] - q[b][1]) * m], pt = i => i === 'a' ? wr(5, 17, .16) : i === 'b' ? wr(17, 5, .42) : q[i], line = l => 'M' + l.map(i => X(pt(i))).join('L'), both = (d, wd, z) => `<path class="o" d="${d}${z || ''}" stroke-width="${(wd + 4.500).toFixed(1)}"/>`, fill = (d, wd, z) => `<path class="${z ? 'f' : 's'}" d="${d}${z || ''}" stroke-width="${wd.toFixed(1)}"/>`;
   const fin = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], up = fin.filter(f => SgCore.d(q[f[3]], q[0]) > SgCore.d(q[f[1]], q[0])), dn = fin.filter(f => !up.includes(f)), palm = line(['a', 1, 5, 9, 13, 17, 'b']), th = line([1, 2, 3, 4]);
-  return `<svg class="sghand" viewBox="0 0 100 100" aria-hidden="true">${up.map(f => both(line(f), w)).join('')}${both(palm, w * 1.05, 'Z')}${both(th, w)}${up.map(f => fill(line(f), w)).join('')}${fill(th, w)}${fill(palm, w * 1.05, 'Z')}${dn.map(f => both(line(f), w * .86) + fill(line(f), w * .86)).join('')}${dn.length ? both(th, w) + fill(th, w) : ''}${o.wave ? '<path class="m" d="M11 40q-6 10 0 20M89 40q6 10 0 20M4 44q-3 6 0 12M96 44q3 6 0 12"/>' : ''}</svg>`;
+  return `<svg class="sghand" viewBox="0 0 100 100" aria-hidden="true">${up.map(f => both(line(f), w)).join('')}${both(palm, w * 1.05, 'Z')}${both(th, w)}${up.map(f => fill(line(f), w)).join('')}${fill(th, w)}${fill(palm, w * 1.05, 'Z')}${dn.map(f => both(line(f), w * .86) + fill(line(f), w * .86)).join('')}${dn.length ? both(th, w) + fill(th, w) : ''}${o.wave ? '<path class="m" d="M11 40q-6 10 0 20M89 40q6 10 0 20M4 44q-3 6 0 12M96 44q3 6 0 12"/>' : ''}${{ v: '<path class="m" d="M91 34v32M85 41l6-7 6 7M85 59l6 7 6-7"/>', d: '<path class="m" d="M91 30v40M84 62l7 8 7-8"/>', o: '<path class="m" d="M88 30a24 24 0 1 1-13-7M74 15l3 9-9 3"/>' }[o.go] || ''}</svg>`;
 }
 const sgUn = (v) => { const c = Math.cos(v.a), s = Math.sin(v.a), q = [[0, 0, 0]]; for (let i = 0; i < 40; i += 2) q.push([v.p[i] * c - v.p[i + 1] * s, v.p[i] * s + v.p[i + 1] * c, 0]); return q; };   // stored numbers → points
 
@@ -19801,12 +19841,12 @@ const Sign = {
         if (t0 - lumaAt > 500) { lumaAt = t0; g.drawImage(v, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; luma = s / 192; }
         this.out = null; await this.H.send({ image: v }); if (r !== this.run) return; const o = this.out; this.feed({ hands: o?.multiHandLandmarks || [], luma, w: v.videoWidth, h: v.videoHeight }, performance.now()); bad = 0;
       } catch (e) { if (r !== this.run) return; if (++bad > 4) { console.warn('sign language', e && e.message); this.H = null; this.stopCam(); return this.fail('sgLoad'); } }
-      const took = performance.now() - t0; next(Math.max(12, 84 - took, took * .5));   // at most 12 pictures a second, and time to breathe on a slow phone
+      const took = performance.now() - t0; next(Math.max(6, 44 - took, took * .22));   // up to 22 pictures a second, so quick movements are seen, and time to breathe on a slow phone
     }; step();
   },
 
   /* ---- what the hands do ---- */
-  reset() { this.live = false; this.dt = 90; this.prev = 0; this.rec = null; this.tr = [null, null]; this.lost = [0, 0]; this.anchor = null; this.moved = 0; this.seen = 0; this.cand = ''; this.candAt = 0; this.hint = ''; this.sp = this.sp || { at: -1e9, k: '' }; this.sp.k = ''; this.phase = 'hand'; },
+  reset() { this.live = false; this.now = ''; this.dt = 90; this.prev = 0; this.rec = null; this.tr = [null, null]; this.lost = [0, 0]; this.anchor = null; this.moved = 0; this.seen = 0; this.cand = ''; this.candAt = 0; this.hint = ''; this.sp = this.sp || { at: -1e9, k: '' }; this.sp.k = ''; this.phase = 'hand'; },
   /** result = { hands: [21 × { x, y, z }], luma, w, h } in the camera's own picture (not mirrored), time in ms */
   feed(res, time) {
     if (!this.live || !this.isOpen()) return; if (this.prev) this.dt += (Math.min(1500, time - this.prev) - this.dt) * .25; this.prev = time; const slow = Math.max(1, this.dt / 160), w = res.w || 480, ht = res.h || 640, box = this.el.querySelector('.sgcam'), bw = box?.clientWidth || w, bh = box?.clientHeight || ht, k = Math.max(bw / w, bh / ht), ox = (w * k - bw) / 2, oy = (ht * k - bh) / 2;
@@ -19814,16 +19854,23 @@ const Sign = {
     const view = px.map(q => q.map(p => [p[0] / bw, p[1] / bh])), g = SgCore.guide(view, res.luma, this.mirror, bw / bh);
     // each hand keeps its own place in the list, and its points are made calm
     const slot = [null, null]; px.forEach(q => { const near = [0, 1].map(i => slot[i] ? 1e9 : this.tr[i] ? Math.hypot(this.tr[i][0][0] - q[0][0], this.tr[i][0][1] - q[0][1]) : 1e6 + i); slot[near[0] <= near[1] ? 0 : 1] = q; });
-    [0, 1].forEach(i => { if (slot[i]) { const o = this.tr[i], S = SgCore.size(slot[i]); if (o && Math.hypot(o[0][0] - slot[i][0][0], o[0][1] - slot[i][0][1]) < 2 * S) slot[i] = slot[i].map((p, n) => p.map((x, j) => o[n][j] + (x - o[n][j]) * .65)); this.tr[i] = slot[i]; this.lost[i] = time; } else if (this.tr[i] && time - this.lost[i] > 350 * slow) this.tr[i] = null; });
-    if (this.any = !!px.length) { const i = slot[0] ? 0 : 1, q = slot[i], S = SgCore.size(q), A = this.anchor; let m = 9; if (A && A.i === i) { m = 0; for (let n = 0; n < 21; n++) m += Math.hypot(A.q[n][0] - q[n][0], A.q[n][1] - q[n][1]); m /= 21 * S; } if (m > .3 || (this.seen && time - this.seen > 600 * slow)) { this.anchor = { i, q }; this.moved = time; } this.seen = time; } else if (this.anchor && time - this.seen > 600 * slow) this.anchor = null;
-    const fine = g === 'good', fr = fine ? { t: time, h: slot.map(q => q && SgCore.norm(q)), l: slot.map(q => q ? SgCore.label(q) : ''), op: slot.map(q => !!q && SgCore.open(q)), tip: slot.map(q => q ? (q[12][0] + q[9][0]) / 2 : 0) } : null;
+    [0, 1].forEach(i => { if (slot[i]) { const o = this.tr[i], S = SgCore.size(slot[i]); if (o && Math.hypot(o[0][0] - slot[i][0][0], o[0][1] - slot[i][0][1]) < 2 * S) slot[i] = slot[i].map((p, n) => p.map((x, j) => o[n][j] + (x - o[n][j]) * (Math.hypot(o[n][0] - p[0], o[n][1] - p[1]) > .12 * S ? .92 : .65))); this.tr[i] = slot[i]; this.lost[i] = time; } else if (this.tr[i] && time - this.lost[i] > 350 * slow) this.tr[i] = null; });
+    if (this.any = !!px.length) { const i = slot[0] ? 0 : 1, q = slot[i], S = SgCore.size(q), A = this.anchor; let m = 9; if (A && A.i === i) { m = 0; for (let n = 0; n < 21; n++) m += Math.hypot(A.q[n][0] - q[n][0], A.q[n][1] - q[n][1]); m /= 21 * S; } const v = SgCore.hand(q), z = A?.v, fine = z && (Math.abs(v.n - z.n) > .24 || Math.abs(v.e - z.e) > .3 || Math.abs(v.ky - z.ky) / S > .12); if (m > .3 || fine || (this.seen && time - this.seen > 600 * slow)) { this.anchor = { i, q, v }; this.moved = time; } this.seen = time; } else if (this.anchor && time - this.seen > 600 * slow) this.anchor = null;
+    const fine = g === 'good', fr = fine ? { t: time, h: slot.map(q => q && SgCore.norm(q)), l: slot.map(q => q ? SgCore.label(q) : ''), op: slot.map(q => !!q && SgCore.open(q)), tip: slot.map(q => q ? (q[12][0] + q[9][0]) / 2 : 0), m: slot.map(q => q && SgCore.hand(q)) } : null;
     this.paint(slot, fine); if (this.teach) this.teachStep(fr, time, g); else this.signStep(fr, time, g);
   },
   signStep(fr, time, g) {
     if (fr) { if (!this.rec) this.rec = { fr: [], at: time }; this.rec.fr.push(fr); } const R = this.rec; if (R && time - this.seen > 900 && R.fr[R.fr.length - 1].t - R.at < 350) this.rec = null;   // only a hand that went by
-    const on = this.rec, still = on ? (time - Math.max(this.moved, on.at)) / 1000 : 0; this.ring(still > .5 ? still / SgCore.STOP : 0);
+    const on = this.rec, away = on && !this.any, still = !on ? 0 : away ? (time - this.seen) / 1000 : (time - Math.max(this.moved, on.at)) / 1000, need = away ? SgCore.GONE * Math.max(1, this.dt / 160) : SgCore.STOP; this.ring(still > .4 ? still / need : 0); this.quick(time);
     this.hintStep(on && !this.any && g !== 'dark' ? 'read' : g, time);
-    if (on && (still >= SgCore.STOP || time - on.at > 40000 || on.fr.length > 520)) this.finish();
+    if (on && (still >= need || time - on.at > 40000 || on.fr.length > 900)) this.finish();
+  },
+  /** the words at once: the signs so far are read again and again while the hand still moves, and what is clear stands in big letters under the camera.
+      Only a sign that was the same two times in a row is shown. Nothing is spoken here: that needs the yes */
+  quick(time) {
+    const R = this.rec, box = this.el.querySelector('.sgnow'); if (!R) { if (this.now) { this.now = ''; box?.replaceChildren(); } return; } if (R.fr.length < 3 || time - (R.q || 0) < (R.cost > 30 ? 400 : 110)) return; R.q = time;
+    const t0 = performance.now(), it = SgCore.read(R.fr, this.my).filter(x => x.id || x.my); R.cost = performance.now() - t0; const k = it.map(x => x.my ? 'm' + x.my.id : x.id).join(); if (k !== R.k) { R.k = k; return; } if (!k || k === this.now) return;
+    const more = k.length > (this.now || '').length; this.now = k; if (box) { box.innerHTML = `<b dir="auto">${h(this.sentence(it))}</b>`; if (more) buzz(35); }
   },
   finish() { const f = this.rec.fr; this.rec = null; this.live = false; buzz([30, 60, 30]); this.res = { items: SgCore.read(f, this.my), sorry: false, said: false }; this.go('res'); },
   WAIT: 700, EVERY: 4000,
@@ -19831,7 +19878,7 @@ const Sign = {
   /** a hint is shown when it did not change for 0.7 s (a good hand: 0.25 s), so nothing jumps. Her voice: the same, and at most once in 4 s. */
   hintStep(k, time) {
     if (k !== this.cand) { this.cand = k; this.candAt = time; } const steady = time - this.candAt; if (this.hint !== k && steady >= (k === 'good' || k === 'read' ? 250 : this.WAIT)) { this.show(k); if (this.BUZZ[k]) buzz(this.BUZZ[k]); }
-    if (k !== 'read' && this.hint === k && steady >= this.WAIT && this.sp.k !== k && time - this.sp.at >= this.EVERY && !Speech.speaking) { this.sp = { at: time, k }; this.say(t('sg_' + k)); }
+    if (k !== 'read' && !(k === 'good' && this.now) && this.hint === k && steady >= this.WAIT && this.sp.k !== k && time - this.sp.at >= this.EVERY && !Speech.speaking) { this.sp = { at: time, k }; this.say(t('sg_' + k)); }
   },
   show(k, quiet) {
     this.hint = quiet ? '' : k; const b = this.el.querySelector('.sgsay'), c = this.el.querySelector('.sgcam'); if (!b) return; const ok = k === 'good' || k === 'read', wait = k === 'ready'; b.className = 'sgsay ' + (wait ? 'wait' : ok ? 'ok' : 'do'); b.dataset.k = k; b.innerHTML = `${k === 'none' ? sgDraw(SgCore.tpl('n5')) : wait ? '<i class="sgdots" aria-hidden="true"><i></i><i></i><i></i></i>' : SgIC[k === 'back' ? 'back2' : k]}<b>${h(t(wait ? 'sgReady' : 'sg_' + k))}</b>`; if (c) c.className = 'sgcam ' + (wait ? '' : ok ? 'ok' : 'do');
@@ -19861,8 +19908,8 @@ const Sign = {
 
   /* ---- words ---- */
   word(x) { return x.my ? x.my.text : /^n\d$/.test(x.id) ? x.id.slice(1) : t('sg_' + x.id); },
-  pic(x) { return x.my ? sgDraw(sgUn(x.my.ex[0].hold[0])) : sgDraw(SgCore.tpl(x.id), { wave: x.id === 'hello' }); },
-  sentence() { let s = ''; for (const x of this.res.items) { if (x.unsure || x.ask) { s += (s ? ' ' : '') + '…'; continue; } const w = this.word(x), num = !!x.id && /^n\d$/.test(x.id); if (num && /\d\.$/.test(s)) s = s.slice(0, -1) + ' ' + w + '.'; else s += (s ? ' ' : '') + (/[.!?؟…]$/.test(w) ? w : w + '.'); } return s; },
+  pic(x) { return x.my ? sgDraw(sgUn(x.my.ex[0].hold[0])) : sgDraw(SgCore.tpl(x.id), { wave: x.id === 'hello', go: SgCore.MOVES[x.id]?.[2] }); },
+  sentence(list = this.res.items) { let s = ''; for (const x of list) { if (x.unsure || x.ask) { s += (s ? ' ' : '') + '…'; continue; } const w = this.word(x), num = !!x.id && /^n\d$/.test(x.id); if (num && /\d\.$/.test(s)) s = s.slice(0, -1) + ' ' + w + '.'; else s += (s ? ' ' : '') + (/[.!?؟…]$/.test(w) ? w : w + '.'); } return s; },
 
   /* ---- pages ---- */
   go(v) { this.run++; this.stopCam(); this.live = false; if (v !== 'teach' && v !== 'near') this.teach = null; if (v === 'live' || v === 'start') this.res = null; Speech.stop(); if (Mic.active) try { Mic.listen(); } catch (e) { } this.view = v; this.draw(); if (v === 'live' || v === 'teach') this.startCam(); },
@@ -19875,13 +19922,13 @@ const Sign = {
     const v = this.view, B = this.btn, w = this.el; let x = '';
     const priv = `<p class="sgpriv">${SgIC.lock}<span>${h(t('sgPriv'))}</span></p>`, foot = c => `<div class="sgfoot">${c}</div>`;
     if (v === 'start') x = `${this.head()}<div class="sghero">${sgDraw(SgCore.tpl('hello'), { wave: true })}</div><h2 class="sgbig">${h(t('sgStartQ'))}</h2>${priv}${foot((this.can() ? B('sg-start', SgIC.cam, 'sgStart', 'sgyes') : `<p class="sgpriv">${h(t('sgOld'))}</p>`) + B('sg-list', '', 'sgKnow') + B('sg-type', SgIC.key, 'sgType'))}`;
-    else if (v === 'live') x = `${this.head()}${this.cam()}<div class="sgsay wait" role="status" aria-live="polite"></div><p class="sgtip">${h(t('sgTip'))}</p>${foot(`<div class="sgtwo">${B('sg-list', '', 'sgKnow')}${B('sg-type', SgIC.key, 'sgType')}</div>`)}`;
+    else if (v === 'live') x = `${this.head()}${this.cam()}<div class="sgsay wait" role="status" aria-live="polite"></div><div class="sgnow" role="status" aria-live="polite"></div><p class="sgtip">${h(t('sgTip'))}</p>${foot(`<div class="sgtwo">${B('sg-list', '', 'sgKnow')}${B('sg-type', SgIC.key, 'sgType')}</div>`)}`;
     else if (v === 'teach') x = `${this.head(this.teach.text)}${this.cam()}<div class="sgsay wait" role="status" aria-live="polite"></div><div class="sgstep" role="status" aria-live="polite"></div>`;
     else if (v === 'res') { const R = this.res, i = R.items.findIndex(a => a.unsure || a.ask), it = R.items[i], many = R.items.length > 1, s = this.sentence();
       if (R.sorry) { const n = R.items.length === 1 ? R.items[0].near || [] : []; x = `${this.head()}<div class="sgsaid ask"><b>${h(t('sgSorry'))}</b></div>${n.length ? `<h2>${h(t('sgMaybe'))}</h2>${this.picks(n, 0)}` : ''}${foot(B('sg-again', SgIC.again, 'sgAgain', 'sgyes') + B('sg-teach', SgIC.plus, 'sgTeach') + B('sg-type', SgIC.key, 'sgType'))}`; }
       else if (it) { const l = it.ask ? it.ask.map(id => ({ id })) : it.near || []; it.list = l; x = `${this.head()}<div class="sgsaid ask">${many ? `<small>${h(t('sgSaid'))}</small><p dir="auto">${h(s)}</p>` : ''}<b>${h(t(it.ask ? 'sgWhich' : 'sgUnsure'))}</b></div>${it.ask || !l.length ? '' : `<h2>${h(t('sgMaybe'))}</h2>`}${this.picks(l, i)}${foot(B('sg-again', SgIC.again, 'sgAgain', it.ask ? '' : 'sgyes') + B('sg-teach', SgIC.plus, 'sgTeach'))}`; }
       else x = `${this.head()}<div class="sgsaid" aria-live="polite"><small>${h(t('sgSaid'))}</small><b dir="auto">${h(s)}</b><div class="sgrow">${R.items.slice(0, 6).map(a => this.pic(a)).join('')}</div></div>${foot(B('sg-yes', ICON.speak, R.said ? 'sgAgainSay' : 'sgYes', 'sgyes') + `<div class="sgtwo">${R.said ? '' : B('sg-no', '', 'sgNo')}${B('sg-again', SgIC.again, 'sgAgain')}</div>` + B('sg-teach', SgIC.plus, 'sgTeach'))}`; }
-    else if (v === 'list') x = `${this.head()}<h2 class="sgbig sm">${h(t('sgKnow'))}</h2><p class="sgnote">${h(t('sgKnowL'))}</p>${B('sg-teach', SgIC.plus, 'sgTeach', 'primary block')}<h2>${h(t('sgMine'))}</h2>${this.my.length ? `<div class="sgmine">${this.my.map(s => `<div>${this.pic({ my: s })}<b dir="auto">${h(s.text)}</b><button class="btn" data-act="sg-del" data-id="${h(s.id)}" aria-label="${h(t('sgDel') + ': ' + s.text)}">${SgIC.bin}<span>${h(t('sgDel'))}</span></button></div>`).join('')}</div>` : `<p class="sgnote">${h(t('sgNone'))}</p>`}<h2>${h(t('sgBuilt'))}</h2><div class="sggrid">${Object.keys(SgCore.BUILT).map(id => `<div>${this.pic({ id })}<b>${h(this.word({ id }))}</b>${STR.en['sg_' + id + 'L'] ? `<small>${h(t('sg_' + id + 'L'))}</small>` : ''}</div>`).join('')}</div>${this.my.length ? B('sg-delall', SgIC.bin, 'sgDelAll', 'block') : ''}`;
+    else if (v === 'list') x = `${this.head()}<h2 class="sgbig sm">${h(t('sgKnow'))}</h2><p class="sgnote">${h(t('sgKnowL'))}</p>${B('sg-teach', SgIC.plus, 'sgTeach', 'primary block')}<h2>${h(t('sgMine'))}</h2>${this.my.length ? `<div class="sgmine">${this.my.map(s => `<div>${this.pic({ my: s })}<b dir="auto">${h(s.text)}</b><button class="btn" data-act="sg-del" data-id="${h(s.id)}" aria-label="${h(t('sgDel') + ': ' + s.text)}">${SgIC.bin}<span>${h(t('sgDel'))}</span></button></div>`).join('')}</div>` : `<p class="sgnote">${h(t('sgNone'))}</p>`}<h2>${h(t('sgBuilt'))}</h2><div class="sggrid">${[...Object.keys(SgCore.BUILT), ...Object.keys(SgCore.MOVES)].map(id => `<div>${this.pic({ id })}<b>${h(this.word({ id }))}</b>${STR.en['sg_' + id + 'L'] ? `<small>${h(t('sg_' + id + 'L'))}</small>` : ''}</div>`).join('')}</div>${this.my.length ? B('sg-delall', SgIC.bin, 'sgDelAll', 'block') : ''}`;
     else if (v === 'pick') x = `${this.head()}<h2 class="sgbig sm"><label for="sgMean">${h(t('sgMeanQ'))}</label></h2><div class="sgin"><input class="input" id="sgMean" maxlength="60" dir="auto" autocomplete="off" enterkeyhint="next" placeholder="${h(t('sgMeanP'))}"><button class="btn" data-act="sg-mic">${SgIC.mic}<span>${h(t('sgMeanMic'))}</span></button></div><div class="sgwords">${['water', 'food', 'toilet', 'pain', 'help', 'home', 'yes', 'no', 'thanks', 'mother', 'father', 'tired'].map(k => `<button data-act="sg-word" data-k="${k}">${h(t('sgq_' + k))}</button>`).join('')}</div><p class="sgpriv">${SgIC.lock}<span>${h(t('sgLocal'))}</span></p>${foot(B('sg-next', '', 'sgNext', 'sgyes'))}`;
     else if (v === 'near') { const T = this.teach; x = `${this.head(T.text)}<div class="sgsaid ask"><div class="sgrow big">${this.pic(T.like)}</div><b>${h(t('sgLike', { w: this.word(T.like) }))}</b></div>${foot(B('sg-redo', SgIC.again, 'sgMakeD', 'sgyes') + B('sg-keep', '', 'sgKeep'))}`; }
     else if (v === 'saved') x = `${this.head()}<div class="sgsaid ok"><div class="sgrow big">${this.pic({ my: this.savedSign })}</div><small>${h(t('sgSavedT'))}</small><b dir="auto">${h(this.savedSign.text)}</b></div><p class="sgpriv">${SgIC.lock}<span>${h(t('sgLocal'))}</span></p>${foot(B('sg-again', SgIC.cam, 'sgTry', 'sgyes') + B('sg-teach', SgIC.plus, 'sgMore'))}`;

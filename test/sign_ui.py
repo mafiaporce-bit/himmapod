@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sign language: hints (left and right from the person's own side), 3 seconds, every known sign with noise, turn, size and both hands, order, not sure, a yes before she speaks,
+"""Sign language: hints (left and right from the person's own side), signs that move and the word on the screen in about 1 second, every known sign with noise, turn, size and both hands, order, not sure, a yes before she speaks,
 teach 3 times and find it again, mixed up signs, delete, nothing outside this phone, camera off on close / hidden / lock, Back, refused camera, failed files, small phone with big letters.
 Made-up hands go into Sign.feed(). One part uses the real hand finder (vendor/hands) on two drawings. Not tested here: a real camera, real hands, a real phone."""
 import subprocess, sys, time, pathlib, json, base64
@@ -31,6 +31,16 @@ window.teach=async(text,f)=>{ if(!Sign.isOpen())await Sign.open(); Sign.teach={t
       circle:(p,o={})=>{const at=u=>({x:.5+.17*Math.sin(u*6.283),y:.5-.13*Math.cos(u*6.283)});return{start:(k)=>T.play(p,.084,{s:.17+k*.015,...o,...at(0)}),sign:k=>T.play(p,1.1+k*.3,{s:.17+k*.015,...o,move:at})}},
       two:(a,b2)=>({start:k=>T.play(a,.084,{x:.28,two:b2,s:.15+k*.01}),sign:()=>{}}) }; window.PL=L; window.PH=SgCore.pose([0,1,0,0,1]); window.PF=F;
 """
+MV = """
+{ const mix=(A,B,u)=>A.map((p,i)=>[p[0]+(B[i][0]-p[0])*u,p[1]+(B[i][1]-p[1])*u]);
+ const O=SgCore.pose([1,1,1,1,1]),F=SgCore.pose([0,0,0,0,0]),P2=SgCore.pose([1,1,1,0,0]); const P0=P2.map(p=>[...p]); [[4,[-.42,-1.12]],[3,[-.45,-.8]],[8,[-.4,-1.2]],[7,[-.42,-1.28]],[6,[-.4,-1.2]],[12,[-.36,-1.2]],[11,[-.3,-1.32]],[10,[-.2,-1.25]]].forEach(([i,q])=>{P0[i]=q});
+ const run=(sec,f)=>{const k=Math.round(sec*1000/84);for(let i=0;i<k&&Sign.live;i++){const o=f(i/(k-1),i*.084);T.feed([T.hand(o.q,o)])}};
+ window.MV={ yes:(o={})=>run(1.5,(u,t)=>({q:F,...o,y:.5+.035*Math.sin(t*2*Math.PI*1.6)})), no:(o={})=>run(1.5,(u,t)=>({q:mix(P2,P0,.5-.5*Math.cos(t*2*Math.PI*1.5)),...o})), bye:(o={})=>run(1.8,(u,t)=>({q:mix(O,F,.5-.5*Math.cos(t*2*Math.PI*1.3)),...o})),
+  please:(o={})=>run(1.5,u=>({q:O,rot:62,...o,x:.5+.13*Math.cos(u*7.2),y:.55+.1*Math.sin(u*7.2)})), sorry:(o={})=>run(1.5,u=>({q:F,rot:40,...o,x:.5+.13*Math.cos(u*7.2),y:.55+.1*Math.sin(u*7.2)})),
+  thanks:(o={})=>run(1.2,u=>{const v=Math.min(1,u/.5);return{q:O,s:.18+.03*v,rot:8+20*v,...o,y:.36+.24*v}}), welcome:(o={})=>run(1.2,u=>{const v=Math.min(1,u/.5);return{q:O,s:.18,rot:82,...o,x:.36+.22*v,y:.45+.12*v}}), ily:(o={})=>run(1.4,(u,t)=>({q:SgCore.tpl('ily'),...o,x:.5+.09*Math.sin(t*2*Math.PI*1.2)})) };
+ window.fast=(k,o)=>{Sign.reset();Sign.live=true;T.now+=9000;const t0=T.now,q=Sign.quick;let at=0;Sign.quick=function(t){q.call(this,t);if(!at&&this.now)at=t};MV[k](o);const now=document.querySelector('.sgnow')?.innerText||'';Sign.live&&T.gone(3);Sign.quick=q;return [T.items(),at?at-t0:0,now]}; }
+void 0;
+"""
 def page(b, w=390, hh=844, extra="", app=False, perm=True):
     c = b.new_context(viewport={"width": w, "height": hh}, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai"); p = c.new_page(); p.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     p.on("request", lambda r: sent.append(r.url) if not r.url.startswith(("blob:", "data:")) else None); p.route(lambda u: u.startswith("https://"), lambda r: r.abort())
@@ -51,7 +61,7 @@ CAM = "window.fakeCam = src => { const c = document.createElement('canvas'); c.w
 # === RUN
 try:
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=ARGS); p = page(b)
+        b = pw.chromium.launch(args=ARGS); p = page(b, extra=MV)
         # --- before the first camera picture: one short sentence, and nothing is loaded or opened before the tap
         ALL = "JSON.stringify(localStorage).replace(/\\\\/g, '') + JSON.stringify(sessionStorage) + JSON.stringify(State.get())"; ls0 = p.evaluate(ALL); n0 = len(sent); p.evaluate("window.asked = 0; { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async c => { asked++; window.want = c; const s = await g(c); (window.streams = window.streams || []).push(s); return s; }; } void 0")
         ok(p.evaluate("Sign.can() && !Sign.isOpen()"), "can"); p.evaluate("Act['sg-open']()"); p.wait_for_timeout(300); ok("The camera picture stays on this phone. I do not save it or send it." in p.inner_text("#sign") and p.evaluate("asked") == 0 and p.locator("#sign [data-act=open-ecard]").is_visible(), "told first"); shot(p, "start"); ok(len(sent) == n0, sent[n0:])
@@ -66,8 +76,8 @@ try:
         # --- calm: a hint that changes all the time is not shown and not said; at most one in 4 seconds; each one has its own vibration
         p.evaluate("Sign.reset(); Sign.live = true; T.now += 9000; said.length = 0; buzzed.length = 0; window.seen = []; for (let i = 0; i < 60; i++) { T.feed([T.hand('n5', { x: i % 6 < 3 ? .06 : .94 })]); seen.push(T.hint()); }"); ok(p.evaluate("said.length") == 0 and p.evaluate("new Set(seen).size") == 1, ("no jumping", p.evaluate("said")))
         p.evaluate("Sign.reset(); Sign.live = true; T.now += 9000; said.length = 0; const at = []; { const s = Speech.nice; Speech.nice = x => { at.push(T.now); s(x); }; for (let k = 0; k < 8; k++) for (let i = 0; i < 14; i++) T.feed([T.hand('n5', { x: k % 2 ? .06 : .94 })]); Speech.nice = s; } window.at = at; void 0"); at = p.evaluate("at"); ok(len(at) >= 2 and all(b2 - a >= 4000 for a, b2 in zip(at, at[1:])) and p.evaluate("said.every(x => /^Move a little to the (left|right)$/.test(x)) && buzzed.length > 2"), ("one spoken hint in 4 s", at))
-        # --- 3 seconds: not before, then an answer. A hand that only goes by gives nothing.
-        live(p); p.evaluate("Sign.reset(); Sign.live = true; T.play('ok', 2.7)"); ok(p.evaluate("Sign.view === 'live' && document.querySelector('.sgring').classList.contains('on')"), "not before 3 s"); shot(p, "ring"); p.evaluate("T.play('ok', .6)"); ok(p.evaluate("Sign.view === 'res' && T.items()") == "ok", "after 3 s"); ok(p.evaluate("streams.every(s => s.getTracks().every(t => t.readyState === 'ended'))"), "the camera is off while the words are shown")
+        # --- 1.4 seconds still: not before, then an answer. A hand that only goes by gives nothing.
+        live(p); p.evaluate("Sign.reset(); Sign.live = true; T.play('ok', 1.2)"); ok(p.evaluate("Sign.view === 'live' && document.querySelector('.sgring').classList.contains('on')"), "not before 1.4 s"); shot(p, "ring"); p.evaluate("T.play('ok', .6)"); ok(p.evaluate("Sign.view === 'res' && T.items()") == "ok", "after 1.4 s"); ok(p.evaluate("streams.every(s => s.getTracks().every(t => t.readyState === 'ended'))"), "the camera is off while the words are shown")
         live(p); p.evaluate("Sign.reset(); Sign.live = true; T.play('n5', .2); T.gone(5)"); ok(p.evaluate("Sign.view") == "live", "a hand that goes by")
         # --- every known sign: noise, turned, near and far, the other hand
         for s in ("thumb", "bad", "ok", "ily", "n1", "n2", "n3", "n4"):
@@ -75,6 +85,17 @@ try:
         for o in ("{}", "{flip:1,rot:12}"): ok(sign(p, f"T.play('stop', 1.2, {o})") == "ask stop,n5", "Stop or 5: she asks"); ok(sign(p, f"T.wave(1.8, {o})") == "hello", "Hello")
         ok(sign(p, "for (let i = 0; i < 40; i++) T.feed([T.hand('n2', { x: .5 + (i % 2) * .008 })])") == "n2", "a hand that shakes a little")
         ok(sign(p, "for (let i = 0; i < 6; i++) { T.now += 260; T.feed([T.hand('n2')]); } for (let i = 0; i < 12 && Sign.live; i++) { T.now += 260; T.feed([T.hand('n2')]); }") == "n2", "a slow phone")
+        # --- signs that move, and how fast the word stands on the screen: about 1 second from the START of the sign (made-up hands, 12 pictures a second)
+        slow = {}
+        for k in ("yes", "no", "bye", "please", "sorry", "thanks", "welcome", "ily"):
+            for o in ("{}", "{noise:.03}", "{flip:1,noise:.08}", "{s:.14}", "{rot:-10,noise:.09,s:.24}" if k in ("yes", "no", "bye", "ily") else "{noise:.09}"):
+                live(p); r = p.evaluate(f"fast('{k}', {o})"); ok(r[0] == k and 0 < r[1] <= 1500 and r[2], ("a sign that moves", k, o, r)); slow[k] = max(slow.get(k, 0), r[1])
+        for k in ("ok", "thumb", "n2", "n4"): live(p); r = p.evaluate("k => { MV.h = () => T.play(k, 1.2); return fast('h'); }", k); ok(r[0] == k and 0 < r[1] <= 850, ("a held sign", k, r)); slow[k] = r[1]
+        print("ms until the word is on the screen:", slow)
+        live(p); p.evaluate("Sign.reset(); Sign.live = true; T.now += 9000; said.length = 0; MV.thanks()"); ok("Thank you." in p.inner_text(".sgnow") and not p.evaluate("said.some(x => /thank/i.test(x))"), "on the screen, not spoken"); p.wait_for_timeout(200); shot(p, "now")
+        for js, r in (("MV.thanks(); MV.ily()", "thanks | ily"), ("MV.yes(); T.gone(.4); MV.thanks()", "yes | thanks"), ("MV.please(); T.gone(.4); MV.no()", "please | no"), ("T.wave(1.7); T.gone(.5); MV.bye()", "hello | bye"),
+                      ("T.play('n5', .5); T.play('n5', .5, { move: u => ({ y: .5 + .6 * u }) })", "ask stop,n5"), ("T.play('n5', .5, { move: u => ({ y: 1.1 - .6 * u }) }); T.play('stop', .8)", "ask stop,n5"), ("T.play('n5', .3, { x: .3 }); T.play('n5', .8, { move: u => ({ x: .3 + .4 * u }) })", "ask stop,n5"), ("T.play('thumb', 1.2, { move: u => ({ y: .5 + .03 * Math.sin(u * 20) }) })", "thumb"), ("T.play(PF, 1.2, { move: u => ({ x: .4 + .2 * u }) })", "?")):
+            live(p); p.evaluate("Sign.reset(); Sign.live = true; T.now += 9000"); x = sign(p, js); ok(x == r, (js, r, x))
         # --- the order, and words only after a yes
         ok(sign(p, "T.play('n1', .9); T.play('n2', .9); T.play('n3', .9)") == "n1 | n2 | n3" and p.evaluate("Sign.sentence()") == "1 2 3.", "numbers in order")
         p.evaluate("said.length = 0"); ok(sign(p, "T.wave(1.7); T.gone(.6); T.play('thumb', 1)") == "hello | thumb", "two signs"); p.evaluate("said.length = 0"); p.wait_for_timeout(300); ok("I think you said" in p.inner_text("#sign") and "Hello. Good." in p.inner_text("#sign") and p.evaluate("said.length") == 0, "not spoken without a yes"); shot(p, "said"); p.click("#sign [data-act=sg-yes]"); ok(p.evaluate("said") == ["Hello. Good."], p.evaluate("said"))
@@ -94,7 +115,7 @@ try:
         # --- only numbers, only here
         raw = p.evaluate("SignDB.all().then(l => JSON.stringify(l))"); ok("data:" not in raw and len(raw) < 400000 and set(json.loads(raw)[0]) == {"id", "text", "still", "bl", "thr", "ex"}, "numbers only"); ls = p.evaluate(ALL); ok(not [w for w in ('himmapod-signs', '"thr"', '"hold"', 'still') if w in ls and w not in ls0], "nothing in the main storage"); ok(len(sent) == n0, ("no request", sent[n0:]))
         # --- the list, delete one, delete all
-        p.evaluate("Sign.go('list')"); x = p.inner_text("#sign"); ok("These are simple hand signs. I am still learning. Sign languages are different in each country. You can teach me your own." in x and p.locator("#sign .sggrid svg").count() == 11 and p.locator("#sign .sgmine > div").count() == 4, "list"); shot(p, "list")
+        p.evaluate("Sign.go('list')"); x = p.inner_text("#sign"); ok("Emirati signs can be different. You can teach me your own." in x and p.locator("#sign .sggrid svg").count() == 18 and p.locator("#sign .sgmine > div").count() == 4, "list"); shot(p, "list")
         p.evaluate("Sign.my[0].text = '<img src=x onerror=window.bad=1>'; Sign.draw()"); ok(p.evaluate("!window.bad && !document.querySelector('#sign img')"), "typed words are only words")
         p.click("#sign .sgmine [data-act=sg-del] >> nth=0"); p.wait_for_timeout(350); ok(p.evaluate("Sign.my.length") == 4, "asks first"); p.locator("#sheet button").last.click(); p.wait_for_timeout(500); ok(p.evaluate("SignDB.all().then(l => l.length)") == 3 and p.locator("#sign .sgmine > div").count() == 3, "one deleted"); p.click("#sign [data-act=sg-delall]"); p.wait_for_timeout(350); p.locator("#sheet button").last.click(); p.wait_for_timeout(500); ok(p.evaluate("SignDB.all().then(l => l.length)") == 0, "all deleted")
         # --- the camera goes off at once: close, hidden page, the other camera; Emergency; typing
