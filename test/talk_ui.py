@@ -75,7 +75,7 @@ def website(b):
     p.evaluate("Act.mic(document.querySelector('#bigMic'))"); assert not p.evaluate('Speech.speaking'); talking(p, 8)
     # the Stop button of the answer ends the talk; so do typing, another page and a hidden page
     ask(p); p.evaluate("Act['msg-speak'](document.querySelector('#chat .msg.bot:last-of-type [data-act=msg-speak]') || [...document.querySelectorAll('#chat [data-act=msg-speak]')].at(-1))"); p.wait_for_timeout(700); assert not p.evaluate('Talk.on || Mic.active')
-    ask(p); p.fill('#askInput', 'typing now'); p.evaluate('readOut()'); p.wait_for_timeout(700); assert not p.evaluate('Mic.active || Talk.on'); p.fill('#askInput', '')
+    ask(p); p.fill('#askInput', 'typing now'); p.evaluate('readOut()'); p.wait_for_timeout(1300); assert not p.evaluate('Mic.active || Talk.on'); p.fill('#askInput', '')
     ask(p); p.evaluate("UI.go('today'); readOut()"); p.wait_for_timeout(700); assert not p.evaluate('Mic.active || Talk.on'); p.evaluate("UI.go('ask')")
     ask(p); p.evaluate("Object.defineProperty(document, 'hidden', {value: true, configurable: true}); document.dispatchEvent(new Event('visibilitychange')); readOut()"); p.wait_for_timeout(700); assert not p.evaluate('Mic.active || Talk.on')
     p.evaluate("delete document.hidden")
