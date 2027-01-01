@@ -2,7 +2,7 @@
    After the person chose a type (Person.save, first start) she ASKS: "Shall I make this page fit you?" Nothing changes before the yes. "Change back" stands on the page and in Settings.
      big    Blind or low vision, Deaf-blind    black and white, very big letters, one huge Talk button, two helpers. No star, nothing moves
      hear   Deaf or hard of hearing, Deaf-blind    her voice is off, a typing box first, then sign language
-     calm   Autism    nothing moves, two pictures
+     calm   Autism    still background, two pictures, Himma follows the motion switch
      reach  Physical    one very big Talk button, she waits 30 seconds
    Two types work together: the first of big, calm, hear, reach makes the page, the other ones still change voice, movement and waiting.
    settings: askFit = yes was said, fitBack = the old values that come back, fitQuiet = her voice stays off at the next visit (quiet.js), parentMode, kidLock.
@@ -10,7 +10,7 @@
    or change. Hold "Parent" for 3 seconds to leave. It stops a young child. It is no real lock, and the app says so. Emergency is always there. English only for now. */
 Object.assign(STR.en, {
   mdQ: 'Shall I make the Ask page fit you?', mdQ2: 'Shall I make the Ask page fit {name}?', mdYes: 'Yes, please', mdNo: 'No, keep it as it is', mdAny: 'You can change it back at any time.', mdOk: 'Done. This page fits you now.', mdBack: 'Change back', mdBackOk: 'It is as before.', mdAgain: 'Undo',
-  mdL_personal: 'Keep my personal tools under More.', mdL_big: 'Very big letters and one big Talk button.', mdL_hear: 'Typing and sign language come first. My voice is off.', mdL_calm: 'A calm page with pictures. Nothing moves.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
+  mdL_personal: 'Keep my personal tools under More.', mdL_big: 'Very big letters and one big Talk button.', mdL_hear: 'Typing and sign language come first. My voice is off.', mdL_calm: 'A calm page with pictures. The background stays still.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
   mdNeed: 'What do you need?', mdWhat: 'What now?', mdSay: 'Just say it.', mdSayS: 'I wait for you. No hurry.', mdType: 'Type here…', mdTypeB: 'Type', mdMore: 'More', mdDay: 'My day', mdTell: 'I want to say something',
   mdRow: 'The Ask page fits the person', mdRowOn: 'On', mdRowOff: 'Off', mdPick: 'First choose what fits. Then press Save.',
   pmT: 'Parent mode', pmOn: 'On. Ask is for the parent', pmOff: 'For parents and carers', pmHi: 'Hi {name}.', pmHi0: 'Hi.', pmHelp: 'How can I help you and {name}?', pmHelp0: 'How can I help your family?', pmDay: '{name}’s day', pmDay0: 'Plan for today', pmLetter: 'Read a letter', pmMore: 'More for parents', pmNowOn: 'Parent mode is on.', pmNowOff: 'Parent mode is off.',

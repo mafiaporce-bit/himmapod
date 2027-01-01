@@ -154,7 +154,7 @@ void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec
 const Lights = {
   W: 56, H: 92, T: 0, last: 0, timer: 0, c: null,
   DARK: [[70, 225, 200, .215, .050, 0, .46], [110, 120, 255, .315, .062, 2, .50], [205, 95, 220, .415, .050, 4, .38]], LIGHT: [[132, 200, 255, .16, .075, 0, .55], [255, 190, 160, .33, .075, 2, .62], [206, 178, 250, .50, .085, 4, .52], [255, 214, 170, .84, .10, 5, .5]],
-  still() { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.body.classList.contains('nomove'); },
+  still() { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.body.matches('.nomove, [data-tab="ask"]'); },
   off() { return !Style.aurora || document.documentElement.dataset.contrast === 'high'; },
   wake() { const sky = $('#sky'); if (!sky) return; if (this.off()) { this.c?.remove(); this.c = null; return; } if (!this.c) { this.c = document.createElement('canvas'); this.c.className = 'au-sky'; this.c.width = this.W; this.c.height = this.H; sky.append(this.c); } this.draw(); this.plan(); },
   plan() { if (this.timer || this.still() || document.hidden || !this.c) return; this.timer = setTimeout(() => { this.timer = 0; if (!this.c || document.hidden) return; if (!document.body.matches('.fs-open,.board-open,.phone-locked')) this.draw(); this.plan(); }, 90); },

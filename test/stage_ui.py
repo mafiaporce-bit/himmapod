@@ -19,7 +19,9 @@ ARGS = ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=swiftshader"]
 def page(b, w=390, h=844, theme="dark", style="star", still=False, size=0, lang="en"):
     p = b.new_page(viewport={"width": w, "height": h}, is_mobile=w < 900, has_touch=w < 900); p.on("pageerror", lambda e: errors.append(str(e)[:200])); p.add_init_script(PRETEND)
     p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300)
-    p.evaluate("([t,s,m,z,l])=>{Demo.load();Object.assign(State.get().settings,{lang:l,theme:t,style:s,moving:!m,textSize:z,darkOnce:true,nowCard:false,brief:false,aiConsent:true,liveVoice:false,handDone:true});State.get().chat=[];State.saveNow()}", [theme, style, still, size, lang]); p.reload(); p.wait_for_timeout(600); p.evaluate("Recorded.find=()=>null;UI.go('ask');rec();0"); p.wait_for_timeout(500); return p
+    # This suite exercises streamed adult answers. Child Ask waits for the complete
+    # answer and is covered separately in agent_motion_ui and ask_deepgram_ui.
+    p.evaluate("([t,s,m,z,l])=>{Demo.load();State.get().person.age='28';Object.assign(State.get().settings,{lang:l,theme:t,style:s,moving:!m,textSize:z,darkOnce:true,nowCard:false,brief:false,aiConsent:true,liveVoice:false,handDone:true});State.get().chat=[];State.saveNow()}", [theme, style, still, size, lang]); p.reload(); p.wait_for_timeout(600); p.evaluate("Recorded.find=()=>null;UI.go('ask');rec();0"); p.wait_for_timeout(500); return p
 def say(p, text):
     if not p.evaluate("Mic.active"): p.evaluate("Act.mic(document.querySelector('#bigMic'))")
     p.wait_for_timeout(250); p.evaluate("t=>part(t,true)", text); p.wait_for_function("Agent.busy", timeout=6000)

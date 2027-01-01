@@ -109,18 +109,38 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=
   function middle(T, B) {
     const m = [0, 0, 0], S = Math.sin, C = Math.cos; for (const o of probe) { let [x, y, z] = o, F = 2.1, A = .150 * B * .67; { const q = 1 - .20 * B; x *= q; y *= q; z *= q; } for (let i = 0; i < 5; i++) { const t = T * .42 + i * 2.1, k = i * 1.9, a = x * F + k, b = y * F + k, c = z * F + k; x += (S(b * 1.3 + t) + C(c * 1.1 - t * .7)) * A; y += (S(c * 1.2 + t * .8) + C(a * 1.4 + t * .5)) * A; z += (S(a * 1.1 - t * .6) + C(b * 1.5 + t * .9)) * A; F *= 1.66; A *= .52; } m[0] += x - o[0]; m[1] += y - o[1]; m[2] += z - o[2]; } return m.map(q => q / probe.length);
   }
-  /** without 3D graphics: the same ball and colours, with few grains */
-  function simple(c, W, v) {
-    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
-    const star = (v.I ?? 1) > .5, ear = (v.J || 0) > .5, own = star && Look.key !== 'star' && Look.image(Look.key);
+  // Phones without WebGL draw each still set of dots once. Blend the layers
+  // as the listening ear changes into the speaker, avoiding a one-frame cut.
+  const layers = [null, null];
+  function dots(ear) {
+    const index = ear ? 1 : 0, own = !ear && Look.key !== 'star' && Look.image(Look.key);
+    if (layers[index] && layers[index].image === own) return layers[index].canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 640;
+    const c = canvas.getContext('2d');
+    c.translate(320, 320); c.scale(320, 320);
     if (own) c.drawImage(own, -Look.SIZE, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2);
     else if (ear) { let seed = 7; const pick = earShape(), rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296); for (let i = 0; i < 3200; i++) { const [x, y, , b] = pick(rnd); c.fillStyle = `rgba(${Math.round(70 + 185 * b)},${Math.round(125 + 105 * b)},${Math.round(150 + 50 * b)},${(.25 + .7 * b).toFixed(2)})`; c.beginPath(); c.arc(x, -y, .009, 0, 6.2832); c.fill(); } }
     else for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323, x = Math.cos(h) * q, z = Math.sin(h) * q;
-      const rho = Math.hypot(x, y), a = Math.atan2(x, y), k = .66 * rho * (1 + .025 * Math.sin(x * 5 + v.T) + .05 * v.L * Math.sin(y * 9 + v.T * 5)) / 17, px = 16 * Math.sin(a) ** 3 * k, py = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k - .095;
-      if (star) { const R = .53 * rho * (1 + .215 * Math.cos(5 * a) + .035 * Math.cos(10 * a)); c.fillStyle = `rgba(255,${Math.round(214 - 34 * (x + 1) / 2)},112,${(.4 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(Math.sin(a) * R, .17 - Math.cos(a) * R, .014 + .006 * (z + 1), 0, 6.2832); c.fill(); continue; }
-      const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
-      c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
+      const rho = Math.hypot(x, y), a = Math.atan2(x, y);
+      const R = .53 * rho * (1 + .215 * Math.cos(5 * a) + .035 * Math.cos(10 * a)); c.fillStyle = `rgba(255,${Math.round(214 - 34 * (x + 1) / 2)},112,${(.4 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(Math.sin(a) * R, .17 - Math.cos(a) * R, .014 + .006 * (z + 1), 0, 6.2832); c.fill();
+    }
+    layers[index] = { image: own, canvas };
+    return canvas;
+  }
+  function simple(c, W, v) {
+    const ear = Math.min(1, Math.max(0, v.J || 0)), dim = Math.min(1, v.D ?? 1);
+    const half = W / 2 * (v.S ?? 1);
+    c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0));
+    if (ear < .999) {
+      c.globalAlpha = (1 - ear) * dim;
+      c.drawImage(dots(false), -half, -half, half * 2, half * 2);
+    }
+    if (ear > .001) {
+      c.globalAlpha = ear * dim;
+      c.globalCompositeOperation = 'lighter';
+      c.drawImage(dots(true), -half, -half, half * 2, half * 2);
     }
     c.restore(); extras(c, W, v);
   }
@@ -225,8 +245,9 @@ const HimmaFace = (() => {
   const samples = [[0,2,2,2,1,2,2,2,2,4,9,38,90,96,48,16,25,49,65,69,56,39,42,77,100,87,30,7,14,32,54,59,45,32,25,19,10,4,2,0],[0,5,8,6,16,49,75,80,82,86,84,82,81,75,66,52,30,11,4,4,4,4,4,3,3,23,70,99,85,56,54,78,86,54,20,11,16,32,52,59,58,58,59,56,42,21,7,3,2,2,2,2,1,1,2,2,2,13,49,79,62,20,7,34,91,100,100,85,63,77,94,83,51,25,17,28,42,32,24,46,72,71,45,21,23,35,41,51,71,76,64,51,36,22,14,7,5,4,2,0]];
   const loudness = () => samples[clip.hmAnswer ? 1 : 0][Math.floor(clip.currentTime * 30)] || 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Easy mode means bigger buttons and fewer words. It does not stop Himma: only "moving pictures" off, or the phone's own setting, does.
-  const still = () => reduced.matches || document.body.classList.contains('nomove');
+  // Only the character can move on a still Ask page. Respect device
+  // Reduce Motion in both the canvas and the character's stage transitions.
+  const still = () => reduced.matches || document.body.matches('.nomove:not(.hm-agent-motion)');
   // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
   let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
   function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
@@ -324,5 +345,5 @@ const HimmaFace = (() => {
   function stir() { if (!canvas) return; if (agentMood.nap > .25 && !still()) swell(.75, 0); agentMood.since = performance.now() / 1000; }
   function done() { if (canvas && !still()) { agentMood.since = performance.now() / 1000; swell(1, 1); } }
   document.addEventListener('pointerdown', stir, { passive: true }); document.addEventListener('keydown', stir);
-  return { mount, stop, update, cue, level, stir, done, get share() { return share; } };
+  return { mount, stop, update, cue, level, stir, done, still, get share() { return share; } };
 })();

@@ -4,7 +4,8 @@
    Rise   = the parts of a new answer come up from below, one after the other.
    Follow = the row or the sentence that she is reading is a little brighter. Not sure = no light.
    Only transform and opacity move, as ready-made animations of the browser: they stay smooth while the page is busy. The figure has one canvas.
-   With "moving pictures" off or reduced motion: no way down and no jumps, only a short fade. */
+   Motion off or reduced motion uses a short fade. In the calm layout the
+   character can still glide and hop while the text and background stay put. */
 const Stage = (() => {
   const root = () => $('#hmAgent'), hero = () => $('#hmAgent .hm-hero'), box = () => $('#hmAgent .hm-stage'), body = document.body;
   const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || body.classList.contains('nomove');
@@ -38,7 +39,7 @@ const Stage = (() => {
   /** from where she stood (before = her box on the screen) to her new place */
   function go(before, to) {
     end(); const el = to === 'front' ? box() : hero(); if (!el || !before || !before.width) return;
-    if (still()) { anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); anim.onfinish = () => { anim = null; }; return; }
+    if (HimmaFace.still()) { anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); anim.onfinish = () => { anim = null; }; return; }
     const x0 = before.left + before.width / 2, y0 = before.top + before.height / 2, down = to === 'small', frames = [], N = 44; let ms = down ? 1900 : 620, k0, k1 = at.k;
     if (to === 'front') { const r = el.getBoundingClientRect(); k0 = before.width / r.width; const dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2; for (let i = 0; i <= N; i++) { const u = soft(i / N); frames.push({ transform: `translate(${(dx * (1 - u)).toFixed(1)}px,${(dy * (1 - u)).toFixed(1)}px) scale(${mix(k0, 1, u).toFixed(4)})` }); } }
     else {
@@ -75,11 +76,17 @@ const Stage = (() => {
   };
   /** one word = one soft jump. The next one starts when she stands again. */
   Figure.hop = canvas => {
-    const t0 = performance.now(); if (still() || Cube.on || t0 < hopAt || anim && now !== 'front') return; const ms = 430, big = now === 'small' ? 1 : .42, calm = Style.aurora, up = (calm ? 9 : 14) * big * (.8 + .2 * Math.random()), f = []; hopAt = t0 + ms - 12; side = -side;
+    const t0 = performance.now(); if (HimmaFace.still() || Cube.on || t0 < hopAt || anim && now !== 'front') return; const ms = 430, big = now === 'small' ? 1 : .42, calm = Style.aurora, up = (calm ? 9 : 14) * big * (.8 + .2 * Math.random()), f = []; hopAt = t0 + ms - 12; side = -side;
     for (let i = 0; i <= 14; i++) { const k = i / 14, j = Math.sin(k * Math.PI), p = Math.max(0, 1 - k * 7) * Math.min(1, k * 14) + Math.max(0, (k - .86) * 7) * (k < 1 ? 1 : 0); f.push({ transform: calm ? `translateY(${(-up * j).toFixed(2)}%) scale(${(1 + .06 * j * big).toFixed(3)})` : `translateY(${(-up * j).toFixed(2)}%) rotate(${(side * 4.5 * j * big).toFixed(2)}deg) scale(${(1 + big * (.07 * p - .05 * j)).toFixed(3)},${(1 + big * (.07 * j - .09 * p)).toFixed(3)})` }); }
     canvas.animate(f, { duration: ms, easing: 'linear' }); me.hops++;
   };
 
+  // Respect a phone switching to reduced motion even halfway through a glide.
+  matchMedia('(prefers-reduced-motion:reduce)').addEventListener?.('change', event => {
+    if (!event.matches) return;
+    end();
+    root()?.querySelector('.hm-orb')?.getAnimations?.().forEach(a => a.cancel());
+  });
   const me = {
     sync, still, hops: 0, rect: () => box()?.getBoundingClientRect(),
     get state() { return now; }, get small() { return now === 'small'; }, get moving() { return !!anim; }, get top() { return at.top; }, get at() { return at; },

@@ -101,7 +101,7 @@
   & #liveBox .ok{background:#0059c1;border-color:#0059c1}
 }
 @keyframes mo-drift{from{transform:translateX(-14px)}to{transform:translateX(30px)}}
-:root[data-theme=light] body.nomove .mo-cl{animation:none}
+:root[data-theme=light] body:is(.nomove,[data-tab=ask]) .mo-cl{animation:none}
 @media(min-width:760px){
   :root[data-theme=light]:not([data-contrast=high]){
     & .mo-a{left:20vw}& .mo-b{right:4vw}& .mo-c{left:26vw}& .mo-d{right:9vw}

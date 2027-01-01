@@ -5,7 +5,7 @@
    Movement is slow and small, stops with the phone's "reduce motion" setting, Easy mode, or the "Moving pictures" switch. */
 Object.assign(STR.en, {
   scRoad: '{who}: today\'s road', scRoadYou: 'Your road today', scMore: '{n} more', scHome: 'Home', scAdd: 'Add something', scOver: 'late', scNextL: 'Next', scAllDone: 'All done today. Well done!',
-  scMove: 'Moving pictures', scMoveSub: 'Clouds, the boat and the child. Turn off for a still picture.', kidT: 'Child in the pictures', kidB: 'Boy', kidG: 'Girl',
+  scMove: 'Moving pictures', scMoveSub: 'Himma and the pictures. Turn off to stop movement.', kidT: 'Child in the pictures', kidB: 'Boy', kidG: 'Girl',
 });
 Object.assign(STR.ar, {
   scRoad: 'طريق {who} اليوم', scRoadYou: 'طريقك اليوم', scMore: '{n} أخرى', scHome: 'البيت', scAdd: 'أضف شيئاً', scOver: 'متأخر', scNextL: 'التالي', scAllDone: 'انتهى كل شيء اليوم. أحسنت!',
@@ -14,11 +14,36 @@ Object.assign(STR.ar, {
 
 const Scene = {
   at: null, W: 0, raf: 0,
+  // Ask Fit keeps the scenery still for the calm layout. The saved value
+  // underneath that temporary change is the person's own motion preference.
+  calmMotion() {
+    const st = State.get(), S = st?.settings, m = S?.fitBack?.moving;
+    return S?.askFit && !S.parentMode && Array.isArray(m) && m[1] === false &&
+      Array.isArray(st.person?.needs) && st.person.needs.includes('autism') && !st.person.needs.some(n => n === 'vision' || n === 'deafblind');
+  },
+  motionOn() {
+    const S = State.get()?.settings;
+    return S?.moving !== false || !!(this.calmMotion() && S.fitBack.moving[0] !== false);
+  },
+  setMotion(on) {
+    const S = State.get().settings;
+    if (this.calmMotion()) {
+      // Leaving and re-entering Parent mode restores this same choice.
+      S.fitBack.moving = [on, false];
+      S.moving = false;
+    } else S.moving = on;
+  },
   phase() { const m = this.force || nowMin(); if (typeof m === 'string') return m; if (!this.force) { const S = State.get()?.settings; if (S?.theme === 'light' && S.contrast !== true) return 'day'; }   /* the light look stays light at night too */ return m < 300 ? 'night' : m < 480 ? 'dawn' : m < 960 ? 'day' : m < 1140 ? 'dusk' : 'night'; },
   /** the whole app takes its sky and sand from the time of day */
   tint() {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
-    const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('nomove', S.moving === false); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
+    const S = State.get()?.settings || {};
+    // Older profiles may have switched movement on after choosing the calm layout.
+    const quietScene = S.moving === false || !!this.calmMotion();
+    document.body.classList.toggle('still', quietScene || !!S.simple);
+    document.body.classList.toggle('nomove', quietScene);
+    document.body.classList.toggle('hm-agent-motion', UI.tab === 'ask' && quietScene && this.motionOn());
+    document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
     const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && S.theme !== 'light', day = S.contrast !== true && !navy && (UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);
     const c = navy ? '#07132F' : day ? '#B9DFFA' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;   // day = the top of the daytime sky in day.css
     try { window.HimmaAndroid?.setSystemBars?.(c, look.getPropertyValue('--surface').trim()); } catch (e) { }
@@ -102,8 +127,14 @@ const Scene = {
 { let w = innerWidth, tm; addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 4) return; w = innerWidth; clearTimeout(tm); tm = setTimeout(() => { Scene.at = null; if (State.get().onboarded) { if (!UI.sheetOpen) UI.render(); } else if ($('#onboard').classList.contains('show') && Onboard.step === 0) Onboard.render(); }, 160); }); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Scene.tint());
 /* the switch, next to Easy mode in Family → Settings */
-Act['tog-moving'] = (el) => { const S = State.get().settings; S.moving = S.moving === false; State.save(); el.classList.toggle('on', S.moving); el.setAttribute('aria-checked', S.moving); Scene.tint(); };
-{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = State.get().settings.moving !== false; row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(t('scMoveSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div>`); }; }
+Act['tog-moving'] = el => {
+  const on = !Scene.motionOn();
+  Scene.setMotion(on); State.save();
+  el.classList.toggle('on', on); el.setAttribute('aria-checked', on); Scene.tint();
+};
+{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = Scene.motionOn();
+  const hint = Scene.calmMotion() && L() === 'en' ? 'Himma moves on Ask. The background stays still.' : t('scMoveSub');
+  row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(hint)}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div>`); }; }
 /* the demo family gets a fuller day, so the road shows what it can do (made-up, today only) */
 { const _d = Demo.load; Demo.load = function () { _d.apply(this, arguments); const nm = nowMin(); if (nm < 180 || nm > 1140) return; const s = State.get(), tk = todayKey(), ar = s.settings.lang === 'ar'; const at = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; const left = Math.min(330, 1420 - nm);
   const add = (title, m, who) => { const r = { id: uid(), title, kind: 'other', time: at(m), once: true, days: [], date: tk, who, notes: '', active: true, start: tk }; s.reminders.push(r); return r.id; };

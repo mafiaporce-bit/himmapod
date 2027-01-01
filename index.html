@@ -3441,7 +3441,7 @@ body.bigtext .ppgrid{grid-template-columns:repeat(2,minmax(0,1fr))}body.bigtext 
   & #liveBox .ok{background:#0059c1;border-color:#0059c1}
 }
 @keyframes mo-drift{from{transform:translateX(-14px)}to{transform:translateX(30px)}}
-:root[data-theme=light] body.nomove .mo-cl{animation:none}
+:root[data-theme=light] body:is(.nomove,[data-tab=ask]) .mo-cl{animation:none}
 @media(min-width:760px){
   :root[data-theme=light]:not([data-contrast=high]){
     & .mo-a{left:20vw}& .mo-b{right:4vw}& .mo-c{left:26vw}& .mo-d{right:9vw}
@@ -11500,7 +11500,7 @@ const Overlays = (() => {
    Movement is slow and small, stops with the phone's "reduce motion" setting, Easy mode, or the "Moving pictures" switch. */
 Object.assign(STR.en, {
   scRoad: '{who}: today\'s road', scRoadYou: 'Your road today', scMore: '{n} more', scHome: 'Home', scAdd: 'Add something', scOver: 'late', scNextL: 'Next', scAllDone: 'All done today. Well done!',
-  scMove: 'Moving pictures', scMoveSub: 'Clouds, the boat and the child. Turn off for a still picture.', kidT: 'Child in the pictures', kidB: 'Boy', kidG: 'Girl',
+  scMove: 'Moving pictures', scMoveSub: 'Himma and the pictures. Turn off to stop movement.', kidT: 'Child in the pictures', kidB: 'Boy', kidG: 'Girl',
 });
 Object.assign(STR.ar, {
   scRoad: 'طريق {who} اليوم', scRoadYou: 'طريقك اليوم', scMore: '{n} أخرى', scHome: 'البيت', scAdd: 'أضف شيئاً', scOver: 'متأخر', scNextL: 'التالي', scAllDone: 'انتهى كل شيء اليوم. أحسنت!',
@@ -11509,11 +11509,36 @@ Object.assign(STR.ar, {
 
 const Scene = {
   at: null, W: 0, raf: 0,
+  // Ask Fit keeps the scenery still for the calm layout. The saved value
+  // underneath that temporary change is the person's own motion preference.
+  calmMotion() {
+    const st = State.get(), S = st?.settings, m = S?.fitBack?.moving;
+    return S?.askFit && !S.parentMode && Array.isArray(m) && m[1] === false &&
+      Array.isArray(st.person?.needs) && st.person.needs.includes('autism') && !st.person.needs.some(n => n === 'vision' || n === 'deafblind');
+  },
+  motionOn() {
+    const S = State.get()?.settings;
+    return S?.moving !== false || !!(this.calmMotion() && S.fitBack.moving[0] !== false);
+  },
+  setMotion(on) {
+    const S = State.get().settings;
+    if (this.calmMotion()) {
+      // Leaving and re-entering Parent mode restores this same choice.
+      S.fitBack.moving = [on, false];
+      S.moving = false;
+    } else S.moving = on;
+  },
   phase() { const m = this.force || nowMin(); if (typeof m === 'string') return m; if (!this.force) { const S = State.get()?.settings; if (S?.theme === 'light' && S.contrast !== true) return 'day'; }   /* the light look stays light at night too */ return m < 300 ? 'night' : m < 480 ? 'dawn' : m < 960 ? 'day' : m < 1140 ? 'dusk' : 'night'; },
   /** the whole app takes its sky and sand from the time of day */
   tint() {
     const r = document.documentElement; const p = this.phase(); if (r.getAttribute('data-phase') !== p) r.setAttribute('data-phase', p);
-    const S = State.get() ? State.get().settings : {}; document.body.classList.toggle('still', S.moving === false || !!S.simple); document.body.classList.toggle('nomove', S.moving === false); document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
+    const S = State.get()?.settings || {};
+    // Older profiles may have switched movement on after choosing the calm layout.
+    const quietScene = S.moving === false || !!this.calmMotion();
+    document.body.classList.toggle('still', quietScene || !!S.simple);
+    document.body.classList.toggle('nomove', quietScene);
+    document.body.classList.toggle('hm-agent-motion', UI.tab === 'ask' && quietScene && this.motionOn());
+    document.body.classList.toggle('bigtext', innerWidth / parseFloat(getComputedStyle(r).fontSize) < 19);
     const m = $('meta[name=theme-color]'); const navy = S.contrast !== true && S.theme !== 'light', day = S.contrast !== true && !navy && (UI.tab === 'ask' || $('#onboard')?.matches('.hm-start.show')); const look = getComputedStyle(navy ? $('.tabbar') : r);
     const c = navy ? '#07132F' : day ? '#B9DFFA' : look.getPropertyValue('--sky1').trim(); if (m && c) m.content = c;   // day = the top of the daytime sky in day.css
     try { window.HimmaAndroid?.setSystemBars?.(c, look.getPropertyValue('--surface').trim()); } catch (e) { }
@@ -11597,8 +11622,14 @@ const Scene = {
 { let w = innerWidth, tm; addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 4) return; w = innerWidth; clearTimeout(tm); tm = setTimeout(() => { Scene.at = null; if (State.get().onboarded) { if (!UI.sheetOpen) UI.render(); } else if ($('#onboard').classList.contains('show') && Onboard.step === 0) Onboard.render(); }, 160); }); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Scene.tint());
 /* the switch, next to Easy mode in Family → Settings */
-Act['tog-moving'] = (el) => { const S = State.get().settings; S.moving = S.moving === false; State.save(); el.classList.toggle('on', S.moving); el.setAttribute('aria-checked', S.moving); Scene.tint(); };
-{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = State.get().settings.moving !== false; row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(t('scMoveSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div>`); }; }
+Act['tog-moving'] = el => {
+  const on = !Scene.motionOn();
+  Scene.setMotion(on); State.save();
+  el.classList.toggle('on', on); el.setAttribute('aria-checked', on); Scene.tint();
+};
+{ const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); const e = $('#s-family [data-act=tog-simple]'); const row = e && e.closest('.switch'); if (!row) return; const on = Scene.motionOn();
+  const hint = Scene.calmMotion() && L() === 'en' ? 'Himma moves on Ask. The background stays still.' : t('scMoveSub');
+  row.insertAdjacentHTML('afterend', `<div class="switch"><div class="t"><b>${h(t('scMove'))}</b><span>${h(hint)}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-moving" aria-label="${h(t('scMove'))}"></button></div>`); }; }
 /* the demo family gets a fuller day, so the road shows what it can do (made-up, today only) */
 { const _d = Demo.load; Demo.load = function () { _d.apply(this, arguments); const nm = nowMin(); if (nm < 180 || nm > 1140) return; const s = State.get(), tk = todayKey(), ar = s.settings.lang === 'ar'; const at = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; const left = Math.min(330, 1420 - nm);
   const add = (title, m, who) => { const r = { id: uid(), title, kind: 'other', time: at(m), once: true, days: [], date: tk, who, notes: '', active: true, start: tk }; s.reminders.push(r); return r.id; };
@@ -14211,18 +14242,38 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float m=
   function middle(T, B) {
     const m = [0, 0, 0], S = Math.sin, C = Math.cos; for (const o of probe) { let [x, y, z] = o, F = 2.1, A = .150 * B * .67; { const q = 1 - .20 * B; x *= q; y *= q; z *= q; } for (let i = 0; i < 5; i++) { const t = T * .42 + i * 2.1, k = i * 1.9, a = x * F + k, b = y * F + k, c = z * F + k; x += (S(b * 1.3 + t) + C(c * 1.1 - t * .7)) * A; y += (S(c * 1.2 + t * .8) + C(a * 1.4 + t * .5)) * A; z += (S(a * 1.1 - t * .6) + C(b * 1.5 + t * .9)) * A; F *= 1.66; A *= .52; } m[0] += x - o[0]; m[1] += y - o[1]; m[2] += z - o[2]; } return m.map(q => q / probe.length);
   }
-  /** without 3D graphics: the same ball and colours, with few grains */
-  function simple(c, W, v) {
-    c.save(); c.translate(W / 2, W / 2); c.scale(W / 2 * (v.S ?? 1), W / 2 * (v.S ?? 1)); c.globalAlpha = Math.min(1, v.D ?? 1);
-    const star = (v.I ?? 1) > .5, ear = (v.J || 0) > .5, own = star && Look.key !== 'star' && Look.image(Look.key);
+  // Phones without WebGL draw each still set of dots once. Blend the layers
+  // as the listening ear changes into the speaker, avoiding a one-frame cut.
+  const layers = [null, null];
+  function dots(ear) {
+    const index = ear ? 1 : 0, own = !ear && Look.key !== 'star' && Look.image(Look.key);
+    if (layers[index] && layers[index].image === own) return layers[index].canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 640;
+    const c = canvas.getContext('2d');
+    c.translate(320, 320); c.scale(320, 320);
     if (own) c.drawImage(own, -Look.SIZE, -Look.SIZE + Look.DOWN, Look.SIZE * 2, Look.SIZE * 2);
     else if (ear) { let seed = 7; const pick = earShape(), rnd = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296); for (let i = 0; i < 3200; i++) { const [x, y, , b] = pick(rnd); c.fillStyle = `rgba(${Math.round(70 + 185 * b)},${Math.round(125 + 105 * b)},${Math.round(150 + 50 * b)},${(.25 + .7 * b).toFixed(2)})`; c.beginPath(); c.arc(x, -y, .009, 0, 6.2832); c.fill(); } }
     else for (let i = 0; i < 1500; i++) {
       const y = 1 - 2 * (i + .5) / 1500, q = Math.sqrt(1 - y * y), h = i * 2.39996323, x = Math.cos(h) * q, z = Math.sin(h) * q;
-      const rho = Math.hypot(x, y), a = Math.atan2(x, y), k = .66 * rho * (1 + .025 * Math.sin(x * 5 + v.T) + .05 * v.L * Math.sin(y * 9 + v.T * 5)) / 17, px = 16 * Math.sin(a) ** 3 * k, py = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k - .095;
-      if (star) { const R = .53 * rho * (1 + .215 * Math.cos(5 * a) + .035 * Math.cos(10 * a)); c.fillStyle = `rgba(255,${Math.round(214 - 34 * (x + 1) / 2)},112,${(.4 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(Math.sin(a) * R, .17 - Math.cos(a) * R, .014 + .006 * (z + 1), 0, 6.2832); c.fill(); continue; }
-      const near = Math.min(.8, (v.E || 0) * (.35 + .45 * (1 - rho * rho))), side = (x + 1) / 2, mixc = (l, r, w) => Math.round((l + (r - l) * side) * (1 - near) + w * near);
-      c.fillStyle = `rgba(${mixc(236, 97, 255)},${mixc(226, 168, 168)},${mixc(178, 194, 128)},${(.35 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(px, py, .011 + .006 * (z + 1), 0, 6.2832); c.fill();
+      const rho = Math.hypot(x, y), a = Math.atan2(x, y);
+      const R = .53 * rho * (1 + .215 * Math.cos(5 * a) + .035 * Math.cos(10 * a)); c.fillStyle = `rgba(255,${Math.round(214 - 34 * (x + 1) / 2)},112,${(.4 + .4 * (z + 1) / 2).toFixed(2)})`; c.beginPath(); c.arc(Math.sin(a) * R, .17 - Math.cos(a) * R, .014 + .006 * (z + 1), 0, 6.2832); c.fill();
+    }
+    layers[index] = { image: own, canvas };
+    return canvas;
+  }
+  function simple(c, W, v) {
+    const ear = Math.min(1, Math.max(0, v.J || 0)), dim = Math.min(1, v.D ?? 1);
+    const half = W / 2 * (v.S ?? 1);
+    c.save(); c.translate(W / 2, W / 2); c.rotate(-(v.K || 0));
+    if (ear < .999) {
+      c.globalAlpha = (1 - ear) * dim;
+      c.drawImage(dots(false), -half, -half, half * 2, half * 2);
+    }
+    if (ear > .001) {
+      c.globalAlpha = ear * dim;
+      c.globalCompositeOperation = 'lighter';
+      c.drawImage(dots(true), -half, -half, half * 2, half * 2);
     }
     c.restore(); extras(c, W, v);
   }
@@ -14327,8 +14378,9 @@ const HimmaFace = (() => {
   const samples = [[0,2,2,2,1,2,2,2,2,4,9,38,90,96,48,16,25,49,65,69,56,39,42,77,100,87,30,7,14,32,54,59,45,32,25,19,10,4,2,0],[0,5,8,6,16,49,75,80,82,86,84,82,81,75,66,52,30,11,4,4,4,4,4,3,3,23,70,99,85,56,54,78,86,54,20,11,16,32,52,59,58,58,59,56,42,21,7,3,2,2,2,2,1,1,2,2,2,13,49,79,62,20,7,34,91,100,100,85,63,77,94,83,51,25,17,28,42,32,24,46,72,71,45,21,23,35,41,51,71,76,64,51,36,22,14,7,5,4,2,0]];
   const loudness = () => samples[clip.hmAnswer ? 1 : 0][Math.floor(clip.currentTime * 30)] || 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Easy mode means bigger buttons and fewer words. It does not stop Himma: only "moving pictures" off, or the phone's own setting, does.
-  const still = () => reduced.matches || document.body.classList.contains('nomove');
+  // Only the character can move on a still Ask page. Respect device
+  // Reduce Motion in both the canvas and the character's stage transitions.
+  const still = () => reduced.matches || document.body.matches('.nomove:not(.hm-agent-motion)');
   // A small phone starts with fewer grains. When the pictures come too slowly, a phone gets fewer still.
   let share = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency || 8) <= 4 ? .5 : 1, slow = 0, before = 0;
   function pace(time) { const d = time - before; before = time; if (d > 1500 || d <= 0) return; slow = d > 46 ? slow + 1 : Math.max(0, slow - .34); if (slow > 9 && share > .1) { share = Math.max(.1, share * .6); slow = 0; } }
@@ -14426,7 +14478,7 @@ const HimmaFace = (() => {
   function stir() { if (!canvas) return; if (agentMood.nap > .25 && !still()) swell(.75, 0); agentMood.since = performance.now() / 1000; }
   function done() { if (canvas && !still()) { agentMood.since = performance.now() / 1000; swell(1, 1); } }
   document.addEventListener('pointerdown', stir, { passive: true }); document.addEventListener('keydown', stir);
-  return { mount, stop, update, cue, level, stir, done, get share() { return share; } };
+  return { mount, stop, update, cue, level, stir, done, still, get share() { return share; } };
 })();
 
 /* ================= task.js ================= */
@@ -17147,7 +17199,7 @@ void main(){float b=a.w,e=.13*sin(T*.8),h=clamp((a.y+.70)/1.38,0.,1.);vec2 p=vec
 const Lights = {
   W: 56, H: 92, T: 0, last: 0, timer: 0, c: null,
   DARK: [[70, 225, 200, .215, .050, 0, .46], [110, 120, 255, .315, .062, 2, .50], [205, 95, 220, .415, .050, 4, .38]], LIGHT: [[132, 200, 255, .16, .075, 0, .55], [255, 190, 160, .33, .075, 2, .62], [206, 178, 250, .50, .085, 4, .52], [255, 214, 170, .84, .10, 5, .5]],
-  still() { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.body.classList.contains('nomove'); },
+  still() { return matchMedia('(prefers-reduced-motion:reduce)').matches || document.body.matches('.nomove, [data-tab="ask"]'); },
   off() { return !Style.aurora || document.documentElement.dataset.contrast === 'high'; },
   wake() { const sky = $('#sky'); if (!sky) return; if (this.off()) { this.c?.remove(); this.c = null; return; } if (!this.c) { this.c = document.createElement('canvas'); this.c.className = 'au-sky'; this.c.width = this.W; this.c.height = this.H; sky.append(this.c); } this.draw(); this.plan(); },
   plan() { if (this.timer || this.still() || document.hidden || !this.c) return; this.timer = setTimeout(() => { this.timer = 0; if (!this.c || document.hidden) return; if (!document.body.matches('.fs-open,.board-open,.phone-locked')) this.draw(); this.plan(); }, 90); },
@@ -17636,7 +17688,8 @@ Speech.again.can = () => !!(Said.kept || Said.cut && Said.cut.rest && Date.now()
    Rise   = the parts of a new answer come up from below, one after the other.
    Follow = the row or the sentence that she is reading is a little brighter. Not sure = no light.
    Only transform and opacity move, as ready-made animations of the browser: they stay smooth while the page is busy. The figure has one canvas.
-   With "moving pictures" off or reduced motion: no way down and no jumps, only a short fade. */
+   Motion off or reduced motion uses a short fade. In the calm layout the
+   character can still glide and hop while the text and background stay put. */
 const Stage = (() => {
   const root = () => $('#hmAgent'), hero = () => $('#hmAgent .hm-hero'), box = () => $('#hmAgent .hm-stage'), body = document.body;
   const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches || body.classList.contains('nomove');
@@ -17670,7 +17723,7 @@ const Stage = (() => {
   /** from where she stood (before = her box on the screen) to her new place */
   function go(before, to) {
     end(); const el = to === 'front' ? box() : hero(); if (!el || !before || !before.width) return;
-    if (still()) { anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); anim.onfinish = () => { anim = null; }; return; }
+    if (HimmaFace.still()) { anim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); anim.onfinish = () => { anim = null; }; return; }
     const x0 = before.left + before.width / 2, y0 = before.top + before.height / 2, down = to === 'small', frames = [], N = 44; let ms = down ? 1900 : 620, k0, k1 = at.k;
     if (to === 'front') { const r = el.getBoundingClientRect(); k0 = before.width / r.width; const dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2; for (let i = 0; i <= N; i++) { const u = soft(i / N); frames.push({ transform: `translate(${(dx * (1 - u)).toFixed(1)}px,${(dy * (1 - u)).toFixed(1)}px) scale(${mix(k0, 1, u).toFixed(4)})` }); } }
     else {
@@ -17707,11 +17760,17 @@ const Stage = (() => {
   };
   /** one word = one soft jump. The next one starts when she stands again. */
   Figure.hop = canvas => {
-    const t0 = performance.now(); if (still() || Cube.on || t0 < hopAt || anim && now !== 'front') return; const ms = 430, big = now === 'small' ? 1 : .42, calm = Style.aurora, up = (calm ? 9 : 14) * big * (.8 + .2 * Math.random()), f = []; hopAt = t0 + ms - 12; side = -side;
+    const t0 = performance.now(); if (HimmaFace.still() || Cube.on || t0 < hopAt || anim && now !== 'front') return; const ms = 430, big = now === 'small' ? 1 : .42, calm = Style.aurora, up = (calm ? 9 : 14) * big * (.8 + .2 * Math.random()), f = []; hopAt = t0 + ms - 12; side = -side;
     for (let i = 0; i <= 14; i++) { const k = i / 14, j = Math.sin(k * Math.PI), p = Math.max(0, 1 - k * 7) * Math.min(1, k * 14) + Math.max(0, (k - .86) * 7) * (k < 1 ? 1 : 0); f.push({ transform: calm ? `translateY(${(-up * j).toFixed(2)}%) scale(${(1 + .06 * j * big).toFixed(3)})` : `translateY(${(-up * j).toFixed(2)}%) rotate(${(side * 4.5 * j * big).toFixed(2)}deg) scale(${(1 + big * (.07 * p - .05 * j)).toFixed(3)},${(1 + big * (.07 * j - .09 * p)).toFixed(3)})` }); }
     canvas.animate(f, { duration: ms, easing: 'linear' }); me.hops++;
   };
 
+  // Respect a phone switching to reduced motion even halfway through a glide.
+  matchMedia('(prefers-reduced-motion:reduce)').addEventListener?.('change', event => {
+    if (!event.matches) return;
+    end();
+    root()?.querySelector('.hm-orb')?.getAnimations?.().forEach(a => a.cancel());
+  });
   const me = {
     sync, still, hops: 0, rect: () => box()?.getBoundingClientRect(),
     get state() { return now; }, get small() { return now === 'small'; }, get moving() { return !!anim; }, get top() { return at.top; }, get at() { return at; },
@@ -18016,7 +18075,7 @@ const Does = (() => {
   flip('theme', 'Dark or light', 'Make it light', /^(?:(?:please )?(?:make|turn|switch|change|set|use|put|go) )?(?:it |the app |the screen |everything |to |on |the )*(?:dark|light|bright|night|day)(?: (?:mode|look|theme|colou?rs?))?(?: on)?$/, /\b(?:light|bright|day)\b/, (S, a) => { S.theme = a.on ? 'dark' : 'light'; return a.on ? 'It is dark now.' : 'It is light now.'; });
   flip('contrast', 'Strong contrast', 'Turn on high contrast', /^(?:turn |switch |use |make |set |put )?(?:it )?(?:on |off )?(?:the )?(?:high|strong|more) contrast(?: mode)?(?: on| off)?$/, /\boff\b/, (S, a) => { S.contrast = a.on; return a.on ? 'Strong contrast is on.' : 'Strong contrast is off.'; });
   flip('easy', 'Easy mode', 'Turn on Easy mode', /^(?:turn |switch |use |set |put )?(?:on |off )?(?:the )?(?:easy|simple) (?:mode|look|view)(?: on| off)?$/, /\boff\b/, (S, a) => { S.simple = a.on; return a.on ? 'Easy mode is on: fewer words, bigger buttons.' : 'Easy mode is off.'; });
-  flip('moving', 'Moving pictures', 'Stop the moving pictures', /^(?:turn |switch )?(?:on |off |stop |start )?(?:the )?(?:moving pictures?|animations?|movement|motion)(?: on| off)?$/, /\b(?:off|stop)\b/, (S, a) => { S.moving = a.on; return a.on ? 'The pictures move again.' : 'The pictures stand still now.'; });
+  flip('moving', 'Moving pictures', 'Stop the moving pictures', /^(?:turn |switch )?(?:on |off |stop |start )?(?:the )?(?:moving pictures?|animations?|movement|motion)(?: on| off)?$/, /\b(?:off|stop)\b/, (S, a) => { Scene.setMotion(a.on); return a.on ? 'The pictures move again.' : 'The pictures stand still now.'; });
   flip('style', 'Star or Aurora look', 'Change to the Aurora look', /^(?:(?:change|switch|turn|use|set|put|make|show|go) )?(?:it |me |you )?(?:back )?(?:to |on )?(?:the )?(?:aurora|star)(?: (?:look|style|mode|theme))?$/, /\bstar\b/, (S, a) => { S.style = a.on ? 'aurora' : 'star'; return a.on ? 'This is my Aurora look.' : 'I am a star again.'; });
   flip('voice', 'My voice on or off', 'Turn off your voice', /^(?:(?:turn |switch )(?:on |off )?(?:your |the |himmas? )?(?:voice|sound)(?: on| off)?|(?:be|stay) (?:quiet|silent)|mute(?: yourself)?|unmute(?: yourself)?|(?:your )?voice (?:on|off)|(?:please )?(?:talk|speak) (?:to me )?again)$/, /\b(?:off|quiet|silent|mute)\b/, (S, a) => { S.quiet = !a.on; if (!a.on) Speech.stop(); return a.on ? 'My voice is on again.' : 'OK, I am quiet now. I still listen and write the answer.'; });
   flip('keep', 'Keep listening', 'Keep listening after your answer', /^(?:(?:turn (?:on|off) )?(?:keep (?:talking|listening)|continuous talk)(?: after (?:your|the|an) answer)?(?: on| off)?|stop listening after (?:your|the|an) answer)$/, /\b(?:off|stop)\b/, (S, a) => { S.keepTalking = a.on; return a.on ? 'I keep listening after my answer.' : 'I stop listening after my answer. Tap the microphone to talk.'; });
@@ -22195,7 +22254,7 @@ Does.add({ id: 'sound-alerts', g: 'help', name: 'Sound alerts', say: 'Tell me wh
    After the person chose a type (Person.save, first start) she ASKS: "Shall I make this page fit you?" Nothing changes before the yes. "Change back" stands on the page and in Settings.
      big    Blind or low vision, Deaf-blind    black and white, very big letters, one huge Talk button, two helpers. No star, nothing moves
      hear   Deaf or hard of hearing, Deaf-blind    her voice is off, a typing box first, then sign language
-     calm   Autism    nothing moves, two pictures
+     calm   Autism    still background, two pictures, Himma follows the motion switch
      reach  Physical    one very big Talk button, she waits 30 seconds
    Two types work together: the first of big, calm, hear, reach makes the page, the other ones still change voice, movement and waiting.
    settings: askFit = yes was said, fitBack = the old values that come back, fitQuiet = her voice stays off at the next visit (quiet.js), parentMode, kidLock.
@@ -22203,7 +22262,7 @@ Does.add({ id: 'sound-alerts', g: 'help', name: 'Sound alerts', say: 'Tell me wh
    or change. Hold "Parent" for 3 seconds to leave. It stops a young child. It is no real lock, and the app says so. Emergency is always there. English only for now. */
 Object.assign(STR.en, {
   mdQ: 'Shall I make the Ask page fit you?', mdQ2: 'Shall I make the Ask page fit {name}?', mdYes: 'Yes, please', mdNo: 'No, keep it as it is', mdAny: 'You can change it back at any time.', mdOk: 'Done. This page fits you now.', mdBack: 'Change back', mdBackOk: 'It is as before.', mdAgain: 'Undo',
-  mdL_personal: 'Keep my personal tools under More.', mdL_big: 'Very big letters and one big Talk button.', mdL_hear: 'Typing and sign language come first. My voice is off.', mdL_calm: 'A calm page with pictures. Nothing moves.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
+  mdL_personal: 'Keep my personal tools under More.', mdL_big: 'Very big letters and one big Talk button.', mdL_hear: 'Typing and sign language come first. My voice is off.', mdL_calm: 'A calm page with pictures. The background stays still.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
   mdNeed: 'What do you need?', mdWhat: 'What now?', mdSay: 'Just say it.', mdSayS: 'I wait for you. No hurry.', mdType: 'Type here…', mdTypeB: 'Type', mdMore: 'More', mdDay: 'My day', mdTell: 'I want to say something',
   mdRow: 'The Ask page fits the person', mdRowOn: 'On', mdRowOff: 'Off', mdPick: 'First choose what fits. Then press Save.',
   pmT: 'Parent mode', pmOn: 'On. Ask is for the parent', pmOff: 'For parents and carers', pmHi: 'Hi {name}.', pmHi0: 'Hi.', pmHelp: 'How can I help you and {name}?', pmHelp0: 'How can I help your family?', pmDay: '{name}’s day', pmDay0: 'Plan for today', pmLetter: 'Read a letter', pmMore: 'More for parents', pmNowOn: 'Parent mode is on.', pmNowOff: 'Parent mode is off.',
