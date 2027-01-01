@@ -18,7 +18,12 @@ const OneStep = {
   ANY: ['Look at it for a moment', 'Choose one very small part', 'Do only this part', 'Breathe out slowly', 'Choose the next small part', 'Do this part', 'Stop and look at what you did'],
   NOT: /\b(?:medicines?|meds|medication|pills?|insulin|inject\w*|gas|electric\w*|socket|wires?|bleach|chemicals?|acid|drive|driving|cross (?:the |a )?(?:road|street)|knife|gun|fire|kill|die|hurt|suicide|cut myself|dose)\b/i,
   busy: false, mode: 'home', say: '', tok: 0, note: '', timer: 0,
-  job() { const j = State.get()?.stepJob; return j && Array.isArray(j.steps) && j.steps.length && j.i < j.steps.length ? j : null; },
+  // The child can practise steps without replacing or advancing a saved task.
+  setJob(value) {
+    if (State.get()?.settings.kidLock) this.practice = value;
+    else { State.get().stepJob = value; State.save(); }
+  },
+  job() { const j = State.get()?.settings.kidLock ? this.practice : State.get()?.stepJob; return j && Array.isArray(j.steps) && j.steps.length && j.i < j.steps.length ? j : null; },
   hear(s) {
     const D = '(?:do not|dont|cant|cannot) (?:know|see|find)? ?(?:where|how) to (?:start|begin)|(?:do not|dont) know what to do first|it is too (?:much|big|hard)|its too (?:much|big|hard)|cannot start|cant start'; let m;
     if ((m = new RegExp(`^(?:i (?:need|want|have|must|should|have got) to |i got to |we need to )(.{3,80}?),? (?:but |and )?(?:i )?(?:${D})$`).exec(s))) return { x: m[1] };
@@ -28,7 +33,7 @@ const OneStep = {
   },
   go(x) { this.want = String(x || '').trim(); Fit.open('one'); },
   start() { this.tok++; this.mode = 'home'; this.busy = false; this.say = ''; const x = this.want || ''; this.want = ''; if (x === '>') this.on(); else if (x) this.make(x); else Fit.paint(); },
-  stop() { this.tok++; clearTimeout(this.timer); this.busy = false; if (this.mic && Mic.active) Mic.listen(); this.mic = false; if (Live.sink === this.sink) Live.sink = null; },
+  stop() { this.practice = null; this.tok++; clearTimeout(this.timer); this.busy = false; if (this.mic && Mic.active) Mic.listen(); this.mic = false; if (Live.sink === this.sink) Live.sink = null; },
   voice(x) { if (x && !Quiet.on) Speech.nice(x, null, true); },
   /** gentle, one time for a step: nobody tapped for 4 minutes */
   wait() { clearTimeout(this.timer); this.timer = setTimeout(() => { if (Fit.isOpen() && Fit.view === 'one' && this.mode === 'go' && !document.hidden) { this.note = t('osStill'); Fit.paint(); this.voice(this.note); } }, 240000); },
@@ -41,7 +46,7 @@ const OneStep = {
   },
   WORDS: [[/dish|cup|plate|spoon|soap|water on|turn (?:on|off) the water|hands|face|clean/i, '🧼'], [/cloth|basket|shirt|machine/i, '👕'], [/drink|water/i, '🥤'], [/bed|pillow/i, '🌙'], [/table|sit|look at|look around|breathe|moment/i, '🛋️'], [/question|write|number|word/i, '✏️'], [/floor|toy|thing|place/i, '🧸'], [/keys|door|bag/i, '🎒']],
   pic(x) { return (this.WORDS.find(w => w[0].test(x)) || [0, Guide1.pic(x)])[1]; },
-  set(name, goal, steps) { State.get().stepJob = { id: uid(), name: P2.str(name, 50), goal: P2.str(goal, 160), steps: steps.slice(0, 14).map(x => P2.str(x, 90)), i: 0, on: todayKey() }; State.save(); this.busy = false; this.mode = 'go'; this.note = ''; this.show(t('osFirst', { x: steps[0] + '.' })); },
+  set(name, goal, steps) { this.setJob({ id: uid(), name: P2.str(name, 50), goal: P2.str(goal, 160), steps: steps.slice(0, 14).map(x => P2.str(x, 90)), i: 0, on: todayKey() }); this.busy = false; this.mode = 'go'; this.note = ''; this.show(t('osFirst', { x: steps[0] + '.' })); },
   show(say) { Fit.paint(); Fit.el.scrollTop = 0; const j = this.job(); if (j) { this.voice(say || j.steps[j.i] + '.'); this.wait(); } },
   on() { if (!this.job()) { this.mode = 'home'; Fit.paint(); return; } this.mode = 'go'; this.note = ''; this.show(); },
   /** a job in the person's own words → small steps */
@@ -52,7 +57,7 @@ const OneStep = {
     const me = ++this.tok, own = () => { this.set(name, x, this.ANY); UI.toast(t('osOwn'), 5000); }; if (!isOnline()) return own(); const yes = await Agent.ensureConsent(); if (me !== this.tok) return; if (!yes) return own(); this.busy = true; Fit.paint(); this.voice(t('osWait'));
     try { if (await Agent.health() !== 'online') throw new Error('off'); const a = await Agent.call({ task: 'steps', goal: x, context: { lang: L() } }, 40000); if (me !== this.tok) return; if (!a.fits) return no('osNo'); this.set(a.name || name, x, P2.arr(a.steps)); } catch (e) { if (me === this.tok) own(); }
   },
-  done(skip) { const j = this.job(); if (!j) return; j.i++; this.note = ''; if (j.i >= j.steps.length) { this.last = j.name; State.get().stepJob = null; State.save(); this.mode = 'end'; clearTimeout(this.timer); buzz([60, 60, 120]); Fit.paint(); Fit.el.scrollTop = 0; this.voice(`${t('osEnd', { x: this.last })}. ${t('osEndS')}`); return; } State.save(); buzz(skip ? 20 : [30, 50, 30]); Speech.stop(); this.show(); },
+  done(skip) { const j = this.job(); if (!j) return; j.i++; this.note = ''; if (j.i >= j.steps.length) { this.last = j.name; this.setJob(null); this.mode = 'end'; clearTimeout(this.timer); buzz([60, 60, 120]); Fit.paint(); Fit.el.scrollTop = 0; this.voice(`${t('osEnd', { x: this.last })}. ${t('osEndS')}`); return; } State.save(); buzz(skip ? 20 : [30, 50, 30]); Speech.stop(); this.show(); },
   /** only this step becomes smaller. One time for a step: then "do a little of it, or skip" */
   async hard() {
     const j = this.job(); if (!j || this.busy) return; Speech.stop(); const x = j.steps[j.i], id = j.id, i = j.i, soft = () => { this.busy = false; this.note = t('osHardNo'); Fit.paint(); this.voice(this.note); };
@@ -65,8 +70,8 @@ const OneStep = {
 Fit.X.one = { title: () => t('ft_one'), html: () => OneStep.html(), start: () => OneStep.start(), stop: () => OneStep.stop(), awake: true, back() { if (OneStep.busy || OneStep.mode !== 'home') { OneStep.tok++; clearTimeout(OneStep.timer); Speech.stop(); OneStep.busy = false; OneStep.mode = 'home'; OneStep.say = ''; Fit.paint(); return true; } return false; } };
 Fit.ALL.one = { icon: 'onestep', f: { adhd: 2, intellectual: 2, autism: 3 } };
 Act['os-make'] = () => { if (Mic.active) Mic.listen(); OneStep.make($('#osX')?.value); }; Act['os-pick'] = el => { const r = OneStep.LIST.find(x => x[0] === el.dataset.k); if (r) OneStep.make(r[2]); }; Act['os-mic'] = () => OneStep.listen(); Act['os-on'] = () => OneStep.on();
-Act['os-done'] = () => OneStep.done(); Act['os-skip'] = () => OneStep.done(true); Act['os-hard'] = () => OneStep.hard(); Act['os-say'] = () => { const j = OneStep.job(); if (j) Speech.nice(j.steps[j.i] + '.', null, true); }; Act['os-stop'] = () => { Fit.close(); UI.toast(t('osKeep'), 4500); UI.render(); };
-Act['os-drop'] = () => { State.get().stepJob = null; State.save(); Fit.paint(); }; Act['os-open'] = () => OneStep.go('>');
+Act['os-done'] = () => OneStep.done(); Act['os-skip'] = () => OneStep.done(true); Act['os-hard'] = () => OneStep.hard(); Act['os-say'] = () => { const j = OneStep.job(); if (j) Speech.nice(j.steps[j.i] + '.', null, true); }; Act['os-stop'] = () => { Fit.close(); if (!AskFit.locked()) UI.toast(t('osKeep'), 4500); UI.render(); };
+Act['os-drop'] = () => { OneStep.setJob(null); Fit.paint(); }; Act['os-open'] = () => OneStep.go('>');
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'osX') { e.preventDefault(); Act['os-make'](); } });
 Does.add({ id: 'one-step', g: 'help', name: 'One small step', say: 'I need to clean my room, but I don’t know where to start', re: /\bone small step\b/, bare: true, hear: s => OneStep.hear(s), run: d => OneStep.go(d?.x) });
 /* Today: the job that waits */

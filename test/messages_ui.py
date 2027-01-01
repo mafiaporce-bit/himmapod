@@ -13,7 +13,7 @@ def handle(route):
     rq = route.request; o = {"ok": True, "service": "himma-agent", "hasKey": True, "model": "m", "places": "osm"}
     if rq.method == "POST": posts.append(rq.post_data); o = reply["r"]
     route.fulfill(status=200, content_type="application/json", body=json.dumps(o))
-def page(b, app=False, first=True):   # first = the setting "Show me the message first"; first=False = as the app comes: WhatsApp opens at once
+def page(b, app=False, first=True):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme=SCHEME, timezone_id="Asia/Dubai", user_agent="Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36")
     if app: ctx.add_init_script(FAKE)
     ctx.add_init_script("window.__open = []; window.__stopped = false; window.open = (u) => { window.__open.push(u); return window.__stopped ? null : {}; };")
@@ -38,7 +38,8 @@ try:
             "send my mother a message": [["Mariam"], "", "mother"], "Hey Himma, send a message to my sister": [[], "", "sister"], "send a message to my mom or dad": [["Mariam", "Ahmed"], "", "mother"], "send a message to my parents": [["Mariam", "Ahmed"], "", ""],
             "send a message to Ali": [[], "", "Ali"], "send a message": [None, "", ""], "أرسل رسالة إلى أمي": [["Mariam"], "", "mother"], "أرسل رسالة لأبي وقل له أنا بخير": [["Ahmed"], "أنا بخير", "father"], "أخبر أمي أنني في المدرسة": [["Mariam"], "في المدرسة", "mother"]}.items():
             assert P(s) == want, (s, P(s))
-        for s in ["tell me about parking", "tell my mom", "write a message to the therapy centre that Omar is sick", "what is a message", "remind me to text my mom", "send the form", "tell my story", "text size bigger"]: assert P(s) is None, (s, P(s))
+        assert P("tell my mom") == [["Mariam"], "", "mother"]
+        for s in ["tell me about parking", "write a message to the therapy centre that Omar is sick", "what is a message", "remind me to text my mom", "send the form", "tell my story", "text size bigger"]: assert P(s) is None, (s, P(s))
         for s, want in {"0501234567": "0501234567", "050 123 4567": "0501234567", "zero five zero one two three four five six seven": "0501234567", "oh five five double two three four five six seven": "0552234567", "plus 971 50 123 4567": "+971501234567", "00971501234567": "+971501234567", "٠٥٠١٢٣٤٥٦٧": "0501234567", "09171234567": "+639171234567", "صفر خمسة صفر واحد اثنين ثلاثة أربعة خمسة ستة سبعة": "0501234567", "050123": "", "hello": "", "05012345678": "", "12345678": ""}.items():
             assert p.evaluate("s => Msg.phone(s)", s) == want, (s, p.evaluate("s => Msg.phone(s)", s))
         S = lambda s: p.evaluate("s => { const r = Msg.parseSave(s); return r && [r.kin, r.name, Msg.phone(r.num || '')]; }", s)
@@ -49,7 +50,7 @@ try:
         say(p, "I finished school, please pick me up"); m = bot(p)
         assert m["say"] == "Your message to Mariam (Mother): I finished school, please pick me up. Shall I send it to Mariam (Mother)?" and m["choices"] == ["Yes, send it", "No", "Read it again"], m
         assert not opened(p) and p.locator("#chat .msg.bot").last.locator("a").count() == 0, ("nothing can be sent before the yes", opened(p), p.locator("#chat .msg.bot").last.inner_html()); p.screenshot(path=str(OUT / f"{SCHEME}-mg-01-review.png"))
-        say(p, "purple banana"); assert "did not understand" in bot(p)["text"] and not opened(p), "an unclear answer is never a yes"
+        say(p, "purple banana"); assert "did not understand" in p.inner_text("#chat") and not opened(p), "an unclear answer is never a yes"
         say(p, "read it again"); assert "pick me up" in bot(p)["say"] and not opened(p)
         tap(p, "Yes, send it"); o = opened(p); assert len(o) == 1 and o[0].startswith("https://wa.me/971500000001?text=") and unquote(o[0].split("text=")[1]) == "I finished school, please pick me up", o
         assert "Press Send in WhatsApp" in bot(p)["text"] and p.locator("#chat .draft a").count() == 2; sms = p.locator("#chat .draft a").last.get_attribute("href"); assert sms.startswith("sms:+971500000001?&body="), sms; p.screenshot(path=str(OUT / f"{SCHEME}-mg-02-open.png"))
@@ -71,13 +72,13 @@ try:
         assert "Sara" not in p.evaluate("(() => { Lost.open(); const x = Lost.el.innerText; Lost.close(); return x; })()")
         # --- help always comes first, even in the middle of a message
         say(p, "send a message to my mom"); say(p, "I am lost"); assert p.evaluate("Lost.isOpen()") and p.evaluate("Msg.cur") is None; p.evaluate("Lost.close()")
-        # --- as the app comes: who and what in one sentence opens WhatsApp at once, for that person and with those words; the person presses send
-        d = page(b, first=False); n = len(posts); say(d, "tell my dad I am home"); o = opened(d); m = bot(d)
-        assert o == ["https://wa.me/971500000002?text=I%20am%20home"] and m["text"].startswith("Opening WhatsApp for ") and m["text"].endswith(". Just press send.") and d.evaluate("Msg.cur") is None, (o, m)
+        # A one-sentence message also needs review, even with the old immediate-open setting.
+        d = page(b, first=False); n = len(posts); say(d, "tell my dad I am home"); assert not opened(d) and "Shall I send" in bot(d)["say"]; say(d, "yes"); o = opened(d); m = bot(d)
+        assert o == ["https://wa.me/971500000002?text=I%20am%20home"] and m["text"].startswith("Opening WhatsApp for ") and m["text"].endswith("Press Send in WhatsApp.") and d.evaluate("Msg.cur") is None, (o, m)
         assert "Not sent yet" in d.inner_text("#chat .draft.df") and "Ahmed" in d.inner_text("#chat .draft.df .dfto") and d.locator("#chat .draft a.wa").get_attribute("href") == o[0]
         say(d, "send a message to my mom"); assert len(opened(d)) == 1 and "What do you want to say to Mariam" in bot(d)["text"]; say(d, "I am ready"); assert len(opened(d)) == 1 and bot(d)["choices"][0] == "Yes, send it", "said in two parts: still read back"; say(d, "cancel")
         for x in ["send a message to my mom or dad saying hello", "send a message to my sister saying hello"]: say(d, x); assert len(opened(d)) == 1 and d.evaluate("!!Msg.cur"), (x, "not one clear person with a number: she asks, nothing opens"); say(d, "cancel")
-        d.evaluate("window.__stopped = true"); say(d, "tell my dad I am late"); assert bot(d)["text"] == "Tap WhatsApp to open it." and d.locator("#chat .draft a.wa").last.is_visible(), "the browser stopped the window: a button to tap"
+        d.evaluate("window.__stopped = true"); say(d, "tell my dad I am late"); say(d, "yes"); assert bot(d)["text"] == "Tap WhatsApp to open it." and d.locator("#chat .draft a.wa").last.is_visible(), "the browser stopped the window: a button to tap"
         d.evaluate("window.__stopped = false; UI.go('family'); Easy.open('set-wa')"); d.wait_for_timeout(200); d.click("[data-act=oa-wa][data-v='1']"); d.evaluate("UI.go('ask')"); n2 = len(opened(d)); say(d, "tell my dad I am home"); assert len(opened(d)) == n2 and "Shall I send it to Ahmed" in bot(d)["say"], "Show me the message first"; say(d, "cancel")
         assert len(posts) == n, "no message goes to the AI"; d.context.close()
         # --- none of it went to the AI; and the AI never sees it later as history

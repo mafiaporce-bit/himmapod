@@ -191,7 +191,7 @@ if (InApp) (() => {
   /* ---------- hands-free talk ---------- */
   // the words that end a talk are in talk.js (Talk.stops)
   /** the talk is what the person sees: no sheet, card, map or other page in front of it */
-  const here = () => UI.tab === 'ask' && !UI.sheetOpen && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
+  const here = () => UI.tab === 'ask' && !UI.sheetOpen && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && (!$('#ecard').classList.contains('show') || !!State.get().chat.slice(-1)[0]?.safety) && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
   const inFront = () => { try { return typeof Native.inFront !== 'function' || !!Native.inFront(); } catch (e) { return true; } };
   const Hands = {
     on: false, gap: 0, quietAt: 0, turn: 0, misses: 0, bar: null, soft: 0, check: 0, goOn: 0, cut: false, partAt: 0,
@@ -219,12 +219,12 @@ if (InApp) (() => {
         this.stop();
       });
     },
-    say(text, then, phoneOnly, reply) { const turn = this.turn, f = () => { if (!this.on || turn !== this.turn) return; if (!this.cut) this.quietAt = Date.now() - (Quiet.on ? 500 : 0); if (then) then(); }; this.calm(); if (Quiet.on) { setTimeout(f, 500); return; } Speech.himma(text, f, reply); },
+    say(text, then, phoneOnly, reply) { const turn = this.turn, f = () => { if (!this.on || turn !== this.turn) return; if (!this.cut) this.quietAt = Date.now() - (Quiet.on ? 500 : 0); if (then) then(); }; this.calm(); if (Quiet.on) { setTimeout(f, 500); return; } if (reply?.deviceOnly) Speech.speak(text, f, reply, true); else Speech.himma(text, f, reply); },
     async heard(text, fromTap) {
       if (!this.on) return; this.calm(); this.misses = 0; Wait.call = true; clearTimeout(this.check); this.soft = 0; const over = this.cut; this.cut = false; this.goOn = 0;
       // "Cancel" or "No" said as the answer to Himmapod's own question is an answer, not "stop talking"
       const lastBot = State.get().chat.slice().reverse().find(m => m.role === 'bot');
-      const isAnswer = fromTap || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
+      const isAnswer = fromTap || Support.has('speech') && /^(?:thank you|thanks|yes|no)$/i.test(Does.norm(text)) || OpenQuestion.control(text) || !!(Himma.pending && HimmaActions.reply(text)) || !!(lastBot && lastBot.choices && lastBot.choices.some(c => c.toLowerCase() === String(text).trim().toLowerCase().replace(/[.!]$/, '')));
       // "wait" or "hold on", and "stop" said over her voice: she is quiet and listens on. Nothing is sent.
       if (!fromTap && !isAnswer && !Msg.live() && !Talk.mic(text) && (Talk.waits(text) || over && Talk.hush(text))) { Nav.cancel(); this.listen(true); return; }
       if (Talk.mic(text) || !isAnswer && !Msg.live() && Talk.stops(text)) { Nav.cancel(); State.get().chat.push({ role: 'me', text }); State.save(); UI.renderAsk(); this.say(t('hfBye'), () => this.stop()); return; }
@@ -239,13 +239,15 @@ if (InApp) (() => {
       // A local navigation question stays off the chat record and uses only the phone voice.
       if (response && response.himma) {
         // a task is running: she says so, and listens again when she has a question or is done (Task.tell)
-        this.say(response.himma, () => { if (Task.busy()) { this.thinking = true; this.paint(); } else this.listen(true); }, true);
+        this.say(response.himma, () => { if (Task.busy()) { this.thinking = true; this.paint(); } else this.listen(true); }, true, response.deviceOnly ? { deviceOnly: true, priv: 1 } : undefined);
         return;
       }
       const st = State.get(); const at = st.chat.lastIndexOf(mark); const fresh = st.chat.slice(at < 0 ? st.chat.map(m => m.role).lastIndexOf('me') + 1 : at + 1);   // not by counting: a full chat drops its oldest messages
       const last = fresh.reverse().find(m => m.role === 'bot');
       // the AI wrote a message: read it back with the name and ask, so someone who can't see the screen can check it
       if (last && !last.local && !Lock.on && last.drafts && last.drafts.length) { const done = P2.arr(last.cards).filter(c => c.ok).map(c => c.text).join('. '); const r = Msg.fromDraft(last.drafts[0]); Msg.post({ ...r, say: [done, r.say || r.text].filter(Boolean).join('. ') }); UI.renderAsk(); const draft = st.chat.slice(-1)[0]; this.say(Msg.speech(draft), () => this.listen(true), true, draft); return; }
+      // A requested phrase is already being read by the local voice.
+      if (last?.phrase && !last.ear) { this.park(true); return; }
       if (last && last.local) {
         const act = Msg.next; Msg.next = null;
         const tell = (m) => this.say(Msg.speech(m), () => { if (m.open) { Msg.open(m.open); this.stop(); } else this.listen(true); }, true, m);
@@ -256,8 +258,11 @@ if (InApp) (() => {
       let reply = last ? Chat.words(last) : t('rUnknown');
       if (last && last.cards) { const done = last.cards.filter(c => c.ok).map(c => c.text); if (done.length) reply += '. ' + done.join('. '); }
       if (last && last.drafts && last.drafts.length) reply += '. ' + t('hfDraft');
-      const q = last && last.asks && last.asks.find(x => !x.done); if (q) reply += q.plain ? `. ${q.text}` : `. ${t('msAskT')} ${q.text}.`;   // the answer "yes" or "no" is heard next
-      if (last && last.choices && last.choices.length > 1) { const c = last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
+      const q = last && last.asks && last.asks.find(x => !x.done); if (q) {
+        const question = q.plain ? q.text : t('msAskT') + ' ' + q.text;
+        reply = [reply && reply.replace(/([^.!?])$/, '$1.'), question].filter(Boolean).join(' ');
+      }   // the answer "yes" or "no" is heard next
+      if (last && last.choices && last.choices.length > 1) { const c = window.VoiceFirst?.on() ? last.choices.slice(0, 3) : last.choices; reply += ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }); }
       this.say(reply, () => this.listen(true), false, last);
     },
     /** She is talking and the person wants to say something: quiet at once, then listen. A message waiting to be sent is cancelled, never sent.
@@ -394,7 +399,7 @@ if (InApp) (() => {
     if ($('#ecard').classList.contains('show')) {
       ECard.close();
       // An emergency response opens the card as its only task. Return to the portrait directly.
-      if (UI.tab === 'ask' && !Himma.front && !$('#askInput').value && State.get().chat.slice(-1)[0]?.text === t('rEmergency')) Himma.back();
+      if (UI.tab === 'ask' && !Himma.front && !$('#askInput').value && (State.get().chat.slice(-1)[0]?.text === t('rEmergency') || State.get().chat.slice(-1)[0]?.safety)) Himma.back();
       return true;
     }
     // A sent message is still a conversation even after the typing flag has been cleared.

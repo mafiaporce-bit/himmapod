@@ -13,6 +13,30 @@ const FI = { time: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5
   y: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>', u: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300M12 18.300v.1"/></svg>', n: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>' };
 
 const FamCheck = {
+  // A chat visit now waits for confirmation. Identify it from its actual
+  // title, not from a different saved appointment or an unrelated map pin.
+  propose(m, q) {
+    const a = q.a;
+    if (L() !== 'en' || !q.plain || a?.type !== 'add_reminder' || !isKey(a.date) ||
+        P2.arr(a.days).length || !['appointment', 'other'].includes(a.kind || 'other')) return;
+    const title = P2.str(a.title, 90), places = P2.arr(m.places);
+    const hit = places.find(p => p.name && Know.named(title, p.name));
+    const place = hit?.name || State.get().places.find(p => p.name && Know.named(title, p.name))?.name ||
+      Offers.all().map(o => [].concat(o.name)[0]).find(n => n && Know.named(title, n));
+    if (!place || P2.arr(m.asks).some(x => x.visit)) return; // one travel card per reply
+    q.visit = { place, before: Way.before(a.date, a.time).ok };
+    if (q.visit.before) q.text = q.text.replace(t('hrAddQ'), 'Shall I add it with a reminder one hour before?');
+  },
+  confirmed(m, q) {
+    const a = q.a, visit = q.visit;
+    if (!visit || !m.ai || m.check || a.type !== 'add_reminder') return;
+    const r = State.get().reminders.slice(-1)[0];
+    if (!r?.once || r.title !== P2.str(a.title, 90) || r.date !== a.date || r.time !== a.time) return;
+    m.check = this.make(visit.place, r.date, r.time, Know.pick({ name: visit.place }, P2.arr(m.places)), r.id);
+    if (!m.check) return;
+    m.places = [];
+    if (visit.before) Way.remind(m.check);
+  },
   /** the words of the offer, never more: "quiet zones" is not a quiet room, "water wheelchairs" are not wheelchairs for the mall */
   WORDS: { quiet: /\b(?:quiet|calm|sensory)[- ](?:rooms?|zones?|areas?|lounges?|hours?|times?|spaces?|corners?)\b/i, chair: /\b(?:free |water )?wheelchairs?\b(?: to borrow)?/i },
   fit(place) {
@@ -148,7 +172,8 @@ Act['way-told'] = el => {
   const _f = Mission.finish; Mission.finish = function (m) { const r = _f.apply(this, arguments); const c = FamCheck.of(m); if (c) { const b4 = Actions.snap(); Way.remind(c); m.ops = (m.ops || []).concat(Undo.diff(b4)); } return r; }; }
 /* in the talk: a visit that was added there */
 { const _p = Chat.push; Chat.push = function (m) {
-  if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), seen = P2.arr(m.places), hit = r && (seen.find(p => Know.named(`${r.title} ${r.notes || ''}`, p.name)) || (seen.length === 1 ? seen[0] : null)), place = r && (hit?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
+  if (m?.role === 'bot' && m.ai && L() === 'en') P2.arr(m.asks).forEach(q => FamCheck.propose(m, q));
+  else if (m?.role === 'bot' && m.ai && !m.check && P2.arr(m.cards).some(c => c.ok)) { const tk = todayKey(), r = State.get().reminders.slice(-3).reverse().find(x => x.once && x.date >= tk && ['appointment', 'other'].includes(x.kind) && !x.way && m.cards.some(c => c.ok && c.text.includes(x.title))), seen = P2.arr(m.places), hit = r && (seen.find(p => Know.named(`${r.title} ${r.notes || ''}`, p.name)) || (seen.length === 1 ? seen[0] : null)), place = r && (hit?.name || Offers.all().map(o => [].concat(o.name)[0]).find(n => Know.named(r.title, n)) || State.get().places.map(p => p.name).find(n => Know.named(r.title, n)));
     if (place) { m.check = FamCheck.make(place, r.date, r.time, hit && Know.pick({ name: hit.name }, seen), r.id); if (m.check) { m.places = []; const b4 = Actions.snap(); Way.remind(m.check); const u = State.get().undo; if (u && u.id === m.undoId) u.ops.push(...Undo.diff(b4)); } } }
   return _p.apply(this, arguments);
 };

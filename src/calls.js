@@ -141,7 +141,9 @@ const Call = {
   },
 
   /* ---- the answer ---- */
-  msg(text, call, more = {}) { return { text, ck: uid(), priv: 1, stay: 1, call, ...more }; },
+  msg(text, call, more = {}) {
+    if (call.st === 'tap' && window.VoiceFirst?.on()) more.say = 'I have not placed a call. Your phone needs you to confirm the call.';
+    return { text, ck: uid(), priv: 1, stay: 1, call, ...more }; },
   answer(a) {
     const C = this.people();
     if (a.off) return { text: t('klNotS'), stay: 1, priv: 1 };
@@ -154,8 +156,16 @@ const Call = {
     if (a.all) { const l = a.ids?.length ? C.filter(c => a.ids.includes(c.id)) : C; return this.list(l); }
     const l = a.id ? C.filter(c => c.id === a.id) : C.filter(c => a.ids.includes(c.id)); if (!l.length) return this.list(C); if (l.length > 1 || a.ask) return this.which(l); return a.maybe ? this.sure(l[0]) : this.go(l[0]);
   },
-  list(l) { return l.length ? this.msg(t('klAsk'), { st: 'which', ids: l.slice(0, 12).map(c => c.id) }) : this.msg(t('klEmpty'), { st: 'new' }); },
-  which(l) { const n = l.slice(0, 6).map(c => Msg.who(c)); return this.msg(t('klWhich'), { st: 'which', ids: l.slice(0, 6).map(c => c.id) }, { say: `${t('klWhich')} ${n.slice(0, -1).join(', ')}${n.length > 1 ? ` ${t('hfOr')} ` : ''}${n[n.length - 1]}?` }); },
+  list(l) {
+    if (!l.length) return this.msg(t('klEmpty'), { st: 'new' });
+    const extra = {};
+    if (window.VoiceFirst?.on()) {
+      const names = l.slice(0, 3).map(c => Msg.who(c));
+      extra.say = 'Who do you want to call? You can say ' + names.join(', or ') + '.';
+    }
+    return this.msg(t('klAsk'), { st: 'which', ids: l.slice(0, 12).map(c => c.id) }, extra);
+  },
+  which(l) { const n = l.slice(0, window.VoiceFirst?.on() ? 3 : 6).map(c => Msg.who(c)); return this.msg(t('klWhich'), { st: 'which', ids: l.slice(0, 6).map(c => c.id) }, { say: `${t('klWhich')} ${n.slice(0, -1).join(', ')}${n.length > 1 ? ` ${t('hfOr')} ` : ''}${n[n.length - 1]}?` }); },
   /** not fully sure that a call was asked for: one short question, the person as a big button. Nothing starts by itself. */
   sure(c) { const x = t('klSure', { name: this.name(c) }); return { ...this.msg(x, { st: 'which', ids: [c.id] }, { say: x }), choices: [t('klCaN')] }; },
   none(name, rel) { const low = rel ? (/^(?:Doctor|Therapist|School|Teacher|Carer|Driver|Coach|Boss|Neighbour|Friend|Cousin|Son|Daughter|Wife|Husband|Sister|Brother)$/.test(rel) ? 'your ' : '') + (/^(?:Mom|Dad)$/.test(rel) ? rel : rel.toLowerCase()) : name; return this.msg(t(rel ? 'klNoKin' : 'klNone', { name: low }), { st: 'new', name: rel ? '' : name, rel: rel || '' }); },
@@ -164,7 +174,7 @@ const Call = {
     if (!c) return this.list(this.people()); const name = this.name(c);
     if (!this.can()) return this.msg(t('klNoPhone'), { st: 'num', id: c.id }); if (this.sos(c.phone)) return this.msg(t('klTap', { name }), { st: 'tap', id: c.id });
     if (this.state() === 'ask' && State.get().settings.callSelf === undefined) return { ...this.msg(t('klPerm'), { st: 'perm', id: c.id }), choices: [t('klPermY'), t('klPermN')] };
-    const m = this.msg(t('klCalling', { name }), { st: 'go', id: c.id }, this.self() ? {} : { say: `${t('klCalling', { name })} ${t('klGreen')}` });
+    const m = this.msg(t('klCalling', { name }), { st: 'go', id: c.id }, this.self() ? {} : { say: window.VoiceFirst?.on() ? 'Opening the phone for ' + name + '. Your phone needs you to confirm the call.' : `${t('klCalling', { name })} ${t('klGreen')}` });
     Soon.arm({ ck: m.ck, secs: 3, call: true, fire: () => this.dial(m.ck), off: () => this.mark(m.ck, 'off', t('klNot', { name })) }); return m;
   },
   at(ck) { return State.get().chat.find(m => m.ck === ck && m.call) || null; },
@@ -173,7 +183,7 @@ const Call = {
   dial(ck) {
     const m = this.at(ck), c = m && this.one(m.call.id); if (!c || window.Lock?.on) return; const n = dial(c.phone), name = this.name(c); if (this.sos(n)) { this.mark(ck, 'tap', t('klTap', { name })); return; } buzz(30);
     let r = ''; if (this.native()) { try { r = Native.call(n, this.self()); } catch (e) { r = 'bad'; } } else { this.tel(n); r = 'dial'; }
-    if (r === 'call') this.mark(ck, 'did', t('klCalling', { name })); else if (r === 'dial') this.mark(ck, 'did', t('klOpen', { name })); else this.mark(ck, 'num', t('klNoCall'));
+    if (r === 'call') this.mark(ck, 'did', t('klCalling', { name })); else if (r === 'dial') this.mark(ck, 'did', window.VoiceFirst?.on() ? 'The phone is open for ' + name + '. You still need to confirm the call.' : t('klOpen', { name })); else this.mark(ck, 'num', t('klNoCall'));
   },
   tel(n) { location.href = 'tel:' + n; },
   say(m) { if (UI.tab !== 'ask') UI.go('ask'); Chat.push({ role: 'bot', local: true, ...m }); Himma.leave();   // first the page: what is in the chat before UI.go is folded away, and STOP must be on the screen
@@ -197,8 +207,20 @@ const Call = {
 };
 HimmaNative.onCallPermission = ok => Call.answered(ok === true);
 Act['kl-stop'] = () => { Soon.end(true); buzz(20); };
+// The page may still be scrolling when a finger reaches Stop. Any touch
+// during a visible countdown cancels it, even if the button has moved.
+// A release over the replacement "Call now" button must not undo the stop.
+let stoppedTouch = null;
+document.addEventListener('pointerdown', e => {
+  const c = Soon.cur;
+  if (!c?.call || !c.secs || e.pointerType !== 'touch') return;
+  stoppedTouch = { ck: c.ck, at: Date.now() };
+  Act['kl-stop']();
+}, true);
 Act['kl-one'] = el => { const c = Call.one(el.dataset.id); if (c) { Soon.voice = false; if (Speech.speaking) Speech.stop(); Call.say(Call.go(c)); } };
-Act['kl-now'] = el => { Soon.end(true); Soon.hush(); Call.dial(el.dataset.k); };
+Act['kl-now'] = el => {
+  if (stoppedTouch?.ck === el.dataset.k && Date.now() - stoppedTouch.at < 800) return;
+  Soon.end(true); Soon.hush(); Call.dial(el.dataset.k); };
 Act['kl-copy'] = el => P2.copy(el.dataset.n);
 Act['do-family'] = () => { Soon.voice = false; Call.say(Call.answer({ all: true })); };
 Act['kl-self'] = () => { const S = State.get().settings; if (S.callSelf === true && Call.state() === 'ok') { S.callSelf = false; State.save(); UI.render(); } else if (Call.state() === 'ok') { S.callSelf = true; State.save(); UI.render(); } else { Call.asking = null; try { Native.askCall(); } catch (e) { } } };

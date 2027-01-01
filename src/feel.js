@@ -6,7 +6,7 @@
    All of it happens on the phone. Nothing goes to the AI, and it is deleted when it is over (the same mark as the calm steps: care 'calm'). */
 Object.assign(STR.en, {
   feHere: 'I’m here with you, {name}.', feHere0: 'I’m here with you.', feWait: 'Take your time. You can tap one, or tell me.', feBack: 'I feel better', feElse: 'Something else', feDone: 'I’m so happy you feel better. You did well.', feLight: 'Soft light', feLightX: 'Tap to close the light',
-  feOkQ: 'Are you okay? Do you want me to call somebody?', feOkY: 'I’m okay', feOkFam: 'Yes, call my family', feOk998: 'I am hurt: call 998', feOk999: 'I am in danger: call 999', feOkS: 'I’m still here. Tap a button if you need help.', feOkGood: 'Good. I’m here if you need me.', feSafeQ: 'Are you safe right now?', feSafeY: 'Yes, I’m safe', feSafeN: 'No', feGo: 'Go to a safe adult now, if you can. Then tap here.', feGoThey: 'Stay with them and go to a safe place. Then tap here.',
+  feOkQ: 'Are you okay? Do you want me to call somebody?', feOkY: 'I’m okay', feOkFam: 'Yes, call my family', feOk998: 'I am hurt: call 998', feOk999: 'I am in danger: call 999', feOkS: 'I’m still here. Tap a button if you need help.', feOkGood: 'Good. I’m here if you need me.', feSafeQ: 'Are you safe right now?', feSafeY: 'Yes, I’m safe', feSafeN: 'No', feGo: 'Call 999 for police if you are in danger. Get help from someone you trust.', feGoThey: 'Call 999 for police if anyone is in danger. Get help from someone you trust.',
 });
 const Feel = (() => {
   const WAIT = 15000, V = '(?:(?:so|very|really|too|a bit|a little|just|kind of|still|now|also) )*', I_ = "(?:i am|im|i feel|i am feeling|im feeling|i m|i got|i get)", PER = '(?:he|she|they|(?:my|our|the) (?:little |older |younger )?(?:son|daughter|child|kid|boy|girl|brother|sister|wife|husband|mother|mom|mum|father|dad|baby))', BE = '(?:is|are|feels|feel|looks|seems|got|gets|is feeling|has been)';
@@ -32,15 +32,15 @@ const Feel = (() => {
   const bot = o => ({ role: 'bot', local: true, care: 'calm', stay: 1, ...o }), last = () => State.get()?.chat?.slice(-1)[0], live = () => { const m = last(); return m?.role === 'bot' && m.feel && m.feel !== 'end' ? m : null; };
   const label = (k, who) => who === 'me' ? WHY[k][2] : { alone: 'Being alone', person: 'A person' }[k] || WHY[k][2];
   function hear(raw) {
-    if (L() !== 'en') return null; const s = Does.norm(raw); if (!s || s.length > 160 || SKIP.test(s) || HARM.test(s) || Chat.isEmergency(raw) || Calm.danger(raw)) return null; const a = ONE.exec(s), c = !a && CRY.test(s); if (!a && !c) return null;
+    if (L() !== 'en') return null; const s = Does.norm(raw); if (!s || s.length > 160 || SKIP.test(s) || HARM.test(s) || Chat.isEmergency(raw) && PeopleSafety.match(raw) !== 'threat' || Calm.danger(raw)) return null; const a = ONE.exec(s), c = !a && CRY.test(s); if (!a && !c) return null;
     const me = new RegExp(`\\b${I_} |\\bim crying|\\bi was crying`).test(s) && !new RegExp(`^${PER} `).test(s), w = c ? 'sad' : Object.keys(W).find(k => new RegExp(`^(?:${W[k]})$`).test(a[1])) || 'sad', all = Object.keys(W).filter(k => new RegExp(`\\b(?:${W[k]})\\b`).test(s));
     const rest = s.replace(new RegExp(`\\b(?:${ANY})\\b`, 'g'), ' '), why = Object.keys(WHY).find(k => k !== 'idk' && WHY[k][0].test(rest)) || (/\b(?:lonely|alone)\b/.test(s) ? 'alone' : '');
     return { who: me ? 'me' : /\b(?:she|daughter|girl|sister|wife|mother|mom|mum)\b/.test(s) ? 'she' : /\b(?:he|son|boy|brother|husband|father|dad)\b/.test(s) ? 'he' : 'they', w: all.includes('scared') ? 'scared' : w, all, why };
   }
-  const name = who => who === 'me' ? Pro.first(State.get().user.role === 'self' ? State.get().person.name || State.get().user.name : State.get().user.name) : '';
+  const name = who => who === 'me' ? Pro.first(State.get().user.role === 'self' || Support.has('autism') ? State.get().person.name || State.get().user.name : State.get().user.name) : '';
   function ask(a) {
     const him = { he: 'him', she: 'her' }[a.who] || 'them', two = a.all.length > 1 && a.who === 'me', w = { stressed: 'stressed' }[a.w] || a.w, q = a.who === 'me' ? two ? 'What is wrong?' : `What is making you ${w}?` : `What is making ${him} ${w}?`, n = name(a.who);
-    return bot({ feel: 'ask', who: a.who, w: a.w, text: n ? t('feHere', { name: n }) : t('feHere0'), q, say: `${n ? t('feHere', { name: n }) : t('feHere0')} ${q} ${t('feWait')}`, choices: [] });
+    return bot({ feel: 'ask', who: a.who, w: a.w, text: n ? t('feHere', { name: n }) : t('feHere0'), q, say: `${n ? t('feHere', { name: n }) : t('feHere0')} ${q} ${window.VoiceFirst?.on() ? 'Take your time. You can tell me.' : t('feWait')}`, choices: [] });
   }
   const does = (k, who) => bot({ feel: 'do', k, who, text: who === 'me' ? DO[k][0] : THEY[k], choices: [] });
   const safe = who => bot({ feel: 'safe', who, text: '', q: who === 'me' ? t('feSafeQ') : 'Is everyone safe right now?', say: who === 'me' ? t('feSafeQ') : 'Is everyone safe right now?', choices: [] });
@@ -66,7 +66,7 @@ const Feel = (() => {
   let timer = 0, from = 0, times = 0;
   const off = () => { clearInterval(timer); timer = 0; };
   function arm() {
-    off(); const m = live(); if (!m || !['ask', 'safe', 'go', 'ok'].includes(m.feel)) return; if (m.feel !== 'ok') times = 0; from = Date.now();
+    off(); const m = live(); if (Support.silent() || !m || !['ask', 'safe', 'go', 'ok'].includes(m.feel)) return; if (m.feel !== 'ok') times = 0; from = Date.now();
     timer = setInterval(() => {
       const now = live(); if (now !== m || UI.tab !== 'ask') { off(); return; }
       if (document.hidden || Speech.speaking || Natural.playing || Mic.active && Mic._w || window.Hands?.thinking || UI.sheetOpen || Calm.isOpen() || Board.isOpen() || $('#ecard').classList.contains('show') || window.Lock?.on) { from = Date.now(); return; }
@@ -83,7 +83,7 @@ const Feel = (() => {
     const x = `<div class="msg bot cmsg fe" dir="auto"><span id="reply-${i}">${m.text ? h(m.text) : ''}</span>${m.q ? `<p class="msgq feq" dir="auto">${h(m.q)}</p>` : ''}`, on = i === State.get().chat.length - 1; if (!on || m.feel === 'end') return x + '</div>'; let y = '';
     const b = (cls, act, text, data = '', pic = '') => `<button type="button" class="${cls}" data-act="${act}" ${data}>${pic ? svg(pic) : ''}<span>${h(text)}</span></button>`, tel = (n, text) => `<a class="fesos" href="tel:${n}">${svg('call')}<span>${h(text)}</span></a>`;
     if (m.feel === 'ask') y = `<div class="feg">${SET[m.w].map(k => b('', 'fe-pick', label(k, m.who), `data-k="${k}"`, WHY[k][1])).join('')}</div>`;
-    else if (m.feel === 'safe') y = b('btn primary cmbtn', 'fe-safe', t('feSafeY'), 'data-v="yes"') + b('btn cmbtn', 'fe-safe', t('feSafeN'), 'data-v="no"');
+    else if (m.feel === 'safe') y = (m.safety === 'threat' ? tel('999', t('feOk999')) : '') + b('btn primary cmbtn', 'fe-safe', t('feSafeY'), 'data-v="yes"') + b('btn cmbtn', 'fe-safe', t('feSafeN'), 'data-v="no"');
     else if (m.feel === 'go') y = b('btn primary cmbtn', 'do-family', t('doFam'), '', 'call') + tel('999', t('feOk999'));
     else if (m.feel === 'ok') y = b('btn primary cmbtn', 'fe-ok', t('feOkY')) + b('btn cmbtn', 'do-family', t('feOkFam'), '', 'call') + `<div class="fe2">${tel('998', t('feOk998'))}${tel('999', t('feOk999'))}</div>`;
     else y = `<div class="cmt fet">${(DO[m.k] || ['', 'call', 'board', 'breathe']).slice(1).map(k => b('', TOOL[k][2], TOOL[k][1], '', TOOL[k][0])).join('')}</div>` + b('btn primary cmbtn', 'fe-better', t('feBack')) + b('btn cmbtn', 'fe-else', t('feElse'));

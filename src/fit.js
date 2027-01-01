@@ -19,7 +19,7 @@ Object.assign(STR.en, {
   fsFirstT: 'I can look for you', fsFirst: 'Your photo goes to the AI. My voice service may read the answer. I do not keep the photo. Please do not take photos of medicine, bank cards or passwords. I can be wrong. Never use me to cross a road.', fsOk: 'OK, start',
   fsNoNet: 'I need the internet to see.', fsOff: 'The AI is not ready right now. Please try again later.', fsFail: 'I could not see it. Please try again.', fsNoAi: 'I can only see for you when the AI may help. You can allow it in Settings.', fsAskQ: 'Ask about this photo', fsAskPh: 'What do you want to know?', fsFirstLook: 'First tap Look.', fsLimit: 'That is all for today. Tomorrow I can look again.', fsHear: 'Say it. I am listening.', fsBusy: 'I am busy. Please try again in a minute.',
   // listens
-  flOn: 'Listening', flOff: 'Not listening', flStart: 'Listen', flPause: 'Pause', flEmpty: 'What people say comes here in big letters.', flType: 'Type here…', flSay: 'Say it for me', flQ1: 'Say it again, please', flQ2: 'I cannot hear. I read.', flQ3: 'Please speak slowly', flQ4: 'Thank you', flYou: 'You said', flClear: 'Clear', flNone: 'This browser cannot listen. Please use Chrome, or the Himma app.', flMic: 'Please allow the microphone. Then tap Listen.', flNote: 'I can hear wrong. The speech service of your phone writes the words. I do not keep them.', flEn: 'English', flAr: 'Arabic', flLang: 'They speak',
+  flWrite: 'Please write it down', flQuick: 'More replies', flOn: 'Listening', flOff: 'Not listening', flStart: 'Listen', flPause: 'Pause', flEmpty: 'What people say comes here in big letters.', flType: 'Type here…', flSay: 'Say it for me', flQ1: 'Say it again, please', flQ2: 'I cannot hear. I read.', flQ3: 'Please speak slowly', flQ4: 'Thank you', flYou: 'You said', flClear: 'Clear', flNone: 'This browser cannot listen. Please use Chrome, or the Himma app.', flMic: 'Please allow the microphone. Then tap Listen.', flNote: 'I can hear wrong. The speech service of your phone writes the words. I do not keep them.', flEn: 'English', flAr: 'Arabic', flLang: 'They speak',
   // guides
   fgWhere: 'What are we doing?', fgDay: 'My day', fgDayS: 'From your plan', fgMake: 'Make my own', fgNow: 'Now', fgNext: 'Next', fgThen: 'Then', fgDone: 'Done', fgBreak: 'I need a break', fgSay: 'Say it', fgEnd: 'All done!', fgEndS: 'You did it.', fgFree: 'Free time', fgBack: 'One step back', fgAt: 'at {time}',
   fgCh: 'The time changed. Now it is {b}, not {a}. That is okay.', fgRest: 'Take a break', fgRestS: 'Breathe slowly. There is no hurry.', fgReady: 'I am ready', fgNone: 'Nothing more in your plan today.', fgName: 'Name', fgNamePh: 'Going to the park', fgSteps: 'One step on each line', fgStepsPh: 'Put on shoes\nGet in the car\nPlay\nGo home', fgSave: 'Save and start', fgNeed: 'Please write a name and at least 2 steps.', fgDel: 'Delete', fgDelQ: 'Delete “{n}”?',
@@ -65,7 +65,7 @@ const Fit = {
   /** the screen stays on while it is needed. The phone lets go of it when the app is not in front */
   async awake(on) { this.want = on; try { if (on && navigator.wakeLock && (!this.lock || this.lock.released)) { const l = await navigator.wakeLock.request('screen'); if (this.want) this.lock = l; else await l.release(); } else if (!on && this.lock) { const l = this.lock; this.lock = null; await l.release(); } } catch (e) { this.lock = null; } },
   svg(d) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; },
-  I: { cam: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>', say: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', back: '<path d="M14.500 5.500 8 12l6.500 6.500"/>', pause: '<path d="M9 6v12M15 6v12"/>', text: '<path d="M4 6h16M4 11h16M4 16h9"/>' },
+  I: { sign: '<path d="M8 10V5a1.4 1.4 0 0 1 2.8 0v4-6a1.4 1.4 0 0 1 2.8 0v6-4a1.4 1.4 0 0 1 2.8 0v6-3a1.4 1.4 0 0 1 2.8 0v6c0 9-9 10-12 5l-4-6a1.4 1.4 0 0 1 2.3-1.6L8 14z"/>', cam: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>', say: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', back: '<path d="M14.500 5.500 8 12l6.500 6.500"/>', pause: '<path d="M9 6v12M15 6v12"/>', text: '<path d="M4 6h16M4 11h16M4 16h9"/>' },
   head(title, tool = '') { return `<div class="fth"><button type="button" class="ftback" data-act="ft-back" aria-label="${h(t('ezBack'))}">${this.svg(this.I.back)}</button><h1 tabindex="-1">${h(title)}</h1>${tool}</div>`; },
   btn(act, label, icon, cls = '', attr = '') { return `<button type="button" class="ftb ${cls}" data-act="${act}" ${attr}>${icon ? this.svg(this.I[icon]) : ''}<span>${h(label)}</span></button>`; },
   /** the same button keeps the focus, so a screen reader does not jump away */
@@ -142,13 +142,19 @@ const Cap = {
   on: false, lines: [], now: '', rec: null, lang: 'en', fails: 0, last: 0, said: 0, why: '',
   ok() { return Mic.ok(); },
   html() {
-    if (!this.ok()) return `${Fit.head(t('ft_listens'))}<div class="fscard"><p>${h(t('flNone'))}</p></div>`;
-    return `${Fit.head(t('ft_listens'), `<button type="button" class="ftx" data-act="fl-clear">${h(t('flClear'))}</button>`)}
-      <div class="flbar"><p class="flst" id="flSt" role="status"></p><div class="flseg" role="group" aria-label="${h(t('flLang'))}">${[['en', 'flEn'], ['ar', 'flAr']].map(([k, l]) => `<button type="button" data-act="fl-lang" data-k="${k}" aria-pressed="${this.lang === k}">${h(t(l))}</button>`).join('')}</div></div>
-      <div class="flcap" id="flCap" aria-live="off"></div>
-      <div class="flq">${['flQ1', 'flQ2', 'flQ3', 'flQ4'].map(k => `<button type="button" data-act="fl-q" data-k="${k}">${h(t(k))}</button>`).join('')}</div>
-      <div class="flin"><textarea id="flT" rows="1" maxlength="300" placeholder="${h(t('flType'))}" aria-label="${h(t('flType'))}" dir="auto"></textarea></div>
-      <div class="ft2 w">${Fit.btn('fl-say', t('flSay'), 'say', 'y')}${Fit.btn('fl-mic', '', 'pause', 'flp')}</div><p class="ftn">${h(t('flNote'))}</p>`;
+    const mic = this.ok(), child = Sign.child();
+    const bar = mic ? `<div class="flbar"><p class="flst" id="flSt" role="status"></p><div class="flseg" role="group" aria-label="${h(t('flLang'))}">${[['en', 'flEn'], ['ar', 'flAr']].map(([k, l]) => `<button type="button" data-act="fl-lang" data-k="${k}" aria-pressed="${this.lang === k}">${h(t(l))}</button>`).join('')}</div></div>
+      <div class="flcap" id="flCap" aria-live="off"></div>` : '<p class="ftn">' + h(t('flNone')) + '</p>';
+    const action = (id, label, icon = '', cls = 'q') => Fit.btn(id, t(label), icon, cls);
+    return Fit.head(t('ft_listens'), mic ? '<button type="button" class="ftx" data-act="fl-clear">' + h(t('flClear')) + '</button>' : '') +
+      bar + (mic ? action('fl-mic','flPause','pause','flp q') : '') +
+      action('sg-reply','sgReply','sign','y') +
+      '<div class="flin"><textarea id="flT" rows="1" maxlength="300" autocomplete="off" placeholder="' + h(t('sgTypeReply')) + '" aria-label="' + h(t('sgTypeReply')) + '" dir="auto"></textarea></div>' +
+      '<div class="ft2">' + action('fl-show','sgShow','text') + (child ? '' : action('fl-say','flSay','say')) + '</div>' +
+      '<div class="ft2">' + action('fl-write','flWrite') + action('sg-interpreter','sgInterp') + '</div>' +
+      '<details class="flmore"><summary>' + h(t('flQuick')) + '</summary><div class="flq">' +
+      ['flQ1','flQ2','flQ3','flQ4'].map(k => '<button type="button" data-act="fl-q" data-k="' + k + '">' + h(t(k)) + '</button>').join('') +
+      '</div></details><p class="ftn">' + h(t('flNote')) + '</p>';
   },
   draw() {
     const box = $('#flCap'); if (!box) return; const L1 = [...this.lines, ...(this.now ? [{ x: this.now, now: true }] : [])].slice(-12), end = L1.length - 1;
@@ -156,7 +162,7 @@ const Cap = {
     const s = $('#flSt'), b = $('[data-act=fl-mic]'); if (s) { s.textContent = this.on ? t('flOn') : this.why ? t(this.why) : t('flOff'); s.classList.toggle('on', this.on); } if (b) { const k = this.on ? 'pause' : 'mic'; if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = Fit.svg(Fit.I[k]) + `<span>${h(t(this.on ? 'flPause' : 'flStart'))}</span>`; } }
   },
   put(x, final) { x = String(x || '').trim().slice(0, 600); if (!x) { if (final) { this.now = ''; this.draw(); } return; } if (Date.now() - this.last > 4000) buzz(40); this.last = Date.now(); this.fails = 0; if (final) { this.now = ''; this.lines.push({ x }); this.lines = this.lines.slice(-40); } else this.now = x; this.draw(); },
-  start() { this.why = ''; this.fails = 0; this.on = true; this.last = 0; this.draw(); Speech.stop(); if (window.HimmaAndroid) this.app(); else this.web(); },
+  start() { if (!Fit.isOpen() || Fit.view !== 'listens' || Sign.isOpen() || document.hidden || !this.ok()) return; this.why = ''; this.fails = 0; this.on = true; this.last = 0; this.draw(); Speech.stop(); if (window.HimmaAndroid) this.app(); else this.web(); },
   /** the website: its own long listening, so nothing is sent to the chat */
   web() {
     if (!this.on || this.rec || document.hidden) return; const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = this.rec = new SR(); r.lang = this.lang === 'ar' ? 'ar-AE' : Heard.tag(); r.interimResults = true; r.continuous = matchMedia('(pointer:fine)').matches; let done = 0; const at = Date.now();
@@ -174,13 +180,17 @@ const Cap = {
   stop(keep) { const was = this.on; this.on = false; const r = this.rec; this.rec = null; try { r?.abort(); } catch (e) { } if (was && window.HimmaAndroid && Mic.active) Mic.listen(); if (was) Live.sink = null; clearTimeout(this.wait); if (!keep) { this.lines = []; this.now = ''; this.why = ''; } else this.draw(); },
   /** she says it for the person. She does not listen to her own voice, and goes on listening after it */
   tell(x) {
+    if (Sign.child()) return;
     x = String(x || '').trim(); if (!x) { $('#flT')?.focus(); return; } const on = this.on || this.wait, run = Fit.run; this.stop(true); this.lines.push({ x, me: true }); this.draw(); buzz(30);
     let over = false, began = false, n = 0, quiet = 0; const go = () => { if (over) return; over = true; clearInterval(tick); if (on && run === Fit.run) this.wait = setTimeout(() => { this.wait = 0; if (run === Fit.run) { this.start(); } }, 500); }; const tick = setInterval(() => { if (run !== Fit.run) { over = true; clearInterval(tick); return; } if (UI.sheetOpen) { n = quiet = 0; return; } n++; if (Speech.speaking || Speech.voicing || Speech.reply) { began = true; quiet = 0; } else quiet++; if (began && quiet > 1 || quiet > 48) go(); }, 250);   // the question about the voice can be open first. The browser's own voice does not always say when it is done
     Speech.nice(x, go, true);
   },
 };
-Act['fl-mic'] = () => { buzz(20); if (Cap.on) Cap.stop(true); else Cap.start(); }; Act['fl-clear'] = () => { Cap.lines = []; Cap.now = ''; Cap.draw(); }; Act['fl-q'] = el => Cap.tell(t(el.dataset.k)); Act['fl-say'] = () => { const i = $('#flT'), x = i.value; i.value = ''; Cap.tell(x); };
-Act['fl-lang'] = el => { Cap.lang = el.dataset.k; $$('[data-act=fl-lang]').forEach(b => b.setAttribute('aria-pressed', String(b === el))); const on = Cap.on; Cap.stop(true); if (on || Cap.why) setTimeout(() => { if (Fit.view === 'listens') Cap.start(); }, 250); };
+Act['fl-mic'] = () => { buzz(20); if (Cap.on) Cap.stop(true); else Cap.start(); }; Act['fl-clear'] = () => { Cap.lines = []; Cap.now = ''; Cap.draw(); }; Act['fl-q'] = el => Sign.open('staff', t(el.dataset.k));
+Act['fl-write'] = () => Sign.open('staff', t('flWrite'));
+Act['fl-show'] = () => { const field = $('#flT'); if (!field?.value.trim()) return field?.focus(); Sign.open('staff', field.value.trim()); };
+ Act['fl-say'] = () => { const i = $('#flT'), x = i.value; i.value = ''; Cap.tell(x); };
+Act['fl-lang'] = el => { Cap.lang = el.dataset.k; $$('[data-act=fl-lang]').forEach(b => b.setAttribute('aria-pressed', String(b === el))); const on = Cap.on, run = Fit.run; Cap.stop(true); if (on || Cap.why) setTimeout(() => { if (run === Fit.run && Fit.view === 'listens') Cap.start(); }, 250); };
 { const e = Heard.ear; Heard.ear = function () { return Cap.on && Cap.lang === 'ar' ? 'ar' : e.apply(this, arguments); }; const c = Cue.play; Cue.play = function () { if (Cap.on) return; return c.apply(this, arguments); }; const v = window.voiceNotice; if (typeof v === 'function') window.voiceNotice = function (k) { if (Cap.on) return; return v.apply(this, arguments); }; }
 document.addEventListener('visibilitychange', () => { if (!Fit.isOpen()) return; if (!document.hidden && Fit.want) Fit.awake(true); if (document.hidden) { Sees.cam++; Sees.off(); if (Cap.on) Cap.stop(true); } else if (Fit.view === 'sees' && !Sees.photo && State.get().settings.seesOk) Sees.camera(Fit.run); });
 
@@ -223,7 +233,7 @@ Act['fg-del'] = () => { const g = Guide1.own().find(x => x.id === Guide1.id); if
 
 /* ===================== doors ===================== */
 Act['ft-open'] = () => Fit.open('help'); Act['ft-back'] = () => { if (!Fit.back()) Fit.close(); }; Act['ft-start'] = el => Fit.start(el.dataset.k); Act['ft-change'] = () => { Fit.close(); setTimeout(() => Person.open(), 60); };
-Overlays.add('fit', { get: () => Fit, open: () => Fit.isOpen(), el: () => Fit.el, back: () => Fit.back() });
+Overlays.add('fit', { get: () => Fit, open: () => Fit.isOpen() && !Fit.el.classList.contains('fl-covered'), el: () => Fit.el, back: () => Fit.back() });
 { const b = HimmaNative.back; HimmaNative.back = function () { if (!window.Lock?.on && !UI.sheetOpen && !$('#ecard.show, #lost.show')) { const v = Overlays.top(); if (v) { if (!(v.back && v.back())) v.get().close(); return true; } } return typeof b === 'function' ? b.apply(this, arguments) : false; }; }
 { const o = AskTap.over; AskTap.over = function () { return !!Overlays.top() || o.apply(this, arguments); }; const b = Pro.blocked; if (b) Pro.blocked = function () { return !!Overlays.top() || b.apply(this, arguments); }; }
 /* the phone locks: every full-screen page closes */

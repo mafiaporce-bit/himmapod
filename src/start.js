@@ -59,7 +59,7 @@ const Start = {
     if (k === 'ready') $('.obfoot', r).setAttribute('aria-labelledby', 'obQ'), $('.obfoot', r).setAttribute('role', 'group');
     if (k === 'name') $('#obU').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.next(); } });
     if (k === 'fit') $$('#obNeeds .ppt', r).forEach(b => b.addEventListener('click', () => { const n = b.dataset.n, on = !Onboard.d.needs.has(n); on ? Onboard.d.needs.add(n) : Onboard.d.needs.delete(n); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); buzz(20); }));
-    if (k === 'code') Codes.choose(seen => { if (Onboard.step === 'code' && !State.get().onboarded) this.next(!seen); }, () => Onboard.step === 'code' && !State.get().onboarded);
+    if (k === 'code') Codes.choose(seen => { if (Onboard.step === 'code' && !State.get().onboarded) { if (Onboard.d.skipSetup) Welcome.openAsk(); else this.next(!seen); } }, () => Onboard.step === 'code' && !State.get().onboarded);
   },
 
   /* ---------- the name by voice ---------- */

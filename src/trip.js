@@ -1,5 +1,5 @@
 /* Himmapod: "I want to go by myself" (loaded last).
-   One sentence ("I want to go to the clinic by myself tomorrow at 10") becomes a plan that fits this person:
+   One sentence ("I want to go to the clinic by myself tomorrow at 10 AM") becomes a plan that fits this person:
      before   a reminder one hour before, and what to bring        go     parking, the way, or one picture and one step
      here     a yellow card for the staff, in English and Arabic   inside Himma listens, sees, speaks, guides or calms: the helper of this person (Fit.mine)
      after    "Did you do it by yourself?" Then she asks if the family should know (Msg: she reads it back and waits for a yes)
@@ -50,13 +50,13 @@ const Trip = {
   hear(raw) {
     if (L() !== 'en' || String(raw).length > 160) return null; const s = Does.tidy(Does.norm(raw)), alone = this.ALONE.test(s), self = State.get().user.role === 'self'; if (this.OTHER.test(s)) return null;
     if (/^(?:i (?:want|would like|need|like) to |i will |let me |help me )?(?:go|going|travel|do it|do a trip|make a trip)(?: (?:out|there|somewhere|outside))? (?:by myself|on my own|alone|independently)(?: please)?$/.test(s) || /^(?:himma )?(?:i )?go by myself$/.test(s)) return {};
-    const now = /\b(?:right now|now)\b/.test(s), w = Does.when(s.replace(/\b(?:right )?now\b/g, ' ')); if (w.days) return null;
+    const now = /\b(?:right now|now)\b/.test(s), w = PeoplePlan.when(s.replace(/\b(?:right )?now\b/g, ' ')); if (w.days || w.invalid) return null;
     const rest = w.rest.replace(this.ALONE, ' ').replace(/\b(?:please|himma|hey|hi|today|then|and)\b/g, ' ').replace(/\s+/g, ' ').trim();
     let m = /^(?:(?:can|could) you help me )?(?:i (?:want|would like|need|have|like|plan|am planning) to |i will |i am |im |ill |let me |help me |to )?(?:going|go|getting|get|travel|visiting|visit)(?= |$)(?: (?:out|over))?(?: (?:to|for|at))?(?: (?:the|a|an|my|see the|see a|see my))? ?(.*)$/.exec(rest);
     if (m && !alone) m = null;   // "I want to go to the mall" alone is a wish for a visit: that goes on as before
-    if (!m) { m = /^(?:i (?:have|got|have got)|ive got|there is|my) (?:a |an |the |my )?(.+)$/.exec(rest); if (m && !(this.MED.test(m[1]) && (alone || self && w.date && w.time) && m[1].split(' ').length < 6)) m = null; }
+    if (!m) { m = /^(?:i (?:have|got|have got)|ive got|there is|my) (?:a |an |the |my )?(.+)$/.exec(rest); if (m && !(this.MED.test(m[1]) && (alone || self && w.date && (w.time || w.hour)) && m[1].split(' ').length < 6)) m = null; }
     if (!m) return null; const p = m[1].replace(/ (?:visits?|appointments?|meetings?|trip)$/, '').replace(/^(?:visits?|appointments?) (?:at|to|with) (?:the |a |my )?/, '').replace(/ (?:at|on|in|to|for|by)$/, '').trim(); if (p.length > 50 || p.split(' ').length > 7) return null;
-    return { ...(p && !/^(?:there|somewhere|outside|it|visit|appointment)$/.test(p) ? { place: this.nice(p) } : {}), ...(now ? { now: true } : w.time || w.date ? { date: w.date, time: w.time } : {}) };
+    return { ...(p && !/^(?:there|somewhere|outside|it|visit|appointment)$/.test(p) ? { place: this.nice(p) } : {}), ...(now ? { now: true } : PeoplePlan.fields(w)) };
   },
   nice(p) { return p.replace(/\s+/g, ' ').split(' ').map((w, i) => i && /^(?:of|the|and|for|in|at|al)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ').slice(0, 60); },
   plain(p) { return this.KNOWN.test(String(p).toLowerCase()); },
@@ -64,35 +64,68 @@ const Trip = {
   the(T) { return T.name || (this.plain(T.place) ? `the ${T.place.toLowerCase()}` : T.place); },
   title(d) { return this.MED.test(d.place.toLowerCase()) ? `${d.place} visit` : `Go to ${this.the(d)}`; },
   over(d) { return !d.now && (d.date < todayKey() || Way.left(d.date, d.time) < -5); },
-  /** what is still missing: 'where', 'when', 'past' or '' */
-  miss(d) { return !d.place ? 'where' : d.now ? '' : !d.time ? 'when' : this.over(d) ? 'past' : ''; },
+  /** what is still missing: 'where', 'when', 'half' (AM or PM), 'past' or '' */
+  miss(d) { return !d.place ? 'where' : d.now ? '' : d.hour ? 'half' : !d.time ? 'when' : this.over(d) ? 'past' : ''; },
   full(d) { if (d.time && !d.date) d.date = Way.left(todayKey(), d.time) >= -5 ? todayKey() : addDays(todayKey(), 1); return d; },
   when(d) { return d.now ? t('tpNow') : `${d.date === todayKey() ? t('today') : d.date === addDays(todayKey(), 1) ? t('tomorrow') : fmtDate(d.date, { abs: true })}, ${fmtTime(d.time)}`; },
 
   /* ---------- the talk ---------- */
   bot(o) { return { role: 'bot', local: true, text: '', ...o }; },
-  live() { const m = State.get().chat.slice(-1)[0]; return m?.role === 'bot' && m.tp && !m.tp.id && !(m.at && Date.now() - Date.parse(m.at) > 36e5) ? m : null; },
+  live() { const m = State.get().chat.slice(-1)[0]; return m?.role === 'bot' && m.tp && !m.closed && !m.tp.id && !(m.at && Date.now() - Date.parse(m.at) > 36e5) ? m : null; },
   /** her next message: a question, or the plan */
   next(d) {
-    this.full(d); const k = this.miss(d); if (k) return this.bot({ tp: d, tpAsk: k, q: t({ where: 'tpWhere', when: 'tpWhen', past: 'tpPast' }[k]), choices: k === 'where' ? ['Clinic', 'Mall', 'School', 'Work'] : ['Now', ...(nowMin() < 960 ? ['Today at 5 PM'] : []), 'Tomorrow at 10 AM'] });
-    const rem = !d.now && Way.before(d.date, d.time).ok; return this.bot({ tp: d, q: t('tpPlan'), say: d.now ? t('tpPlan') : t('tpSay', { when: this.when(d).replace(/,/, ' at').toLowerCase().replace(/ (am|pm)/, x => x.toUpperCase()), rem: rem ? t('tpSayR') : '' }) });
+    this.full(d); const k = this.miss(d);
+    if (k) {
+      const where = k === 'where', fixed = !!(d.date || d.part);
+      const q = where ? t('tpWhere') : k === 'past' ? t('tpPast') : !fixed ? t('tpWhen') : PeoplePlan.timeQuestion(d);
+      const choices = where ? ['Clinic', 'Mall', 'School'] : fixed && k !== 'past' ? PeoplePlan.times(d) : ['Now', ...(nowMin() < 960 ? ['Today at 5 PM'] : []), 'Tomorrow at 10 AM'];
+      return this.bot({ tp: d, tpAsk: k, ...PeoplePlan.question(q, choices, k === 'half' ? d.hour : '') });
+    }
+    const rem = !d.now && Way.before(d.date, d.time).ok;
+    const place = this.the(d), when = d.now ? 'now' : Heard.when(d.date, d.time, []);
+    return this.bot({ tp: d, tpKey: uid(), q: t('tpPlan'), priv: 1, say: `Save your trip to ${place} ${when}${rem ? ', with a reminder one hour before' : ''}?` });
   },
   put(m, voice) { Chat.push(m); if (UI.tab !== 'ask') UI.go('ask'); Himma.leave(); UI.renderAsk(); if (voice) Chat.saySoon(m); return m; },
   /** the answer to her question. true = it was for here */
   cmd(raw, voice) {
     const m = this.live(); if (!m) return false; const s = Does.tidy(Does.norm(raw)), me = () => Chat.push({ role: 'me', local: true, text: raw }), d = { ...m.tp };
     if (/^(?:no|nope|no thanks?|no thank you|cancel|stop|never ?mind|forget it|not now)$/.test(s)) { me(); this.put(this.bot({ text: t('tpNone') }), voice); return true; }
-    const yes = /^(?:yes|yeah|yep|yup|ok|okay|sure|good|great|perfect|it is good|its good|save|save it|save my plan|yes save my plan|yes lets go|lets go|yes please|that is good|thats good)$/.test(s);
-    if (!m.tpAsk && yes) { me(); this.save(m, voice); return true; } if (!m.tpAsk && /^(?:change|change it|edit|change (?:the |my )?(?:plan|time|place|day))$/.test(s)) { this.edit(m); return true; }
-    const more = this.hear(raw), now = /^(?:(?:right )?now|yes now|today now)$/.test(s), w = Does.when(/^\d{1,2}$/.test(s) ? 'at ' + s : s), bare = !w.rest.replace(/\b(?:at|on|is|it|make|change|to|no|not|please|the|i|want|go|a|an|my|and)\b/g, ' ').trim();
-    if (more && more.place) Object.assign(d, more); else if (now) { d.now = true; delete d.date; delete d.time; } else if (!w.days && (w.time || w.date) && bare) { delete d.now; if (w.date) d.date = w.date; if (w.time) { d.time = !w.date && d.date > todayKey() ? Does.when(`tomorrow ${/^\d/.test(s) ? 'at ' + s : s}`).time || w.time : w.time; if (m.tpAsk === 'past' && !w.date) delete d.date; } }
-    else if (m.tpAsk === 'where') { const p = s.replace(/^(?:i want to go |i go |go |to |i want |it is |its |the |a |an |my )+/, '').trim(); if (!p || p.length > 50 || /\?/.test(raw) || p.split(' ').length > 6 || this.OTHER.test(p)) return false; const x = Does.when(p); if (x.time || x.date) { if (x.rest) d.place = this.nice(x.rest); if (x.date) d.date = x.date; if (x.time) d.time = x.time; } else d.place = this.nice(p); }
+    const yes = /^(?:(?:yes|yeah|yep|yup|ok|okay|sure)(?: please| do it)?|save it|save my plan|yes save my plan|yes lets go|lets go)$/.test(s);
+    if (!m.tpAsk && yes) { this.save(m, voice, raw); return true; }
+    if (!m.tpAsk && /^(?:change|change it|edit|change (?:the |my )?(?:plan|time|place|day))$/.test(s)) {
+      if (window.VoiceFirst?.on()) {
+        if (s.endsWith('place')) delete d.place;
+        else { delete d.time; delete d.date; delete d.now; }
+        me(); this.put(this.next(d), voice);
+      } else this.edit(m);
+      return true;
+    }
+    if (!s || yes || PeoplePlan.blocked(s) || PeoplePlan.unrelated(s)) return false;
+    const more = this.hear(raw), now = /^(?:(?:right )?now|yes now|today now)$/.test(s), w = PeoplePlan.when(s, d);
+    if (w.invalid || w.days) return false;
+    if (more?.place) {
+      d.place = more.place;
+      if (more.now) { d.now = true; delete d.time; delete d.date; delete d.hour; delete d.part; }
+      else PeoplePlan.merge(d, w);
+    }
+    else if (now) { d.now = true; delete d.date; delete d.time; delete d.hour; delete d.part; }
+    else if (w.any && PeoplePlan.onlyTime(w.rest)) { if (m.tpAsk === 'past' && !w.date) delete d.date; PeoplePlan.merge(d, w); }
+    else if (m.tpAsk === 'where') {
+      const p = w.rest.replace(/^(?:i want to go |i go |go |to |i want |it is |its |the |a |an |my )+/, '').replace(/ please$/, '').trim();
+      if (!p || p.length > 50 || /\?/.test(raw) || p.split(' ').length > 6 || this.OTHER.test(p) || /^(?:call|tell|remind|open|change|play|turn|yes|no|ok|um|huh|i|what|when|where|who|can|do|is|maybe|something)\b/.test(p)) return false;
+      d.place = this.nice(p); PeoplePlan.merge(d, w);
+    }
     else return false;
     me(); this.put(this.next(d), voice); return true;
   },
   /** a yes: the visit, its reminder one hour before, and the trip */
-  save(m, voice) {
-    if (window.Lock?.on) { UI.toast(t('doLock')); return; } const st = State.get(), d = m.tp, k = this.miss(d); if (d.id) return; if (k) { this.put(this.next({ ...d }), voice); return; }
+  save(m, voice, answer) {
+    if (this.live() !== m || m.tpAsk || Agent.busy || $('#ecard')?.classList.contains('show')) return;
+    if (window.Lock?.on) { UI.toast(t('doLock')); return; }
+    if (AskFit.locked()) { this.put(this.bot({ text: t('kdAsk') }), voice); return; }
+    if (answer) Chat.push({ role: 'me', local: true, text: answer });
+    const st = State.get(), d = m.tp, k = this.miss(d); if (k) { this.put(this.next({ ...d }), voice); return; }
+    if (PeoplePlan.blocked(d.place)) { this.put(this.bot({ text: 'I cannot save private details in a trip.' }), voice); return; }
     const T = { id: uid(), place: d.place, step: 'plan', made: new Date().toISOString() }, b4 = Actions.snap();
     if (d.now) { T.date = todayKey(); T.time = `${pad(Math.floor(nowMin() / 60))}:${pad(nowMin() % 60)}`; }
     else {
@@ -123,7 +156,8 @@ const Trip = {
   html(m, i) {
     const d = m.tp, on = this.live() === m && i === State.get().chat.length - 1; if (window.Lock?.on) return `<div class="msg bot">…</div>`;
     const busy = !d.now && !d.id && FamCheck.free(d.date, d.time) === 'n' ? `<p class="tpb">${h(t('tpBusy'))}</p>` : '', speak = on ? `<button type="button" class="btn sm${Speech.reply === m ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}">${Chat.speechLabel(Speech.reply === m)}</button>` : '';
-    return `<div class="msg bot tpm" dir="auto">${this.card1(d, true)}${busy}${on ? `<p class="msgq" id="reply-${i}">${h(t('tpPlan'))}</p><button type="button" class="btn primary block" data-act="tp-yes">${h(t(d.now ? 'tpGo1' : 'tpYes'))}</button><div class="tp2"><button type="button" class="btn" data-act="tp-change">${h(t('tpChange'))}</button><button type="button" class="btn" data-act="tp-no">${h(t('tpNo'))}</button></div><div class="acts">${speak}</div>` : ''}</div>`;
+    const key = h(m.tpKey || '');
+    return `<div class="msg bot tpm" dir="auto">${this.card1(d, true)}${busy}${on ? `<p class="msgq" id="reply-${i}">${h(t('tpPlan'))}</p><button type="button" class="btn primary block" data-act="tp-yes" data-key="${key}">${h(t(d.now ? 'tpGo1' : 'tpYes'))}</button><div class="tp2"><button type="button" class="btn" data-act="tp-change" data-key="${key}">${h(t('tpChange'))}</button><button type="button" class="btn" data-act="tp-no" data-key="${key}">${h(t('tpNo'))}</button></div><div class="acts">${speak}</div>` : ''}</div>`;
   },
 
   /* ---------- the trips ---------- */
@@ -191,8 +225,138 @@ const Trip = {
     if (['go', 'here'].includes(T.step) && /^(?:i am|im|we are) (?:done|finished)(?: now)?$|^(?:all )?(?:done|finished)$|^i (?:have )?finished$/.test(s)) return 'ask'; return '';
   },
 };
+/* A reminder and a trip share the same day and time answers. The question lives on
+   the last local message. The central dispatcher can resume that exact message.
+   When all details are known, the existing Chat.waiting / Heard.settle check
+   takes over. No provisional reminder is put in the plan. */
+const PeoplePlan = {
+  live() {
+    const m = State.get().chat.slice(-1)[0];
+    return m?.role === 'bot' && m.reminder && !m.closed ? m : null;
+  },
+  prompt() { return this.live()?.q || ''; },
+  tripPrompt() { const m = Trip.live(); return m?.tpAsk ? m.q : m?.say || ''; },
+  clear() { const m = this.live(); if (m) { m.closed = true; delete m.choices; } },
+  tripClear() { const m = Trip.live(); if (m) { m.closed = true; delete m.choices; } },
+  tripAnswer(text, voice) { if (!Trip.cmd(text, voice)) return false; OpenQuestion.take(); return true; },
+  blocked(s) {
+    return Actions.isMed(s, 'other') || Meds.has(s) || Mem.num(s) ||
+      /\b(?:pass ?words?|pass ?codes?|pin|otp|one time code|cvv|iban|account number|card number|unlock code|door code|secret)\b/i.test(s);
+  },
+  unrelated(s) {
+    return /^(?:what|who|where|which|when|why|how|is it|can you|could you|do you|tell me|weather|i dont know|i do not know|i forgot|im not sure|not sure|wait|maybe|no thanks|say it again|repeat)\b/.test(s);
+  },
+  onlyTime(rest) { return !rest.replace(/\b(?:at|on|is|it|make|change|to|please|the|i|want|go|a|an|my|and|for|lets|would|like|can|we|do|that|works|me|instead)\b/g, ' ').trim(); },
+  /* Does.when normally picks a likely half of the day for short times.
+     A spoken or typed plan must ask instead. Preserve a stated part of the day
+     between replies, e.g. "tomorrow morning" followed by "ten". */
+  when(s, previous = {}) {
+    s = Does.norm(s).replace(/\b([ap]) m\b/g, '$1m').replace(/^(?:at |by )?(noon|midnight)$/, '$1');
+    const unit = '(?:\\d{1,2}(?::\\d\\d)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+    const half = /^(?:in the |at )?(am|pm|morning|afternoon|evening|night)(?: please)?$/.exec(s);
+    if (half && previous.hour) s = previous.hour + ' ' + (/^(?:am|morning)$/.test(half[1]) ? 'am' : 'pm');
+    const part = /\b(morning|afternoon|evening|night|tonight)\b/.exec(s)?.[1]?.replace('tonight', 'evening') || '';
+    if (new RegExp('^' + unit + '(?: (?:fifteen|thirty|\\d\\d))?(?: |$)').test(s) && !/\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(s)) s = 'at ' + s;
+    s = s.replace(new RegExp('(?:^| )(tomorrow|today) (' + unit + ')(?= |$)'), ' $1 at $2');
+    const w = Does.when(s);
+    // "Friday at 5 PM" on Friday morning is still today. "Next Friday" stays next week.
+    if (w.date === addDays(todayKey(), 7) && w.time && toMin(w.time) > nowMin() &&
+        /\b(?:am|pm|morning|afternoon|evening|night|noon)\b/.test(s) && !/\b(?:next|coming)\b/.test(s) &&
+        s.split(' ').includes(Heard.DAYS[new Date().getDay()].toLowerCase())) w.date = todayKey();
+    if (part && !w.time) { w.part = part; w.any = true; w.rest = w.rest.replace(/\b(?:in the |at )?(?:morning|afternoon|evening|night)\b/, '').trim(); }
+    if (!w.time && w.any && !w.date && !w.days && !w.part) w.invalid = true;
+    if (w.time && !/\b(?:am|pm|noon|midday|midnight)\b|\b(?:in|after) .{1,15} (?:mins?|minutes?|hours?|hrs?)\b/.test(s)) {
+      const clock = /(?:^|\s)(?:(?:at|by|around|from) (\d{1,2})(?=[: ]|$)|(\d{1,2}):\d\d\b)/.exec(s);
+      const hour = clock && +(clock[1] || clock[2]);
+      if (hour === 0 || hour > 12) return w;
+      const h = +w.time.slice(0, 2) % 12, mins = w.time.slice(3), known = part || previous.part;
+      if (known && h) w.time = pad(h + (known === 'morning' ? 0 : 12)) + ':' + mins;
+      else { w.hour = String(h || 12) + (mins === '00' ? '' : ':' + mins); w.time = ''; }
+    }
+    return w;
+  },
+  fields(w) { const d = {}; this.merge(d, w); return d; },
+  merge(d, w) {
+    if (!w.any) return;
+    delete d.now;
+    if (w.days) { d.days = w.days; delete d.date; }
+    if (w.date) { d.date = w.date; delete d.days; }
+    if (w.part) d.part = w.part;
+    if (w.time || w.hour) {
+      delete d.time; delete d.hour; delete d.part;
+      if (w.time) d.time = w.time; else d.hour = w.hour;
+    }
+  },
+  timeQuestion(d) {
+    const day = d.days?.length ? d.days.length === 7 ? 'every day' : 'each ' + d.days.map(n => Heard.DAYS[n]).join(', ') :
+      d.date === todayKey() ? 'today' : d.date === addDays(todayKey(), 1) ? 'tomorrow' : d.date ? 'on ' + fmtDate(d.date, { abs: true }) : '';
+    return 'What time' + (day ? ' ' + day : '') + (d.part ? (day === 'tomorrow' ? ' ' : ' in the ') + d.part : '') + '?';
+  },
+  times(d) {
+    if (d.part === 'morning') return ['8 AM', '10 AM'];
+    if (d.part === 'afternoon') return ['2 PM', '4 PM'];
+    if (d.part) return ['7 PM', '9 PM'];
+    return ['10 AM', '5 PM'];
+  },
+  question(q, choices, hour) {
+    if (hour) { choices = [hour + ' AM', hour + ' PM']; q = 'Did you mean ' + choices.join(' or ') + '?'; }
+    return { q, say: q, choices: choices.slice(0, Trip.needs().includes('intellectual') ? 2 : 3) };
+  },
+  start(text, voice) {
+    const s = Does.norm(text);
+    const match = /^(?:(?:hey |hi )?himma )?(?:(?:can|could|would|will) you )?(?:please )?(?:remind me|(?:(?:add|set|create|make)(?: me)? )?(?:a |another )?(?:new )?reminder|add(?= (?:a |my |an )?(?:(?:speech|physical|occupational) )?therapy\b))(?: |$)(.*)$/.exec(s);
+    if (L() !== 'en' || !match) return false;
+    if (Does.hear(text)?.d?.at) return false; // a built-in activity has its own Start button
+    return this.read({}, text, match[1].replace(/^(?:to|about|for|that|a|an)(?: |$)/, ''), voice, true);
+  },
+  answer(text, voice) {
+    const m = this.live(), s = Does.tidy(Does.norm(text));
+    if (!m || !s || this.unrelated(s) || /^(?:yes|yeah|yep|ok|okay|no|nope|stop|cancel|never mind|i guess|um|uh|huh|hmm|something|later|not now)\b/.test(s)) return false;
+    return this.read({ ...m.reminder }, text, s.replace(/^please /, ''), voice, false);
+  },
+  read(d, text, s, voice, first) {
+    const reply = (o, hide = false) => {
+      OpenQuestion.take();
+      if (!hide) Chat.push({ role: 'me', local: true, text });
+      Trip.put(Trip.bot(o), voice);
+      return true;
+    };
+    if (window.Lock?.on || AskFit.locked()) return reply({ text: t(window.Lock?.on ? 'lockNoChange' : 'kdAsk') }, true);
+    if (this.blocked(s)) return reply({ text: Actions.isMed(s, 'other') || Meds.has(s) ? 'I cannot set a medicine reminder. Ask your doctor or pharmacist.' : 'I cannot save private numbers or codes in a reminder.' }, true);
+    if (/\b(?:every|each) (?:\w+ )?(?:minutes?|hours?|weeks?|months?|years?)\b/.test(s)) return reply({ text: 'I cannot set that interval here. I can set a reminder for a specific time.' });
+    const w = this.when(s, d), rest = w.rest.replace(/^(?:please |to |about |for )+| please$/g, '').trim();
+    if (!first && (w.invalid || d.title && (!w.any || !this.onlyTime(rest)))) return false;
+    if (w.invalid || /\b(?:every|each|after|before|instead|until|tomorrow|yesterday|at \d+)\b/.test(rest) || rest.length > 90 || this.unrelated(rest)) {
+      if (!first) return false;
+      return reply({ text: 'I could not tell what to save.', reminder: d, ...this.question('What should I remind you to do?', [], '') });
+    }
+    if (!d.title && rest && !this.onlyTime(rest)) d.title = rest[0].toUpperCase() + rest.slice(1);
+    this.merge(d, w);
+    if (!d.title) return reply({ reminder: d, ...this.question('What should I remind you to do?', [], '') });
+    if (!d.time) {
+      const dated = !!(d.date || d.days || d.part);
+      return reply({ reminder: d, ...this.question(dated ? this.timeQuestion(d) : 'When should I remind you?', dated ? this.times(d) : ['Today', 'Tomorrow'], d.hour) });
+    }
+    if (!d.days && !d.date) d.date = toMin(d.time) > nowMin() ? todayKey() : addDays(todayKey(), 1);
+    if (d.date && (d.date < todayKey() || d.date === todayKey() && toMin(d.time) <= nowMin())) {
+      delete d.date; delete d.time;
+      return reply({ reminder: d, ...this.question('That time has passed. When should I remind you?', ['Today', 'Tomorrow']) });
+    }
+    const kind = /\btherapy\b/i.test(d.title) ? 'therapy' : /\b(?:appointment|visit)\b/i.test(d.title) ? 'appointment' : 'other';
+    const q = Heard.askFor({ type: 'add_reminder', kind, title: d.title, date: d.date || '', days: d.days || [], time: d.time });
+    if (!q) return reply({ text: 'I could not set this reminder. Nothing was saved.' });
+    return reply({ priv: 1, stay: 1, say: q.text, asks: [q] });
+  },
+};
 const tpNow = () => Trip.get(Trip.id);
-Act['tp-yes'] = () => { const m = Trip.live(); Speech.stop(); if (m && !m.tpAsk) Trip.save(m, false); }; Act['tp-change'] = () => { const m = Trip.live(); if (m) Trip.edit(m); }; Act['tp-no'] = () => { Speech.stop(); if (Trip.live()) Trip.put(Trip.bot({ text: t('tpNone') }), false); };
+for (const action of ['tp-yes', 'tp-change', 'tp-no']) Act[action] = el => {
+  const m = Trip.live();
+  if (!m || m.tpAsk || el?.dataset?.key !== (m.tpKey || '') || el.isConnected === false) return;
+  Speech.stop();
+  if (action === 'tp-yes') Trip.save(m, false);
+  else if (action === 'tp-change') Trip.edit(m);
+  else Trip.put(Trip.bot({ text: t('tpNone') }), false);
+};
 Act['tp-open'] = el => { const T = el?.dataset?.id && Trip.get(el.dataset.id); if (Fit.isOpen()) Fit.close(); setTimeout(() => Trip.open(T || undefined), 60); }; Act['tp-close'] = () => { if (!Trip.back()) Trip.close(); }; Act['tp-step'] = el => { const T = el.dataset.id ? Trip.get(el.dataset.id) : tpNow(); if (T) Trip.go(T, el.dataset.k); };
 Act['tp-way'] = () => Trip.way(); Act['tp-named'] = () => Trip.named(); Act['tp-pics'] = () => Trip.steps(); Act['tp-help'] = el => Trip.help(el.dataset.k); Act['tp-own'] = el => Trip.own(el.dataset.k); Act['tp-tell'] = el => Trip.tell(el.dataset.k);
 Act['tp-park'] = () => { const T = tpNow(); Speech.stop(); if (T) Park.open(T.name || !Trip.plain(T.place) ? { ask: T.name || T.place } : undefined); };
@@ -207,13 +371,15 @@ Fit.ALL.trip = { icon: 'trip', f: {}, act: 'tp-open' };
 Does.add({ id: 'trip', g: 'help', name: 'Go by myself', say: 'I want to go to the clinic by myself tomorrow at 10', fill: true, re: /\b(?:my trip|the trip)\b/, bare: true, run: () => Trip.open() });
 { const _s = Act.send; Act.send = function () {
   const inp = $('#askInput'), text = inp ? inp.value.trim() : ''; if (!text || L() !== 'en' || Agent.busy || window.Lock?.on || Chat.isEmergency(text) || Lost.heard(text) || Calm.danger(text) || Msg.live() || Chat.waiting() || Himma.pending || Task.waits() || Soon.cur || Every.live() || Calm.live() || Feel.live()) return _s.apply(this, arguments);
-  const take = () => { const v = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Easy.typed(); return v; }, v0 = Chat.voice;
-  if (Trip.live() && Trip.cmd(text, v0)) { take(); return; }
+  const take = () => { const v = Chat.voice; Chat.voice = false; inp.value = ''; inp.style.height = 'auto'; Easy.typed(); return v; };
   const w = Trip.word(text); if (w) { take(); Chat.push({ role: 'me', local: true, text }); UI.renderAsk(); Trip.go(Trip.near(), w); return; }
-  const d = Trip.hear(text); if (!d) return _s.apply(this, arguments); const voice = take(); Himma.leave(); Every.clean(); Chat.push({ role: 'me', local: true, text }); Trip.put(Trip.next(d), voice);
+  const d = Trip.hear(text); if (!d) return _s.apply(this, arguments);
+  const voice = take(); Himma.leave(); Every.clean();
+  if (PeoplePlan.blocked(text)) return Trip.put(Trip.bot({ text: 'I cannot save private details in a trip.' }), voice);
+  Chat.push({ role: 'me', local: true, text }); Trip.put(Trip.next(d), voice);
 }; }
 { const _h = Chat.html; Chat.html = function (m, i) { if (m?.role === 'bot' && m.tp && !m.tpAsk) return Trip.html(m, i); let x = _h.apply(this, arguments); if (m?.tpGo && Trip.get(m.tpGo) && !window.Lock?.on) x = x.replace(/<\/div>$/, () => `<div class="acts"><button type="button" class="btn sm primary" data-act="tp-open" data-id="${h(m.tpGo)}">${h(t('tpOpen'))}</button></div></div>`); return x; };
-  const _w = Msg.speech; Msg.speech = function (m) { return m?.tp && !m.tpAsk ? m.say || t('tpPlan') : _w.apply(this, arguments); }; }
+  const _w = Msg.speech; Msg.speech = function (m) { if (m?.tp && !m.tpAsk) return m.say || t('tpPlan'); if (m?.tpAsk === 'half' || m?.reminder?.hour && m.reminder.title) return m.say || m.q; return _w.apply(this, arguments); }; }
 /* Today: the trip is the first card. After it: one question */
 { const _r = UI.renderToday; UI.renderToday = function () {
   _r.apply(this, arguments); const s = $('#s-today'), hello = s?.querySelector('.tdhello'); if (!hello || Easy.sub || L() !== 'en' || window.Lock?.on) return; const T = Trip.cur(), v = T && Trip.at(T); if (!v || dayDiff(todayKey(), v.date) > 1) return;

@@ -21,6 +21,7 @@ const Flow = (() => {
     },
     small(my, k) { if (my !== this.id || !this.on || this.said || this.busy || this.cut || Mic.active || L() !== 'en') return; clearTimeout(this.timer); this.play(t(k)); },
     hear(text) {
+      if (L() === 'en' && Heard.claimsDone(text)) return; // wait for the outcome and the confirmation check
       clearTimeout(this.timer); if (!text) return; this.early = text; if (Agent.busy && UI.tab === 'ask') UI.renderAsk(); if (!this.on || this.said) return; this.said = text;
       if (Mic.active) this.cut = true;   // the person is talking right now: she does not talk over them. The answer is on the screen.
       if (this.cut) return; this.lead = text; if (this.busy) this.q.push(text); else this.play(text);

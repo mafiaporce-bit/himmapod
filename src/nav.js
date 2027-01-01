@@ -16,7 +16,8 @@ const Overlays = (() => {
   };
   const stack = []; const openers = {}; let moving = false, fromPop = false;
   const useHistory = () => !window.HimmaAndroid && !!(window.history && history.pushState);
-  const focusIn = (el) => setTimeout(() => { if (!el) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
+  // A form may already have placed focus in its reply field. Keep its keyboard open.
+  const focusIn = (el) => setTimeout(() => { if (!el?.isConnected || el.contains(document.activeElement)) return; const f = el.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }, 40);
   const wire = (name, v) => {
     const obj = v.get(); if (!obj) return;
     const _open = obj.open, _close = obj.close;

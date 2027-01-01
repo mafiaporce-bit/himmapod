@@ -47,3 +47,20 @@
 @media(max-width:359px){.sghead{gap:8px}#sign .sgsos{padding:6px 10px;font-size:.8rem}#sign .sgsos svg{display:none}.sgsay{gap:10px;font-size:1.4rem;padding:10px 13px}#sign .sgsay svg{width:40px;height:40px}}
 @media(max-height:620px){#sign .in>.sgcam{min-height:200px}#sign[data-v=teach] .in>.sgcam{min-height:150px;flex-basis:150px}#sign[data-v=teach] .in{gap:9px}.sgstep{min-height:120px;gap:4px}.sg3 i{width:36px;height:36px}.sgsay{min-height:66px}.sghero{min-height:130px}}
 .sgnow{min-height:62px;display:grid;place-items:center;text-align:center}.sgnow b{padding:8px 20px;border-radius:20px;background:#ffd25c;color:#2b1d00;font-size:min(2rem,9vw);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+
+/* A silent reply opens over the paused captions, not a new Ask conversation. */
+#fit.show.fl-covered{display:none}
+#fit[data-v=listens] .flp{min-height:48px}
+#fit[data-v=listens] .flmore summary{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;cursor:pointer;color:#cde2ff;font-weight:650;list-style:none}
+#fit[data-v=listens] .flmore summary::after{content:"+"}
+#fit[data-v=listens] .flmore[open] summary::after{content:"−"}
+#fit[data-v=listens] .flmore summary:focus-visible{outline:3px solid #ffd25c}
+#fit[data-v=listens] .flcap{min-height:154px;max-height:50vh;overflow-wrap:anywhere}
+#fit[data-v=listens] .ft2>.ftb:only-child{grid-column:1/-1}
+#fit[data-v=listens] .ft2 .ftb{gap:6px;padding:8px}
+#fit[data-v=listens] .ft2 .ftb svg{height:22px;width:22px}
+#sign .in>.sgcard{justify-content:center;text-align:center;align-items:center;padding:25px 18px;gap:16px}
+#sign .sgcard .sgrow{margin:0;padding:0}
+#sign .sgcard b{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#sign #sgDraft{width:100%;resize:vertical;min-height:145px;font-size:1.5rem;padding:14px}
+#sign .sghead h1{overflow-wrap:anywhere}

@@ -37,7 +37,7 @@ const Sounds = {
   wipe() { this.list = []; try { localStorage.removeItem(this.KEY); } catch (e) { } },
   can() { return !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext)); },
   html() {
-    const S = State.get().settings, B = (...a) => Fit.btn(...a), H = Fit.head(t('ft_sounds')), warn = `<p class="sdw">${h(t('sdWarn'))}</p>`; if (!S.soundOk) return `${H}<div class="fscard"><h2>${h(t('sdFirstT'))}</h2><p>${h(t('sdFirst'))}</p></div>${warn}${B('sd-ok', t('sdOk'), '', 'y')}`;
+    const S = State.get().settings, B = (...a) => Fit.btn(...a), H = Fit.head(t('ft_sounds')) + (this.question && this.view === 'main' ? `<p class="fssay" role="status">${h(this.question)}</p>` : ''), warn = `<p class="sdw">${h(t('sdWarn'))}</p>`; if (!S.soundOk) return `${H}<div class="fscard"><h2>${h(t('sdFirstT'))}</h2><p>${h(t('sdFirst'))}</p></div>${warn}${B('sd-ok', t('sdOk'), '', 'y')}`;
     if (this.view === 'hit' && this.hit) return `<div class="sdhit" role="alert">${Tiles.icon('sound')}<small>${h(t('sdHeard'))}</small><b dir="auto">${h(this.hit.name)}</b><em>${h(t('sdAt', { t: fmtTime(this.hit.at) }))}</em></div>${B('sd-seen', t('sdSeen'), '', 'y')}`;
     if (this.view === 'name') return `${H}<h2>${h(t('sdWhat'))}</h2><div class="fig">${this.NAMES.map(k => `<button type="button" data-act="sd-name" data-v="${h(t('sd_' + k))}">${h(t('sd_' + k))}</button>`).join('')}</div><label class="fgf">${h(t('sdOwn'))}<input class="input" id="sdN" maxlength="30" dir="auto" placeholder="${h(t('sdOwnP'))}"></label>${this.note ? `<div class="fssay" role="alert">${h(this.note)}</div>` : ''}${B('sd-own', t('sdNext'), '', 'y')}`;
     if (this.view === 'teach') return `${Fit.head(this.name)}<div class="fgnow sdt"><div class="fgdots">${[0, 1, 2].map(i => `<i class="${i < this.ex.length ? 'd' : i === this.ex.length ? 'n' : ''}"></i>`).join('')}</div>${Tiles.icon('sound')}<b role="status">${h(this.note || t('sdMake'))}</b><p>${h(t('sdMakeS', { n: Math.min(3, this.ex.length + 1) }))}</p><i class="sdbar" aria-hidden="true"><i id="sdBar"></i></i></div>${B('ft-back', t('cancel'), '', 'q')}`;
@@ -45,7 +45,7 @@ const Sounds = {
       <button type="button" class="mmai" data-act="sd-loud" role="switch" aria-checked="${!!S.soundLoud}"><span><b>${h(t('sdLoud'))}</b></span><i aria-hidden="true"></i></button><h2>${h(t('sdMine'))}</h2><div class="mml">${l.map(s => Mem.line('sound', s.name, '', 'sd-del', t('sdDel'), '', `data-id="${h(s.id)}"`)).join('') || `<p class="mmn">${h(t('sdNone'))}</p>`}</div>${warn}`;
   },
   start() { this.view = 'main'; this.note = this.err = ''; Fit.paint(); if (State.get().settings.soundOk) this.open(); },
-  stop() { this.off(); this.view = 'main'; this.hit = null; this.ex = []; },
+  stop() { this.off(); this.question = ''; this.view = 'main'; this.hit = null; this.ex = []; },
   off() { this.tok++; clearInterval(this.timer); const had = this.on || this.stream; this.on = false; this.stream?.getTracks().forEach(x => x.stop()); this.stream = null; try { this.ctx?.close(); } catch (e) { } this.ctx = null; if (had && window.HimmaAndroid?.endConversation && !this.manual) try { HimmaAndroid.endConversation(); } catch (e) { } },   // "Hey Himma" may listen again
   /** the microphone: only while this page is open */
   async open() {

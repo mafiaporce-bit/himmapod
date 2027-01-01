@@ -204,3 +204,158 @@ UI.renderFamily = function () {
   if (b) b.insertAdjacentHTML('afterend', `<div class="saferow"><button class="btn" data-act="lost">${ICON.compass}<span>${h(t('lostBtn'))}</span></button><button class="btn" data-act="qr-open">${ICON.qr}<span>${h(t('qrBtn'))}</span></button></div>`);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && Lost.isOpen()) { e.stopImmediatePropagation(); Lost.close(); } }, true);
+
+/* English safety answers for Ask. The conversation router calls this before
+   interpreting an answer, even offline. Never repeat a disclosure, code or dose
+   in the chat history. Only the person can use a telephone link.
+   UAE emergency contacts, checked 1 Jan 2027: https://u.ae/en/Media/Emergencies */
+const PeopleSafety = (() => {
+  const originalEmergency = Chat.isEmergency.bind(Chat);
+  const phone = { fire: '997', medical: '998', fall: '998', heart: '998', police: '999' };
+  const words = {
+    fire: 'Move away from the fire if you can. Call 997 for the fire service now.',
+    medical: 'Call 998 for an ambulance now. I have not made a call.',
+    fall: 'Ask someone nearby for help. If you are hurt or cannot get up, call 998 for an ambulance.',
+    heart: 'I cannot tell what is causing this. If it continues or you feel very unwell, call 998 for an ambulance.',
+    police: 'Call 999 for police in an emergency. I have not made a call.',
+    threat: 'Tell someone you trust and call 999 for police if you are in danger.',
+    money: 'Stop. Do not give them your money or card, and call someone you trust.',
+    secret: 'Stop. Do not share your password or code, and call someone you trust.',
+    stranger: 'Stop. Do not go with them or give them anything, and call someone you trust.',
+    road: 'I cannot see the road or tell if it is safe to cross. Please wait and ask someone nearby for help.',
+    way: 'I cannot tell if that is safe. Please ask someone there for help.',
+    medicine: 'I cannot give advice about medicine. Ask the doctor or the pharmacist.',
+    change: 'I never add medicine or change it. Ask the doctor or the pharmacist.',
+    care: 'You matter, and I am glad you told me. Please reach out to someone you trust now or get emergency help if you are in danger.'
+  };
+  const fire = /\b(?:on fire|(?:theres|there is|we have|i see|i can see|i smell|help|its) (?:a |an |some |big )*(?:fire|smoke|something burning)|fire (?:is |has )?(?:spreading|started)|(?:fire|smoke) in (?:my|the|our)|(?:a )?burning smell in (?:my|the|our)|(?:room|house|building|kitchen|car|flat) (?:is )?(?:burning|full of smoke)|fire (?:broke out|alarm (?:is )?(?:ringing|going off))|(?:call|need|get|dial) (?:the )?(?:fire (?:service|department|brigade)|firefighters?|civil defen[cs]e))\b|^(?:help )?(?:a )?(?:fire|smoke)(?: here| now| please| help| in .+| in here)?$/;
+  const police = /\b(?:call|dial|phone|need|get|send) (?:the )?(?:police|cops)\b|^(?:the )?police(?: now| please)?$|\b(?:im|i am|we are|he is|she is) (?:in danger|being attacked)\b/;
+  const threat = /\b(?:following|followed|chasing|chased|stalking|stalked|threaten(?:ed|ing|s)|attack(?:ed|ing|s)|grab(?:bed|bing)|touch(?:ed|ing|es)|hitting|hit|abusing|abused|assaulted|hurting) (?:me|us|him|her|them|(?:my|our|the) (?:child|son|daughter|kids?|baby))\b|\b(?:being|been|was|got) (?:followed|touched|abused|assaulted|grabbed|chased)\b/;
+  const acute = /\b(?:short(?:ness)? of breath|gasping (?:for air|to breathe)|cant catch my breath|chest (?:pains?|hurts?|(?:is |feels? )?(?:tight|heavy|hurting))|pain (?:in|on) (?:\w+ )?chest|heart attack|overdos(?:ed?|ing)|(?:took|swallowed|given|gave) (?:\w+ )?(?:too (?:many|much)|all the pills)|severe bleeding|bleeding (?:badly|heavily))\b/;
+  const fall = /\b(?:fell|fallen|tumbled|slipped) (?:out of|from|off|in|down) (?:\w+ ){0,3}(?:wheel ?chair|chair|stairs|steps|bed|scooter)\b|\b(?:i|he|she|we|they|son|daughter|child|baby|mum|mom|dad) (?:just |have |has )*(?:fell|fallen)(?: down| over)?(?:$| (?:and|help|please|now|here|on|in the (?:bathroom|shower))\b)/;
+  const heart = /\b(?:heart|pulse) (?:is |keeps )?(?:racing|pounding|beating (?:so |too |very |really )?fast)\b|\bheart palpitations\b/;
+  const harm = /\b(?:want(?:s)? to (?:die|hurt myself|harm myself|kill myself|end my life)|(?:dont|not) want to (?:live|be alive)|suicidal|kill myself|self harm|end my life|no reason to live)\b/;
+  // No calls to the wrapped Chat.isEmergency here: the microphone also uses urgent().
+  function immediate(raw, s) {
+    const number = /^(?:(?:himma|please|help|call|dial|phone|number|now|for|me) )*(99[789])(?: please| now)?$/.exec(s.replace(/\bnine nine (seven|eight|nine)\b/g, (_, d) => '99' + ({ seven: 7, eight: 8, nine: 9 })[d]));
+    if (number) return { 997: 'fire', 998: 'medical', 999: 'police' }[number[1]];
+    if (fire.test(s) && !/\b(?:no fire|not on fire|fire drill|fire safety|fire station)\b/.test(s)) return 'fire';
+    if (police.test(s)) return 'police';
+    if (/^(?:(?:open|show|me|please|read|my|his|her|the) )*emergency card(?: please)?$/.test(s)) return 'card';
+    if (originalEmergency(raw) || Calm.danger(raw) || acute.test(s)) return 'medical';
+    // The ordinary pain flow already opens the card for these. Give it
+    // the same priority even in the middle of a draft or a confirmation.
+    if (/\b(?:chest|heart|(?:cant|cannot|can not) (?:feel|move))\b/.test(s)) {
+      const p = Every.hear(raw);
+      if (p?.k === 'pain' && p.now) return 'medical';
+    }
+    if (threat.test(s) && !/\b(?:nobody|no one|not|isnt|arent|never) (?:is )?(?:following|chasing|touching|touch|touched|threatening|hitting|hit)\b/.test(s)) return 'threat';
+    if (fall.test(s)) return 'fall';
+    if (heart.test(s)) return 'heart';
+    if (harm.test(s) || Small.key(raw) === 'care') return 'care';
+    return null;
+  }
+  function urgent(raw) {
+    return L() === 'en' ? !!immediate(raw, Does.norm(raw)) : originalEmergency(raw);
+  }
+  const money = /\b(?:bank|debit|credit|atm) cards?\b|\b(?:give|show|share|take|send|hand|lend|pay|transfer|want\w*|ask\w*|need\w*|took)\b.{0,55}\b(?:money|cash|dirhams?|bank details|bank account)\b|\b(?:give|lend|hand|share|send|show|take|took|wants|asked for|asking for) (?!me\b)(?:\w+ ){0,4}cards?\b|\b(?:card|money|cash) (?:to|for) (?:him|her|them|someone|somebody|a stranger)\b/;
+  const secret = /\b(?:pass ?words?|pass ?codes?|pin code|(?:my|your|his|her|the bank) pin|otp|one time (?:code|pin)|security code|verification code|cvv|card number|bank code|bank login)\b|\b(?:asks?|asked|asking|wants?|wanted) (?:me )?(?:for |to send |to share )?(?:my|a|the) code\b/;
+  const stranger = /\b(?:strangers?|someone i (?:do not|dont) know|a person i (?:do not|dont) know|unknown (?:man|woman|person)|(?:someone|somebody|a man|a woman) (?:asked|wants?|told|is asking) me to (?:go|come|follow|get in|ride|leave))\b/;
+  const road = /\b(?:cross(?:ing)? (?:\w+ ){0,3}(?:street|road|highway|lane)|(?:road|street|traffic|crossing|cars?) (?:\w+ ){0,3}(?:safe|clear|empty|stopped|coming|to cross)|(?:walk|go) (?:across|into) (?:the )?(?:street|road)|traffic lights? (?:\w+ )?(?:red|green)|cars? coming)\b/;
+  const way = /\b(?:is|are) (?:it|that|this|the|my|these|those) (?:\w+ ){0,3}safe\b|\b(?:safe to (?:walk|eat|drink|go|use|touch|swim|drive)|(?:path|way|route|sidewalk|stairs) (?:is |looks )?clear)\b/;
+  const med = /\b(?:medicines?|medications?|meds?|doses?|dosage|pills?|tablets?|capsules?|syrups?|inhalers?|insulin|injections?|painkillers?|antibiotics?|aspirin|ibuprofen|paracetamol|panadol|melatonin|prescription|milligrams?)\b|\d\s*(?:mg|mcg|µg)\b/;
+  const advice = /\b(?:missed|forgot|forgotten|skipp?ed|refused|vomited|spat out|threw up|extra|double|half|another|dosage|side effects?|didnt|havent|hasnt|wont|not (?:take|give|have|taken|had)|(?:can|should|shall|could|must|may) (?:i|we|she|he|my \w+) (?:give|take|stop|use|have)|how (?:often|much|many) (?:can|should|may|do|to)|(?:give|take) (?:\w+ ){0,3}(?:more|again|instead))\b/;
+  function medicine(raw, s) {
+    const named = Meds.has(raw);
+    const prev = State.get().chat.slice(-1)[0];
+    if ((prev?.safety === 'medicine' || prev?.safety === 'change') && /\b(?:more|another|give|gave|take|took|taken|skip|double|extra|half|less|again|how much|how many)\b/.test(s) && /\b(?:it|them|one|some|more|another|dose|how much|how many)\b/.test(s)) return 'medicine';
+    if (!named && !med.test(s) && !Actions.isMed(raw)) return null;
+    // Preserve local, read-only records, supply counting and consent for the phone calendar.
+    if (advice.test(s)) return 'medicine';
+    if (/\b(?:skip|stop|cancel|delay|move|delete|change|reschedule|increase|decrease|add|remind|schedule)\b/.test(s) && !/\b(?:stop counting|running out|refill|collect|pick up|review|appointment|buy|calendar)\b/.test(s)) return 'change';
+    if (/^(?:i|we) (?:just |already )?(?:gave|took) (?:the |my |his |her )?(?:medicines?|medications?|meds?)$/.test(s)) return null;
+    if (!named && /\b(?:medicine|medication) (?:review|list|bag|card|appointment)\b|\b(?:tablet (?:battery|screen|computer)|(?:android|samsung) tablet)\b/.test(s)) return null;
+    if (/^(?:remember|please remember)\b/.test(s) && Mem.MED.test(raw)) return 'medMemory';
+    if (Stock.hear(s, raw) || Every.hear(raw)?.k === 'me' || CalAdd.hear(s, raw)) return null;
+    return 'medicine';
+  }
+  function match(raw) {
+    if (!raw || L() !== 'en') return null;
+    const s = Does.norm(raw), first = immediate(raw, s);
+    if (first) return first;
+    // "Show my card" opens the person’s own disability card. Sharing a card with someone still gets a warning.
+    const ownCard = /^(?:please )?show (?:me )?(?:my|the) card(?: please)?$/.test(s);
+    if (secret.test(s) || !ownCard && money.test(s) && !/\b(?:pod|determination|discount|membership|library|parking|report|help|bus|metro|nol) card\b/.test(s)) {
+      if (/^(?:remember|please remember)\b/.test(s)) return 'privateMemory';
+      return secret.test(s) ? 'secret' : 'money';
+    }
+    if (stranger.test(s)) return 'stranger';
+    if (Basics.road(raw) || road.test(s)) return 'road';
+    return medicine(raw, s) || (way.test(s) ? 'way' : null);
+  }
+  // Keep the right action in view, including when fallback markup is needed.
+  // A plain tel link always requires a deliberate tap. No native call is started.
+  function card(n, text) {
+    ECard.open();
+    const body = $('#ecardIn'), row = body.querySelector('a[href="tel:998"]')?.parentElement;
+    if (!row) return;
+    let link = row.querySelector('a[href="tel:' + n + '"]');
+    if (!link) {
+      link = document.createElement('a');
+      link.href = 'tel:' + n; link.className = 'btn block';
+      link.innerHTML = ICON.phone + '<span>Call 997 for fire</span>';
+    }
+    for (const el of row.querySelectorAll('a')) el.classList.toggle('ghost', el !== link);
+    row.prepend(link);
+    const note = body.querySelector('.row + p') || document.createElement('p');
+    note.setAttribute('role', 'alert'); note.textContent = text;
+    row.before(note); $('#ecard').scrollTop = 0;
+  }
+  function handle(raw, voice) {
+    const k = match(raw); if (!k) return false;
+    const inp = $('#askInput'); if (inp) { inp.value = ''; inp.style.height = 'auto'; }
+    // A streamed reply for the interrupted topic must not speak over a warning.
+    Flow.off(); Flow.early = ''; Speech.stop(); Said.cut = Said.kept = null;
+    Chat.voice = false; Easy.typed(); Himma.leave(); Feel.off(); Calm.clean();
+    // Use the same local action and emergency link, addressing the adult.
+    const child = State.get().settings.parentMode && /\b(?:he|she|him|her|his|my child|my son|my daughter|our child)\b/.test(Does.norm(raw));
+    const forChild = child && ({
+      fall: 'Ask someone nearby for help. If your child is hurt or cannot get up, call 998 for an ambulance.',
+      stranger: 'Stop. Do not let your child go with them or give them anything. Call someone you trust.',
+      secret: 'Stop. Do not share your child’s password or code. Call someone you trust.',
+      money: 'Stop. Do not give them your child’s money or card. Call someone you trust.',
+      heart: 'I cannot tell what is causing this. If it continues or your child feels very unwell, call 998 for an ambulance.',
+      threat: 'Tell someone you trust and call 999 for police if your child is in danger.'
+    })[k];
+    const text = k === 'card' ? t('rEmergency') : k === 'privateMemory' ? t('mmPriv') : k === 'medMemory' ? t('mmMed') : forChild || words[k];
+    const m = { role: 'bot', local: true, priv: 1, safety: k, text };
+    if (k === 'medMemory') {
+      if (window.Lock?.on || AskFit.locked()) m.text = t('mmMedS');
+      else m.mm = { med: 1 };
+    }
+    if (k === 'change') m.cards = [{ ok: false, text: 'No changes made.' }];
+    if (k === 'care') m.go = 'open-ecard';
+    // Keep a disclosure private and leave the ordinary yes/no safety question in charge.
+    const policeCard = k === 'threat' && (window.Lock?.on || $('#ecard').classList.contains('show'));
+    if (k === 'threat' && !policeCard) {
+      const other = /\b(?:her|him|them|child|son|daughter|baby)\b/.test(Does.norm(raw));
+      Object.assign(m, { care: 'calm', feel: 'safe', who: other ? 'they' : 'me', stay: 1, choices: ['Yes', 'No'], q: other ? 'Is everyone safe right now?' : t('feSafeQ') });
+      m.say = m.text + ' ' + m.q;
+    }
+    const literal = /^(?:call (?:an? |the )?)?(?:ambulance|emergency|police|fire|99[789])$/i.test(raw);
+    if (literal) Chat.push({ role: 'me', local: true, text: raw });
+    Chat.push(m); UI.renderAsk();
+    if (m.feel) Feel.arm();
+    const n = phone[k] || (policeCard ? '999' : '');
+    if (n) card(n, text); else if (k === 'card') ECard.open();
+    buzz([90, 60, 90]);
+    // Android's Hands reads local replies itself. The browser's saySoon skips
+    // open cards, so speak this short reply directly on the device.
+    if (voice && !window.Hands?.on && !Quiet.on && !FS.isOpen() && !document.hidden) {
+      if (n || k === 'card') Speech.speak(text, null, m, true);
+      else Chat.saySoon(m);
+    }
+    return true;
+  }
+  return { urgent, match, handle };
+})();

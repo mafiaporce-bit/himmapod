@@ -165,7 +165,7 @@ HimmaNative.onCalendar = ok => Cal.answer(ok === true);
 const HelpMore = {
   I: { cal: Conn.svg('M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M8.500 3v4M15.500 3v4'), msg: Conn.svg('M5 5h14v11h-7l-4 4v-4H5z'), more: Conn.svg('M12 4v16M4 12h16') },
   tick: Conn.svg('M5 12.500l4.500 4.500L19 7.500'),
-  first() { return State.get().settings.waAsk === true; },
+  first() { return L() === 'en' || State.get().settings.waAsk === true; },
   row() { return Easy.row({ sub: 'set-more', icon: this.I.more, title: t('hmT'), note: t('hmS') }); },
   html() {
     const app = Cal.can(), on = Cal.on(), note = app ? t('cdS') : t(InApp ? 'cdNew' : 'cdWeb');
@@ -174,7 +174,7 @@ const HelpMore = {
       <button class="oarow" data-act="ez-open" data-sub="set-wa"><span class="oai wa">${this.I.msg}</span><span class="ezt"><b>${h(t('waT'))}</b><span>${h(t(this.first() ? 'waB' : 'waA'))}</span></span><span class="chev">${ICON.chev}</span></button><p class="ezfoot oafoot">${h(t('hmFoot'))}</p>`;
   },
   calHTML() { const li = k => `<li>${this.tick}<span>${h(t(k))}</span></li>`; return `<div class="oacard"><span class="oai cal big">${this.I.cal}</span><h2>${h(t('cdQ'))}</h2><ul>${li('cdA')}${li('cdB')}</ul><p class="oaq">${h(t('cdAny'))}</p><div class="oab"><button class="btn primary" data-act="oa-cal-yes">${h(t('cdYes'))}</button><button class="btn" data-act="ez-back">${h(t('clNo'))}</button></div></div>`; },
-  waHTML() { const f = this.first(), c = (v, a, b) => `<button class="oapick ${v === f ? 'on' : ''}" role="radio" aria-checked="${v === f}" data-act="oa-wa" data-v="${v ? 1 : 0}"><b>${h(t(a))}</b><span>${h(t(b))}</span></button>`; return `<p class="oaq" id="oaWaQ">${h(t('waQ'))}</p><div role="radiogroup" aria-labelledby="oaWaQ">${c(false, 'waA', 'waAs')}${c(true, 'waB', 'waBs')}</div><p class="ezfoot oafoot">${h(t('waFoot'))}</p>`; },
+  waHTML() { const f = this.first(), c = (v, a, b) => `<button class="oapick ${v === f ? 'on' : ''}" role="radio" aria-checked="${v === f}" data-act="oa-wa" data-v="${v ? 1 : 0}"><b>${h(t(a))}</b><span>${h(t(b))}</span></button>`; return `<p class="oaq" id="oaWaQ">${h(t('waQ'))}</p><div role="radiogroup" aria-labelledby="oaWaQ">${L() === 'en' ? '' : c(false, 'waA', 'waAs')}${c(true, 'waB', 'waBs')}</div><p class="ezfoot oafoot">${h(t('waFoot'))}</p>`; },
 };
 Object.assign(Easy.PARENT, { 'set-more': 'settings', 'set-cal': 'set-more', 'set-wa': 'set-more' });
 { const _f = Easy.frame; Easy.frame = function (tab, main, subs) {

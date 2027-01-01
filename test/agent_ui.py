@@ -25,7 +25,8 @@ def handle(route):
                 {"type": "draft_message", "to": "Ahmed", "text": "Hi, we missed today's session. Can we move it to tomorrow at 9?"},
                 {"type": "<img src=x onerror=alert(1)>", "title": "bad"}]
         if th and "missed" in b["message"].lower(): acts.insert(0, {"type": "move_reminder", "occ": th["occ"], "date": "2026-12-08", "time": "09:00"})
-        return send({"ok": True, "message": "I moved the session and planned the visit. <b>Please confirm on arrival.</b>", "actions": acts, "questions": ["Is 9:00 fine?"], "choices": ["Yes", "No, later", "<b>x</b>"], "places": [PLACE]})
+        else: acts = []  # General questions have no pending plan changes.
+        return send({"ok": True, "message": ("I moved the session and planned the visit. " if acts else "") + "<b>Please confirm on arrival.</b>", "actions": acts, "questions": ["Is 9:00 fine?"], "choices": ["Yes", "No, later", "<b>x</b>"], "places": [PLACE]})
     if task == "explain_letter":
         return send({"ok": True, "title": "Assessment letter", "summary": "The centre asks you to bring Omar for his yearly assessment.", "points": ["From the therapy centre"], "todo": ["Bring the PoD card"], "dates": [{"date": "2027-01-15", "time": "10:30", "what": "Yearly assessment", "kind": "appointment"}, {"date": "bad", "what": "x"}], "text": "Letter text read by the AI." if (b.get("image") or b.get("pdf")) else ""})
     if task == "benefits_plan":
@@ -68,14 +69,22 @@ try:
         assert posts[0]["context"]["person"] == {"name": "Omar", "age": "7", "needs": ["autism", "speech"], "emirate": "Abu Dhabi"}, posts[0]["context"]["person"]
         assert posts[0]["context"]["contacts"][0] == {"name": "Mariam", "relation": "Mother"}
         st = state(p); print("cards:", [c["text"][:48] for c in st["chat"][-1]["cards"]])
-        cards = st["chat"][-1]["cards"]; assert sum(c["ok"] for c in cards) == 3 and sum(not c["ok"] for c in cards) == 2, cards
+        cards = st["chat"][-1]["cards"]; assert sum(c["ok"] for c in cards) == 2 and sum(not c["ok"] for c in cards) == 2, cards
+        assert "I moved" not in st["chat"][-1]["text"], "she does not claim a move before permission"
+        assert not any(r["title"] == "Visit Yas Mall" or r.get("way") for r in st["reminders"])
         # moving a session waits for a clear yes: old and new time on the screen, nothing moved yet
         assert st["moves"] == {} and p.locator("#chat .msask").count() == 1; ask = p.inner_text("#chat .msask"); assert "Physiotherapy" in ask and "9:00" in ask and "7 Dec" in ask and "8 Dec" in ask, ask
-        p.click("#chat [data-act=chat-yes]"); p.wait_for_timeout(300); st = state(p); assert p.locator("#chat .msask").count() == 0 and sum(c["ok"] for c in st["chat"][-1]["cards"]) == 4
+        p.click("#chat [data-act=chat-yes]"); p.wait_for_timeout(300); st = state(p)
+        assert p.locator("#chat .msask").count() == 1 and sum(c["ok"] for c in st["chat"][-1]["cards"]) == 3
         assert st["moves"] == {"physio1|2026-12-07": {"date": "2026-12-08", "time": "09:00"}}, st["moves"]
+        # Only the move was confirmed. A separate question names the visit and the extra alert.
+        assert not any(r["title"] == "Visit Yas Mall" or r.get("way") for r in st["reminders"])
+        ask = p.inner_text("#chat .msask")
+        assert "Visit Yas Mall" in ask and "one hour before" in ask and "Physiotherapy" not in ask, ask
+        p.click("#chat [data-act=chat-yes]"); p.wait_for_timeout(300); st = state(p)
+        assert p.locator("#chat .msask").count() == 0 and sum(c["ok"] for c in st["chat"][-2]["cards"]) == 4
         assert any(r["title"] == "Visit Yas Mall" and r["date"] == "2026-12-12" for r in st["reminders"]) and not any(r["title"] == "Old thing" for r in st["reminders"])
         assert any(x["name"] == "Yas Mall" and x["pod"] == "yes" for x in st["places"]); assert next(x for x in st["benefits"] if x["key"] == "card")["expiry"] == "2027-06-30"
-        assert "<b>Please confirm on arrival.</b>" in p.locator("#chat .msg.bot").last.inner_text(), "AI text is escaped, never rendered as HTML"
         wa = p.locator("#chat .draft a").last.get_attribute("href"); assert wa.startswith("https://wa.me/971500000002?text="), wa
         # 5.0: a planned visit shows the family check instead of the place card: only known facts, and one more reminder one hour before
         fc = p.locator("#chat .fchk"); assert fc.count() == 1 and "Yas Mall" in fc.inner_text() and p.locator("#chat .pcard").count() == 0
@@ -95,6 +104,7 @@ try:
         assert p.locator("#chat .choice").count() == 0, "old answers disappear once a newer message arrives"
         # --- tap answers: shown under the newest question, one tap sends it
         say(p, "is yas mall easy to enter?", 1200); ch = p.locator("#chat .choice")
+        assert "<b>Please confirm on arrival.</b>" in p.locator("#chat .msg.bot").last.inner_text(), "AI text is escaped, never rendered as HTML"
         assert ch.count() == 3 and ch.nth(2).inner_text() == "<b>x</b>", [c.inner_text() for c in ch.all()]
         p.screenshot(path=str(OUT / f"{SCHEME}-p2-03b-choices.png")); n = len(posts)
         ch.nth(1).click(); p.wait_for_timeout(1200)

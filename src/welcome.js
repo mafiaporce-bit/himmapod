@@ -1,5 +1,5 @@
 /* Himmapod — the first page: what Himma is, in one look.
-   Big words, and one request after the other that she works through step by step. The examples are fixed and made up: nothing is
+   English uses a fixed, local-only practice card. Other languages keep one request after the other that she works through step by step. The examples are fixed and made up: nothing is
    saved or sent. Every example is something she really does (Task, Mission, Offers). hmAbout is what the speaker button says.
    It moves for two rounds, then rests. A tap shows the next example at once and stops it. With "moving pictures" off, or the
    phone's reduced motion, it stands still. Nothing flashes: one line comes up softly at a time. */
@@ -27,15 +27,54 @@ Object.entries({
 const Welcome = {
   ROUNDS: 2, STEP: 900, REST: 3200, k: 0, n: 3, left: 0, timer: 0,
   still() { return document.body.classList.contains('nomove') || matchMedia('(prefers-reduced-motion:reduce)').matches; },
-  copy() { return `<p class="wlwho">${h(t('wlWho'))}</p><h1>${h(t('wlA'))}<br><span>${h(t('wlB'))}</span></h1>`; },
+  copy() {
+    if (L() === 'en') return '<h1 tabindex="-1">Hi, I’m Himma.</h1><p>I can help you say something, read a letter or plan your day.</p>';
+    return `<p class="wlwho">${h(t('wlWho'))}</p><h1>${h(t('wlA'))}<br><span>${h(t('wlB'))}</span></h1>`; },
   /* a screen reader gets the finished example once, and the button to hear another one */
-  html() { return `<button type="button" class="wldemo" data-act="wl-next"></button>`; },
+  html() {
+    if (L() === 'en') return '<section class="wlpractice" aria-label="Try an example"></section>';
+    return `<button type="button" class="wldemo" data-act="wl-next"></button>`; },
   draw() {
     const b = $('#obRoot .wldemo'); if (!b) return false; const [q, ...steps] = (STR[L()].wlX || STR.en.wlX)[this.k];
     if (b.dataset.k !== L() + this.k) { b.dataset.k = L() + this.k; b.setAttribute('aria-label', `${t('wlEx')}: ${q} ${steps.join('. ')}. ${t('wlAsk')} ${t('wlNext')}`); b.innerHTML = `<span class="wlq"><small>${h(t('wlEx'))}</small><q>${h(q)}</q></span><span class="wlsteps">${steps.map(s => `<span class="wls"><i>${ICON.check || '✓'}</i>${h(s)}</span>`).join('')}<span class="wlask">${h(t('wlAsk'))}</span></span>`; }
     $$('.wls', b).forEach((e, i) => e.classList.toggle('on', i < this.n)); return true;
   },
-  start() { this.stop(); this.k = 0; this.left = this.ROUNDS * 3; this.n = this.still() ? 3 : 0; this.draw(); if (!this.still()) this.timer = setTimeout(() => this.tick(), this.STEP); },
+  // Only these fixed choices update the practice card. No real task, speech input or saved reminder.
+  practice(step, focus = true) {
+    const card = $('#obRoot .wlpractice'); if (!card) return;
+    const options = {
+      try: ['Try an example', '“Remind me about school tomorrow.”', [['time', 'Try this']]],
+      time: ['Practice · School tomorrow', 'What time?', [['which', 'At five']]],
+      which: ['Practice · School tomorrow', '5 AM or 5 PM?', [['am', '5 AM'], ['pm', '5 PM']]],
+      am: ['Practice complete · Nothing saved', 'School tomorrow at 5 AM.', [['try', 'Try again']]],
+      pm: ['Practice complete · Nothing saved', 'School tomorrow at 5 PM.', [['try', 'Try again']]],
+    };
+    const [label, line, choices] = options[step];
+    const btn = (v, text, primary) => `<button class="btn${primary ? ' primary' : ''}" type="button" data-act="wl-step" data-v="${v}">${h(text)}</button>`;
+    card.innerHTML = `<h2 tabindex="-1"><small>${h(label)}</small>${h(line)}</h2><div>${choices.map(([v, text]) => btn(v, text, true)).join('')}</div>${step === 'time' || step === 'which' ? btn('try', 'Stop practice') : ''}`;
+    if (focus) $('h2', card).focus();
+  },
+  openAsk() {
+    // Back may have left an unfinished name or profile in the setup form. Skip discards that draft.
+    const st = State.get();
+    Onboard.d.uname = st.user.name; Onboard.d.needs = new Set(st.person.needs); Start.who1 = '';
+    Speech.stop(); Start.finish('ask');
+  },
+  start() {
+    this.stop();
+    if (Onboard.d) delete Onboard.d.skipSetup;
+    if (L() === 'en') {
+      const root = $('#obRoot'), setup = $('[data-act=ob-next]', root);
+      if (!setup || !$('.wlpractice', root)) return;
+      setup.classList.remove('primary');
+      setup.textContent = 'Choose how I use Himma';
+      if (!$('[data-act=wl-skip]', root)) {
+        setup.insertAdjacentHTML('afterend', '<button class="btn" type="button" data-act="wl-skip">Skip setup</button>');
+        $('.hm-copy', root).before($('.hm-hero', root));
+      }
+      this.practice('try', false); return;
+    }
+    this.k = 0; this.left = this.ROUNDS * 3; this.n = this.still() ? 3 : 0; this.draw(); if (!this.still()) this.timer = setTimeout(() => this.tick(), this.STEP); },
   stop() { clearTimeout(this.timer); this.timer = 0; },
   tick() {
     if (!$('#onboard')?.matches('.hm-start.show') || !$('#obRoot .wldemo')) { this.stop(); return; }
@@ -48,3 +87,9 @@ const Welcome = {
   next() { this.stop(); this.k = (this.k + 1) % 3; this.n = 3; this.draw(); },
 };
 Act['wl-next'] = () => Welcome.next();
+Act['wl-step'] = el => Welcome.practice(el.dataset.v);
+Act['wl-skip'] = () => {
+  if (Onboard.step !== 0 || State.get().onboarded) return;
+  if (Start.ALL[0] === 'code') { Onboard.d.skipSetup = true; Start.go('code'); }
+  else Welcome.openAsk();
+};

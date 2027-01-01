@@ -28,3 +28,95 @@ body.md-reach.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state{mi
 body:is(.md-reach,.md-big).hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state>span{font-size:min(2.1rem,9.4vw)!important}body.md-big.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state>span{font-size:min(2.6rem,10.4vw)!important}
 .hm-shell #mdEm{position:fixed;inset-inline:var(--hm-pad);bottom:calc(12px + env(safe-area-inset-bottom));width:auto;margin-inline:auto;z-index:8}body.kidlock.hm-front #hmAgent#hmAgent{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 #mdEm2 svg,.hm-shell #mdEm svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Keep the existing reply buttons readable with a large target. */
+body.ear-replies #chat :is(.choices .choice,.msask .btn,.acts .btn){min-height:54px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+body.ear-replies #chat .choices{flex-wrap:wrap;gap:10px}
+body.ear-replies #chat .choices .choice{flex:1 1 9rem;font-size:max(1rem,18px);line-height:1.35;padding:12px}
+body.ear-replies #chat :is([data-act=msg-speak],[data-act=msg-phone]),body.ear-replies #chatVoice{display:none!important}
+body.ear-replies #chat .msg.bot:has(.choice[data-text="Say it for me"]) [id^="reply-"]{font-size:1.4rem;line-height:1.4}
+
+/* Keep the existing controls usable after the first page becomes a chat. */
+body.support-autism #s-ask,body.support-autism #s-ask *,body.support-autism #s-ask *::before,body.support-autism #s-ask *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.support-autism #s-ask .hm-orb canvas{visibility:hidden}
+body.support-mobility :is(#chat,#composer,#suggest) :is(button,.choice,.btn){min-height:52px;min-width:52px;touch-action:manipulation}
+body.support-mobility #chat .choices,body.support-intellectual #chat .choices{display:flex;flex-wrap:wrap;gap:10px}
+body.support-mobility #chat .choice,body.support-intellectual #chat .choice{flex:1 1 9rem;white-space:normal;overflow-wrap:anywhere;min-height:54px}
+body:is(.support-intellectual,.support-reading) #chat .simple-picture{width:1.7em;height:1.7em;margin-inline-end:.4em;vertical-align:middle}
+body.support-deafblind #chat :is(.msg,.choice,.msgq,.btn),body.support-deafblind #askInput{font-size:max(24px,1.2rem);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+body.support-deafblind #chat :is(.msg.bot,.choice){color:var(--ink);background:var(--surface);border:2px solid currentColor}
+
+/* Personal Ask: one primary task, with persistent navigation. */
+body.hp-personal.hm-front :is(.tabbar,.sidebar,#composer,.credit,#s-ask #chat,#ezActs){display:none!important}
+body.hp-personal.hm-front #app{padding:0!important;max-width:100%!important}
+body.hp-personal.hm-front #s-ask{margin:0!important;padding:0!important;min-height:100dvh}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp]{
+ --hp-bg:#0c1b39;--hp-fg:#fbfcff;--hp-muted:#c4d8ee;--hp-mark:#9fe9d0;--hp-alt:#172f52;--hp-edge:#597aa0;--hp-gold:#ffdc74;--hp-ink:#0c1b39;--hp-card:#e5f0fa;
+ isolation:isolate;display:flex!important;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;background:var(--hp-bg);color:var(--hp-fg);
+ width:100%;max-width:680px;margin:0 auto;box-sizing:border-box;min-height:100dvh!important;height:auto!important;max-height:none;overflow:visible;
+ padding:env(safe-area-inset-top) clamp(14px,5vw,32px) env(safe-area-inset-bottom)!important;
+}
+:root[data-theme=light] body.hp-personal.hm-front #hmAgent#hmAgent[data-hp]{--hp-bg:#f5f9ff;--hp-fg:#102244;--hp-muted:#37506d;--hp-mark:#006559;--hp-alt:#e6f0ff;--hp-edge:#8ca5c2;--hp-gold:#ffd05c;--hp-card:#ddebf9}
+:root[data-contrast=high] body.hp-personal.hm-front #hmAgent#hmAgent[data-hp]{--hp-bg:#000;--hp-fg:white;--hp-muted:white;--hp-mark:#ffe763;--hp-alt:#000;--hp-edge:white;--hp-gold:#ffe763;--hp-ink:black;--hp-card:white}
+body.hp-personal.hm-front #hmAgent[data-hp]>:not(.hp-top,.hp-body,.hp-foot,.hm-hero),
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp-mic=false]>.hm-hero,
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] .hm-hero :is(#lookBtn,#readBtn,.hm-stage,.hm-sky-dots){display:none!important}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp-mic=true] .hm-hero{order:3;flex:none;width:100%;margin:0 auto 24px!important;min-height:0;height:auto;max-height:none;align-items:center}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp-mic=true] .hm-hero .hm-voice{display:flex;width:100%;height:auto;max-height:none;min-width:0;margin:0}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp-mic=true] .hm-hero .hm-state{width:100%;min-height:clamp(164px,23dvh,240px);line-height:1.25;overflow-wrap:anywhere;height:auto;font-size:min(1.72rem,8vw)}
+.hp-top,.hp-foot{position:relative;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;font-size:1rem;color:var(--hp-mark);font-weight:600;min-height:74px;padding:9px 0;flex-shrink:0}
+.hp-top{order:1;border-bottom:1px solid var(--hp-edge)}
+.hp-foot{order:4;border-top:1px solid var(--hp-edge);margin-top:auto}
+body.hp-personal #hmAgent#hmAgent #mdGo.hp-body{
+ display:flex!important;flex-flow:column nowrap;justify-content:center;align-items:stretch;gap:clamp(10px,1.7dvh,17px);
+ order:2;flex:1 0 auto;min-width:0;max-width:none;margin:0;padding:clamp(16px,3dvh,32px) 0;font-size:1.03rem;overflow-wrap:anywhere;text-align:start
+}
+#hmAgent[data-hp] .hp-title{margin:0 0 8px;color:var(--hp-fg);font-size:clamp(1.7rem,8vw,2.15rem);line-height:1.21;font-weight:650;letter-spacing:-.035em;overflow-wrap:anywhere}
+#hmAgent[data-hp] .hp-note{margin:0 0 8px;color:var(--hp-muted);font-size:1.12em;line-height:1.48;text-wrap:pretty}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] :is(.hp-top,.hp-foot,#mdGo.hp-body) button,.hp-tools button{
+ display:flex;justify-content:center;align-items:center;min-width:0;min-height:clamp(58px,8.2dvh,82px);height:auto;line-height:1.3;
+ color:var(--hp-fg,#fff)!important;font-family:inherit;font-size:1.16em;font-weight:600;letter-spacing:-.02em;border-radius:20px;
+ padding:13px 15px;gap:10px;white-space:normal;text-align:center;overflow-wrap:anywhere;box-shadow:none;
+ border:1.6px solid var(--hp-edge,#55749b)!important;background:var(--hp-alt,#172f52)!important;
+}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] #mdGo.hp-body button.hp-main{
+ background:var(--hp-gold)!important;color:var(--hp-ink)!important;border-color:transparent!important;min-height:clamp(68px,9.6dvh,98px);font-size:1.32em}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] :is(.hp-top,.hp-foot,#mdGo.hp-body) button:is(.hp-soft,.hp-switch,.hp-home){background:transparent!important;border:0!important;min-height:48px;font-size:1em;padding:8px 4px}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] .hp-top button.hp-switch{color:var(--hp-mark)!important}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] .hp-top button.hp-home{font-size:1.22em;gap:6px}
+.hp-home img{width:41px;height:41px}
+#hmAgent[data-hp] button svg,.hp-tools button svg{width:1.19em;height:1.19em;stroke:currentColor;stroke-width:1.9;fill:none;flex-shrink:0}
+#hmAgent[data-hp] button:focus-visible,.hp-tools button:focus-visible{outline:3px solid var(--hp-mark,#55b3fa);outline-offset:3px}
+#hmAgent[data-hp] .hp-row,.hp-words,.hp-tools{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;min-width:0}
+#hmAgent[data-hp] .hp-row button{flex:1 1 120px;font-size:1em!important}
+.hp-tools{margin:12px auto 18px}
+.hp-tools button{flex:1 1 138px;padding:10px;font-size:1rem;min-height:57px;border-radius:16px}
+.hp-tools.hp-options button{flex-basis:100%}
+#hmAgent[data-hp] .hp-card,body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] #mdGo.hp-body :is(.hp-display,.hp-words button){
+ background:var(--hp-card)!important;color:var(--hp-ink)!important;border:0!important;border-radius:22px;margin:0;padding:20px;overflow-wrap:anywhere;
+}
+#hmAgent[data-hp] .hp-card .hp-note{color:var(--hp-ink);margin:0}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] #mdGo.hp-body .hp-display{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.26;font-weight:650;font-size:1.86em;min-height:clamp(128px,20dvh,220px)}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] #mdGo.hp-body .hp-words button{flex:1 1 76px;padding:12px 4px;flex-direction:column;gap:8px;font-size:1em}
+body.hp-personal.hm-front #hmAgent#hmAgent[data-hp] #mdGo.hp-body .hp-words button[aria-pressed=true]{background:var(--hp-gold)!important;outline:3px solid var(--hp-gold);outline-offset:1px}
+.hp-book{text-align:center}.hp-book svg{width:76px;height:76px;stroke:currentColor;fill:none;margin:8px auto 20px}
+#hpInput{width:100%;min-height:145px;resize:vertical;font-size:1.2rem;padding:14px;color:var(--ink);background:var(--surface);border-radius:14px;border:1px solid var(--line)}
+@media(max-height:680px){.hp-top,.hp-foot{min-height:56px;padding:4px 0}#hmAgent[data-hp] .hp-title{font-size:1.55rem}.hp-home img{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){#hmAgent[data-hp] *{transition:none!important;animation:none!important}}
+
+/* Personal Ask. Use the same controls, focus and text zoom as the rest of Ask. */
+.hp-routine{display:contents}
+.hp-card.hp-rday,.hp-card.hp-planner,.hp-card.hp-step{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere;min-width:0}
+.hp-card.hp-rday{text-align:start;justify-content:flex-start;padding:10px 16px}
+.hp-card.hp-rday.hp-current{padding:16px}
+.hp-card.hp-rday span:not(.paper-art),.hp-card.hp-step,.hp-card.hp-planner{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+.hp-card.hp-step,.hp-card.hp-planner{padding:20px;text-align:center;gap:14px}
+.hp-card.hp-rday strong{font-size:1.29em}
+.hp-card.hp-current strong,.hp-card.hp-step strong,.hp-card.hp-planner strong{font-size:1.5em;line-height:1.22}
+.hp-card.hp-planner b{font-size:1.95em}
+.hp-card.hp-planner svg.paper-icon{height:38px;width:38px}
+.hp-card:is(.hp-rday,.hp-planner,.hp-step) small{font-size:.96em;font-weight:600}
+.hp-meter{width:100%;height:9px;accent-color:currentColor;border:0;border-radius:10px;overflow:hidden}
+.hp-meter::-webkit-progress-bar{background:color-mix(in srgb,currentColor 25%,transparent)}
+.hp-meter::-webkit-progress-value{background:currentColor}
+@media(max-height:740px){.hp-card.hp-step,.hp-card.hp-planner,.hp-card.hp-rday.hp-current,.hp-card.hp-rday{padding:8px 12px;gap:8px}}

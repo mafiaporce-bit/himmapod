@@ -18,6 +18,16 @@ const Finder = {
   SKIP: /\b(?:medicines?|medications?|meds|pills?|insulin|inhaler|syrup|tablets? for|drugs?|person|people|man|woman|boy|girl|baby|child|kids?|mother|father|mom|mum|dad|wife|husband|brother|sister|son|daughter|friend|doctor|nurse|police|cat|dog)\b/i,
   COMMON: ['keys', 'glasses', 'wallet', 'shoes', 'cup', 'remote', 'bag', 'white cane'],
   hear(s) {
+    // Only a named object can start a camera search. A schedule, address,
+    // person or medical question must keep its existing local route.
+    if (window.HandsFree?.on()) {
+      const ask = /^(?:(?:can|could|will|would) you |please |help me |tell me |show me )*(?:where (?:is|are|did i (?:put|leave))|wheres|find|look for|search for|locate|i (?:cant find|cannot find|lost|have lost|am looking for)) (?:my|our|the) (.+?)$/.exec(s);
+      if (ask) {
+        const x = ask[1].replace(/(?: (?:please|for me|now|again))+$/, '');
+        const things = new RegExp('^(?:(?:black|white|grey|gray|red|blue|green|yellow|pink|small|big|mobile|cell|phone|laptop|car|house|front door|tv|walking|usb|power|wireless|reading|silver|gold|brown|school) ){0,3}(?:' + Mem.THINGS + '|chargers?|charging cable|charging cord|power bank|adapter|mobile phone|phone|mobile|computer|mouse|keyboard|wheelchair|wheel chair|scooter|rollator|guide cane|headset|earrings?|pencil case|lunch bag|uniform|water flask|flask|mug|sandwich|apple|teddy bear|jewellery|jewelry|clothes|raincoat|coat|t shirt|shampoo|brush|bowl|airpods|spectacles|slipper|sandals?|boot|boots|passport holder|bottle cap|hat|switch|vacuum cleaner|vacuum)$');
+        if (things.test(x)) return { x };
+      }
+    }
     const m = new RegExp(`^(?:(?:can|could|will) you |please )?(?:(?:help me )?(?:to )?(?:find|look for|search for|locate|get)|i (?:lost|have lost|cannot find|cant find|can not find|dont find|am looking for|need to find)|find) (?:my|the|a|an|our) (${Mem.THINGS})(?: (?:please|for me|again|now))*$`).exec(s); if (m) return { x: m[1] };
     return /^(?:find it|help me (?:to )?find (?:something|a thing|it|things)|find (?:something|my things)|i lost something|look for something)$/.test(s) ? { x: '' } : null;
   },
@@ -43,7 +53,7 @@ const Finder = {
   placeText() { return t('fiMem', { x: this.thing, w: this.where }); },
   async begin(x) {
     x = String(x || '').replace(/^(?:my|the|a|an) /i, '').replace(/[.!?]+$/, '').trim().slice(0, 40); if (x.length < 2) { $('#fiX')?.focus(); return; } this.halt(); const me = this.tok, run = Fit.run, ok = () => me === this.tok && run === Fit.run && Fit.isOpen(); this.thing = x; this.where = '';
-    const back = k => { this.halt(); this.step = 'pick'; this.say = t(k); Fit.paint(); this.voice(this.say); }; if (this.SKIP.test(x) || Mem.MED.test(x) || hideMeds(x) !== x) return back('fiSkip');
+    const back = k => { this.halt(); this.step = 'pick'; this.say = t(k); Fit.paint(); this.voice(this.say); }; if (this.SKIP.test(x) || (window.HandsFree?.on() && HandsFree.refusal(x)) || Mem.MED.test(x) || hideMeds(x) !== x) return back('fiSkip');
     if (!State.get().settings.findOk) { this.step = 'first'; Fit.paint(); this.voice(t('fiFirst')); return; } if (!isOnline()) return back('fsNoNet'); const yes = await Agent.ensureConsent(); if (!ok()) return; if (!yes) return back('fsNoAi'); if (await Agent.health() !== 'online') return ok() && back('fsOff'); if (!ok()) return;
     this.step = 'look'; this.n = this.miss = 0; this.found = this.told = this.care = false; this.last = null; const p = Mem.place(x); this.say = p ? t('fiTold', { x: p.text }) : t('fiStart', { x }); Fit.paint();
     try { const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } }); if (!ok() || document.hidden) { s.getTracks().forEach(z => z.stop()); if (ok()) this.pause('fiPause'); return; } this.stream = s; s.getVideoTracks()[0].addEventListener('ended', () => { if (this.stream === s) this.pause('fiPause'); }); } catch (e) { if (ok()) back('fiNoCam'); return; }

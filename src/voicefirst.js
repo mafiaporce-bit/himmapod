@@ -1,13 +1,13 @@
 /* Himmapod: voice first, for people who cannot see the button (loaded after askfit.js). Only for the type Blind or low vision. Not together with Deaf or Deaf-blind: a deaf person is never asked.
      1 After the type was chosen she ASKS, out loud: "Do you want to use me with your voice?" A spoken yes or no counts. Nothing changes before it.
      2 Then, when the app opens (or comes back after a minute), she speaks first: "Hi. I'm listening. What do you need?" and only then the microphone opens.
-     3 Nobody talks, or a tap stopped it: "I stopped listening. Tap anywhere." The page is one big button, and a tap on any empty part works too, also in the chat.
+     3 Nobody talks, or a tap stopped it: "I stopped listening." The page is one big button, and a tap on any empty part works too, also in the chat.
    This is the ONE place where she listens without a tap or "Hey Himma". It needs the yes (settings.voiceFirst), her voice must be on (so she always says it first), the phone unlocked
    and the app in front with nothing open above it. "Yes" also turns on "Hey Himma" in the app (a download of about 40 MB, one time).
    A website may not speak before the first tap: there the page waits for a tap anywhere. Fixed sentences without a name: recorded voice, never two voices. English only for now. */
 Object.assign(STR.en, {
   vfQ: 'Do you want to use me with your voice?', vfAsk: 'Do you want to use me with your voice? I will listen when you open the app. Please say yes or no.', vfAgain: 'Please say yes or no.', vfS: 'I listen when you open the app.', vfSH: 'I listen when you open the app. You can also call me: say “Hey Himma”.', vfDl: '“Hey Himma” needs one download, about 40 MB.',
-  vfYes: 'Yes, please', vfTap: 'No, I want to tap', vfTap3: 'Only big letters. I want to tap', vfOr: 'Or just say “yes” or “no”.', vfHi: "Hi. I'm listening. What do you need?", vfStop: 'I stopped listening. Tap anywhere to talk.', vfStopH: 'I stopped listening. Tap anywhere, or say "Hey Himma".', vfNo: 'Okay. I only listen when you tap.', vfMic: 'I cannot use the microphone. Please ask someone to allow it for you.',
+  vfYes: 'Yes, please', vfTap: 'No, I want to tap', vfTap3: 'Only big letters. I want to tap', vfOr: 'Or just say “yes” or “no”.', vfHi: "Hi. I'm listening. What do you need?", vfStop: 'I stopped listening.', vfNo: 'Okay. I only listen when you tap.', vfMic: 'I cannot use the microphone. Please ask someone to allow it for you.',
   vfBtn: 'Tap anywhere', vfNeed: 'Hi {name}. What do you need?', vfRow: 'Himma talks first', vfOn: 'On. She listens when you open the app', vfOff: 'Off. She listens after a tap',
 });
 Tiles.MAP['vf-tog'] = 'speech';
@@ -46,6 +46,7 @@ const VoiceFirst = window.VoiceFirst = {
     }, Turn.GAP));
   },
   answer(x) {
+    if (PeopleSafety.match(x) || Lost.heard(x)) { this.done(); UI.closeSheet(); UI.go('ask'); Chat.put(x, true); return; }
     const s = Does.norm(x), r = HimmaActions.reply(x) || (/^(?:yes|yeah|yep|sure|of course|okay|ok)\b/.test(s) ? 'yes' : /^(?:no|nope)\b/.test(s) ? 'no' : ''); if (/\b(?:tap|big letters)\b/.test(s) && !/\b(?:dont|not|cant|cannot)\b/.test(s)) { Act['vf-tap'](); return; }
     if (r === 'yes') this.yes(); else if (r === 'no') { if (this.S().askFit) Act['vf-tap'](); else Act['vf-no'](); } else if (this.tries++ < 1) this.hear('vfAgain');
   },
@@ -75,7 +76,7 @@ const VoiceFirst = window.VoiceFirst = {
   /* ---------- 3  she stopped listening: say so ---------- */
   stopped() {
     clearTimeout(this.late); if (!this.on() || Quiet.on || Date.now() - this.mute < 1500) return; const my = this.n;
-    this.late = setTimeout(() => { if (my !== this.n || !this.on() || Quiet.on || !this.front() || Speech.speaking || Speech.reply || !this.clear() || $('#askInput')?.value.trim() || document.activeElement?.id === 'askInput') return; const w = this.wake(); Speech.himma(t(w.wanted && w.state === 'ready' ? 'vfStopH' : 'vfStop'), () => { }); }, 650);
+    this.late = setTimeout(() => { if (my !== this.n || !this.on() || Quiet.on || !this.front() || Speech.speaking || Speech.reply || !this.clear() || $('#askInput')?.value.trim() || document.activeElement?.id === 'askInput') return; Speech.himma(t('vfStop'), () => { }, { role: 'bot', local: true, priv: true, text: t('vfStop') }); }, 650);
   },
   /** a tap on an empty part of Ask is a tap on her */
   tap(e) {

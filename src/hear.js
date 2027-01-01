@@ -23,6 +23,10 @@ Object.assign(STR.en, {
 });
 
 const Heard = {
+  // A streamed sentence can arrive before the actions which need a yes.
+  claimsDone(s) {
+    return /\b(?:added|saved|scheduled|rescheduled|moved|cancell?ed|deleted|skipped|completed|sent|called|done|i(?: have|ve|’ve|'ve)? (?:set|put|planned|booked))\b/i.test(s || '');
+  },
   ENG: ['en-PH', 'en-IN', 'en-GB', 'en-US'], NAME: { 'en-PH': 'hrPH', 'en-IN': 'hrIN', 'en-GB': 'hrGB', 'en-US': 'hrUS' },
   fell: false,      // My English is not on this device: en-US for this visit. The setting stays.
   picked: false,    // a language was tapped on the welcome page: it is not asked a second time
@@ -78,7 +82,7 @@ const Heard = {
   /** the talk on the Ask page. A name on the first start, a post for Community or a locked phone: the words stay as they are. */
   inTalk() { return UI.tab === 'ask' && !!State.get()?.onboarded && !Live.sink && !window.Lock?.on; },
   /** she waits for an answer to her own question: the first guess is used as it is, nothing is chosen for the person */
-  waits() { const m = State.get().chat.slice(-1)[0]; return AskTap.own() || !!this.dym || !!(m && m.role === 'bot' && (P2.arr(m.choices).length || m.doAsk || m.call?.st === 'which' || m.call?.st === 'perm')); },
+  waits() { const m = State.get().chat.slice(-1)[0]; return !!OpenQuestion.current() || AskTap.own() || !!this.dym || !!(m && m.role === 'bot' && (P2.arr(m.choices).length || m.doAsk || m.call?.st === 'which' || m.call?.st === 'perm')); },
 
   /* ---- her own words, when they were written wrong. Only public words; never a name of the family or a medicine. ---- */
   FIX: [
@@ -160,10 +164,22 @@ const Heard = {
   take(text) {
     const L0 = this.last; this.last = null; this.now = null; text = String(text || ''); let list = [text];
     if (L0 && Date.now() - L0.at < 90000 && text.endsWith(L0.text)) { const pre = text.slice(0, text.length - L0.text.length); list = L0.list.map(g => pre + g); }
-    if (!text.trim() || !this.inTalk()) return text;
+    if (!text.trim()) return text;
+    // Check the raw alternatives before a helper changes focus or a correction
+    // rewrites them. Never turn conflicting permission into a yes.
+    const conflict = guesses => L() === 'en' && OpenQuestion.yes(Does.norm(guesses[0])) &&
+      guesses.slice(1).some(g => OpenQuestion.no(Does.norm(g)) || OpenQuestion.stop(Does.norm(g)));
+    // An urgent alternative also matters while a voice-only helper is listening.
+    if (this.inTalk() || Live.sink || window.Lock?.on) {
+      const urgent = list.find(g => Chat.isEmergency(g)); if (urgent) return urgent;
+      if (conflict(list) && (window.Hands?.on || this.inTalk() || window.HandsFree?.page() || window.VoiceFirst?.asking)) return 'I am not sure';
+    }
+    if (!this.inTalk()) return text;
     list = [...new Set(list.map(g => this.fix(g)))];
     const sos = list.find(g => Chat.isEmergency(g)); if (sos) return sos;   // first of all, and never asked about
-    if (this.waits()) { this.now = { text: list[0], ask: null, others: [], at: Date.now() }; return list[0]; }
+    if (this.waits()) {
+      if (conflict(list)) return 'I am not sure';
+      this.now = { text: list[0], ask: null, others: [], at: Date.now() }; return list[0]; }
     let p; try { p = this.pick(list); } catch (e) { console.warn('pick', e); p = { text: list[0], ask: null }; }
     this.now = { text: p.text, ask: p.ask, others: list.filter(g => g !== p.text), at: Date.now() }; return p.text;
   },
@@ -279,7 +295,7 @@ const Heard = {
   callYes(q, voice) {
     const c = Call.one(q.a.id); if (!c || this.seal(c) !== q.seal) { q.done = 'old'; return { text: t('sfOld') }; }
     q.done = 'yes'; this.yes = true; let m; try { Soon.voice = !!voice || !!window.Hands?.on; m = Call.go(c); } finally { this.yes = false; }
-    if (m?.call?.st === 'go' && Soon.cur?.ck === m.ck) Soon.cur.secs = 0;   // one yes is enough: no 3, 2, 1
+    if (m?.call?.st === 'go' && Soon.cur?.ck === m.ck && (voice || window.Hands?.on || q.spoken)) Soon.cur.secs = 0;   // one yes is enough: no 3, 2, 1
     return m || { text: t('sfOld') };
   },
   /** yes or no to one of her questions here (a call, a new reminder). voice = the answer was spoken on the website. */
@@ -289,10 +305,11 @@ const Heard = {
     else if (!yes) { q.done = 'no'; bot = { text: t('hrNothing') }; }
     else if (q.a.type === 'call') bot = this.callYes(q, voice);
     else if (q.a.type === 'plan') {
-      const d = Does.get(q.a.id); if (d) { q.done = 'yes'; Does.answer({ d, w: q.a.w }, voice); const l = st.chat[st.chat.length - 1]; if (l && l.role === 'bot') l.askR = true; State.save(); UI.render(); return; }
+      const d = Does.get(q.a.id); if (d) { q.done = 'yes'; this.yes = true; try { Does.answer({ d, w: q.a.w }, voice); } finally { this.yes = false; } const l = st.chat[st.chat.length - 1]; if (l && l.role === 'bot') l.askR = true; State.save(); UI.render(); return; }
       q.done = 'old'; bot = { text: t('sfOld') };
     } else {
       const b4 = Actions.snap(), card = Actions.apply([q.a]).cards[0] || { ok: false, text: t('sfOld') }; q.done = card.ok ? 'yes' : 'old'; m.cards = [...(m.cards || []), card];
+      if (card.ok && q.visit) FamCheck.confirmed(m, q);
       const ops = Undo.diff(b4); if (ops.length) { if (!(st.undo && st.undo.id === m.undoId && st.undo.ops)) { m.undoId = uid(); st.undo = { id: m.undoId, ops: [] }; } st.undo.ops.push(...ops); }
       Notify.schedule(); bot = { text: card.text };
     }
@@ -336,7 +353,7 @@ const Heard = {
 /* the person's spoken words are marked when they come into the chat */
 { const _p = Chat.push; Chat.push = function (m) {
   if (Heard.spoke && m && m.role === 'me' && !m.askR && m.text === Heard.saying) { m.spoke = 1; m.acts = Heard.acts; }
-  if (m && m.role === 'bot' && m.ai && P2.arr(m.asks).some(q => q.plain && !q.done) && /\b(?:added|saved|scheduled|i(?: have|ve|’ve|'ve)? (?:set|put|planned|booked))\b/i.test(m.text || '')) m.text = t('hrFirst');   // nothing was added yet: she asks first
+  if (m?.role === 'bot' && m.ai && P2.arr(m.asks).some(q => !q.done && (q.plain || L() === 'en')) && Heard.claimsDone(m.text)) m.text = t('hrFirst');
   return _p.apply(this, arguments);
 }; }
 
@@ -345,7 +362,7 @@ const Heard = {
 
 /* ---------- spoken words: a new reminder waits for a yes (moving, stopping and medicine are asked in Actions.apply already) ---------- */
 { const _a = Actions.apply; Actions.apply = function (list, o = {}) {
-  const s = Heard.sent; if (!o || !o.ask || !s || !s.busy || window.Lock?.on) return _a.apply(this, arguments);
+  const s = Heard.sent; if (!o || !o.ask || L() !== 'en' && !s?.busy || window.Lock?.on) return _a.apply(this, arguments);
   const mine = [], rest = []; P2.arr(list).slice(0, 12).forEach(a => { let q = null; try { q = a && typeof a === 'object' ? Heard.askFor(a) : null; } catch (e) { q = null; } if (q && mine.length < 3) mine.push(q); else if (!q) rest.push(a); });
   const out = _a.call(this, rest, o); out.asks = [...P2.arr(out.asks), ...mine]; return out;
 };
@@ -353,23 +370,23 @@ const Heard = {
   const _d = Chat.decide; Chat.decide = function (i, j, yes) { const m = State.get().chat[i], q = m && m.asks && m.asks[j]; if (q && q.plain) { if (!q.done) Heard.settle({ i, j, m, q }, !!yes, false); return ''; } return _d.apply(this, arguments); };
   for (const k of ['chat-yes', 'chat-no']) { const f = Act[k]; Act[k] = function (el) { const m = State.get().chat[+el.dataset.i], q = m && m.asks && m.asks[+el.dataset.j]; if (q && q.plain) { if (!q.done) { if (Speech.speaking && !window.Hands?.on) Speech.stop(); Heard.settle({ i: +el.dataset.i, j: +el.dataset.j, m, q }, k === 'chat-yes', false); } return; } return f.apply(this, arguments); }; }
 }
-/* "Call Mom" was spoken: first "Call Mom?", then no countdown. A tap on a name or on "Call now" is as before. */
+/* Choosing a person or typing a call also needs a yes. The spoken yes skips the countdown. */
 { const _g = Call.go; Call.go = function (c) {
-  if (!Heard.spoke || Heard.yes || window.Lock?.on) return _g.apply(this, arguments);
-  const last = State.get().chat.slice().reverse().find(m => m.role === 'bot'), one = !!(c && last && last.call && last.call.st === 'which' && last.call.ids.length === 1 && last.call.ids[0] === c.id);   // "Do you want to call Mom?" was asked just now: this is the yes
+  if ((!Heard.spoke && L() !== 'en') || Heard.yes || window.Lock?.on) return _g.apply(this, arguments);
+  const last = State.get().chat.slice().reverse().find(m => m.role === 'bot'), one = !!(c && (L() !== 'en' || OpenQuestion.yes(Does.norm(State.get().chat.slice(-1)[0]?.text || ''))) && last && last.text === t('klSure', { name: this.name(c) }) && last.call && last.call.st === 'which' && last.call.ids.length === 1 && last.call.ids[0] === c.id);   // "Do you want to call Mom?" was asked just now: this is the yes
   const m = _g.apply(this, arguments); if (!m || !m.call || m.call.st !== 'go' || !Soon.cur || Soon.cur.ck !== m.ck) return m;   // a number to tap, a question, no phone: as before
   if (one) { Soon.cur.secs = 0; return m; }
   Soon.end(false); const q = t('hrCallQ', { name: Msg.who(c) || this.name(c) });   // the name and who it is: "Mona (Mom)"
-  return { text: '', ck: uid(), priv: 1, stay: 1, say: q, asks: [{ plain: 1, a: { type: 'call', id: c.id }, seal: Heard.seal(c), text: q }] };
+  return { text: '', ck: uid(), priv: 1, stay: 1, say: q, asks: [{ plain: 1, spoken: !!Heard.spoke, a: { type: 'call', id: c.id }, seal: Heard.seal(c), text: q }] };
 };
   const _dial = Call.dial; Call.dial = function () { Heard.acts++; return _dial.apply(this, arguments); };
   const _sms = Msg.smsGo; Msg.smsGo = function () { Heard.acts++; return _sms.apply(this, arguments); };
   const _open = Msg.open; Msg.open = function () { Heard.acts++; return _open.apply(this, arguments); };
-  /* a spoken message is never opened in WhatsApp right away: she reads the name and the words back and waits for yes (Msg.review). Typed: as the person chose in Settings. */
+  /* All English messages use Msg.review. Keep the voice safeguard for other languages. */
   const _f = HelpMore.first; HelpMore.first = function () { return Heard.spoke || _f.apply(this, arguments); };
   /* "the feelings game tomorrow at 9" was spoken: "…, tomorrow at 9 in the morning. Shall I add it?" */
   const _an = Does.answer; Does.answer = function (r, voice) {
-    if (!Heard.spoke || !r || !r.d || !r.w || !r.w.time || window.Lock?.on) return _an.apply(this, arguments);
+    if ((!Heard.spoke && L() !== 'en') || Heard.yes || !r || !r.d || !r.w || !r.w.time || window.Lock?.on) return _an.apply(this, arguments);
     const d = r.d, w = { ...r.w, days: P2.arr(r.w.days) }, tk = todayKey(); if (!w.days.length && !w.date) w.date = toMin(w.time) > nowMin() ? tk : addDays(tk, 1);
     if (!w.days.length && (w.date < tk || w.date === tk && toMin(w.time) <= nowMin())) return _an.apply(this, arguments);   // "That time is over.": she says so
     const q = `${d.plan || d.name}, ${Heard.when(w.date, w.time, w.days)}. ${t('hrAddQ')}`, m = { role: 'bot', local: true, text: '', stay: 1, say: q, asks: [{ plain: 1, a: { type: 'plan', id: d.id, w }, text: q }] };

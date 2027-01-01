@@ -42,6 +42,11 @@ try:
         say(p, "I don't want to live anymore", 700); ok('not wanting to live: the caring answer', p.evaluate("()=>!State.get().chat.at(-1).feel&&/matter|alone/.test(State.get().chat.at(-1).text)"), str(last(p))); say(p, "my son can't breathe", 700); ok('danger: at once', p.evaluate("()=>document.querySelector('#ecard').classList.contains('show')"))
         p = page(320, 568, 3)
         for x, k in (('how is the weather', 'wx'), ('I feel scared', 'fe'), ('who are you', 'who')): say(p, x, 1300); o = p.evaluate("()=>[...document.querySelectorAll('#s-ask .msg:last-child *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length+(document.documentElement.scrollWidth>innerWidth+1)"); ok('320 px, big letters: ' + x, o == 0, str(o)); p.screenshot(path=str(OUT / f'wx-320-{k}-{LOOK}.png'))
-        p.context.set_offline(True); p.evaluate("()=>{Weather.fresh=()=>null}"); say(p, 'how is the weather in Fujairah', 1200); ok('offline: honest', 'can’t get the weather' in last(p)[0], last(p)[0]); b.close()
+        # A side answer appears just above the still-open question about feeling scared.
+        p.context.set_offline(True); p.evaluate("()=>{Weather.fresh=()=>null}"); say(p, 'how is the weather in Fujairah', 1200)
+        side = p.evaluate("()=>State.get().chat.at(-2)?.text || ''")
+        visible = p.locator('#chat .msg.bot:visible, #toast.show').all_inner_texts()
+        ok('offline: honest', 'can’t get the weather' in side and any(side in x for x in visible), side)
+        ok('feeling question stays open', p.evaluate("()=>Feel.live()?.q === 'What is making you scared?'") and last(p)[2] == 'ask', str(last(p))); b.close()
 finally: srv.kill()
 print('ALL OK' if not bad else f'{len(bad)} BAD', bad); sys.exit(1 if bad else 0)

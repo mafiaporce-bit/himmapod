@@ -52,7 +52,7 @@ const Msg = {
       this.cur = { id: r.sms.id, text: r.sms.text, at: Date.now() }; return this.ask('wa', { text: t('mgSmsFail', { who }), choices: [t('sendWa'), t('cancel')] }); }
     return null;
   },
-  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + t('mgOpen', { who }), drafts: [{ to: this.tag(p), id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
+  wa(lead) { const p = this.contact(); if (!p) return this.askWho(); const who = this.who(p), d = this.cur.text; this.cur = null; return { text: (lead ? lead + ' ' : '') + (window.VoiceFirst?.on() ? 'Opening WhatsApp for ' + who + '. The draft still needs to be sent in WhatsApp.' : t('mgOpen', { who })), drafts: [{ to: this.tag(p), id: p.id, text: d }], open: `https://wa.me/${P2.wa(p.phone)}?text=${encodeURIComponent(d)}` }; },
   // family words people really say. `f` = close family or friend: Himmapod offers to save the number when it is missing
   KIN: [
     ['mother', 'Mother', 'الأم', 1, "mother|mom|mum|mommy|mummy|mama", 'أمي|امي|ماما|والدتي|الوالدة|الأم|الام|أم'],
@@ -118,7 +118,7 @@ const Msg = {
     }
     if ((m = /^(?:text|message|whats ?app)\s+(.+)$/isu.exec(s)) && (r = this.match(m[1]))) return { who: r, text: this.words(r.rest) };
     if ((m = /^send\s+(.+)$/isu.exec(s)) && (r = this.match(m[1])) && /^\s*(?:an?|the)?\s*(?:message|text|whats ?app)(?![\p{L}])/iu.test(r.rest)) return { who: r, text: this.words(r.rest) };
-    if ((m = /^(?:tell|أخبر|اخبر|أخبري)\s+(.+)$/isu.exec(s)) && (r = this.match(m[1]))) { const w = this.words(r.rest); if (w && !/^(?:about|عن)\s/iu.test(w)) return { who: r, text: w }; return null; }
+    if ((m = /^(?:tell|أخبر|اخبر|أخبري)\s+(.+)$/isu.exec(s)) && (r = this.match(m[1]))) { const w = this.words(r.rest); if (!w && L() === 'en' && r.list.length && !r.rest.trim()) return { who: r, text: '' }; if (w && !/^(?:about|عن)\s/iu.test(w)) return { who: r, text: w }; return null; }
     if ((m = /^(?:أرسل|ارسل|أرسلي|ترسل|ابعث|تبعث|اكتب|تكتب)\s+(?:رسالة\s+)?(?:إلى|الى|ل)\s*(.+)$/su.exec(s)) && (r = this.match(m[1]))) return { who: r, text: this.words(r.rest) };
     return null;
   },
@@ -185,7 +185,7 @@ const Msg = {
     if (!this.cur.save.kin && !this.cur.save.name) return this.askWho();
     return this.ask('nonum', { text: t('mgNoNum', { who: this.label(this.cur.save) }), choices: [t('mgSaveYes'), t('mgNo')] });
   },
-  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), tag = this.tag(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who: tag })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: tag, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
+  review(lead) { const c = this.contact(); if (!c) return this.askWho(); const who = this.who(c), tag = this.tag(c), d = this.cur.text; const n = this.parts(d), sms = this.smsOn() && n <= 6; this.cur.sms = sms; this.cur.reviewed = JSON.stringify([c.id, c.name, c.phone, d, sms]); const q = sms ? (n > 1 ? t('mgSmsParts', { n }) + ' ' : '') + t('mgSmsAsk', { who }) : t('mgAsk', { who }); return this.ask('review', { text: `${lead ? lead + '\n\n' : ''}${t('mgReview', { who: tag })}`, tail: q, say: `${lead ? lead + ' ' : ''}${t('mgReview', { who })} ${/[.!?؟।]$/.test(d) ? d : d + '.'} ${q}`, drafts: [{ to: tag, id: c.id, text: d, wait: true }], choices: sms ? [t('mgYes'), t('sendWa'), t('mgNo'), t('mgRepeat')] : [t('mgYes'), t('mgNo'), t('mgRepeat')] }); },
   label(s) { const k = this.kinName(s.kin); return s.name && k && s.name.toLowerCase() !== k.toLowerCase() ? `${s.name} (${k})` : s.name || k; },
   saveNext() {
     const s = this.cur.save; if (!s.name && !s.kin) return this.ask('sname', { text: t('mgNew') });
@@ -212,6 +212,8 @@ const Msg = {
     }
     if (c.step === 'what') { const w = this.words(text) || String(text).trim(), long = this.long(w); if (long) return long; c.text = w; return this.review(); }
     if (c.step === 'review') {
+      const recipient = this.contact();
+      if (!recipient || c.reviewed !== JSON.stringify([recipient.id, recipient.name, recipient.phone, c.text, c.sms])) return this.end('The contact or message changed. Nothing was sent.');
       if (this.is(text, 'sendWa') || /^(?:(?:yes |use |by |on |open )*whats ?app|واتساب|واتس ?اب)$/iu.test(this.norm(text))) return this.wa();
       if (this.yes(text)) {
         const p = this.contact(); if (!p) return this.askWho();
@@ -228,7 +230,7 @@ const Msg = {
     if (c.step === 'offer') {
       if (this.is(text, 'mgSmsUse') || this.yes(text) || /^(?:use )?(?:sms|text message)$/i.test(this.norm(text))) { if (this.smsState() === 'ok') { State.get().settings.smsSend = true; State.save(); return this.review(); } return { text: t('mgSmsAllow'), smsAsk: true }; }
       if (this.is(text, 'mgSmsWa') || this.no(text) || /whats ?app|واتس/i.test(text)) { State.get().settings.smsSend = false; State.save(); return this.wa(); }
-      if (c.miss++) return this.wa(); return { text: t('mgSmsOffer'), choices: [t('mgSmsUse'), t('mgSmsWa')] };
+      if (c.miss++) return this.end(t('mgCancel')); return { text: t('mgSmsOffer'), choices: [t('mgSmsUse'), t('mgSmsWa')] };
     }
     if (c.step === 'wa') { if (this.yes(text) || /whats ?app|واتس/i.test(text)) return this.wa(); if (this.no(text)) return this.end(t('mgCancel')); return again('mgSay'); }
     if (c.step === 'change') {
@@ -257,7 +259,7 @@ const Msg = {
     const m = d.to ? this.match(d.to) : null; return m && m.list.length > 1 ? this.pick(m) : this.pick({ list: m ? m.list : [], kin: m ? m.kin : '', name: d.to });
   },
   post(r) { Chat.push({ role: 'bot', local: true, text: r.text, ...(r.tail ? { tail: r.tail } : {}), ...(r.say ? { say: r.say } : {}), ...(r.drafts ? { drafts: r.drafts } : {}), choices: P2.arr(r.choices).slice(0, 5), ...(r.open ? { open: r.open } : {}) }); },
-  speech(m) { const c = [...P2.arr(m.choices)]; if (L() === 'en' && m.say === t('twNames')) return m.say; c.forEach((x, i) => { c[i] = String(x).replace(/ …\d+$/, ''); }); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
+  speech(m) { const c = [...P2.arr(m.choices)]; if (window.VoiceFirst?.on()) c.splice(3); if (L() === 'en' && m.say === t('twNames')) return m.say; c.forEach((x, i) => { c[i] = String(x).replace(/ …\d+$/, ''); }); return (m.say || [m.text, m.tail].filter(Boolean).join(' ')) + (c.length > 1 ? ' ' + t('hfChoices', { list: c.slice(0, -1).join(L() === 'ar' ? '، ' : ', ') + ' ' + t('hfOr') + ' ' + c[c.length - 1] }) : ''); },
   open(url) { if (!/^https:\/\/wa\.me\/\d{8,15}\?text=/.test(url)) return; if (InApp) location.href = url; else window.open(url, '_blank', 'noopener'); },
 };
 const _sendMsg = Act['send'];

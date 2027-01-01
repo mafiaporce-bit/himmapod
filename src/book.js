@@ -133,7 +133,7 @@ const Book = {
   keep(c) {
     const rel = c.keep, st = State.get(), old = st.contacts.find(x => P2.wa(x.phone) === P2.wa(c.phone)); let id = old?.id; c.all.forEach(x => { x.keep = ''; });
     if (old) keepItem('contacts', old, { relation: rel }); else { id = uid(); st.contacts.push({ id, name: Msg.bare(c).slice(0, 40), phone: c.phone, relation: rel, em: false }); } State.save();
-    const p = Call.one(id), m = Call.go(p), lead = t('bkKept', { name: Call.name(p), rel: this.yours(rel) }); return { ...m, call: { ...m.call, kept: rel }, say: `${lead} ${m.say || m.text}`, text: `${lead} ${m.text}` };
+    const p = Call.one(id), m = Call.go(p), lead = t('bkKept', { name: Call.name(p), rel: this.yours(rel) }); return { ...m, ...(m.call ? { call: { ...m.call, kept: rel } } : {}), say: `${lead} ${m.say || m.text}`, text: `${lead} ${m.text}` };
   },
 
   /* ---- the permission ---- */
@@ -161,7 +161,7 @@ const Book = {
   /* ---- nothing of it is kept ---- */
   /** is a person from the phone book in this message? */
   secret(m) {
-    if (!m || m.ai) return false; const c = m.call; if (c && [c.id, ...P2.arr(c.ids)].some(x => this.is(x)) || P2.arr(m.drafts).some(d => this.is(d.id))) return true; if (!m.local) return false; if (m.role === 'bot' && Msg.cur?.bk?.length) return true;
+    if (!m || m.ai) return false; const c = m.call; if (P2.arr(m.asks).some(q => q.a?.type === 'call' && this.is(q.a.id)) || c && [c.id, ...P2.arr(c.ids)].some(x => this.is(x)) || P2.arr(m.drafts).some(d => this.is(d.id))) return true; if (!m.local) return false; if (m.role === 'bot' && Msg.cur?.bk?.length) return true;
     const x = this.norm([m.text, m.say, m.tail, m.q, ...P2.arr(m.choices)].join(' ')); return [...this.mem.values()].some(p => { const n = this.norm(p.name); return (p.said || n.includes(' ')) && this.has(x, n); });
   },
   /** the message stays on the screen until the app closes. Everything that writes it down gets it without the person */
@@ -207,9 +207,9 @@ document.addEventListener('input', e => { if (e.target.id === 'bkQ') Book.type(e
 /* ---------- where it is used ---------- */
 { const _c = Chat.push; Chat.push = function (m) { if (Book.mem.size && Book.secret(m)) Book.hide(m); return _c.apply(this, arguments); };
   let turn = 0; const _s = Act.send; Act.send = function () {
-    const i = $('#askInput'), text = (i?.value || '').trim(), me = ++turn; Book.now = null; const p = text && !Agent.busy && Book.plan(text); if (!p) return _s.apply(this, arguments);
+    const i = $('#askInput'), text = (i?.value || '').trim(), me = ++turn, ticket = OpenQuestion.epoch; Book.now = null; const p = text && !Agent.busy && Book.plan(text); if (!p) return _s.apply(this, arguments);
     Soon.end(true); const v = Chat.voice, args = arguments; Chat.voice = false; i.value = '';   // what someone types meanwhile stays in the box
-    return Book.look(p, text).then(N => { if (me !== turn) return; Book.now = N; const typed = i.value; i.value = text; Chat.voice = v; const r = _s.apply(this, args); if (typed.trim()) i.value = typed; return r; });
+    return Book.look(p, text).then(N => { if (me !== turn || ticket !== OpenQuestion.epoch) return; Book.now = N; const typed = i.value; i.value = text; Chat.voice = v; const r = _s.apply(this, args); if (typed.trim()) i.value = typed; return r; });
   };
   const _p = Pick.page; Pick.page = function () { return Book.card() + _p.apply(this, arguments); };
   const _g = UI.go; UI.go = function () { Book.clear(); return _g.apply(this, arguments); }; const _o = Easy.open; Easy.open = function () { Book.clear(); return _o.apply(this, arguments); };

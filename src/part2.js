@@ -176,6 +176,7 @@ const Agent = {
     const first = (n) => P2.str(n, 60).split(/\s+/)[0].slice(0, 30);
     const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const c = { lang: L(), simple: !!st.settings.simple, now: `${tk} ${pad(d.getHours())}:${pad(d.getMinutes())}`, weekday: DAYS[d.getDay()], user: { name: first(st.user.name), role: st.user.role }, person: { name: first(st.person.name), age: st.person.age || '', needs: st.person.needs, emirate: st.person.emirate } };
+    if (st.settings.parentMode && !st.settings.kidLock && c.lang === 'en') c.parentMode = true;
     if (kind === 'lite') return c;
     c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined }));
     if (kind === 'plan') return c;
@@ -314,7 +315,7 @@ const Actions = {
         } else if (a.type === 'mark') {
           const o = this.occ(a.occ); if (!o) return no(t('aNotFound')); const s = a.status === 'skipped' ? 'skipped' : a.status === 'done' ? 'done' : '';
           const med = this.med(o.r); if (!s) return; if (s === 'skipped' && med) return no(t('aNoMed'));
-          if (ask && (s === 'skipped' || med || a.again)) return wait({ type: a.type, occ: o.occ, status: s }, o, `${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
+          if (ask && (s === 'skipped' || med || a.again)) return wait({ type: a.type, occ: o.occ, status: s }, o, `${L() === 'en' ? s === 'done' ? 'Mark as done' : 'Cancel' : t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title} · ${this.when(...this.at(o).split('|'))}`);
           Sched.setStatus(o.occ, s); ok(`${t(s === 'done' ? 'aDone' : 'aSkipped')}: ${o.r.title}`);
         } else if (a.type === 'set_benefit') {
           const title = P2.str(a.title, 80); let b = (BENEFIT_KEYS.includes(a.key) && st.benefits.find(x => x.key === a.key)) || (title && st.benefits.find(x => Benefits.title(x).toLowerCase() === title.toLowerCase()));
@@ -345,7 +346,8 @@ const Chat = {
     // Himmapod's own replies may name a medicine ("Marked done: …"); those names stay on the phone, like the medicine list
     const meds = State.get().reminders.filter(r => r.kind === 'medicine' && r.title && r.title.length > 2).map(r => r.title).sort((a, b) => b.length - a.length);
     const scrub = (s) => meds.reduce((x, n) => x.split(n).join('Medicine'), String(s || ''));
-    return State.get().chat.slice(0, -1).filter(m => !m.local).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(this.words(m) + done) }; });
+    const parent = !!State.get().settings.parentMode;
+    return State.get().chat.slice(0, -1).filter(m => !m.local && !!m.forParent === parent && !m.forChild).slice(-8).map(m => { const mine = m.role === 'me'; const done = (m.cards || []).some(c => c.ok) ? `\n[Done: ${m.cards.filter(c => c.ok).map(c => c.text).join('; ')}]` : ''; return { role: mine ? 'user' : 'assistant', text: mine ? m.text + scrub(done) : scrub(this.words(m) + done) }; });
   },
   ask(text) { UI.go('ask'); this.put(text); },
   /** sends words that were spoken or tapped. What someone is typing in the box is never erased: it is there again afterwards. */
@@ -421,7 +423,7 @@ const Chat = {
     const st = State.get(), newest = i === st.chat.length - 1 && !Agent.busy, cut = this.cut(m); let x = `<div class="msg bot" dir="auto"><span id="reply-${i}">${h(cut.text)}</span>`;
     if (m.steps?.length) x += `<ol class="msgsteps">${m.steps.map(s => `<li dir="auto"><span>${h(s)}</span></li>`).join('')}</ol>`;
     (m.cards || []).forEach(c => { x += `<div class="card-act ${c.ok ? '' : 'skip'}">${c.ok ? ICON.check : ICON.info}<span>${h(c.text)}</span></div>`; });
-    (m.asks || []).forEach((q, j) => { if (!q.done) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
+    (m.asks || []).forEach((q, j) => { if (!q.done && (L() !== 'en' || Chat.waiting()?.q === q)) x += `<div class="msask" role="group" aria-label="${h(t('msAskT'))}"><b>${h(t('msAskT'))}</b><p dir="auto">${h(q.text)}</p><div class="acts"><button class="btn primary" data-act="chat-yes" data-i="${i}" data-j="${j}">${ICON.check}<span>${h(t('msYes'))}</span></button><button class="btn" data-act="chat-no" data-i="${i}" data-j="${j}">${h(t('msNo'))}</button></div></div>`; });
     if (m.day) x += Day.html(m);
     P2.arr(m.posts).forEach(p => { x += Know.card(p); });
     P2.arr(m.parks).forEach((p, j) => { x += Park.chatCard(p, i, j); });
@@ -505,22 +507,28 @@ Act['send'] = async () => {
   if (local) return local;
   const small = Small.answer(text);   // a hello, a thank you, a joke: she answers by herself, at once
   if (small) { Chat.push({ role: 'me', local: true, text }); const m = { ...small, local: true }; Chat.push(m); UI.renderAsk(); if (voice) Chat.saySoon(m); return; }
+  // A late response must not put a question over emergency help.
+  const ticket = OpenQuestion.epoch;
   Chat.push({ role: 'me', text });
   UI.renderAsk();
   Agent.busy = true; UI.renderAsk(); let health = ''; try { [health] = await Promise.all([Agent.health(), Know.load(Know.said(), Flow.wait(text))]); } finally { Agent.busy = false; }   // Community, offers and the parking map, so the answer can use them
+  if (ticket !== OpenQuestion.epoch) return;
   let useAI = health === 'online'; if (useAI) useAI = await Agent.ensureConsent();
+  if (ticket !== OpenQuestion.epoch) return;
   if (!useAI) return Chat.local(text, voice);
   Agent.busy = true; UI.renderAsk();
   try {
     Agent.onLine = Flow.open(talk); const res = await Agent.call({ task: 'chat', v: 2, message: text, history: Chat.history(), context: Agent.context() });
+    if (ticket !== OpenQuestion.epoch) return;
     const b4 = Actions.snap(); const out = Actions.apply(res.actions, { ask: true });
-    const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 2).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, talk && P2.arr(res.choices).length === 2 ? 90 : 40)).filter(Boolean) };   // "Did you mean A or B?": two whole sentences
-    if (out.asks.length) { msg.asks = out.asks; msg.choices = []; }   // first the yes or no
+    const msg = { role: 'bot', ai: true, text: P2.str(res.message, 1500) || t('aiFail'), steps: P2.arr(res.steps).slice(0, 4).map(x => P2.str(x, 90)).filter(Boolean), more: P2.str(res.more, 900), q: P2.arr(res.questions).slice(0, 1).map(q => P2.str(q, 300)).filter(Boolean).join(' '), cards: out.cards, drafts: out.drafts, posts: out.posts, places: P2.arr(res.places).slice(0, 3).map(Places.clean).filter(p => p.name), choices: P2.arr(res.choices).slice(0, 4).map(c => P2.str(c, talk && P2.arr(res.choices).length === 2 ? 90 : 40)).filter(Boolean) };   // "Did you mean A or B?": two whole sentences
+    if (out.asks.length) { msg.asks = out.asks; msg.q = ''; msg.choices = []; }   // first the yes or no
     if (out.changed) { const id = uid(); st.undo = { id, ops: Undo.diff(b4) }; msg.undoId = id; }
     if (out.go) msg.go = out.go;
     Chat.push(msg); if (out.emergency) setTimeout(() => ECard.open(), 300);
     if (voice && !out.emergency) Chat.saySoon(msg);
   } catch (e) {
+    if (ticket !== OpenQuestion.epoch) return;
     console.warn('agent failed', e); if (!e.server) Agent.reset();
     const k = Know.answer(text); if (k) { const m = { role: 'bot', ...k }; Chat.push(m); if (voice) Chat.saySoon(m); return; }   // no AI right now: what the lists on the phone say
     const r = Ask.route(text), msg = { role: 'bot', text: e.status === 429 ? t('aiBusy') : e.server ? e.message : t('aiFail'), go: r.go };
@@ -533,7 +541,10 @@ UI.renderAsk = function () {
   const st = State.get(); const s = Agent.status;
   const pill = s === 'online' ? ['on', 'agentOn'] : s === 'unknown' ? ['', 'agentChecking'] : s === 'nokey' ? ['warn', 'agentNoKey'] : s === 'code' ? ['warn', 'agentCode'] : ['', 'agentOff'];
   $('#suggest').innerHTML = ['sugg1', 'sugg2', 'sugg3', 'sugg4', 'sugg5', 'mgSugg'].map(k => `<button class="chip" data-act="ask-suggest" data-text="${h(t(k))}">${h(t(k))}</button>`).join('');
-  const msgs = st.chat.slice(-40); const base = st.chat.length - msgs.length;
+  // Do not put the parent's earlier drafts or approval controls on the child's page.
+  const tail = st.chat.slice(-40);
+  const msgs = st.settings.kidLock ? tail.slice(tail.map(m => !!m.forChild).lastIndexOf(false) + 1) : tail;
+  const base = st.chat.length - msgs.length;
   $('#chat').innerHTML = `<div class="agentbar"><button class="pill ${pill[0]}" data-act="agent-settings"><i></i>${h(t(pill[1]))}</button>${st.chat.length ? `<button class="pill" data-act="chat-clear">${h(t('clearChat'))}</button>` : ''}</div>`
     + msgs.map((m, i) => Chat.html(m, base + i)).join('')
     + (!Agent.busy ? '' : `<div class="msg bot" role="status" dir="auto">${Flow.early ? `<span>${h(Flow.early)}</span> ` : ''}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>${Flow.early ? '' : ` <span class="small">${h(t('thinking'))}</span>`}</div>`);

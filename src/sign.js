@@ -5,7 +5,9 @@
    HONEST   These are simple hand signs, not a full sign language. Only known signs are joined. No AI, no guessed words. Nothing is spoken as the person's words without a yes.
    SgCore = the numbers (no page, no camera): guide, label, read (signs in order), learn (3 examples), DTW. Sign = the page. test/sign_ui.py feeds made-up hands to Sign.feed(). */
 Object.assign(STR.en, {
-  sgT: 'Sign language', sgPriv: 'The camera picture stays on this phone. I do not save it or send it.', sgStartQ: 'Show me signs with your hands. I tell you what they mean.', sgStart: 'Start the camera', sgType: 'Type instead', sgReady: 'Getting ready…', sgReadyL: 'The first time takes a little longer.', sgCamT: 'Camera picture', sgFlip: 'Use the other camera', sgEm: 'Emergency',
+  sgReply: 'Sign my reply', sgShow: 'Show to staff', sgTypeReply: 'Type a reply', sgInterp: 'Ask for an interpreter', sgRequest: 'I need a sign language interpreter, please.',
+  sgPrivate: 'Show this to staff. No one has been contacted.', sgCaptions: 'Show captions', sgReturn: 'Back to captions', sgDone: 'Done', sgWords: 'My words', sgOff: 'Camera off', sgCheck: 'Check my reply',
+  sgT: 'Sign language', sgPriv: 'The camera picture stays on this phone. I do not save it or send it.', sgStartQ: 'Early version. I know only a few hand signs.', sgStart: 'Start the camera', sgType: 'Type instead', sgReady: 'Getting ready…', sgReadyL: 'The first time takes a little longer.', sgCamT: 'Camera picture', sgFlip: 'Use the other camera', sgEm: 'Emergency',
   sg_none: 'Show me your hands', sg_left: 'Move a little to the left', sg_right: 'Move a little to the right', sg_up: 'Move a little up', sg_down: 'Move a little down', sg_back: 'Move back a little', sg_closer: 'Come a little closer', sg_dark: 'I need more light', sg_good: 'I see your hand', sg_read: 'I am reading your signs',
   sgTip: 'Make a sign. I show the word at once. Put your hand down when you are done.', sgKnow: 'Which signs do you know?',
   sgSaid: 'I think you said', sgYes: 'Yes, say it aloud', sgAgainSay: 'Say it again', sgNo: 'Not right', sgAgain: 'Sign again', sgTeach: 'Teach Himma my sign', sgWhich: 'Which one did you mean?', sgUnsure: 'I am not sure. Can you sign it again?', sgSorry: 'Sorry. Can you sign it again?', sgMaybe: 'Or was it one of these?',
@@ -237,17 +239,31 @@ const Sign = {
   stream: null, H: null, loading: null, run: 0, timer: 0, wake: null, wbusy: false,
   can() { return !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.WebAssembly && window.indexedDB); },
   isOpen() { return !!(this.el && this.el.classList.contains('show')); },
-  async open() {
+  // The reply path always waits for an explicit camera tap, including return visits.
+  child() { return AskFit.locked() || (!AskFit.S().parentMode && AskFit.kid() && (this.reply || State.get().user.role !== 'parent' || HearingHelp.on())); },
+  async open(mode = '', words = '') {
     if (McLocked() || this.isOpen()) return; if (!this.el) { this.el = mcLayer('sign'); this.el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'sgMean') { e.preventDefault(); Act['sg-next'](); } }); } this.el.setAttribute('aria-label', t('sgT')); if (UI.sheetOpen) UI.closeSheet(); try { window.Hands?.on && window.Hands.stop?.(); if (Mic.active) Mic.listen(); } catch (e) { } Speech.stop();
-    document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); this.res = null; this.known = false; this.go('start'); const r = this.run; this.awake(true);
-    try { this.my = await SignDB.all() || []; this.known = !!(await SignDB.seen()); } catch (e) { this.my = []; }
-    if (r === this.run && this.isOpen() && this.known && this.can()) this.go('live');   // the sentence was read before: this tap opens the camera
+    this.reply = !!mode; this.staffWords = words; this.draft = '';
+    // Leave the conversation in its own DOM, never in chat or storage.
+    this.captions = Fit.isOpen() && Fit.view === 'listens';
+    if (this.captions) { Fit.run++; Cap.stop(true); Cap.wait = 0; Fit.el.classList.add('fl-covered'); }
+    document.body.appendChild(this.el); this.el.classList.add('show'); document.body.classList.add('board-open'); this.res = null; this.known = false;
+    this.go(['request','staff','write'].includes(mode) ? mode : 'start'); const r = this.run; this.awake(true);
+    if (this.view !== 'start') return;
+    try { const all = await SignDB.all(); this.my = all || []; this.known = !!(await SignDB.seen()); } catch (e) { this.my = []; }
+    if (!this.reply && r === this.run && this.isOpen() && this.known && this.can()) this.go('live');   // the sentence was read before: this tap opens the camera
   },
-  close() { if (!this.el) return; this.run++; this.stopCam(); this.el.classList.remove('show'); this.el.innerHTML = ''; this.view = ''; this.rec = this.teach = this.res = null; this.awake(false); if (Mic.active) try { Mic.listen(); } catch (e) { } Speech.stop(); if (!MyCard.isOpen() && !HelpCard.isOpen()) document.body.classList.remove('board-open'); },
+  close() { if (!this.el) return; this.run++; this.stopCam(); this.el.classList.remove('show'); this.el.innerHTML = ''; this.view = ''; this.rec = this.teach = this.res = null; this.awake(false); if (Mic.active) try { Mic.listen(); } catch (e) { } Speech.stop(); if (this.captions) Fit.el?.classList.remove('fl-covered');
+    this.captions = this.reply = false; this.staffWords = this.draft = this.fromWrite = '';
+    if (!MyCard.isOpen() && !HelpCard.isOpen() && !Fit.isOpen()) document.body.classList.remove('board-open');
+  },
   /** one page back. false = nothing left: the page closes */
-  back() { const v = this.view, on = this.known ? 'live' : 'start'; if (v === 'res' || v === 'saved') this.go(on); else if (v === 'list') this.go(this.res ? 'res' : on); else if (v === 'pick') this.go(this.from === 'list' ? 'list' : this.res ? 'res' : on); else if (['teach', 'near'].includes(v) || (v === 'err' && this.teach)) this.go('pick'); else return false; return true; },
+  back() { const v = this.view, on = this.known && !this.reply ? 'live' : 'start';
+    if (v === 'staff') { if (!this.fromWrite && !this.res) return false; this.go(this.fromWrite ? 'write' : 'res'); return true; }
+    if (v === 'write') { if (!this.fromWrite || this.fromWrite === 'write') return false; this.go(this.res ? 'res' : 'start'); this.fromWrite = ''; return true; }
+    if (v === 'res' || v === 'saved') this.go(on); else if (v === 'list') this.go(this.res ? 'res' : on); else if (v === 'pick') this.go(this.from === 'list' ? 'list' : this.res ? 'res' : on); else if (['teach', 'near'].includes(v) || (v === 'err' && this.teach)) this.go('pick'); else return false; return true; },
   async awake(on) { try { if (on && navigator.wakeLock && !this.wake && !this.wbusy) { this.wbusy = true; const l = await navigator.wakeLock.request('screen'); this.wbusy = false; if (!this.isOpen()) { l.release(); return; } this.wake = l; l.addEventListener?.('release', () => { if (this.wake === l) this.wake = null; }); } else if (!on && this.wake) { const l = this.wake; this.wake = null; await l.release(); } } catch (e) { this.wbusy = false; } },
-  say(s) { try { Speech.nice(s); } catch (e) { } },
+  say(s) { if (this.child()) return; try { Speech.nice(s); } catch (e) { } },
 
   /* ---- camera and hand finder ---- */
   stopCam() { clearTimeout(this.timer); if (this.stream) this.stream.getTracks().forEach(x => x.stop()); this.stream = null; const v = this.el && this.el.querySelector('video'); if (v) v.srcObject = null; },
@@ -324,7 +340,7 @@ const Sign = {
   /** a hint is shown when it did not change for 0.7 s (a good hand: 0.25 s), so nothing jumps. Her voice: the same, and at most once in 4 s. */
   hintStep(k, time) {
     if (k !== this.cand) { this.cand = k; this.candAt = time; } const steady = time - this.candAt; if (this.hint !== k && steady >= (k === 'good' || k === 'read' ? 250 : this.WAIT)) { this.show(k); if (this.BUZZ[k]) buzz(this.BUZZ[k]); }
-    if (k !== 'read' && !(k === 'good' && this.now) && this.hint === k && steady >= this.WAIT && this.sp.k !== k && time - this.sp.at >= this.EVERY && !Speech.speaking) { this.sp = { at: time, k }; this.say(t('sg_' + k)); }
+    if (k !== 'read' && !(k === 'good' && this.now) && this.hint === k && steady >= this.WAIT && this.sp.k !== k && time - this.sp.at >= this.EVERY && !Speech.speaking && !this.reply) { this.sp = { at: time, k }; this.say(t('sg_' + k)); }
   },
   show(k, quiet) {
     this.hint = quiet ? '' : k; const b = this.el.querySelector('.sgsay'), c = this.el.querySelector('.sgcam'); if (!b) return; const ok = k === 'good' || k === 'read', wait = k === 'ready'; b.className = 'sgsay ' + (wait ? 'wait' : ok ? 'ok' : 'do'); b.dataset.k = k; b.innerHTML = `${k === 'none' ? sgDraw(SgCore.tpl('n5')) : wait ? '<i class="sgdots" aria-hidden="true"><i></i><i></i><i></i></i>' : SgIC[k === 'back' ? 'back2' : k]}<b>${h(t(wait ? 'sgReady' : 'sg_' + k))}</b>`; if (c) c.className = 'sgcam ' + (wait ? '' : ok ? 'ok' : 'do');
@@ -367,33 +383,72 @@ const Sign = {
   draw() {
     const v = this.view, B = this.btn, w = this.el; let x = '';
     const priv = `<p class="sgpriv">${SgIC.lock}<span>${h(t('sgPriv'))}</span></p>`, foot = c => `<div class="sgfoot">${c}</div>`;
-    if (v === 'start') x = `${this.head()}<div class="sghero">${sgDraw(SgCore.tpl('hello'), { wave: true })}</div><h2 class="sgbig">${h(t('sgStartQ'))}</h2>${priv}${foot((this.can() ? B('sg-start', SgIC.cam, 'sgStart', 'sgyes') : `<p class="sgpriv">${h(t('sgOld'))}</p>`) + B('sg-list', '', 'sgKnow') + B('sg-type', SgIC.key, 'sgType'))}`;
+    if (v === 'request' || v === 'staff') {
+      const request = v === 'request';
+      x = this.head(t(request ? 'sgInterp' : 'sgWords')) +
+        '<div class="sgsaid sgcard"><b dir="auto">' + h(request ? t('sgRequest') : this.staffWords) + '</b></div>' +
+        (request ? '<p class="sgnote">' + h(t('sgPrivate')) + '</p>' : '') +
+        foot((request ? B('sg-captions', '', 'sgCaptions', 'sgyes') : '') +
+          B('sg-done', SgIC.back, this.captions ? 'sgReturn' : 'sgDone', request ? '' : 'sgyes'));
+    } else if (v === 'write') {
+      x = this.head(t('sgTypeReply')) + '<textarea id="sgDraft" dir="auto" class="input" maxlength="300" rows="4" autocomplete="off" aria-label="' + h(t('sgTypeReply')) + '">' + h(this.draft) + '</textarea>' +
+        foot(B('sg-show', '', 'sgShow', 'sgyes') + (this.captions ? B('sg-done', SgIC.back, 'sgReturn') : ''));
+    } else if (v === 'start' && this.reply) {
+      x = this.head(t('sgReply')) + '<div class="sgsaid sgcard"><div class="sgrow">' + sgDraw(SgCore.tpl('hello'), { wave:true }) + '</div><b>' + h(t('sgOff')) + '</b><p>' + h(t('sgStartQ')) + '</p></div>' + priv +
+        foot((this.can() ? B('sg-start', SgIC.cam, 'sgStart', 'sgyes') : '<p class="sgpriv">' + h(t('sgOld')) + '</p>') +
+          B('sg-list', '', 'sgBuilt') + (this.can() && !AskFit.locked() ? B('sg-teach', SgIC.plus, 'sgTeach') : '') + B('sg-type', SgIC.key, 'sgType'));
+    } else if (v === 'start') x = `${this.head()}<div class="sghero">${sgDraw(SgCore.tpl('hello'), { wave: true })}</div><h2 class="sgbig">${h(t('sgStartQ'))}</h2>${priv}${foot((this.can() ? B('sg-start', SgIC.cam, 'sgStart', 'sgyes') : `<p class="sgpriv">${h(t('sgOld'))}</p>`) + B('sg-list', '', 'sgKnow') + B('sg-type', SgIC.key, 'sgType'))}`;
     else if (v === 'live') x = `${this.head()}${this.cam()}<div class="sgsay wait" role="status" aria-live="polite"></div><div class="sgnow" role="status" aria-live="polite"></div><p class="sgtip">${h(t('sgTip'))}</p>${foot(`<div class="sgtwo">${B('sg-list', '', 'sgKnow')}${B('sg-type', SgIC.key, 'sgType')}</div>`)}`;
     else if (v === 'teach') x = `${this.head(this.teach.text)}${this.cam()}<div class="sgsay wait" role="status" aria-live="polite"></div><div class="sgstep" role="status" aria-live="polite"></div>`;
     else if (v === 'res') { const R = this.res, i = R.items.findIndex(a => a.unsure || a.ask), it = R.items[i], many = R.items.length > 1, s = this.sentence();
       if (R.sorry) { const n = R.items.length === 1 ? R.items[0].near || [] : []; x = `${this.head()}<div class="sgsaid ask"><b>${h(t('sgSorry'))}</b></div>${n.length ? `<h2>${h(t('sgMaybe'))}</h2>${this.picks(n, 0)}` : ''}${foot(B('sg-again', SgIC.again, 'sgAgain', 'sgyes') + B('sg-teach', SgIC.plus, 'sgTeach') + B('sg-type', SgIC.key, 'sgType'))}`; }
-      else if (it) { const l = it.ask ? it.ask.map(id => ({ id })) : it.near || []; it.list = l; x = `${this.head()}<div class="sgsaid ask">${many ? `<small>${h(t('sgSaid'))}</small><p dir="auto">${h(s)}</p>` : ''}<b>${h(t(it.ask ? 'sgWhich' : 'sgUnsure'))}</b></div>${it.ask || !l.length ? '' : `<h2>${h(t('sgMaybe'))}</h2>`}${this.picks(l, i)}${foot(B('sg-again', SgIC.again, 'sgAgain', it.ask ? '' : 'sgyes') + B('sg-teach', SgIC.plus, 'sgTeach'))}`; }
-      else x = `${this.head()}<div class="sgsaid" aria-live="polite"><small>${h(t('sgSaid'))}</small><b dir="auto">${h(s)}</b><div class="sgrow">${R.items.slice(0, 6).map(a => this.pic(a)).join('')}</div></div>${foot(B('sg-yes', ICON.speak, R.said ? 'sgAgainSay' : 'sgYes', 'sgyes') + `<div class="sgtwo">${R.said ? '' : B('sg-no', '', 'sgNo')}${B('sg-again', SgIC.again, 'sgAgain')}</div>` + B('sg-teach', SgIC.plus, 'sgTeach'))}`; }
+      else if (it) { const l = it.ask ? it.ask.map(id => ({ id })) : it.near || []; it.list = l; x = `${this.head()}<div class="sgsaid ask">${many ? `<small>${h(t('sgSaid'))}</small><p dir="auto">${h(s)}</p>` : ''}<b>${h(t(it.ask ? 'sgWhich' : 'sgUnsure'))}</b></div>${it.ask || !l.length ? '' : `<h2>${h(t('sgMaybe'))}</h2>`}${this.picks(l, i)}${foot(B('sg-again', SgIC.again, 'sgAgain', it.ask ? '' : 'sgyes') + B('sg-teach', SgIC.plus, 'sgTeach') + B('sg-type', SgIC.key, 'sgType'))}`; }
+      else x = `${this.head()}<div class="sgsaid" aria-live="polite"><small>${h(t('sgSaid'))}</small><b dir="auto">${h(s)}</b><div class="sgrow">${R.items.slice(0, 6).map(a => this.pic(a)).join('')}</div></div>${foot(B('sg-show', '', 'sgShow', 'sgyes') + (this.child() ? '' : B('sg-yes', ICON.speak, R.said ? 'sgAgainSay' : 'sgYes')) + B('sg-type', SgIC.key, 'sgType') + `<div class="sgtwo">${R.said ? '' : B('sg-no', '', 'sgNo')}${B('sg-again', SgIC.again, 'sgAgain')}</div>` + B('sg-teach', SgIC.plus, 'sgTeach'))}`; }
     else if (v === 'list') x = `${this.head()}<h2 class="sgbig sm">${h(t('sgKnow'))}</h2><p class="sgnote">${h(t('sgKnowL'))}</p>${B('sg-teach', SgIC.plus, 'sgTeach', 'primary block')}<h2>${h(t('sgMine'))}</h2>${this.my.length ? `<div class="sgmine">${this.my.map(s => `<div>${this.pic({ my: s })}<b dir="auto">${h(s.text)}</b><button class="btn" data-act="sg-del" data-id="${h(s.id)}" aria-label="${h(t('sgDel') + ': ' + s.text)}">${SgIC.bin}<span>${h(t('sgDel'))}</span></button></div>`).join('')}</div>` : `<p class="sgnote">${h(t('sgNone'))}</p>`}<h2>${h(t('sgBuilt'))}</h2><div class="sggrid">${[...Object.keys(SgCore.BUILT), ...Object.keys(SgCore.MOVES)].map(id => `<div>${this.pic({ id })}<b>${h(this.word({ id }))}</b>${STR.en['sg_' + id + 'L'] ? `<small>${h(t('sg_' + id + 'L'))}</small>` : ''}</div>`).join('')}</div>${this.my.length ? B('sg-delall', SgIC.bin, 'sgDelAll', 'block') : ''}`;
     else if (v === 'pick') x = `${this.head()}<h2 class="sgbig sm"><label for="sgMean">${h(t('sgMeanQ'))}</label></h2><div class="sgin"><input class="input" id="sgMean" maxlength="60" dir="auto" autocomplete="off" enterkeyhint="next" placeholder="${h(t('sgMeanP'))}"><button class="btn" data-act="sg-mic">${SgIC.mic}<span>${h(t('sgMeanMic'))}</span></button></div><div class="sgwords">${['water', 'food', 'toilet', 'pain', 'help', 'home', 'yes', 'no', 'thanks', 'mother', 'father', 'tired'].map(k => `<button data-act="sg-word" data-k="${k}">${h(t('sgq_' + k))}</button>`).join('')}</div><p class="sgpriv">${SgIC.lock}<span>${h(t('sgLocal'))}</span></p>${foot(B('sg-next', '', 'sgNext', 'sgyes'))}`;
     else if (v === 'near') { const T = this.teach; x = `${this.head(T.text)}<div class="sgsaid ask"><div class="sgrow big">${this.pic(T.like)}</div><b>${h(t('sgLike', { w: this.word(T.like) }))}</b></div>${foot(B('sg-redo', SgIC.again, 'sgMakeD', 'sgyes') + B('sg-keep', '', 'sgKeep'))}`; }
     else if (v === 'saved') x = `${this.head()}<div class="sgsaid ok"><div class="sgrow big">${this.pic({ my: this.savedSign })}</div><small>${h(t('sgSavedT'))}</small><b dir="auto">${h(this.savedSign.text)}</b></div><p class="sgpriv">${SgIC.lock}<span>${h(t('sgLocal'))}</span></p>${foot(B('sg-again', SgIC.cam, 'sgTry', 'sgyes') + B('sg-teach', SgIC.plus, 'sgMore'))}`;
     else if (v === 'err') { const off = this.err === 'off'; x = `${this.head()}<div class="sgsaid ask"><b>${h(t(off ? 'sgOffT' : this.err))}</b>${off ? `<p>${h(t(window.HimmaAndroid ? 'sgOffApp' : 'sgOffWeb'))}</p>` : ''}</div>${foot((this.err === 'sgOld' ? '' : B('sg-retry', SgIC.again, 'sgRetry', 'sgyes')) + B('sg-type', SgIC.key, 'sgType'))}`; }
-    w.dataset.v = v; w.innerHTML = `<div class="in sg">${x}</div>`; w.scrollTop = 0; if (v === 'teach') this.step('hand'); const f = w.querySelector('.iconbtn'); if (f) f.focus({ preventScroll: true });
+    w.dataset.v = v; w.innerHTML = `<div class="in sg">${x}</div>`; w.scrollTop = 0;
+    if (AskFit.locked()) w.querySelectorAll('[data-act=sg-teach],[data-act=sg-del],[data-act=sg-delall]').forEach(b => b.remove());
+    if (this.child()) w.querySelector('[data-act=sg-mic]')?.remove();
+    if (v === 'write') { w.querySelector('#sgDraft').focus(); return; }
+    if (v === 'teach') this.step('hand'); const f = w.querySelector('.iconbtn'); if (f) f.focus({ preventScroll: true });
   },
 };
 if (Overlays.add) Overlays.add('sign', { get: () => Sign, open: () => Sign.isOpen(), el: () => Sign.el, back: () => Sign.back() });
 
+Act['sg-reply'] = () => Sign.open('reply');
+Act['sg-interpreter'] = () => Sign.open('request');
+Act['sg-done'] = () => Sign.close();
+Act['sg-captions'] = () => {
+  const was = Sign.captions;
+  Sign.close();
+  if (!was) Fit.open('listens');
+  else if (Cap.ok()) Cap.start();
+};
+Act['sg-show'] = () => {
+  if (Sign.view === 'write') {
+    const field = $('#sgDraft'); if (!field?.value.trim()) return field?.focus();
+    Sign.draft = field.value; Sign.staffWords = field.value.trim(); Sign.fromWrite ||= 'write';
+  } else {
+    if (Sign.view !== 'res' || !Sign.res || Sign.res.sorry || !Sign.res.items.length || Sign.res.items.some(x => x.ask || x.unsure)) return;
+    Sign.staffWords = Sign.sentence();
+  }
+  Sign.go('staff');
+};
 Act['sg-open'] = () => Sign.open(); Act['sg-back'] = () => { if (!Sign.back()) Sign.close(); };
 Act['sg-start'] = () => Sign.go('live'); Act['sg-again'] = () => Sign.go('live'); Act['sg-list'] = () => Sign.go('list'); Act['sg-flip'] = () => { Sign.front = !Sign.front; Sign.startCam(); if (Sign.teach) { Object.assign(Sign.teach, { ex: [], go: 0, from: 0, pause: 0 }); Sign.step('hand'); } };
 Act['sg-retry'] = () => { if (Sign.teach) Sign.go('teach'); else Sign.go('live'); };
-Act['sg-type'] = () => { Sign.close(); if (UI.tab !== 'ask') UI.go('ask'); setTimeout(() => Act['hm-type'](), 160); };
-Act['sg-yes'] = () => { if (!Sign.res || Sign.res.items.some(x => x.unsure || x.ask)) return; const s = Sign.sentence(); if (!Sign.res.said) { Sign.res.said = true; Sign.draw(); } Sign.say(s); };
+Act['sg-type'] = () => {
+  if (Sign.reply || Sign.view === 'res') { Sign.fromWrite = Sign.view; Sign.go('write'); return; }
+  Sign.close(); if (UI.tab !== 'ask') UI.go('ask'); setTimeout(() => Act['hm-type'](), 160); };
+Act['sg-yes'] = () => { if (Sign.child() || !Sign.res || Sign.res.sorry || Sign.res.items.some(x => x.unsure || x.ask)) return; const s = Sign.sentence(); if (!Sign.res.said) { Sign.res.said = true; Sign.draw(); } if (Sign.reply) Speech.speak(s, null, null, true); else Sign.say(s); };
 Act['sg-no'] = () => { Speech.stop(); Sign.res.sorry = true; Sign.draw(); };
 Act['sg-pick'] = (el) => { const R = Sign.res; if (!R) return; const i = +el.dataset.i, x = (R.sorry ? R.items[0].near : R.items[i]?.list || [])[+el.dataset.n]; if (!x) return; R.items[R.sorry ? 0 : i] = { ...(x.my ? { my: x.my } : { id: x.id }), near: [] }; R.sorry = false; Sign.draw(); };
 Act['sg-teach'] = () => { Sign.from = Sign.view; Sign.go('pick'); };
 Act['sg-word'] = (el) => { const i = $('#sgMean'); i.value = t('sgq_' + el.dataset.k); $$('#sign .sgwords button').forEach(b => b.setAttribute('aria-pressed', b === el)); };
-Act['sg-mic'] = (el) => { Speech.stop(); Mic.listen(x => { const i = $('#sgMean'); if (i && x) i.value = String(x).replace(/[.\s]+$/, '').slice(0, 60); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); };
+Act['sg-mic'] = (el) => { if (Sign.child()) return; Speech.stop(); Mic.listen(x => { const i = $('#sgMean'); if (i && x) i.value = String(x).replace(/[.\s]+$/, '').slice(0, 60); }, () => el.classList.remove('on')); el.classList.toggle('on', Mic.active); };
 Act['sg-next'] = () => { const v = ($('#sgMean')?.value || '').trim(); if (!v) { UI.toast(t('sgEmpty')); $('#sgMean')?.focus(); return; } Sign.teach = { text: v[0].toLocaleUpperCase() + v.slice(1), ex: [], go: 0, from: 0, pause: 0 }; Sign.go('teach'); };
 Act['sg-redo'] = () => { Sign.teach = { text: Sign.teach.text, ex: [], go: 0, from: 0, pause: 0 }; Sign.go('teach'); }; Act['sg-keep'] = () => Sign.keep();
 Act['sg-del'] = async (el) => { const s = Sign.my.find(x => x.id === el.dataset.id); if (!s || !(await UI.confirm(t('sgDelQ', { w: s.text }), t('sgDelL'), t('sgDel')))) return; try { await SignDB.del(s.id); } catch (e) { UI.toast(t('sgNoSave')); return; } Sign.my = Sign.my.filter(x => x !== s); if (Sign.view === 'list') Sign.draw(); UI.toast(t('sgGone')); };

@@ -194,7 +194,7 @@ const Every = (() => {
   const need = () => { const m = State.get().chat.slice(-1)[0]; return m?.ev === 'need' && m.role === 'bot' && !(m.at && Date.now() - Date.parse(m.at) > 6e5) ? m : null; };
   /** the answer to "Shall I call someone, or show it…?". true = it was for here */
   function needed(raw) {
-    const m = need(); if (!m || L() !== 'en') return false; const s = n1(raw).replace(LEAD, '').replace(END, '').replace(/^(?:yes|yeah|yep) (?=\S)/, ''), WHO = '(?:it|this|that|them|him|her|someone|somebody|a person|the person|people|(?:my |the )?(?:family|staff|waiter|teacher|nurse|sign|card|screen))';
+    const m = need(); if (!m || L() !== 'en') return false; const s = n1(raw).replace(LEAD, '').replace(/(?: (?:please|now|right now|himma|for me))+$/, '').replace(/^(?:yes|yeah|yep) (?=\S)/, ''), WHO = '(?:it|this|that|them|him|her|someone|somebody|a person|the person|people|(?:my |the )?(?:family|staff|waiter|teacher|nurse|sign|card|screen))';
     if (/^(?:call|phone|ring)(?: (?:someone|somebody|them|(?:my )?family))?$|^(?:the )?first(?: one)?$/.test(s)) { Speech.stop(); Act['do-family'](); return true; }
     if (R(`^(?:i will |ill |let me )?(?:show|display)(?: ${WHO})?(?: ${WHO})?(?: to ${WHO})?(?: near (?:me|us|here))?$|^(?:the )?second(?: one)?$`).test(s)) { show(m); return true; }
     if (/^(?:say|speak|read|tell)(?: it| them)?(?: (?:out )?(?:loud|aloud|louder))?$/.test(s)) { say(m); return true; }
@@ -221,7 +221,7 @@ const Every = (() => {
   function pick(p) { if (p === 'chest') { clean(); Chat.push(reply({ k: 'pain', now: 1 })); UI.renderAsk(); sos(); return; } put(bot({ ev: 'pain', st: 'card', part: p })); }
   /** what she says. A card: only the sentence for the carer. */
   function speech(m) {
-    if (m.ev === 'sos' || m.ev === 'end') return m.text; if (m.ev === 'pain' && m.st !== 'card') return t({ safe: 'evBad', where: 'evWhere', other: 'evOther' }[m.st]); if (m.ev === 'home' && lang(m) === 'en') return view(m).say; if (m.ev === 'need' && L() === 'en') return ask(m); if (carded(m)) return words(set(m), lang(m));
+    if (m.ev === 'sos' || m.ev === 'end') return m.text; if (m.ev === 'pain' && m.st === 'safe') return t('evBad') + ' For an emergency, call 998.'; if (m.ev === 'pain' && m.st !== 'card') return t({ safe: 'evBad', where: 'evWhere', other: 'evOther' }[m.st]); if (m.ev === 'home' && lang(m) === 'en') return view(m).say; if (m.ev === 'need' && L() === 'en') return ask(m); if (carded(m)) return words(set(m), lang(m));
     const v = view(m); return v.say || [v.sub && v.sub + '.', v.big, v.note].filter(Boolean).join(' ');
   }
   const priv = m => m.ev === 'me' || m.ev === 'day' && m.appt;

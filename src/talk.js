@@ -29,7 +29,7 @@ const Talk = (() => {
   const plain = text => String(text).trim().replace(/[\u2018\u2019]/g, "'").replace(/[.,!?،؟۔।]+/g, ' ').replace(/\s+/g, ' ').trim();
   let on = false, auto = false, timer = 0, run = -1, was = false, saying = '', over = null;
   const keep = () => State.get().settings.keepTalking !== false;
-  const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && !$('#ecard').classList.contains('show') && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
+  const here = () => UI.tab === 'ask' && !document.hidden && !UI.sheetOpen && !(window.Lock && Lock.on) && !FS.isOpen() && !Board.isOpen() && !Tour.isOpen() && (!$('#ecard').classList.contains('show') || !!State.get().chat.slice(-1)[0]?.safety) && !(typeof CMap !== 'undefined' && CMap.isOpen()) && !Park.isOpen();
   let gap = false;   // she has just finished: the second before the microphone opens
   function end() { on = auto = gap = false; if (!app) Wait.call = false; clearTimeout(timer); deaf(); }
   /** listen again, one second after she has finished (sooner after a tap or "stop") */
@@ -50,7 +50,7 @@ const Talk = (() => {
   const waits = text => WAITS.test(plain(text)), hush = text => HUSH.test(plain(text)) || waits(text);
   function answer(text) {
     const said = String(text).trim().toLowerCase().replace(/[.!]$/, ''), last = State.get().chat.slice().reverse().find(m => m.role === 'bot');
-    return !!(Himma.pending && HimmaActions.reply(text)) || !!Chat.waiting() || Msg.live() || !!last?.choices?.some(c => c.toLowerCase() === said);
+    return OpenQuestion.control(text) || !!(Himma.pending && HimmaActions.reply(text)) || !!Chat.waiting() || Msg.live() || !!last?.choices?.some(c => c.toLowerCase() === said);
   }
   /** something was heard. true = it ended the talk, also when it is the first thing said */
   function heard(text) {

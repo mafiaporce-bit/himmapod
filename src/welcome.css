@@ -29,3 +29,27 @@ body.nomove #obRoot .wls{transition:none}
 @media(prefers-reduced-motion:reduce){#obRoot .wls{transition:none}}
 html[lang=tl] #obRoot.hm-shell .hm-copy h1{font-size:min(1.8rem,8.2vw)}
 :root[data-contrast=high] #obRoot button.wldemo{border:0!important;background:none!important}
+
+/* English first visit. Keep the question in one place and let all copy wrap at larger text sizes. */
+html[lang=en] #obRoot.hm-shell .hm-brand .wm{font-size:1rem}
+html[lang=en] #obRoot.hm-shell .hm-brand .mark,html[lang=en] #obRoot.hm-shell .hm-slogan{display:none}
+html[lang=en] #obRoot.hm-shell .hm-hero{height:clamp(88px,14dvh,140px)}
+html[lang=en] #obRoot.hm-shell .hm-stage{inset-inline-start:50%;transform:translateX(-50%);top:0;height:100%;width:auto;aspect-ratio:1}
+html[lang=en] #obRoot.hm-shell .hm-state{top:0}
+html[lang=en] #obRoot.hm-shell .hm-copy p{font-size:1.05rem;line-height:1.4;margin:0 auto;max-width:22em;color:var(--hm-ink)}
+#obRoot .wlpractice{display:grid;gap:10px;margin-top:clamp(14px,3dvh,30px)}
+#obRoot .wlpractice h2{display:grid;gap:10px;align-content:center;min-height:116px;border-radius:21px;border:1px solid var(--hm-edge);background:var(--surface);color:var(--hm-ink);font-size:1.33rem;line-height:1.28;letter-spacing:0;font-weight:600;text-align:center;text-wrap:balance;overflow-wrap:anywhere;padding:16px 18px;margin:0}
+#obRoot .wlpractice h2:focus-visible{outline:3px solid var(--hm-ice);outline-offset:2px}
+#obRoot .wlpractice small{display:block;font-size:.92rem;color:var(--hm-ice);font-weight:600}
+#obRoot .wlpractice>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#obRoot.hm-shell .wlpractice .btn.primary{font-size:1.1rem;font-weight:650}
+:root[data-theme=dark]:not([data-contrast=high]) #obRoot.hm-shell .wlpractice .btn.primary{--night-fill:#ffdc74;--night-text:#0c1b39;--night-edge:transparent;--night-glow:none;border-color:#ffdc74}
+:root[data-theme=dark]:not([data-contrast=high]) #obRoot .wlpractice small{color:#9fe9d0}
+html[lang=en] #obRoot.hm-shell .hm-welcome-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);margin:10px 0 5px;gap:5px}
+html[lang=en] #obRoot.hm-shell .hm-welcome-actions [data-act=ob-next]{grid-column:1/-1;font-size:1.02rem;font-weight:600}
+html[lang=en] #obRoot.hm-shell .hm-welcome-actions .btn:not([data-act=ob-next]){padding-inline:6px;background:none;line-height:1.25;border:none;box-shadow:none;font-size:.9rem}
+@media(max-height:730px){
+ html[lang=en] #obRoot.hm-shell .hm-line{min-height:35px}
+ html[lang=en] #obRoot.hm-shell .hm-hero{height:80px}
+ #obRoot .wlpractice h2{min-height:100px;padding:12px}
+}

@@ -63,9 +63,16 @@ const Does = (() => {
     const raw = String(text || ''), s = tidy(norm(raw)); if (!s || raw.length > 200) return null;
     for (const d of LIST) { if (!d.hear || !d.any && L() !== 'en') continue; const a = d.hear(s, raw); if (a) return { d, a }; }
     if (L() !== 'en') return null; const last = State.get().chat.slice(-1)[0];
-    if (last?.role === 'bot' && last.doAsk) { const w = when(/^\d{1,2}$/.test(s) ? 'at ' + s : s), d = get(last.doAsk.id); if (d && w.time && !w.rest.replace(SMALL, '').trim()) return { d, w: { ...last.doAsk, time: w.time, ...(w.date ? { date: w.date } : {}) } }; }
+    if (last?.role === 'bot' && last.doAsk) {
+      const { id, ...draft } = last.doAsk, d = get(id), w = PeoplePlan.when(s, draft);
+      if (d?.at && w.any && !w.invalid && PeoplePlan.onlyTime(w.rest)) {
+        PeoplePlan.merge(draft, w);
+        return { d, w: draft };
+      }
+    }
     const nm = named(s, raw); if (nm) return nm;
-    const w = when(s), f = find(w.any ? w.rest : s); if (!f) return null; if (w.any || /\b(?:schedule|remind)\b/.test(s)) return f.d.at ? { d: f.d, w } : null;
+    const w = when(s), f = find(w.any ? w.rest : s); if (!f) return null;
+    if (w.any || /\b(?:schedule|remind)\b/.test(s)) return f.d.at ? { d: f.d, w: w.time ? w : PeoplePlan.fields(PeoplePlan.when(s)) } : null;
     return !f.bare || VERBS.test(f.d.name.toLowerCase()) || f.d.bare || !asked(raw) && !/^(?:look|colou?rs?|theme|ai|demo|tour)$/.test(s) ? { d: f.d } : null;   // only the name is enough ("offers"), like a phone assistant. Not when it can be the answer to a question of hers
   }
   const get = id => LIST.find(d => d.id === id) || null;
@@ -87,7 +94,7 @@ const Does = (() => {
   function answer({ d, a, w }, voice) {
     let m, then = null;
     if (w) {
-      if (!w.time) m = bot({ text: '', q: t('doTime'), say: t('doTime'), doAsk: { id: d.id, date: w.date, days: w.days }, choices: ['9:00 AM', '2:00 PM', '5:00 PM', '7:00 PM'] });
+      if (!w.time) m = bot({ doAsk: { id: d.id, ...w }, ...PeoplePlan.question(PeoplePlan.timeQuestion(w), PeoplePlan.times(w), w.hour) });
       else { const b4 = Actions.snap(), c = plan(d, w); m = bot({ text: c.ok ? t('doPlan') : '', cards: [c], say: c.ok ? `OK. ${d.plan || d.name}, ${c.text.split(' · ').slice(1).join(', ')}. ${t('doPlan')}` : c.text }); if (c.ok) { const id = uid(); State.get().undo = { id, ops: Undo.diff(b4) }; m.undoId = id; } }
     } else {
       const r = d.reply ? d.reply(a) : null; m = bot(typeof r === 'string' ? { text: r } : r || { text: t(d.g === 'play' ? 'doStart' : 'doOpen', { name: d.name }) });
