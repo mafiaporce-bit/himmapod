@@ -371,6 +371,17 @@ const Sign = {
   /* ---- words ---- */
   word(x) { return x.my ? x.my.text : /^n\d$/.test(x.id) ? x.id.slice(1) : t('sg_' + x.id); },
   pic(x) { return x.my ? sgDraw(sgUn(x.my.ex[0].hold[0])) : sgDraw(SgCore.tpl(x.id), { wave: x.id === 'hello', go: SgCore.MOVES[x.id]?.[2] }); },
+  speakResult() {
+    const result = this.res;
+    if (this.child() || !result || result.sorry || result.items.some(x => x.unsure || x.ask)) return;
+    // Learned signs can contain private words. Play only matching local clips.
+    // Leave the first-play button in place if playback fails.
+    Speech.speak(this.sentence(), () => {
+      if (this.isOpen() && this.view === 'res' && this.res === result && !result.said) {
+        result.said = true; this.draw();
+      }
+    }, null, true);
+  },
   sentence(list = this.res.items) { let s = ''; for (const x of list) { if (x.unsure || x.ask) { s += (s ? ' ' : '') + '…'; continue; } const w = this.word(x), num = !!x.id && /^n\d$/.test(x.id); if (num && /\d\.$/.test(s)) s = s.slice(0, -1) + ' ' + w + '.'; else s += (s ? ' ' : '') + (/[.!?؟…]$/.test(w) ? w : w + '.'); } return s; },
 
   /* ---- pages ---- */
@@ -443,7 +454,7 @@ Act['sg-retry'] = () => { if (Sign.teach) Sign.go('teach'); else Sign.go('live')
 Act['sg-type'] = () => {
   if (Sign.reply || Sign.view === 'res') { Sign.fromWrite = Sign.view; Sign.go('write'); return; }
   Sign.close(); if (UI.tab !== 'ask') UI.go('ask'); setTimeout(() => Act['hm-type'](), 160); };
-Act['sg-yes'] = () => { if (Sign.child() || !Sign.res || Sign.res.sorry || Sign.res.items.some(x => x.unsure || x.ask)) return; const s = Sign.sentence(); if (!Sign.res.said) { Sign.res.said = true; Sign.draw(); } if (Sign.reply) Speech.speak(s, null, null, true); else Sign.say(s); };
+Act['sg-yes'] = () => Sign.speakResult();
 Act['sg-no'] = () => { Speech.stop(); Sign.res.sorry = true; Sign.draw(); };
 Act['sg-pick'] = (el) => { const R = Sign.res; if (!R) return; const i = +el.dataset.i, x = (R.sorry ? R.items[0].near : R.items[i]?.list || [])[+el.dataset.n]; if (!x) return; R.items[R.sorry ? 0 : i] = { ...(x.my ? { my: x.my } : { id: x.id }), near: [] }; R.sorry = false; Sign.draw(); };
 Act['sg-teach'] = () => { Sign.from = Sign.view; Sign.go('pick'); };

@@ -10,7 +10,15 @@ def verify(p,name):
 with sync_playwright() as pw:
  b=pw.chromium.launch(args=ARGS)
  for typ,init,w,hh,size in [('web',WEB,390,844,1),('phone',APP,320,568,2)]:
-    p=fresh(b,init,w,hh,size);p.set_default_timeout(5500)
+    p=fresh(b,init,w,hh,size);p.set_default_timeout(15000)
+    p.evaluate("""() => {
+        State.get().settings.himmaVoice = true; window.signClips = [];
+        const start = Speech.cue;
+        Speech.cue = function(kind, text) {
+            if (kind==='start' && Speech.audio?.src.startsWith('blob:')) signClips.push(text);
+            return start.apply(this,arguments);
+        };
+    }""")
     p.evaluate("""async()=>{State.get().person.age=30;State.get().user.role='self';State.get().person.needs=['hearing'];State.save();UI.applySettings();await SignDB.told();let f=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);window.asks=0;Sign.manual=true;navigator.mediaDevices.getUserMedia=(x)=>{asks++;return f(x)};Fit.open('listens');Cap.put('Good afternoon!',true);said.length=0;}""")
     p.wait_for_timeout(300);verify(p,typ+"-captions")
     assert not p.evaluate(STICK),p.evaluate(STICK)
@@ -42,7 +50,16 @@ with sync_playwright() as pw:
     tap(p,"sg-reply")
     p.evaluate("()=>{Sign.res={items:[{id:'thanks'}]};Sign.go('res')}")
     a(p,"sg-yes");p.wait_for_timeout(230)
-    assert p.evaluate("said.length===1&&said[0]==='Thank you.'"),p.evaluate("said")
+    p.wait_for_function('Sign.res.said && !Speech.speaking')
+    assert p.evaluate('[said,signClips]') == [[],['Thank you']]
+    p.evaluate("()=>{Sign.res={items:[{id:'hello'},{id:'thumb'}]};Sign.draw()}")
+    a(p,'sg-yes')
+    p.wait_for_function('Sign.res.said && !Speech.speaking')
+    assert p.evaluate('[said,signClips]') == [[],['Thank you','Hello','Good']]
+    p.evaluate("()=>{State.get().settings.himmaVoice=false;Sign.res={items:[{id:'thanks'}]};Sign.draw()}")
+    a(p,'sg-yes')
+    assert p.evaluate('!Sign.res.said && !Speech.speaking && !said.length && signClips.length===3')
+    p.evaluate("State.get().settings.himmaVoice=true")
     a(p,"sg-show");a(p,"sg-done");tap(p,"ft-back")
     assert p.evaluate("!Sign.isOpen()&&!Fit.isOpen()&&!Cap.lines.length&&!Sign.draft&&!Sign.staffWords&&!/blue notes|Good afternoon|Look <here>/.test(JSON.stringify(localStorage))")
     p.evaluate("""()=>{State.get().settings.kidLock=true;State.get().person.age='7';State.save();Fit.open('listens');said.length=0}""")

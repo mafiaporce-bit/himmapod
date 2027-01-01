@@ -233,7 +233,7 @@ const Every = (() => {
   /** a tap on "Say it loud" */
   function say(m) {
     if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen(); if (Speech.speaking) Speech.stop(); const l = lang(m); buzz(15);
-    if (l === 'ar' && !window.HimmaAndroid) { const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; if (vs.length && !vs.some(v => /^ar/i.test(v.lang || ''))) { UI.toast(t('evNoAr'), 5000); return; } } Speech.speak(words(set(m), l), null, m);
+    Speech.speak(words(set(m), l), null, m);
   }
 
   /* ---------- on the screen ---------- */

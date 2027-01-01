@@ -559,12 +559,9 @@ const VoiceHelp = {
     if (!found || !Number.isFinite(found.latitude) || !Number.isFinite(found.longitude)) {
       this.reply('I couldn’t get your location. Shall I try again?', voice, 'location'); return;
     }
-    const words = 'Your approximate location is latitude ' + found.latitude.toFixed(5) + ', longitude ' + found.longitude.toFixed(5) + '. Shall I open Maps?';
-    // Only the generic question remains on the phone. Coordinates are spoken locally.
-    const short = 'I have your approximate location. Shall I open Maps?';
-    this.reply(short, false, 'map', 'maps');
-    // Older phones and web voices may not support device-only speech.
-    const answer = typeof window.HimmaAndroid?.speakLocal === 'function' ? words : short;
+    // This fixed question needs neither the coordinates nor a network request.
+    const answer = t('dgMap');
+    this.reply(answer, false, 'map', 'maps');
     if (voice && !window.Hands?.on) Speech.speak(answer, null, { priv: 1 }, true);
     return { himma: answer, deviceOnly: true };
   },

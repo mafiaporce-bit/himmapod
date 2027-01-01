@@ -728,47 +728,13 @@ const FS = {
     button.setAttribute('aria-label', t('listen')); button.innerHTML = Paper.icon('sound');
     Speech.stop();
   },
-  readStep(button, quiet) {   // quiet: read by itself, so a missing voice is not announced each time
-    const own = { game: Learn, lesson: Lessons }[this.view];   // these pages say what to read
-    if (!(own || this.view === 'child') || !this.isOpen()) return;
-    const show = on => {
-      button.setAttribute('aria-label', t(on ? 'stop' : 'listen'));
-      button.innerHTML = Paper.icon(on ? 'pause' : 'sound');
-    };
-    if (this.reading) { this.stopRead(); show(false); return; }
-    const text = own ? own.speech() : this.el.querySelector('.fscv-card h1')?.textContent;
-    if (!text) return;
-    this.el.querySelector('.fsnotice')?.remove();
-    const finished = () => { if (this.reading === button) { this.reading = null; show(false); } };
-    // Child screens use only device speech. Never pass a step to the assistant or natural voice.
-    Speech.stop();
-    this.reading = button; show(true);
-    const missing = () => {
-      if (this.reading !== button) return;
-      finished(); if (!quiet) this.notice(fsWord('localOnly'), '.fscv-nav');
-    };
-    const promptLang = own ? L() : this.cv?.aid && !this.cv.pause && !this.cv.end && L();
-    const lang = promptLang ? (promptLang === 'tl' ? 'fil' : promptLang) : speechTag(text).split('-')[0];
-    if (window.HimmaAndroid) {
-      if (!Speech.localStep) missing();
-      else Speech.localStep(text, lang, finished, missing);
-      return;
-    }
-    try {
-      if (Mic.active) {
-        if (!Mic.rec?.abort) { missing(); return; }
-        Mic.rec.onresult = null;
-        Mic.rec.abort();
-      }
-      const voice = Speech.own(lang === 'en' ? 'en-US' : lang);   // the same voice every time (OwnVoice), and only one of this device
-      if (voice) {
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = voice.lang; u.voice = voice; u.rate = .9;
-        u.onend = finished; u.onerror = missing;
-        window.speechSynthesis.speak(u); return;
-      }
-    } catch (e) { /* The browser has no usable local voice. */ }
-    missing();
+  readStep(button, quiet) {
+    if (!['child', 'lesson', 'game'].includes(this.view) || !this.isOpen()) return;
+    if (this.reading) { this.stopRead(); return; }
+    // Child steps cannot use recorded or online voices. The Ask opt-in does not cover
+    // these pages. Keep the picture and text in place and explain a manual tap once.
+    if (quiet || !button) return;
+    this.notice(fsWord('localOnly'), '.fscv-nav');
   },
   fmtLeft(sec) { sec = Math.max(0, Math.round(sec)); return sec === 0 ? ft('timeUp') : `${Math.floor(sec / 60)}:${pad(sec % 60)}`; },
   stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } if (this.cv) this.cv.ticking = false; },

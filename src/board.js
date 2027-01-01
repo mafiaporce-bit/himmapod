@@ -1,20 +1,20 @@
 /* Himmapod — Talk board and "My day in pictures".
-   Talk board: big picture buttons that speak for a child or adult who can't speak (English and Arabic).
+   Talk board: picture buttons show English or Arabic phrases and play matching packaged audio.
    My day in pictures: the day as picture cards, with a big "First → Then".
    Everything here works offline and stays on the phone. The drawings are part of the app. No downloads. */
 Object.assign(STR.en, { pShort: 'My day',
-  tBoard: 'Talk board', tBoardS: 'Tap to speak', tPics: 'My day in pictures', tPicsS: 'First, then',
-  bTitle: 'Talk board', bSpeak: 'Speak', bClear: 'Clear', bBack: 'Delete last', bEmpty: 'Tap a picture. I will say it out loud.', bAdd: 'Add my own', bEdit: 'Edit', bMine: 'Mine',
+  tBoard: 'Talk board', tBoardS: 'Tap a picture', tPics: 'My day in pictures', tPicsS: 'First, then',
+  bTitle: 'Talk board', bSpeak: 'Speak', bClear: 'Clear', bBack: 'Delete last', bEmpty: 'Tap a picture to show your words.', bAdd: 'Add my own', bEdit: 'Edit', bMine: 'Mine',
   bcat_core: 'Quick', bcat_needs: 'I need', bcat_feel: 'I feel', bcat_hurt: 'It hurts', bcat_food: 'Food', bcat_play: 'I want to', bcat_people: 'People', bcat_talk: 'Words',
-  bWant: 'I want', bNewT: 'My own button', bLabel: 'Word on the button', bSay: 'What Himmapod says (optional)', bSayPh: 'Leave empty to say the word', bEmoji: 'Picture (emoji)', bPhoto: 'Or use a photo', bPhotoSet: 'Photo added', bNeedLabel: 'Type the word first',
+  bWant: 'I want', bNewT: 'My own button', bLabel: 'Word on the button', bSay: 'Message (optional)', bSayPh: 'Leave empty to use the word', bEmoji: 'Picture (emoji)', bPhoto: 'Or use a photo', bPhotoSet: 'Photo added', bNeedLabel: 'Type the word first',
   bSet: 'Board settings', bLang: 'Board language', bVoice: 'Arabic words for', bBoy: 'A boy', bGirl: 'A girl', bBig: 'Bigger buttons', bBigSub: 'Two buttons in a row',
   pTitle: 'My day in pictures', pFirst: 'First', pThen: 'Then', pDone: 'Done', pAll: 'All done! Great job!', pNone: 'No pictures yet. Tap "Add a picture" to build the day.', pAdd: 'Add a picture', pToday: 'Today', pEvery: 'Every day', pEverySub: 'Shows every day, like a routine', pTime: 'Time (optional)', pPick: 'Choose a picture', pOwn: 'Or type your own', pLater: 'Later today', pSayFirst: 'First {a}. Then {b}.', pSayOnly: 'Now: {a}.', pManage: 'Edit pictures', pNothingThen: 'Then you are finished',
 });
 Object.assign(STR.ar, { pShort: 'يومي',
-  tBoard: 'لوحة التحدث', tBoardS: 'اضغط لتتكلم', tPics: 'يومي بالصور', tPicsS: 'أولاً، ثم',
-  bTitle: 'لوحة التحدث', bSpeak: 'انطق', bClear: 'مسح', bBack: 'حذف الأخير', bEmpty: 'اضغط على صورة وسأنطقها بصوت عالٍ.', bAdd: 'أضف زراً خاصاً', bEdit: 'تعديل', bMine: 'خاصتي',
+  tBoard: 'لوحة التحدث', tBoardS: 'اضغط على صورة', tPics: 'يومي بالصور', tPicsS: 'أولاً، ثم',
+  bTitle: 'لوحة التحدث', bSpeak: 'انطق', bClear: 'مسح', bBack: 'حذف الأخير', bEmpty: 'اضغط على صورة لعرض كلماتك.', bAdd: 'أضف زراً خاصاً', bEdit: 'تعديل', bMine: 'خاصتي',
   bcat_core: 'سريع', bcat_needs: 'أحتاج', bcat_feel: 'أشعر', bcat_hurt: 'يؤلمني', bcat_food: 'طعام', bcat_play: 'أريد أن', bcat_people: 'أشخاص', bcat_talk: 'كلمات',
-  bWant: 'أريد', bNewT: 'زر خاص بي', bLabel: 'الكلمة على الزر', bSay: 'ما ينطقه Himmapod (اختياري)', bSayPh: 'اتركه فارغاً لنطق الكلمة', bEmoji: 'الصورة (رمز تعبيري)', bPhoto: 'أو استخدم صورة', bPhotoSet: 'تمت إضافة الصورة', bNeedLabel: 'اكتب الكلمة أولاً',
+  bWant: 'أريد', bNewT: 'زر خاص بي', bLabel: 'الكلمة على الزر', bSay: 'الرسالة (اختياري)', bSayPh: 'اتركه فارغاً لاستخدام الكلمة', bEmoji: 'الصورة (رمز تعبيري)', bPhoto: 'أو استخدم صورة', bPhotoSet: 'تمت إضافة الصورة', bNeedLabel: 'اكتب الكلمة أولاً',
   bSet: 'إعدادات اللوحة', bLang: 'لغة اللوحة', bVoice: 'الكلمات العربية لـ', bBoy: 'ولد', bGirl: 'بنت', bBig: 'أزرار أكبر', bBigSub: 'زران في كل صف',
   pTitle: 'يومي بالصور', pFirst: 'أولاً', pThen: 'ثم', pDone: 'تم', pAll: 'انتهيت من كل شيء! أحسنت!', pNone: 'لا توجد صور بعد. اضغط "أضف صورة" لبناء اليوم.', pAdd: 'أضف صورة', pToday: 'اليوم', pEvery: 'كل يوم', pEverySub: 'تظهر كل يوم مثل الروتين', pTime: 'الوقت (اختياري)', pPick: 'اختر صورة', pOwn: 'أو اكتب نشاطك', pLater: 'لاحقاً اليوم', pSayFirst: 'أولاً {a}. ثم {b}.', pSayOnly: 'الآن: {a}.', pManage: 'تعديل الصور', pNothingThen: 'ثم تنتهي',
 });
@@ -79,6 +79,12 @@ const BOARD = {
     { e: '❓', en: ["Don't know", 'I do not know'], ar: ['لا أعرف', 'لا أعرف'] }, { e: '👍', en: ['Okay', 'Okay'], ar: ['حسناً', 'حسناً'] },
   ],
 };
+// Match the fixed English recording keys to the same phrases shown on the board.
+// Only the built-in buttons belong here. Family-created messages stay out of the catalogue.
+for (const items of Object.values(BOARD)) for (const item of items) {
+  const key = 'tb' + item.en[0].replace(/'/g, '').replace(/ (\w)/g, (_, letter) => letter.toUpperCase());
+  STR.en[key] = (item.w ? 'I want ' : '') + item.en[1];
+}
 const BOARD_CATS = ['needs', 'feel', 'hurt', 'food', 'play', 'people', 'talk'];
 
 
@@ -96,8 +102,8 @@ const KIND_EMOJI = { medicine: '💊', therapy: '🗣️', appointment: '🏥', 
 /* The board can be English or Arabic independently of the family language.
    Settings use the adult's language even when the child uses the other one. */
 const BOARD_COPY = {
-  en: { all:'All', more:'More words', prev:'Previous', again:'Again', tap:'Tap a picture to speak.', emoji:'Use the original emoji', undo:'Undo' },
-  ar: { all:'الكل', more:'كلمات أكثر', prev:'السابق', again:'مرة أخرى', tap:'اضغط على صورة لتتكلم.', emoji:'استخدام الرموز التعبيرية الأصلية', undo:'تراجع' },
+  en: { all:'All', more:'More words', prev:'Previous', again:'Again', tap:STR.en.bEmpty, emoji:'Use the original emoji', undo:'Undo' },
+  ar: { all:'الكل', more:'كلمات أكثر', prev:'السابق', again:'مرة أخرى', tap:STR.ar.bEmpty, emoji:'استخدام الرموز التعبيرية الأصلية', undo:'تراجع' },
   ur: { all:'سب', more:'مزید الفاظ', prev:'پچھلا', again:'دوبارہ', tap:'بولنے کے لیے تصویر پر دبائیں۔', emoji:'پہلے والے ایموجی استعمال کریں', undo:'واپس لیں' },
   hi: { all:'सभी', more:'और शब्द', prev:'पिछला', again:'फिर से', tap:'बोलने के लिए चित्र पर टैप करें।', emoji:'पहले वाले इमोजी इस्तेमाल करें', undo:'पहले जैसा करें' },
   tl: { all:'Lahat', more:'Iba pang salita', prev:'Nakaraan', again:'Ulit', tap:'Pindutin ang larawan para magsalita.', emoji:'Gamitin ang orihinal na emoji', undo:'Ibalik' },
@@ -118,18 +124,15 @@ const Board = {
     if (it.w) return `${ar ? 'أريد' : 'I want'} ${ar ? it.ar[1] : it.en[1]}`;
     return ar ? ((this.cfg().girl && it.f) || it.ar[1]) : it.en[1];
   },
-  /** fast speech for the board, reminders and "I'm lost": a voice that is on this device, no loading. open: a fixed sentence without anything private, any voice may say it */
-  say(text, open) {
-    text = String(text || '').trim(); if (!text) return; const ss = window.speechSynthesis;
-    if (window.HimmaAndroid || !ss) { Speech.speak(text, null, null, !open); return; }
-    const n = this.said = (this.said || 0) + 1, run = Speech.run, tag = speechTag(text);
-    const go = () => {
-      const v = Speech.own(tag) || (open ? OwnVoice.get(tag) : null);
-      if (!v && !open) { if (Date.now() - (this.told || 0) > 15000) { this.told = Date.now(); voiceNotice('own'); } return; }   // the words stay on the screen
-      const u = new SpeechSynthesisUtterance(text); u.lang = tag === 'ar-AE' ? 'ar-SA' : tag; if (v) u.voice = v; u.rate = .95; ss.speak(u);
-    };
-    try { ss.cancel(); if (open || ss.getVoices().length) go(); else Speech.voices().then(() => { if (n === this.said && run === Speech.run) go(); }); }
-    catch (e) { Speech.speak(text, null, null, !open); }
+  // Shared with reminders and help cards. Never upload the words or play only part of a message.
+  say(text) {
+    text = String(text || '').trim(); if (!text) return false;
+    Speech.stop();
+    if (!Recorded.on || !Recorded.find(text)) {
+      if (Date.now() - (this.told || 0) > 15000) { this.told = Date.now(); voiceNotice('playback'); }
+      return false;
+    }
+    return Speech.speak(text);
   },
   open(view) {
     if (!this.el) {
@@ -146,10 +149,9 @@ const Board = {
     Speech.stop(); Pro.collapse(); this.render(); this.el.scrollTop = 0;
   },
   close() {
-    if (!this.el) return; this.said = (this.said || 0) + 1;
+    if (!this.el) return;
     this.el.classList.remove('show'); document.body.classList.remove('board-open');
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) { }
-    if (window.HimmaAndroid) Speech.stop();
+    Speech.stop();
     Pro.paintChip(); UI.render();
   },
   // Arrow keys follow the visible rows and their actual column count, including RTL.

@@ -274,11 +274,6 @@ const HearingHelp = {
     if (HearingHelp.on()) { HearingHelp.notify(); return; }
     return play.apply(this, arguments);
   };
-  const yes = Act['sg-yes']; Act['sg-yes'] = function () {
-    if (!HearingHelp.on()) return yes.apply(this, arguments);
-    if (!Sign.res || Sign.res.items.some(x=>x.unsure || x.ask) || AskFit.locked() || AskFit.kid()) return;
-    Sign.res.said = true; Sign.draw(); Speech.speak(Sign.sentence(), null, null, true);
-  };
 }
 
 /* English answers on Ask. Only the latest bot question owns the next reply.
@@ -404,17 +399,17 @@ const Support = {
     const requested = answering || tapped && !AskFit.locked() && (!HearingHelp.on() || !Quiet.on);
     if (UI.tab === 'ask' && !Flow.on && !Flow.busy && !Mic.active && !Fit.isOpen() &&
         (requested || !Quiet.on && !calm() && !HearingHelp.on())) {
-      if (Recorded.ask(text, done, reply)) return;
-      if (Natural.childAllowed() && Natural.publicReply(text, reply))
-        return Natural.childReply(text, done, reply);
+      const line = Natural.spokenCopy(text, reply);
+      if (Recorded.ask(line, done, reply)) return;
+      if (AskSpeaker.child()) {
+        if (!Natural.publicReply(line, reply)) return Natural.textOnly();
+        if (!Natural.childAllowed()) return Natural.textOnly(Natural.guardian() && !AskFit.S().childAskVoice ? t('dgGuardian') : '');
+        return Natural.childReply(line, done, reply);
+      }
     }
     if (answering && (calm() || HearingHelp.on())) {
       if (!AskFit.kid() && !HearingHelp.on()) return nice.apply(this, arguments);
-      // Remaining private or unapproved replies stay on the device.
-      const plain = Natural.plain;
-      Natural.plain = true;
-      try { return speak.call(this, text, done, reply, true); }
-      finally { Natural.plain = plain; }
+      return Natural.textOnly();
     }
     if (calm() && (!tapped || AskFit.kid() || AskFit.locked())) { if (typeof done === 'function') done(); return; }
     return nice.apply(this, arguments);
@@ -424,7 +419,7 @@ const Support = {
     // switching modes. Never speak it once the child menu is active.
     if (!Quiet.on && reply?.deviceOnly && ParentAsk.closing(OpenQuestion.last()))
       return speak.apply(this, arguments);
-    if (calm() && (AskFit.kid() || AskFit.locked())) { if (typeof done === 'function') done(); return; }
+    if (!Board.isOpen() && calm() && (AskFit.kid() || AskFit.locked())) return;
     return speak.apply(this, arguments);
   };
   Cue.play = function () { if (!calm()) return cue.apply(this, arguments); };

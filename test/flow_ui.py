@@ -11,17 +11,31 @@ const F=window.fetch;window.fetch=async(u,o)=>{u=String(u);if(!u.includes('/api/
  const b=JSON.parse(o.body);log.push(['ask',b.message,!!b.stream]);T0=Date.now();const e=new TextEncoder(),p={...plan},r={...reply},S=x=>e.encode(JSON.stringify(x)+'\\n');
  return new Response(new ReadableStream({async start(c){const w=ms=>new Promise(f=>setTimeout(f,ms));if(p.look){await w(p.look);c.enqueue(S({doing:'look'}))}if(p.fail){await w(p.say);c.enqueue(S({ok:false,status:502,error:'The AI is resting.'}));c.close();return}await w(p.say-(p.look||0));if(!p.quiet)c.enqueue(S({say:r.message}));await w(p.all-p.say);c.enqueue(S({ok:true,...r,status:200}));c.close()}}),{headers:{'content-type':'application/x-ndjson'}})};"""
 WEB = AI + """window.recs=[];window.SpeechRecognition=class{constructor(){recs.push(this)}start(){setTimeout(()=>this.onstart&&this.onstart(),5);this.on=true}abort(){this.on=false;const f=this.onend;setTimeout(()=>f&&f(),5)}stop(){}};
-window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};let cur=null;Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){if(cur){clearTimeout(cur);cur=null}},speak(u){log.push(['say',u.text,T()]);setTimeout(()=>u.onstart&&u.onstart(),10);cur=setTimeout(()=>{cur=null;log.push(['end',u.text,T()]);u.onend&&u.onend()},window.LONG||500)}}});
+Object.defineProperty(window,'speechSynthesis',{value:{speak(){throw Error('Device speech')}}});
 window.R=()=>recs[recs.length-1];window.word=(t)=>R().onresult({results:[Object.assign([{transcript:t,confidence:.9}],{isFinal:true})]});"""
-APP = AI + """window.calls=[];const rec=n=>(...a)=>{calls.push([n,...a])};let tm=0;window.HimmaAndroid=Object.assign(Object.fromEntries(['listen','listenMore','stopListening','beep','endConversation','pauseWake','bargeStart','bargeStop','earsStart','earsStop','vibrate'].map(n=>[n,rec(n)])),{stopSpeaking(){clearTimeout(tm)},speak(t,l,id){log.push(['say',t,T()]);clearTimeout(tm);setTimeout(()=>HimmaNative.onSpeakStart(id),20);tm=setTimeout(()=>{log.push(['end',t,T()]);HimmaNative.onSpeakDone(id)},window.LONG||500)},wakeStatus:()=>'{}',isLocked:()=>false,version:()=>'t',crashReport:()=>'null',crashSeen:()=>0,canOverlay:()=>true,batteryOk:()=>true,micAllowed:()=>true});"""
+APP = AI + """window.calls=[];const rec=n=>(...a)=>{calls.push([n,...a])};let tm=0;window.HimmaAndroid=Object.assign(Object.fromEntries(['listen','listenMore','stopListening','beep','endConversation','pauseWake','bargeStart','bargeStop','earsStart','earsStop','vibrate'].map(n=>[n,rec(n)])),{stopSpeaking(){clearTimeout(tm)},speak(){throw Error('Device speech')},wakeStatus:()=>'{}',isLocked:()=>false,version:()=>'t',crashReport:()=>'null',crashSeen:()=>0,canOverlay:()=>true,batteryOk:()=>true,micAllowed:()=>true});"""
 APP += "{const l=HimmaAndroid.listen;HimmaAndroid.listen=function(){l.apply(this,arguments);setTimeout(()=>HimmaNative.onListening&&HimmaNative.onListening(),5)}}"   # the phone says when its microphone is really open
 def fresh(b, init, phone=False):
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=phone, has_touch=phone); c.add_init_script(init); p = c.new_page(); p.on("pageerror", lambda e: errors.append(str(e)[:200]))
-    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300); p.evaluate("s=>{Demo.load();State.get().person.age='28';Object.assign(State.get().settings,{lang:'en',theme:s,nowCard:false,brief:false,aiConsent:true,liveVoice:false,handDone:true});State.get().chat=[];State.saveNow()}", SCHEME); p.reload(); p.wait_for_timeout(700); p.evaluate("UI.go('ask');log.length=0"); return p
+    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300); p.evaluate("s=>{Demo.load();State.get().person.age='28';Object.assign(State.get().settings,{lang:'en',theme:s,nowCard:false,brief:false,aiConsent:true,liveVoice:true,liveVoiceV:2,handDone:true});State.get().chat=[];State.saveNow()}", SCHEME); p.reload(); p.wait_for_timeout(700); p.evaluate("""() => {
+      UI.go('ask');log.length=0;
+      // Fixed clips and the mocked Deepgram answer both pass through the
+      // same player. Control duration so interruptions are reproducible.
+      Know.load=async()=>{}; Natural.ready=async()=>true;
+      Natural.get=async(text,lang)=>{if(lang!=='en')throw Error('Wrong language');return new Blob([text])};
+      Natural.sound=function(blob,text){
+        return new Promise(resolve=>{
+          log.push(['say',text,Date.now()-window.T0]); this.heard=true; Speech.cue('start',text);
+          const finish=()=>{clearTimeout(timer);this.cut=null;Speech.cue('end');resolve()};
+          const timer=setTimeout(()=>{log.push(['end',text,Date.now()-window.T0]);finish()},window.LONG||500);
+          this.cut=finish;
+        });
+      };
+    }"""); return p
 says = lambda p: [x[1] for x in p.evaluate("log") if x[0] == "say"]
 try:
   with sync_playwright() as pw:
-    b = pw.chromium.launch()
+    b = pw.chromium.launch(args=['--disable-webgl'])
     for name, init in (("website", WEB), ("Android", APP)):
         app = name == "Android"; print(name); p = fresh(b, init, app); heard = (lambda t: p.evaluate("t=>HimmaNative.onHeard(t)", t)) if app else (lambda t: p.evaluate("t=>word(t)", t))
         def ask(t, wait=0):

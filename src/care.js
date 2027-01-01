@@ -1,6 +1,6 @@
 /* Himmapod: "The medicine has 10 left" and "My son is having a meltdown".
-   1. Stock: how long the medicine still lasts. Everything stays on this phone: these sentences are answered here, before the AI can see them, and are read
-      aloud only with the phone's own voice. It is counted from what the person said, so every text says "about" and "please check the box".
+   1. Stock: how long the medicine still lasts. Everything stays on this phone: these sentences are answered here, before the AI can see them, and can only play
+      a matching packaged recording. It is counted from what the person said, so every text says "about" and "please check the box".
       She never says or suggests a dose: a number of tablets is counted with the reminder times and the person must say yes to it once. She never tells anyone to take less.
       State.medStock = [{ id, rid, name, days, from, end, again }] (missing in old data = nothing known). rid = the medicine reminder ('' = "the medicine"), end = from + days, again = "remind me tomorrow".
       Reminders: 5 and 3 days before and on the last day, at 10:00: a card on Today, the reminder card (Pro) and the phone's own notification (Phone.plan), always without the name.
@@ -266,25 +266,25 @@ const Calm = (() => {
 
   /* ---------- the two full screens ---------- */
   let el = null, view = '', timers = [], opener = null; const isOpen = () => !!view, still = () => document.body.classList.contains('nomove') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const off = () => { timers.forEach(clearTimeout); timers = []; try { if (!window.HimmaAndroid) speechSynthesis.cancel(); } catch (e) { } };
+  const off = () => { timers.forEach(clearTimeout); timers = []; Speech.stop(); };
   function hush() { Talk.end(); if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) { try { if (Mic.rec) { Mic.rec.onresult = null; Mic.rec.abort(); } } catch (e) { } Mic.active = false; } Speech.stop(); }
   function open(v, body) {
     if (view) close(); hush(); opener = document.activeElement; if (!el) { el = document.createElement('div'); el.id = 'calmv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
     if (Pro.cur) Pro.collapse(); view = v; el.className = 'show ' + v; el.setAttribute('aria-label', t(v === 'q' ? 'cmQuiet' : 'cmBreathe')); el.innerHTML = body; $('#app').inert = true; HimmaFace.stop(); Overlays.push('calm'); setTimeout(() => $('button', el)?.focus({ preventScroll: true }), 40);
   }
   function close(fromPop) {
-    if (!view) return; off(); if (window.HimmaAndroid) Speech.stop(); view = ''; el.className = ''; el.innerHTML = ''; $('#app').inert = !!window.Lock?.on; if (!fromPop) Overlays.drop('calm', 1); if (UI.tab === 'ask') UI.renderAsk(); const o = opener; opener = null; setTimeout(() => { const b = o && document.contains(o) && o.offsetParent ? o : o?.dataset?.act ? $$(`[data-act="${o.dataset.act}"]`).find(x => x.offsetParent) : null; b?.focus({ preventScroll: true }); Pro.tick(); }, 80);
+    if (!view) return; off(); view = ''; el.className = ''; el.innerHTML = ''; $('#app').inert = !!window.Lock?.on; if (!fromPop) Overlays.drop('calm', 1); if (UI.tab === 'ask') UI.renderAsk(); const o = opener; opener = null; setTimeout(() => { const b = o && document.contains(o) && o.offsetParent ? o : o?.dataset?.act ? $$(`[data-act="${o.dataset.act}"]`).find(x => x.offsetParent) : null; b?.focus({ preventScroll: true }); Pro.tick(); }, 80);
   }
-  /** one soft word. In a browser: her counting, quietly. In the Android app only "Breathe in" and "Breathe out". */
-  function soft(text, count) {
-    if (Quiet.on || document.hidden) return; if (window.HimmaAndroid) { if (!count) Speech.speak(text); return; }
-    try { const u = new SpeechSynthesisUtterance(text), v = OwnVoice.get('en-US'); u.lang = 'en-US'; if (v) u.voice = v; u.rate = .85; u.volume = .6; speechSynthesis.speak(u); } catch (e) { }
+  // Keep the visual count running even when no breathing cue can play.
+  function soft(text) {
+    if (Quiet.on || document.hidden || !Recorded.on || !Recorded.find(text)) return;
+    Speech.speak(text);
   }
   /** in 4 seconds, out 6 seconds, never holding the breath */
   function breathe() {
     open('b', `<div class="cbin"><p class="cbw" aria-live="off"></p><div class="cbc" aria-hidden="true"><i></i><b></b></div><p class="cbo">${h(t('cmOwn'))}</p><div class="cbb"><button type="button" class="btn primary" data-act="cm-better">${h(t('cmBetter'))}</button><button type="button" class="btn" data-act="cm-close">${h(t('cmBack'))}</button></div></div>`);
-    if (still()) el.classList.add('still'); const w = $('.cbw', el), n = $('.cbc b', el), i = $('.cbc i', el), NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
-    const go = into => { if (view !== 'b') return; const s = into ? 4 : 6; w.textContent = t(into ? 'cmIn' : 'cmOut'); if (!still()) { i.style.transitionDuration = s + 's'; i.style.transform = `scale(${into ? 1 : .5})`; } for (let k = 1; k <= s; k++) timers.push(setTimeout(() => { if (view !== 'b') return; n.textContent = k; if (k === 1) soft(t(into ? 'cmIn' : 'cmOut')); else soft(NUM[k], true); }, (k - 1) * 1000)); timers.push(setTimeout(() => { timers = []; go(!into); }, s * 1000)); };
+    if (still()) el.classList.add('still'); const w = $('.cbw', el), n = $('.cbc b', el), i = $('.cbc i', el);
+    const go = into => { if (view !== 'b') return; const s = into ? 4 : 6; w.textContent = t(into ? 'cmIn' : 'cmOut'); if (!still()) { i.style.transitionDuration = s + 's'; i.style.transform = `scale(${into ? 1 : .5})`; } for (let k = 1; k <= s; k++) timers.push(setTimeout(() => { if (view !== 'b') return; n.textContent = k; if (k === 1) soft(w.textContent); }, (k - 1) * 1000)); timers.push(setTimeout(() => { timers = []; go(!into); }, s * 1000)); };
     w.textContent = t('cmIn'); timers.push(setTimeout(() => go(true), 700));
   }
   /** dark, nothing moves, no sound */
@@ -343,7 +343,7 @@ if (window.Lock) { const _l = Lock.set; Lock.set = function (on) { if (on) Calm.
 /* the chat */
 { const _h = Chat.html; Chat.html = function (m, i) {
     if (!m?.care || m.role === 'me') return _h.apply(this, arguments); if (m.care === 'calm') return Calm.html(m, i);
-    let x = _h.apply(this, arguments).replace(/<button[^>]*data-act="msg-phone"[\s\S]*?<\/button>/, ''); const c = Stock.card(m, i); if (c) x = x.replace(/(<span id="reply-\d+">[\s\S]*?<\/span>)/, a => a + c); return x; };
+    let x = _h.apply(this, arguments); const c = Stock.card(m, i); if (c) x = x.replace(/(<span id="reply-\d+">[\s\S]*?<\/span>)/, a => a + c); return x; };
   const _w = Msg.speech; Msg.speech = function (m) { return m?.care ? m.care === 'calm' ? Calm.speech(m) : [m.text, m.q, m.cs?.k === 'which' && m.choices?.length ? m.choices.join(', ') + '.' : ''].filter(Boolean).join(' ') : _w.apply(this, arguments); };
-  // the phone's own voice: at once, without internet, and nothing of it leaves the phone
-  const _n = Speech.nice; Speech.nice = function (text, done, tapped, reply) { if (!reply?.care) return _n.apply(this, arguments); Flow.off(); const s = Msg.speech(reply); if (reply.care === 'med') return Speech.speak(s, done, reply); return Speech.speak(s, done, reply, !window.HimmaAndroid && !!Speech.own('en-US')); }; }
+  // Care replies may contain private details. Use packaged audio only.
+  const _n = Speech.nice; Speech.nice = function (text, done, tapped, reply) { if (!reply?.care) return _n.apply(this, arguments); Flow.off(); return Speech.speak(Msg.speech(reply), done, reply); }; }

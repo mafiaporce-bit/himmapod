@@ -36,107 +36,14 @@ window.HimmaNative = { onPartial() { }, onOffline() { }, onOfflineWords() { }, o
 if (InApp) (() => {
   document.documentElement.classList.add('in-app');
 
-  /* ---------- the phone's voice ---------- */
-  let utterance = null, seq = 0;
-  /** how fast the phone's voice speaks (new apps). 100 = normal */
-  const pace = () => { try { if (typeof Native.speechRate === 'function') Native.speechRate(Math.round(Speech.rate() * 100)); } catch (e) { } };
-  function clearVoice() {
-    if (utterance) clearTimeout(utterance.timer);
-    utterance = null;
-    Speech.cue('end');
-  }
-  // Current APKs signal when a reply is queued. Wait for real playback even on a slow phone.
-  HimmaNative.onSpeakQueued = id => {
-    if (utterance?.id === id) clearTimeout(utterance.timer);
-  };
-  HimmaNative.onSpeakStart = id => {
-    if (!utterance || utterance.id !== id || !utterance.text) return;
-    clearTimeout(utterance.timer);
-    Speech.cue('start', utterance.text);
-    utterance.text = '';
-  };
-  HimmaNative.onSpeakRange = (id, start) => {
-    if (!utterance || utterance.id !== id || !Number.isInteger(start) || start < 0 || start >= utterance.size) return;
-    HimmaNative.onSpeakStart(id);
-    Speech.cue('boundary', '', start);
-  };
-  // Private words (Natural.secret, or secret = the whole text): only a voice that is installed on the phone, in pieces that speakLocal takes.
-  // An old app without speakLocal cannot say which voice it uses: it reads them as before.
-  const speakOwn = function (text, onDone, reply, all) {
-    this.run++; clearVoice(); const run = this.run, parts = Natural.split(text), lang = speechTag(text).split('-')[0]; let i = 0;
-    Said.begin(text, { done: onDone, reply, secret: all || undefined }); pace();
-    this.reply = reply || null; this.speaking = true;
-    const missing = () => {   // no such voice: only what is not private is said, the rest stays on the screen
-      const open = all || L() !== 'en' ? '' : Natural.safe(parts.slice(i).join(' ')); if (open && !Natural.secret(open)) Speech.speak(open, onDone, reply);
-      else if (Hands.on) Hands.stop(); else Speech.stop();   // nothing was heard, so nothing goes on by itself
-      voiceNotice('own');
-    };
-    const next = () => {
-      if (run !== Speech.run) return; const id = 'step' + (++seq), p = parts[i];
-      utterance = { id, onDone, said: text, text: p, size: p.length, onMissing: missing, next: i + 1 < parts.length ? () => { i++; next(); } : null };
-      utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
-      try { Native.speakLocal(p, lang, id); } catch (e) { HimmaNative.noLocalStep(id); }
-    };
-    next(); this.paint(); Hands.paint();
-  };
-  Speech.speak = function (text, onDone, reply, secret) {
-    text = String(text || '').trim(); if (!text) { if (onDone) onDone(); return; }
-    if (typeof Native.speakLocal === 'function' && (secret === true || Natural.secret(text))) { speakOwn.call(this, text, onDone, reply, secret === true); return; }
-    this.run++; clearVoice();
-    Said.begin(text, { done: onDone, reply, secret }); pace();
-    const id = 's' + (++seq);
-    utterance = { id, onDone, said: text, text: text.slice(0, 20000), size: Math.min(text.length, 20000) };
-    this.reply = reply || null; this.speaking = true; this.paint(); Hands.paint();
-    // Old APKs can report only completion. Ignore late starts after Stop or another reply.
-    utterance.timer = setTimeout(() => HimmaNative.onSpeakStart(id), 550);
-    const lang = ({ 'ar-AE': 'ar', 'ur-PK': 'ur', 'hi-IN': 'hi', 'fil-PH': 'tl', 'ml-IN': 'ml' })[speechTag(text)] || 'en';
-    try { Native.speak(text, lang, id); } catch (e) { HimmaNative.onSpeakError(id); }
-  };
-  // Private step text may only reach an installed, non-network voice.
-  // This path never passes its contents to Himma's speech or animation callbacks.
-  Speech.localStep = function (text, lang, done, missing) {
-    if (typeof Native.speakLocal !== 'function' || document.hidden || Lock.on) { missing(); return; }
-    if (Hands.on || Mic.active) Hands.stop();
-    const id = 'step' + (++seq);
-    utterance = { id, onDone: () => { done(); if (!Hands.on) Native.endConversation(); }, onMissing: missing, text: '', size: 0 };
-    this.speaking = true;
-    try { Native.speakLocal(text, lang, id); } catch (e) { HimmaNative.noLocalStep(id); }
-  };
-  HimmaNative.noLocalStep = id => {
-    if (id !== utterance?.id || !utterance.onMissing) return;
-    const missing = utterance.onMissing;
-    clearVoice(); Speech.speaking = false; missing();
-    if (!Hands.on && !Speech.speaking) Native.endConversation();
-  };
+  // Playback uses the same audio element as the web app. Stop also releases
+  // conversation audio focus in the Android host.
   Speech.stop = function () {
     if (this.speaking) Said.mark(); else Said.job = null;
-    this.run++; const was = this.speaking; this.speaking = false; clearVoice();
+    this.run++; const was = this.speaking; this.speaking = false; this.cue('end');
     try { Native.stopSpeaking(); } catch (e) { }
     this.paint(); Hands.paint(); if (was && !Hands.on) Native.endConversation();
   };
-  HimmaNative.onSpeakDone = (id) => {
-    if (!utterance || utterance.id !== id) return;
-    if (utterance.next) { const go = utterance.next; clearVoice(); go(); return; }   // the next piece of a private text
-    const u = utterance; if (u.ending) return; u.ending = true;
-    const end = () => {
-      if (utterance !== u) return; const cb = u.onDone; clearVoice(); Said.end();
-      Speech.speaking = false; Speech.paint(); Hands.paint();
-      if (cb) cb(); else if (!Hands.on) Native.endConversation();
-    };
-    end();   // in a talk the microphone opens one second later (Hands.listen)
-  };
-  HimmaNative.onSpeakError = id => {
-    if (!utterance || utterance.id !== id) return;
-    if (utterance.onMissing) { HimmaNative.noLocalStep(id); return; }
-    // A failed read-back must never resume listening or trigger a pending action.
-    if (Hands.on) Hands.stop(); else Speech.stop();
-    voiceNotice('playback');
-  };
-  let warnedAr = false;
-  HimmaNative.onNoArabicVoice = () => { if (!warnedAr) { warnedAr = true; UI.toast(t('noArabicVoice'), 6000); } };
-  const warnedLang = {}; const LNAME = { ur: 'اردو (Urdu)', hi: 'हिन्दी (Hindi)', tl: 'Tagalog', ml: 'മലയാളം (Malayalam)' };
-  HimmaNative.onNoVoice = (lang) => { if (!warnedLang[lang]) { warnedLang[lang] = true; UI.toast(t('noVoice', { lang: LNAME[lang] || lang }), 7000); } };
-
   /* ---------- the phone's ears ---------- */
   Mic.ok = () => true;
   Mic.listen = function (onText, onEnd) {
@@ -236,7 +143,7 @@ if (InApp) (() => {
       this.thinking = false; this.paint();
       if (!this.on) return;
       if (response && response.again) { Speech.himma(response.say, () => { if (this.on) { this.quietAt = Date.now(); this.listen(true); } }, response.again.role ? response.again : undefined); return; }   // "say it again": the same answer once more, also when her voice is off
-      // A local navigation question stays off the chat record and uses only the phone voice.
+      // A local navigation question stays off the chat record and uses only a packaged clip.
       if (response && response.himma) {
         // a task is running: she says so, and listens again when she has a question or is done (Task.tell)
         this.say(response.himma, () => { if (Task.busy()) { this.thinking = true; this.paint(); } else this.listen(true); }, true, response.deviceOnly ? { deviceOnly: true, priv: 1 } : undefined);
@@ -337,7 +244,7 @@ if (InApp) (() => {
     if (!Speech.voicing || Hands.thinking || Date.now() - Hands.partAt < Hands.FIRST) { Hands.open = false; Hands.partAt = Date.now(); setTimeout(() => Hands.ears(), Hands.LATE + 30); return; }
     Hands.cutIn(true);
   };
-  HimmaNative.onBarge = word => { const said = utterance ? utterance.said : Recorded.now || Natural.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
+  HimmaNative.onBarge = word => { const said = Recorded.now || Natural.now; if (Hands.on && Speech.speaking && said && !new RegExp('\\b' + String(word).replace(/[^a-z]/g, '') + '\\b', 'i').test(said)) Hands.cutIn(); };   // not when she says that word herself
   Act['mic'] = () => { if (Hands.on) Hands.stop(); else Hands.start(); };
   // a tapped answer during the hands-free talk counts as what the person said
   Act['choice'] = (el) => { const text = el.dataset.text; if (!text) return; if (Hands.on) { if (Mic.active) { try { Native.stopListening(); } catch (e) { } micDone(); } if (Speech.speaking || Speech.reply) Speech.stop(); Hands.heard(text, true); } else Chat.ask(text); };

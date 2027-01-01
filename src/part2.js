@@ -8,7 +8,6 @@ APP.version = '5.10.0'; APP.build = 'himma-five-10';
 // The four carer dictionaries load later, so choose the language when the notice appears.
 function voiceNotice(kind) {
   const messages = {
-    own: { en: 'This device has no voice of its own for this. Please read it on the screen.' },
     playback: {
       en: 'I can’t read aloud right now.', ar: 'لا أستطيع القراءة بصوت عالٍ الآن.',
       ur: 'میں ابھی آواز میں نہیں پڑھ سکتی۔', hi: 'मैं अभी बोलकर नहीं पढ़ सकती।',
@@ -460,7 +459,6 @@ const Chat = {
     if (m.go) acts.push(`<button class="btn sm primary" data-act="${h(m.go)}" data-i="${i}">${h(t('openIt'))}</button>`);
     const active = Speech.reply === m;
     if (m.text) acts.push(`<button type="button" class="btn sm${active ? ' is-speaking' : ''}" data-act="msg-speak" data-i="${i}" aria-label="${h(t(active ? 'stop' : 'listen'))}" aria-describedby="reply-${i}">${this.speechLabel(active)}</button>`);
-    if (m.text && Natural.hides(this.words(m))) acts.push(`<button type="button" class="btn sm" data-act="msg-phone" data-i="${i}">${ICON.speak}<span>${h(t('spRead'))}</span></button>`);
     return x + (acts.length ? `<div class="acts">${acts.join('')}</div>` : '') + '</div>';
   },
 };
@@ -468,8 +466,6 @@ const Chat = {
 Act['go-today'] = () => UI.go('today');
 Act['choice'] = (el) => { const text = el.dataset.text; if (text) Chat.ask(text); };
 Act['chat-clear'] = () => { if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); const st = State.get(); st.chat = []; State.save(); UI.renderAsk(); };
-/** the whole answer with the phone's own voice, for what may not leave the phone */
-Act['msg-phone'] = (el) => { const m = State.get().chat[+el.dataset.i]; if (!m || window.Lock?.on) return; if (window.Hands?.on) window.Hands.stop(); if (Mic.active) Mic.listen(); Speech.stop(); Speech.speak(m.local ? Msg.speech(m) : Chat.words(m)); };
 /** A message to send looks like a chat: who it is for, "Not sent yet", the green bubble, and three small buttons in one row. The person always presses send in WhatsApp. */
 Object.assign(STR.en, { dfNot: 'Not sent yet', dfChange: 'Change', dfMore: 'More', msgMore: 'More about this', dfAny: 'Your message', dfTip: 'WhatsApp opens with the message ready. You press send.' });
 const Draft = {

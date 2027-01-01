@@ -57,16 +57,57 @@ def play(b):
     assert not NET, NET; p.close()
 
 
+def watch_reads(p):
+    p.evaluate("""()=>{
+        Speech.stop(); said.length=0; window.clips=[];
+        // Ask permission has no effect on Family games, lessons or routines.
+        Object.assign(State.get().settings,{himmaVoice:true,liveVoice:true,childAskVoice:true});
+        const play=Natural.sound;
+        Natural.sound=function(blob,text){
+            clips.push(text);
+            return play.apply(this,arguments);
+        };
+    }""")
+
+
+def quiet_page(p, manual):
+    p.wait_for_timeout(140)
+    assert not p.evaluate('said.length || clips.length || Speech.speaking || FS.reading')
+    assert p.locator('.fsnotice').count() == int(manual)
+    if manual:
+        assert p.inner_text('.fsnotice') == p.evaluate("fsWord('localOnly')")
+        assert p.get_attribute('.fsread', 'aria-label') == p.evaluate("t('listen')")
+    assert not NET, NET
+
+
 def voice(b):
-    p = page(b); p.evaluate("FS.go('learn');Speech.stop();said.length=0"); p.click('[data-act=ln-start][data-id=feel]'); p.wait_for_timeout(150); assert not p.evaluate('said.length'), ('silent until asked', p.evaluate('said'))
-    p.click('.fsread'); assert p.evaluate('said.at(-1)') == p.inner_text('.lnask h1'); p.wait_for_timeout(80)
-    p.click('.lnpick [data-i="0"]'); p.click('.fsread'); assert p.evaluate('said.at(-1)').startswith('Yes!')
-    p.click('.fsback'); p.click('[data-act=ln-auto]'); assert p.get_attribute('[data-act=ln-auto]', 'aria-checked') == 'true'; p.wait_for_timeout(100); assert db(p)[0]['lnAloud'] is True
-    n = p.evaluate('said.length'); p.click('[data-act=ln-start][data-id=daily]'); p.wait_for_timeout(120); assert p.evaluate('said.length') == n + 1 and p.evaluate('said.at(-1)') == p.inner_text('.lnask h1')
-    p.click('.lnpick button:not([data-i="0"])'); assert 'together' in p.evaluate('said.at(-1)')
-    # no local voice: the picture stays and nothing is sent to a voice on the internet
-    p.evaluate("voices=[{lang:'en-US',localService:false,name:'net'}]"); n = p.evaluate('said.length'); p.wait_for_timeout(100); p.click('.fsread'); p.wait_for_timeout(100); assert p.evaluate('said.length') == n and p.locator('.fsnotice').count() == 1
-    assert not NET, NET; p.close()
+    p = page(b)
+    p.evaluate("FS.go('learn')")
+    watch_reads(p)
+    p.click('[data-act=ln-start][data-id=feel]')
+    quiet_page(p, False)
+    prompt = p.inner_text('.lnask h1')
+    p.click('.fsread')
+    quiet_page(p, True)
+    assert p.inner_text('.lnask h1') == prompt
+    p.click('.lnpick [data-i="0"]')
+    p.click('.fsread')
+    quiet_page(p, True)
+    assert p.inner_text('.lnsay b').startswith('Yes!')
+    p.click('.fsback')
+    p.click('[data-act=ln-auto]')
+    assert p.get_attribute('[data-act=ln-auto]', 'aria-checked') == 'true'
+    p.wait_for_timeout(100)
+    assert db(p)[0]['lnAloud'] is True
+    p.click('[data-act=ln-start][data-id=daily]')
+    quiet_page(p, False)
+    p.click('.lnpick button:not([data-i="0"])')
+    quiet_page(p, False)
+    assert 'together' in p.inner_text('.lnsay b')
+    p.evaluate("voices=[{lang:'en-US',localService:false,name:'net'}]")
+    p.click('.fsread')
+    quiet_page(p, True)
+    p.close()
 
 
 def own(b):
@@ -124,7 +165,11 @@ def lessons(b):
             p.click('[data-act=ls-to]'); p.wait_for_timeout(420); assert p.evaluate(goes[i]), i
             p.evaluate("if(Board.isOpen())Board.close();FS.el.inert=false;if(UI.sheetOpen)UI.closeSheet()"); p.wait_for_timeout(380)
         else: assert not p.locator('[data-act=ls-to]').count()
-    p.evaluate("FS.go('lesson','feel')"); p.click('.fsread'); s = p.evaluate('said.at(-1)'); assert s.startswith('Big feelings.') and 'quiet corner' in s and '..' not in s
+    p.evaluate("FS.go('lesson','feel')")
+    watch_reads(p)
+    p.click('.fsread')
+    quiet_page(p, True)
+    assert 'Big feelings' in p.inner_text('#fsv') and 'quiet corner' in p.inner_text('#fsv')
     p.keyboard.press('Escape'); assert view(p) == 'parents'; p.click('.lnspec'); assert view(p) == 'lnask' and p.locator('.lnsigns li').count() == 3 and p.get_attribute('.lnsos', 'href') == 'tel:998' and p.get_attribute('.lntry a.btn', 'href') == 'https://dubaihealth.ae/welcome-baraem' and 'not a diagnosis' in p.inner_text('#fsv')
     for q in ['.lnsigns li', '.lnsaying', '.lnsos span', '.lntry a.btn']: assert p.evaluate(CONTRAST, q) >= 4.5, q
     p.screenshot(path=str(SHOTS / f'learn-{SCHEME}-ask.png')); p.keyboard.press('Escape'); p.keyboard.press('Escape'); assert view(p) == 'home'; assert not NET, NET; p.close()
@@ -137,7 +182,7 @@ def lessons(b):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    browser = pw.chromium.launch(args=['--disable-webgl'])
     try:
         for part in (play, voice, own, languages, lessons): part(browser)
         assert not ERRORS, ERRORS

@@ -179,38 +179,6 @@ const Said = {
     this.cut = { rest: j.text.slice(from).trim(), whole: from === 0, done: j.done || null, reply: j.reply || null, secret: j.secret, live: j.live || '', at: Date.now() };
   },
 };
-/* ONE voice of this device for each language, the same one every time: another voice would scare people. It is chosen once and remembered
-   on this device only (himma.voice; never synced or shared), and changes only when the person picks another in Settings, or when it is gone
-   from the device. First a voice that is on the device itself (it also works without internet, and only such a voice may read private words),
-   then a woman's voice, then one we know nothing about. A man's voice comes last: silence would be worse for somebody who cannot read.
-   A voice of another language is never used. The Android app does the same in Voice.kt. */
-const OwnVoice = {
-  KEY: 'himma.voice', mem: {}, told: false,
-  WOMAN: /(?:^|[^\p{L}])(?:female|woman|samantha|zira|jenny|aria|ava|allison|susan|victoria|karen|moira|tessa|serena|kate|fiona|veena|hazel|heera|sonia|libby|emma|michelle|ana|joanna|salli|kendra|kimberly|ivy|catherine|natasha|neerja|rosa|hoda|salma|fatima|zariyah|laila|kalpana|swara|lekha|uzma|gul|blessica|sobhana)(?=$|[^\p{L}])|^google us english$/iu,
-  MAN: /(?:^|[^\p{L}])(?:male|man|david|mark|guy|davis|tony|jason|daniel|alex|fred|george|ryan|james|ravi|prabhat|rishi|oliver|thomas|arthur|aaron|gordon|william|liam|brian|andrew|eric|roger|steffan|christopher|naayf|hamed|shakir|majed|maged|hemant|madhur|asad|salman|angelo|midhun)(?=$|[^\p{L}])/iu,
-  lang(tag) { const l = String(tag).split(/[-_]/)[0].toLowerCase(); return l === 'tl' ? 'fil' : l; },
-  all() { try { return window.speechSynthesis ? Array.from(speechSynthesis.getVoices()) : []; } catch (e) { return []; } },
-  read() { let j = null; try { j = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { } return j && typeof j === 'object' && !Array.isArray(j) ? j : this.mem; },
-  keep(l, name) { const j = { ...this.read(), [l]: name }; this.mem = j; try { localStorage.setItem(this.KEY, JSON.stringify(j)); } catch (e) { } },
-  /** the voices of one language, the best first. Always in the same order. */
-  list(tag) {
-    const l = this.lang(tag), rank = v => { const n = v.name || ''; return (this.WOMAN.test(n) ? 0 : this.MAN.test(n) ? 100 : 5) + (v.localService === true ? 0 : 10); }, exact = v => String(v.lang).replace('_', '-').toLowerCase() === String(tag).toLowerCase() ? 0 : 1, fine = v => /natural|enhanced|premium/i.test(v.name || '') ? 0 : 1;
-    return this.all().filter(v => v.lang && this.lang(v.lang) === l).sort((a, b) => rank(a) - rank(b) || exact(a) - exact(b) || fine(a) - fine(b) || (b.default === true) - (a.default === true) || (String(a.name) < String(b.name) ? -1 : 1));
-  },
-  /** the one voice for this language, or null */
-  get(tag) {
-    const l = this.lang(tag), list = this.list(tag); if (!list.length) return null; const mine = this.read()[l], v = list.find(x => x.name === mine); if (v && (v.localService === true || !list.some(x => x.localService === true))) return v;
-    this.keep(l, list[0].name); return list[0];
-  },
-  /** for Settings: up to 4 voices to hear, { name, on }. Only those on the device itself, when there are any. An old Android app has no list. */
-  choices(tag) {
-    if (window.HimmaAndroid) { try { return typeof HimmaAndroid.voices === 'function' ? P2.arr(JSON.parse(HimmaAndroid.voices(this.lang(tag)))).filter(v => v && typeof v.name === 'string').slice(0, 4) : []; } catch (e) { return []; } }
-    const now = this.get(tag), all = this.list(tag), own = all.filter(v => v.localService === true), l = own.length ? own : all, four = l.slice(0, 4); if (now && !four.includes(now)) four[3] = now; return four.map(v => ({ name: v.name, on: v === now }));
-  },
-  choose(tag, name) { if (!window.HimmaAndroid) { if (this.list(tag).some(v => v.name === name)) this.keep(this.lang(tag), name); return; } try { if (typeof HimmaAndroid.setVoice === 'function') HimmaAndroid.setVoice(this.lang(tag), name); } catch (e) { } },
-  /** no voice for this language: the words stay on the screen, and she says so once */
-  none() { if (this.told) return; this.told = true; UI.toast(t('ovNone'), 6000); },
-};
 const Speech = {
   /** how fast she speaks: 1 = normal. "Slower please" makes it 0.8 and it stays so (settings.voiceRate) */
   RATES: [.7, .8, 1, 1.2],
@@ -228,72 +196,10 @@ const Speech = {
   },
   SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
   unlock() { try { const a = this.audio || (this.audio = $('#ttsAudio')); if (a && (!a.src || a.src.startsWith('data:'))) { a.src = this.SILENT; a.play().catch(() => { }); } } catch (e) { } },
-  chunk(text) { const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text]; const out = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220 && cur) { out.push(cur.trim()); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur.trim()); return out; },
-  /** secret: true = the whole text is private (emergency card, reminders, letters, talk board). Other texts are private when a part of them is (Natural.secret).
-      A browser may use a voice on the internet and send it the words. A private text is only read by a voice that is on this device. */
-  async speak(text, onDone, reply, secret) {
-    text = String(text || '').trim(); if (!text) return; this.stop(); const run = ++this.run, own = secret === true || Natural.secret(text);
-    Said.begin(text, { done: onDone, reply, secret });
-    this.reply = reply || null; this.speaking = true; this.paint();
-    try {
-      if (window.speechSynthesis && !OwnVoice.all().length && (own || Date.now() - this.born < 1000)) { await this.voices(); if (run !== this.run) return; }
-      if (!own || !window.speechSynthesis || this.own(speechTag(text))) this.phone(text, speechTag(text), run, own);
-      else {   // no voice of its own: only what is not private is said. The rest stays on the screen.
-        const open = secret === true || L() !== 'en' ? '' : Natural.safe(text); if (!open || Natural.secret(open)) this.stop(); else this.phone(open, speechTag(open), run);
-        voiceNotice('own');
-      }
-    } catch (_) { this.phoneError(run); }
-  },
-  /** a voice for this language that is installed on the device */
-  own(tag) { const v = OwnVoice.get(tag); return v && v.localService === true ? v : null; },
-  /** some browsers bring the list of voices a moment later */
-  born: Date.now(),
-  voices() { return new Promise(res => { const at = Date.now(), look = setInterval(() => { if (speechSynthesis.getVoices().length || Date.now() - at > 1000) { clearInterval(look); res(); } }, 50); }); },
-  phoneError(run) {
-    if (run !== this.run || !this.speaking) return;
-    this.stop(); // Don't read the rest of a failed multi-part reply out of context.
-    voiceNotice('playback');
-  },
-  phone(text, lang, run, own) {
-    if (!window.speechSynthesis) { this.phoneError(run); return; }
-    const tag = lang === 'ar' ? 'ar-AE' : lang === 'en' ? 'en-US' : lang; lang = tag.split('-')[0];
-    const v = own ? this.own(tag) : OwnVoice.get(tag); if (!v && OwnVoice.all().length) { this.stop(); OwnVoice.none(); return; }   // never a voice of another language
-    const parts = this.chunk(text); speechSynthesis.cancel();   // in short pieces: some browsers stop in the middle of a long text
-    let active = -1;
-    parts.forEach((x, i) => {
-      if (run !== this.run || !this.speaking) return;
-      const u = new SpeechSynthesisUtterance(x);
-      u.lang = tag; u.rate = (State.get().settings.simple ? 0.9 : 1) * this.rate();
-      if (v) u.voice = v;
-      const valid = () => run === this.run && this.speaking && i >= active;
-      u.onstart = () => {
-        if (!valid()) return;
-        active = i;
-        this.cue('start', x, 0, u.rate);
-      };
-      u.onboundary = e => {
-        if (!valid() || !Number.isInteger(e.charIndex) || e.charIndex < 0 || e.charIndex >= x.length) return;
-        if (active !== i || !this.voicing) u.onstart();
-        this.cue('boundary', x, e.charIndex, u.rate);
-      };
-      u.onpause = () => { if (valid() && active === i) this.cue('end'); };
-      u.onresume = e => { if (valid() && active === i) this.cue('start', x, e.charIndex || 0, u.rate); };
-      const finish = failed => {
-        if (!valid()) return;
-        active = i + 1;
-        this.cue('end');
-        if (failed || i === parts.length - 1) { Said.end(); this.speaking = false; this.paint(); }
-      };
-      u.onerror = e => {
-        if (!valid()) return;
-        if (e?.error === 'canceled' || e?.error === 'interrupted') finish(true);
-        else this.phoneError(run);
-      };
-      u.onend = () => finish(false);
-      speechSynthesis.speak(u);
-    });
-  },
-  stop() { if (this.speaking) Said.mark(); else Said.job = null; this.run++; this.speaking = false; this.cue('end'); try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
+  // The only audio implementations are the packaged Thalia clips and Natural.
+  // A local-only request that has no matching clip must stay on screen.
+  speak() { return Natural.textOnly(); },
+  stop() { if (this.speaking) Said.mark(); else Said.job = null; this.run++; this.speaking = false; this.cue('end'); if (this.audio) { try { this.audio.pause(); } catch (e) { } } this.paint(); },
   toggle(text, secret) { if (this.speaking) this.stop(); else this.speak(text, null, null, secret); },
   paint() {
     // One reply owns the Stop button, including the brief wait for a voice.
@@ -552,7 +458,6 @@ const UI = {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#ecard').classList.contains('show')) Act['close-ecard'](); else if (this.sheetOpen) this.closeSheet(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.render(); Notify.schedule(); } });
     setInterval(() => { if (document.visibilityState === 'visible' && this.tab === 'today' && !this.sheetOpen) this.renderToday(); }, 60000);
-    if ('speechSynthesis' in window) speechSynthesis.getVoices();
   },
   applySettings() {
     const S = State.get().settings; const root = document.documentElement;
@@ -867,7 +772,7 @@ const Act = {
   'tog-contrast': () => { const S = State.get().settings; S.contrast = !S.contrast; State.save(); UI.applySettings(); UI.render(); },
   'tog-simple': () => { const S = State.get().settings; S.simple = !S.simple; State.save(); UI.applySettings(); UI.render(); },
   'tog-notify': async () => { const S = State.get().settings; if (!S.notify) { const ok = await Notify.enable(); S.notify = ok; if (!ok) UI.toast('Notifications were not allowed'); } else S.notify = false; State.save(); Notify.schedule(); UI.render(); },
-  'test-voice': () => Speech.niceToggle(t('voiceTest')),
+  'test-voice': () => Recorded.preview(),
   'data': () => { const st = State.get(); UI.sheet(t('data'), `<p class="privacy">${h(t('privacy'))}</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><button class="btn" data-act="export">${t('exportData')}</button><button class="btn" data-act="import">${t('importData')}</button><button class="btn danger" data-act="delete-all">${t('deleteAll')}</button></div><p class="small" style="margin-top:12px">${st.reminders.length} · ${st.docs.length} · ${st.places.length}</p>`, []); },
   'export': () => { const copy = JSON.parse(JSON.stringify(State.get())); delete copy.sync; if (copy.settings) { delete copy.settings.agentCode; delete copy.settings.agentUrl; delete copy.settings.podCode; } delete copy.mapDevice; delete copy.offerMine;   // codes stay on the phone: a backup file can be shared by mistake
     const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); const url = URL.createObjectURL(blob); a.href = url; a.download = `himma-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); },

@@ -29,12 +29,12 @@ const Flow = (() => {
     },
     /** speaks one part and notices how it ended: read to the end, or stopped by the person */
     play(text) {
-      const my = this.id, run0 = Speech.run, at = Date.now(); let run = -1; this.busy = true; clearInterval(this.look); Natural.used = ''; nice.call(Speech, text, null, false, null); const lead = text === this.lead;
+      const my = this.id, run0 = Speech.run, at = Date.now(); let run = -1; this.busy = true; clearInterval(this.look); Natural.used = ''; nice.call(Speech, text, null, false, null); if (my !== this.id) return; const lead = text === this.lead;
       this.look = setInterval(() => {
         if (my !== this.id) { clearInterval(this.look); return; }
         if (lead && Natural.used) this.voice = Natural.used;   // the rest of this answer keeps the voice of its first sentence
         if (run < 0) { if (Speech.speaking) run = Speech.run; else if (Speech.run > run0 + 1 || Date.now() - at > 7000) this.over(false); return; }
-        if (Speech.run !== run) { if (Speech.speaking && Speech.run === run + 1 && !this.cut) { run = Speech.run; return; } this.over(false); }   // the phone's voice took over the same words
+        if (Speech.run !== run) this.over(false);
         else if (!Speech.speaking) this.over(true);
       }, 50);
     },
@@ -60,7 +60,7 @@ Speech.again = function () {
   const c = Said.cut, k = Said.kept; Said.cut = Said.kept = null; if (c && Date.now() - c.at > 8000 || !c && !k) return false;
   if (k) { const text = [c && c.rest, ...k.lost, k.left].filter(Boolean).join(' '); if (!text) return false; Natural.keep = Flow.voice; try { Speech.nice(text, k.done, false, k.reply); } finally { Natural.keep = ''; } return true; }   // her first sentence was cut: the rest of it, then the rest of the answer
   if (!c.rest) return false;
-  if (c.live) Natural.say(c.rest, c.live, c.done, c.reply, ''); else { Natural.plain = !c.tape; try { Speech.speak(c.rest, c.done, c.reply, c.secret); } finally { Natural.plain = false; } }   // the same voice goes on
+  if (c.live) Natural.say(c.rest, c.live, c.done, c.reply); else Speech.speak(c.rest, c.done, c.reply, c.secret);
   return true;
 };
 Speech.again.can = () => !!(Said.kept || Said.cut && Said.cut.rest && Date.now() - Said.cut.at < 8000);
