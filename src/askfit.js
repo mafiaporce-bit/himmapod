@@ -10,7 +10,7 @@
    or change. Hold "Parent" for 3 seconds to leave. It stops a young child. It is no real lock, and the app says so. Emergency is always there. English only for now. */
 Object.assign(STR.en, {
   mdQ: 'Shall I make the Ask page fit you?', mdQ2: 'Shall I make the Ask page fit {name}?', mdYes: 'Yes, please', mdNo: 'No, keep it as it is', mdAny: 'You can change it back at any time.', mdOk: 'Done. This page fits you now.', mdBack: 'Change back', mdBackOk: 'It is as before.', mdAgain: 'Undo',
-  mdL_personal: 'Put my chosen task first. I can change it later.', mdL_big: 'Big letters, a voice prompt and one large Talk button.', mdL_hear: 'Signing and typing come first. My voice is off.', mdL_calm: 'A calm page with pictures. Nothing moves.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
+  mdL_personal: 'Keep my personal tools under More.', mdL_big: 'Very big letters and one big Talk button.', mdL_hear: 'Typing and sign language come first. My voice is off.', mdL_calm: 'A calm page with pictures. Nothing moves.', mdL_reach: 'One very big Talk button. I wait longer for you.', mdL_both: 'Very big letters. Typing comes first. My voice is off.',
   mdNeed: 'What do you need?', mdWhat: 'What now?', mdSay: 'Just say it.', mdSayS: 'I wait for you. No hurry.', mdType: 'Type here…', mdTypeB: 'Type', mdMore: 'More', mdDay: 'My day', mdTell: 'I want to say something',
   mdRow: 'The Ask page fits the person', mdRowOn: 'On', mdRowOff: 'Off', mdPick: 'First choose what fits. Then press Save.',
   pmT: 'Parent mode', pmOn: 'On. Ask is for the parent', pmOff: 'For parents and carers', pmHi: 'Hi {name}.', pmHi0: 'Hi.', pmHelp: 'How can I help you and {name}?', pmHelp0: 'How can I help your family?', pmDay: '{name}’s day', pmDay0: 'Plan for today', pmLetter: 'Read a letter', pmMore: 'More for parents', pmNowOn: 'Parent mode is on.', pmNowOff: 'Parent mode is off.',
@@ -49,11 +49,21 @@ const AskFit = {
   /* ---------- the page ---------- */
   kid() { const a = parseInt(State.get().person.age, 10); return a > 0 && a < 13; },
   paint() {
-    const B = document.body, root = $('#hmAgent'), k = this.kind(), lock = this.locked(), plain = !!root && B.classList.contains('hm-front') && !root.matches('.hm-task,.hm-prompt,.hm-replying') && !Tour.isOpen(), on = plain && UI.tab === 'ask' ? k : ''; B.classList.toggle('kidlock', lock); ['parent', ...this.ORDER].forEach(x => B.classList.toggle('md-' + x, on === x)); B.classList.toggle('md', !!on);
+    const B = document.body, root = $('#hmAgent'), k = this.kind(), lock = this.locked(), plain = !!root && B.classList.contains('hm-front') && !root.matches('.hm-task,.hm-prompt,.hm-replying') && !Tour.isOpen(), on = plain && UI.tab === 'ask' ? k : ''; B.classList.toggle('kidlock', lock); ['parent', ...this.ORDER].forEach(x => B.classList.toggle('md-' + x, on === x && x !== 'personal')); B.classList.toggle('md', !!on && on !== 'personal');
     if (!root) return;
-    if (on && !lock && !B.classList.contains('hm-writing') && !Pro.cur && !Mission.active() && AskPanel.draw(root)) return;
+    // The star, voice switch and navigation are the landing screen on every visit.
+    // Only an explicit choice in More may open the full task card.
+    if (AskPanel.opened && on && !lock && !B.classList.contains('hm-writing') && !Pro.cur && !Mission.active() && AskPanel.draw(root)) return;
+    AskPanel.opened = false;
     AskPanel.remove(root);
-    if (on === 'personal') { $('#mdGo',root)?.remove(); if(!lock)return; }
+    if (on === 'personal' && !lock) {
+      $('#mdGo',root)?.remove(); $('#mdPill',root)?.remove();
+      const more = $('.hm-choices .gtsee',root);
+      if (more && more.dataset.act !== 'md-more') {
+        more.dataset.act='md-more'; $('span',more).textContent=t('mdMore'); $('.hm-choices',root)._hm=null;
+      }
+      return;
+    }
     let pill = $('#mdPill'); const pk = UI.tab !== 'ask' || !B.classList.contains('hm-front') ? '' : lock ? 'lock' : k === 'parent' ? 'parent' : on ? 'back' : '';
     if (!pk) pill?.remove(); else if (pill?.dataset.k !== pk) { pill?.remove(); root.insertAdjacentHTML('beforeend', `<button type="button" id="mdPill" data-k="${pk}" ${pk === 'lock' ? `aria-label="${h(t('kdHold'))}"` : `data-act="${pk === 'parent' ? 'md-set' : 'md-back'}"`}>${pk === 'lock' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>' : pk === 'back' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.500-5.400M5 4v4h4"/></svg>' : ''}<span>${h(t({ lock: 'kdP', parent: 'pmT', back: 'mdBack' }[pk]))}</span></button>`); if (pk === 'lock') this.hold($('#mdPill')); }
     let em = $('#mdEm'); if (lock && UI.tab === 'ask' && plain) { if (!em) $('.hm-row', root).insertAdjacentHTML('afterend', `<button type="button" id="mdEm" data-act="open-ecard">${ICON.sos}<span>${h(t('sgEm'))}</span></button>`); } else em?.remove();
@@ -62,7 +72,7 @@ const AskFit = {
     const copy = $('.hm-copy', root), st = State.get(), n = this.name(), me = String(st.user.name || '').trim().split(/\s+/)[0], T = { parent: [me ? t('pmHi', { name: me }) : t('pmHi0'), n ? t('pmHelp', { name: n }) : t('pmHelp0')], big: [window.VoiceFirst?.on() && (n || me) && (n || me).length < 13 ? t('vfNeed', { name: n || me }) : t('mdNeed'), ''], hear: [t('mdNeed'), ''], calm: [t('mdWhat'), ''], reach: [t('mdSay'), t('mdSayS')] }[on], tk = T.join('|'); if (copy.firstElementChild?.dataset.md !== tk) { copy.innerHTML = `<h1 data-md="${h(tk)}" dir="auto">${h(T[0])}</h1>${T[1] ? `<p dir="auto">${h(T[1])}</p>` : ''}`; copy._hm = null; }
     const more = $('.hm-choices .gtsee', root); if (more && more.dataset.act !== 'md-more') { more.dataset.act = 'md-more'; $('span', more).textContent = t(on === 'parent' ? 'pmMore' : 'mdMore'); $('.hm-choices', root)._hm = null; }
     if (go?.dataset.k === key) return; go?.remove(); const b = (act, icon, text, cls = '', d = '') => `<button type="button" class="${cls}" data-act="${act}" ${d}>${icon ? Tiles.icon(icon) : ''}<span dir="auto">${h(text)}</span></button>`, pic = (act, e, icon, text) => `<button type="button" class="mdpic" data-act="${act}">${this.kid() ? Paper.art(e, 104) : Tiles.icon(icon)}<b>${h(text)}</b></button>`, f = this.flags(), box = `<button type="button" class="mdbox" data-act="md-type">${h(t('mdType'))}</button>`;
-    const X = { parent: b('md-day1', 'plan', n ? t('pmDay', { name: n }) : t('pmDay0'), 'one') + b('read-letter', 'letters', t('pmLetter')), big: f.includes('hear') ? b('md-type', 'reading', t('mdTypeB'), 'one') + b('ft-start', 'hearing', t('ft_listens'), '', 'data-k="listens"') : b('ft-start', 'sees', t('ft_sees'), '', 'data-k="sees"') + b('ft-start', 'finder', t('ft_find'), '', 'data-k="find"'), hear: box + b('ft-start', 'signs', t('ft_sign'), 'one', 'data-k="sign"') + b('tp-open', 'trip', t('ft_trip')), calm: pic('md-day', '🌅', 'plan', t('mdDay')) + pic('open-board', '🧑‍🏫', 'speech', t('mdTell')), reach: '' }[on];
+    const X = { parent: b('md-day1', 'plan', n ? t('pmDay', { name: n }) : t('pmDay0'), 'one') + b('read-letter', 'letters', t('pmLetter')), big: f.includes('hear') ? b('md-type', 'reading', t('mdTypeB'), 'one') + b('ft-start', 'hearing', t('ft_listens'), '', 'data-k="listens"') : b('ft-start', 'sees', t('ft_sees'), '', 'data-k="sees"') + b('ft-start', 'finder', t('ft_find'), '', 'data-k="find"'), hear: box + b('sg-reply', 'signs', t('ft_sign'), 'one', 'data-k="sign"') + b('tp-open', 'trip', t('ft_trip')), calm: pic('md-day', '🌅', 'plan', t('mdDay')) + pic('open-board', '🧑‍🏫', 'speech', t('mdTell')), reach: '' }[on];
     if (X) $('.hm-row', root).insertAdjacentHTML('beforebegin', `<div id="mdGo" data-k="${h(key)}" class="${on}">${X}</div>`);
   },
   /** 3 seconds on "Parent": finger, mouse or keyboard */
@@ -96,7 +106,7 @@ Act['md-set'] = () => { UI.go('family'); Easy.open('settings'); }; Act['md-paren
 /* she asks after the type was chosen */
 { const _s = Person.save; Person.save = function () { const x = _s.apply(this, arguments); AskFit.offer(); return x; }; const _f = Start.finish; Start.finish = function () { const x = _f.apply(this, arguments); AskFit.offer(); return x; }; }
 /* the page follows every drawing of Ask */
-{ const _f = Fit.front; Fit.front = function () { const x = _f.apply(this, arguments); AskFit.paint(); return x; }; const g = UI.go; UI.go = function (tab) { if (AskFit.locked() && tab !== 'ask') { UI.toast(t('kdAsk'), 2500); tab = 'ask'; } const x = g.call(this, tab, ...[...arguments].slice(1)); AskFit.paint(); return x; }; }
+{ const _f = Fit.front; Fit.front = function () { const x = _f.apply(this, arguments); AskFit.paint(); return x; }; const g = UI.go; UI.go = function (tab) { AskPanel.opened = false; if (AskFit.locked() && tab !== 'ask') { UI.toast(t('kdAsk'), 2500); tab = 'ask'; } const x = g.call(this, tab, ...[...arguments].slice(1)); AskFit.paint(); return x; }; }
 /* Settings: two switches at the top */
 { const _r = UI.renderFamily; UI.renderFamily = function () {
   const x = _r.apply(this, arguments); if (L() !== 'en' || window.Lock?.on || Easy.sub !== 'settings') return x; const l = $$('#s-family .ezlist').find(e => e.querySelector('[data-sub=set-lang]')), S = AskFit.S(); if (!l || $('[data-act=md-parent-tog]', l)) return x; const sw = on => `<i class="mdsw ${on ? 'on' : ''}" aria-hidden="true"></i>`;
@@ -379,7 +389,26 @@ const Support = {
 {
   const nice = Speech.nice, speak = Speech.speak, cue = Cue.play, chime = Pro.chime;
   const calm = () => Support.has('autism') && UI.tab === 'ask';
-  Speech.nice = function (text, done, tapped) {
+  Quiet.silentProfile = () => {
+    if (HearingHelp.on()) return 'hearing';
+    if (Support.has('autism') && (AskFit.locked() || AskFit.kid() && AskFit.S().askFit)) return 'calm-child';
+    return '';
+  };
+  Speech.nice = function (text, done, tapped, reply) {
+    // A microphone answer with Voice on is requested speech. Silently calling
+    // done() here sent the microphone straight back into Listening.
+    const answering = !tapped && !Quiet.on && UI.tab === 'ask' && !document.hidden &&
+      !AskFit.locked() && !window.Lock?.on && !Mic.active && !Fit.isOpen() &&
+      (window.Hands ? Hands.on && Wait.call && typeof done === 'function' :
+        Talk.on || reply?.role === 'bot' || $('#hmAgent.hm-replying, #hmAgent.hm-prompt, #hmAgent.hm-task'));
+    if (answering && (calm() || HearingHelp.on())) {
+      if (!AskFit.kid() && !HearingHelp.on()) return nice.apply(this, arguments);
+      // A child or a normally silent profile uses only the device voice.
+      const plain = Natural.plain;
+      Natural.plain = true;
+      try { return speak.call(this, text, done, reply, true); }
+      finally { Natural.plain = plain; }
+    }
     if (calm() && (!tapped || AskFit.kid() || AskFit.locked())) { if (typeof done === 'function') done(); return; }
     return nice.apply(this, arguments);
   };
@@ -1201,7 +1230,7 @@ const AskRoutine = {
       this.sessions.set(person, s);
     }
     const wrap = body => `<div class="hp-routine" data-rkind="${kind}">${body}</div>`;
-    if (s.break) return wrap(title('My day') + card('rest', s.break === 'stop' ? 'Stopped' : 'Take a break') + local('resume', 'Back to my day', 'back'));
+    if (s.break) return wrap(title('My day') + card('rest', 'Take a break') + local('resume', 'Back to my day', 'back'));
     if (kind === 'autism') {
       const rows = this.today(), first = rows[0];
       const now = !first?.time || toMin(first.time) <= nowMin();
@@ -1269,6 +1298,7 @@ const AskRoutine = {
     else if (k === 'break' || k === 'stop') {
       Speech.stop();
       if (window.Hands?.on) window.Hands.stop(); else if (Mic.active) Mic.listen();
+      if (s.kind === 'autism' && k === 'stop') { s.break = false; return Act['hp-home'](); }
       if (s.kind === 'autism') s.break = k;
       else { s.help = false; s.practice = null; s.paused = true; }
     }
@@ -1277,10 +1307,11 @@ const AskRoutine = {
 };
 Act['hp-routine'] = el => AskRoutine.act(el);
 
-/* The personal front page only replaces an idle Ask. All normal questions, active
+/* Personal tools open only from More on an idle Ask. All normal questions, active
    conversations, reminders, onboarding and the child's restricted menu keep their
    existing handlers. Never open a microphone or camera just because a card appears. */
 const AskPanel = {
+  opened: false,
   names: {vision:'Voice and large text',hearing:'Sign or type',deafblind:'Large text and typing',autism:'My day',mobility:'One large Talk button',intellectual:'Picture steps',speech:'My words',adhd:'One small step',reading:'Read or write',emotional:'Talk or take a break',chronic:'Ask for a seat'},
   needs() { return P2.arr(State.get()?.person?.needs).filter(k => Object.hasOwn(this.names,k)); },
   choice() {
@@ -1346,9 +1377,9 @@ const AskPanel = {
     $('#ftGo',root)?.remove();
     document.body.classList.toggle('hp-personal',true); root.dataset.hp=kind;
     root.dataset.hpMic=String(!this.paused&&!this.quiet&&(this.ask||['vision','mobility'].includes(kind)));
-    const head='<button class="hp-home" type="button" data-act="hp-home"><img alt="" src="'+LOGO_FULL+'">Home</button>'+
+    const head='<button class="hp-home" type="button" data-act="hp-home"><img alt="" src="'+LOGO_FULL+'">Himma</button>'+
      (parent?'<span>Parent mode</span>'+b('md-parent-tog','Switch','','hp-switch'):
-       this.quiet?'<span>Voice off</span>':b('hp-voice',Quiet.on?'Voice off':'Voice on',Quiet.on?'':'sound','hp-switch'));
+       '<button type="button" data-act="hp-voice" class="hp-switch">'+Quiet.inside()+'</button>');
     let main=this.card(kind);
     if(!parent&&!this.full&&!this.paused&&!this.ask&&n.length>1&&kind!=='deafblind'){
       if(n.includes('hearing')&&!['hearing','speech'].includes(kind))main+='<div class="hp-row">'+b('sg-reply','Sign','','hp-alt hp-sign')+b('hp-write','Type','talk')+'</div>';
@@ -1361,6 +1392,7 @@ const AskPanel = {
       if(el._panel===html)continue;
       const focus=el.contains(document.activeElement)?document.activeElement:null;
       el.innerHTML=html;el._panel=html;
+      if (selector==='.hp-top' && !parent) Quiet.mark($('[data-act=hp-voice]',el));
       if(focus) {
         const next=[...el.querySelectorAll('button')].find(q=>q.dataset.act===focus.dataset.act&&q.dataset.i===focus.dataset.i);
         if(next)next.focus({preventScroll:true});else{el.tabIndex=-1;el.focus({preventScroll:true});}
@@ -1369,8 +1401,9 @@ const AskPanel = {
     return true;
   },
   menu() {
-    if(AskFit.locked()||!$('#hmAgent[data-hp]'))return '';
+    if(AskFit.locked() || !AskFit.kind() || UI.tab!=='ask')return '';
     const b=this.btn;
+    if(!this.opened)return '<div class="hp-tools">'+b('hp-panel','My tools','all')+'</div>';
     return '<div class="hp-tools">'+(AskFit.S().parentMode?'':b('hp-layout','Change layout','tune'))+
       b('hp-open-ask','Ask a question','talk')+
       ['Today','Community','Services','Family'].map(x=>b('hp-nav',x,'','hp-alt','data-tab="'+x.toLowerCase()+'"')).join('')+'</div>';
@@ -1392,7 +1425,16 @@ function hpLeave(next) {
   setTimeout(()=>{if(!AskFit.locked())next();},100);
 }
 Act['hp-write']=()=>Sign.open('write');
-Act['hp-home']=()=>{if(AskFit.locked())return;Speech.stop();const open=!AskPanel.ask;AskPanel.clear();AskPanel.ask=open;AskPanel.refresh();};
+Act['hp-panel']=()=>hpLeave(()=>{
+  if(UI.tab!=='ask' || !AskFit.kind() || AskFit.locked())return;
+  AskPanel.opened=true; AskPanel.refresh();
+  $('.hp-top .hp-home')?.focus({preventScroll:true});
+});
+Act['hp-home']=()=>{
+  if(AskFit.locked())return;
+  Speech.stop(); AskPanel.opened=false; AskPanel.clear(); AskFit.fresh();
+  $('#bigMic')?.focus({preventScroll:true});
+};
 Act['hp-voice']=()=>{Act['read-screen'](); AskPanel.refresh();};
 Act['hp-nav']=el=>{const tab=el.dataset.tab;if(['today','community','services','family'].includes(tab))hpLeave(()=>UI.go(tab));};
 Act['hp-layout']=()=>hpLeave(()=>AskPanel.layout());

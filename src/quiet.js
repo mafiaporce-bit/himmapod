@@ -12,7 +12,14 @@ Object.entries({
   ml: ['ഹിമ്മയുടെ ശബ്ദം ഓണാണ്. ഓഫ് ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മയുടെ ശബ്ദം ഓഫാണ്. ഓൺ ചെയ്യാൻ അമർത്തൂ.', 'ഹിമ്മ ഇപ്പോൾ മിണ്ടാതിരിക്കും. ഉത്തരം കേൾക്കാൻ കേൾക്കൂ അമർത്തൂ.', 'ഹിമ്മ വീണ്ടും സംസാരിക്കും.', 'ഹിമ്മയുടെ ശബ്ദം', 'ശബ്ദം ഓൺ', 'ശബ്ദം ഓഫ്'],
 }).forEach(([l, x]) => Object.assign(STR[l], { qOn: x[0], qOff: x[1], qNow: x[2], qBack: x[3], qName: x[4], qIsOn: x[5], qIsOff: x[6] }));
 const Quiet = {
-  get on() { return State.get().settings.quiet === true; },
+  // The switch and the speaker must agree even when a profile starts silent.
+  // An explicit opt-in applies to this profile and visit only.
+  enabledFor: null,
+  get on() {
+    const settings = State.get().settings, profile = this.silentProfile?.();
+    return settings.quiet === true || !!profile &&
+      (this.enabledFor?.settings !== settings || this.enabledFor.profile !== profile);
+  },
   MUTE: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>',
   SOUND: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a5.500 5.500 0 0 1 0 8M19 5a9.600 9.600 0 0 1 0 14"/></svg>',
   /** a real switch, not only a loudspeaker: the picture, the words "Voice on" or "Voice off", and the knob */
@@ -24,7 +31,13 @@ const Quiet = {
     const bar = $('.topbar'), show = UI.tab === 'ask' && document.body.classList.contains('hm-chat'); let b = $('#chatVoice'); if (!b) { if (!show || !bar) return; b = document.createElement('button'); b.type = 'button'; b.id = 'chatVoice'; b.dataset.act = 'chat-voice'; bar.append(b); }
     b.hidden = !show; if (show) { this.mark(b); const x = this.inside(); if (b._x !== x) { b.innerHTML = x; b._x = x; } }
   },
-  toggle() { const off = !this.on; State.get().settings.quiet = off; State.save(); if (off) { if (window.Hands?.on && !Mic.active) window.Hands.hush(); else Speech.stop(); } buzz(20); UI.toast(t(off ? 'qNow' : 'qBack')); },
+  toggle() {
+    const off = !this.on, settings = State.get().settings;
+    this.enabledFor = off ? null : { settings, profile: this.silentProfile?.() };
+    settings.quiet = off; State.save();
+    if (off) { if (window.Hands?.on && !Mic.active) window.Hands.hush(); else Speech.stop(); }
+    buzz(20); UI.toast(t(off ? 'qNow' : 'qBack'));
+  },
 };
 { const say = Chat.say; Chat.say = function (m, tapped) { if (!tapped && Quiet.on) return; return say.apply(this, arguments); }; }
 { const s = Pro.sayBrief; Pro.sayBrief = function (tapped) { if (!tapped && Quiet.on) return; return s.apply(this, arguments); }; }
@@ -33,5 +46,11 @@ Act['chat-voice'] = () => { Quiet.toggle(); Quiet.chat(); Himma.paintVoice?.(); 
 { // a new visit starts with her voice on
   let away = 0; const back = () => { const st = State.get(); if (!st || st.settings.quiet !== true || st.settings.fitQuiet) return; st.settings.quiet = false; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', back); else back();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 1800000) back(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) away = Date.now();
+    else if (away && Date.now() - away > 1800000) {
+      Quiet.enabledFor = null; back();
+      if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); }
+    }
+  });
 }

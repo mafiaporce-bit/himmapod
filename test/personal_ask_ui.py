@@ -19,12 +19,53 @@ def test():
   seed=p.evaluate(SEED,LOOK)
   p.add_init_script('localStorage.clear();localStorage.setItem("himma.v1",'+json.dumps(seed)+');')
   p.reload()
-  def use(name):
+  tabs=['today','community','ask','services','family']
+  def check_tabs():
+   p.wait_for_function("""tabs=>tabs.every(tab=>{
+    const b=document.querySelector('.tabbar .tab[data-tab="'+tab+'"]');
+    if(!b || b.disabled)return false;
+    const r=b.getBoundingClientRect();
+    return r.width>0 && r.height>0 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   })""",arg=tabs)
+  def classic():
+   p.wait_for_selector('body.hm-front #hmAgent:not([data-hp]) #readBtn[role=switch]')
+   check_tabs()
+   assert p.evaluate("document.querySelector('#readBtn').getAttribute('aria-checked')===String(!Quiet.on)")
+  def use(name,tools=True):
    p.evaluate(ACCESS_RESET,[name,False,seed])
-   p.wait_for_selector('#hmAgent[data-hp] #mdGo.hp-body')
+   classic()
+   if tools:
+    p.evaluate("Act['hp-panel']()")
+    p.wait_for_selector('#hmAgent[data-hp] #mdGo.hp-body')
+    check_tabs()
   def click(action,area='#hmAgent[data-hp]'):
    p.locator(area+' [data-act="'+action+'"]:visible').first.click()
    p.wait_for_timeout(230)
+  use('autism',tools=False)
+  quiet=p.evaluate('Quiet.on')
+  for expected in [not quiet,quiet]:
+   p.locator('#readBtn').click()
+   p.wait_for_function("expected=>Quiet.on===expected && document.querySelector('#readBtn').getAttribute('aria-checked')===String(!expected)",arg=expected)
+  for tab in tabs:
+   if tab=='ask':continue
+   p.locator('.tabbar .tab[data-tab='+tab+']').click()
+   p.wait_for_function('tab=>UI.tab===tab',arg=tab)
+   p.locator('.tabbar .tab[data-tab=ask]').click()
+   classic()
+  click('md-day','#mdGo')
+  p.wait_for_function("Fit.view==='steps' && Guide1.id==='day'")
+  click('ft-back','#fit')
+  if p.evaluate('Fit.isOpen()'): click('ft-back','#fit')
+  classic()
+  click('md-more','#hmAgent')
+  click('hp-panel','#fit')
+  for expected in [not quiet,quiet]:
+   click('hp-voice')
+   assert p.locator('.hp-top [role=switch]').get_attribute('aria-checked')==str(not expected).lower()
+  p.locator('#mdGo [data-rk=stop]').click()
+  classic()
+  assert p.evaluate('Quiet.on')==quiet
+  print('OK voice on/off, all five tabs, My day, More → My tools → Stop returns to Himma')
   for size in [(390,844),(320,568)]:
    p.set_viewport_size(dict(zip(('width','height'),size)))
    for name in 'intellectual speech adhd reading emotional chronic autism vision hearing deafblind mobility parent autism+hearing mobility+speech vision+hearing'.split():
