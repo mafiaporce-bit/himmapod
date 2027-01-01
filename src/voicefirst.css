@@ -1,0 +1,9 @@
+/* Voice first (voicefirst.js): the page is one big button. Only on the first page of Ask (body.md-voice) */
+body.md-voice #mdGo{display:none}
+body.md-voice.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state{flex-direction:column;justify-content:center;gap:20px;min-height:max(250px,46dvh);padding:16px;font-size:min(2.7rem,12vw);line-height:1.12;text-align:center;overflow-wrap:anywhere}
+body.md-voice.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state svg{width:104px;height:104px}body.md-voice #hmAgent .hm-state.hm-state i{width:44px;height:44px}
+.vfoffer .btn{white-space:normal;line-height:1.2;padding-block:10px}
+/* green = she hears you now */
+body.md-big.hm-front #hmAgent#hmAgent .hm-hero .hm-voice[data-mode=listening] .hm-state.hm-state{background:#4fe0a8!important;color:#062b1e!important}
+body:has(.vfoffer) #toast{display:none}
+@media (max-height:620px){body.md-voice.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state{min-height:190px;gap:10px}body.md-voice.hm-front #hmAgent#hmAgent .hm-hero .hm-voice .hm-state.hm-state svg{width:76px;height:76px}}

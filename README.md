@@ -100,6 +100,14 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.9.0
+Voice first, for people who cannot see the button (English only for now):
+- After choosing Blind or low vision, Himma asks out loud: "Do you want to use me with your voice?" A spoken "yes" or "no" is enough. Nothing changes before the yes.
+- When the app opens, she speaks first: "Hi. I'm listening. What do you need?" Then the microphone opens without a tap. She never listens without saying it first.
+- Nobody talks: she says that she stopped. The page is one big button, and a tap on any empty part starts her again.
+- "Yes" also turns on "Hey Himma" in the Android app (one download, about 40 MB).
+- Off at any time: Settings, "Himma talks first", or "Change back" on the page. A website can only speak after the first tap.
+
 ## What is new in version 5.8.0
 - **The Ask page fits the person.** After the type is chosen, Himma asks: "Shall I make the Ask page fit you?" Blind: very big letters, high contrast, one huge Talk button. Deaf: typing and sign language first, her voice off. Autism: a calm page with two pictures, nothing moves. Physical: one very big Talk button, and she waits longer. Two types work together. "Change back" brings every old setting back.
 - **Parent mode**, a switch in Settings: the Ask page is then for the parent: the day of the child, letters, and more for parents. When it goes off, the parent can hide the menu, so a young child cannot change or delete something. Hold "Parent" for 3 seconds to leave. It is not a real lock. Emergency is always there.

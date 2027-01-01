@@ -199,7 +199,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
     const hands = window.Hands;
     const now = Turn.now(), mode = recording ? 'speaking' : demo && now === 'ready' ? 'thinking' : now;   // one place decides it (Turn in app.js)
     const [tap, listen, think, speak, stop] = speechLabels[L()] || speechLabels.en;
-    const label = {ready:ask ? Mic.again ? t('lwAgain') : tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
+    const label = {ready:ask ? window.VoiceFirst?.page() ? t('vfBtn') : Mic.again ? t('lwAgain') : tap : t('hmHear'),listening:listen,thinking:think,speaking:speak}[mode];
     const busy = mode !== 'ready', canStop = !!(Mic.active || hands?.on || playing || live);
     const icon = mode === 'speaking' || !ask && !busy ? ico('sound') :
       mode === 'listening' || mode === 'thinking' ? '<i aria-hidden="true"></i>' : ico('mic');

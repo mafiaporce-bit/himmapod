@@ -61,7 +61,7 @@ js += "\n/* ================= EASY LAYOUT ================= */\n" + (SRC / "easy
 for sheet in ("himma.css", "paper.css", "support.css", "learn.css", "talk.css", "night.css", "task.css", "connections.css", "parking.css", "magic.css", "welcome.css", "person.css", "day.css"):
     css += "\n" + (SRC / sheet).read_text()
 # 5.0: one file for each new part, loaded last and in this order
-NEW = ("neat", "check", "openapps", "codes", "tiles", "aurora", "cube", "hand", "start", "intro", "flow", "stage", "does", "calls", "care", "everyday", "book", "feel", "weather", "turns", "hear", "sign", "fit", "trip", "rest", "mem", "finder", "onestep", "sounds", "askfit")
+NEW = ("neat", "check", "openapps", "codes", "tiles", "aurora", "cube", "hand", "start", "intro", "flow", "stage", "does", "calls", "care", "everyday", "book", "feel", "weather", "turns", "hear", "sign", "fit", "trip", "rest", "mem", "finder", "onestep", "sounds", "askfit", "voicefirst")
 for name in NEW:
     if (SRC / (name + ".css")).exists(): css += "\n" + (SRC / (name + ".css")).read_text()
 # Each local sheet is embedded only once, including when it serves several pages.

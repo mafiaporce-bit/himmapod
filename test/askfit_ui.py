@@ -35,7 +35,7 @@ try:
         p.fill("#obU", "Sara"); p.click("[data-act=ob-next]"); p.wait_for_timeout(350); p.click("#obNeeds [data-n=vision]")
         for _ in range(3): p.click("[data-act=ob-next]"); p.wait_for_timeout(300)
         p.click("[data-act=ob-task]")
-        try: p.wait_for_selector("[data-act=md-yes]", timeout=22000); ok("make the Ask page fit you?" in p.inner_text("#sheet"), "the first start asks too")
+        try: p.wait_for_selector("[data-act=vf-yes]", timeout=22000); ok("use me with your voice?" in p.inner_text("#sheet"), "the first start asks too")   # Blind: voicefirst.js
         except Exception: ok(False, "the first start asks too", p.evaluate("[UI.sheetOpen,!!Overlays.top(),document.body.className]"))
         p.context.close()
     if sect("B"):
