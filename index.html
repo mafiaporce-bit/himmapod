@@ -19890,7 +19890,7 @@ const Sign = {
   },
   signStep(fr, time, g) {
     if (fr) { if (!this.rec) this.rec = { fr: [], at: time }; this.rec.fr.push(fr); } const R = this.rec; if (R && time - this.seen > 900 && R.fr[R.fr.length - 1].t - R.at < 350) this.rec = null;   // only a hand that went by
-    const on = this.rec, away = on && !this.any, still = !on ? 0 : away ? (time - this.seen) / 1000 : (time - Math.max(this.moved, on.at)) / 1000, need = away ? SgCore.GONE * Math.max(1, this.dt / 160) : Math.max(SgCore.STOP, Math.min(4, (on.fr.length < 5 ? 6 : 4) * this.dt / 1000));   // a very slow phone: she waits until she has enough pictures
+    const on = this.rec, away = on && !this.any, still = !on ? 0 : away ? (time - this.seen) / 1000 : (time - Math.max(this.moved, on.at)) / 1000, need = away ? SgCore.GONE * Math.max(1, this.dt / 160) : Math.max(SgCore.STOP, Math.min(4, (on && on.fr.length < 5 ? 6 : 4) * this.dt / 1000));   // a very slow phone: she waits until she has enough pictures
     this.ring(still > .4 ? still / need : 0); this.quick(time);
     this.hintStep(on && !this.any && g !== 'dark' ? 'read' : g, time);
     if (on && (still >= need || time - on.at > 40000 || on.fr.length > 900)) this.finish();
