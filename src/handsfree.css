@@ -1,0 +1,5 @@
+/* The helpers without buttons (handsfree.js): one big box */
+#fit.hf :is(.ftb,.ft2,.fsask,.fig){display:none!important}#fit.hf .fscam{flex:1 1 200px;min-height:130px}#fit.hf .fssay{font-size:min(1.6rem,7vw);min-height:84px;max-height:34dvh}
+#hfBox{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:max(150px,24dvh);padding:14px;border:3px solid #fff;border-radius:30px;background:#14284f;color:#fff;font-size:min(2.2rem,10vw);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#hfBox svg{width:62px;height:62px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#hfBox[data-s=tap]{border-color:#ffd25c;background:#ffd25c;color:#1f1600}#hfBox[data-s=hear]{border-color:#4fe0a8;background:#4fe0a8;color:#062b1e}#hfHint{margin:0;font-size:1.1rem;line-height:1.35;text-align:center;color:inherit}
+@media (max-height:620px){#hfBox{min-height:120px;gap:6px}#hfBox svg{width:44px;height:44px}#fit.hf .fscam{min-height:96px;flex-basis:110px}}

@@ -100,6 +100,13 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.10.0
+The camera helpers without buttons, for blind people who use their voice (English only for now):
+- **Himma sees** looks by herself when the camera opens: one photo when the phone is still, then she says what is there and listens. They can ask about it, or say "look again", "read the text", "say it again", "go back". A new photo only when they ask for it.
+- **Find it** asks what to look for and listens. "I have it", "keep looking" and "stop" work by voice. A tap anywhere in the middle opens the microphone.
+- The first questions about photos and the AI are read aloud and answered by voice. Nothing is sent before a yes.
+- **Deaf or hard of hearing:** "I go by myself" is a big button on the Ask page. Where and when are chosen with taps, no typing.
+
 ## What is new in version 5.9.0
 Voice first, for people who cannot see the button (English only for now):
 - After choosing Blind or low vision, Himma asks out loud: "Do you want to use me with your voice?" A spoken "yes" or "no" is enough. Nothing changes before the yes.
