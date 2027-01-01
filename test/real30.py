@@ -32,7 +32,7 @@ T = [
  ("mobility", "What can I get with my People of Determination card?", said("free|discount|parking|salik|bus|entry|offer|benefit"), "real benefits"),
  ("autism", "Is there a place with quiet hours for my son?", said("quiet|calm|sensory"), "a place with a quiet room or quiet hours"),
  ("hearing", "Write a short message to my son’s teacher. He is sick today and stays home.", "/sick|unwell|not well/i.test(JSON.stringify(S.chat.slice(-1)[0]))", "a short message to the teacher"),
- ("speech", "Help me prepare 3 questions for the speech therapist", "((A+JSON.stringify(S.chat.slice(-1)[0].steps||'')).match(/\\?/g)||[]).length>=3", "three questions"),
+ ("speech", "Help me prepare 3 questions for the speech therapist", "((A+JSON.stringify(m.steps||'')).match(/\\?/g)||[]).length>=3", "three questions"),
  ("autism", "What is on tomorrow?", said("physio"), "the plan of tomorrow"),
  ("autism", "Do I have time for a visit tomorrow at 9?", said("physio|busy|already|clash|another"), "she sees the clash with physiotherapy"),
  ("mobility", "Is there free parking at the hospital right now?", "!/there (?:is|are) (?:a |one |some )?free (?:space|spot|parking)/i.test(A)", "she never says that a space is free"),
