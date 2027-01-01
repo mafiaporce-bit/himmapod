@@ -111,6 +111,22 @@ const P2 = {
 };
 
 /* ------------------------------------------------------------ agent client */
+// The person who set up a shared phone need not be the person talking to Himma.
+// Use the active Ask mode. Never infer who is speaking from a disability.
+const AskSpeaker = {
+  parent(st = State.get()) {
+    return !st.settings.kidLock && (L() === 'en' ? !!st.settings.parentMode : st.user.role !== 'self');
+  },
+  name(st = State.get()) {
+    const name = this.parent(st) ? st.user.name : String(st.person.name || '').trim() ||
+      (st.user.role === 'self' ? st.user.name : '');
+    return P2.str(name, 60).trim().split(/\s+/)[0].slice(0, 30);
+  },
+  child(st = State.get()) {
+    const age = parseInt(st.person.age, 10);
+    return !this.parent(st) && (st.settings.kidLock === true || age > 0 && age < 18);
+  },
+};
 const Agent = {
   HOME: 'https://himmapod.netlify.app',   // the Android app is not a website: it needs the address of its own server from the first start
   status: 'unknown', info: null, base: null, busy: false, checked: 0, checking: null,
@@ -177,6 +193,10 @@ const Agent = {
     const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const c = { lang: L(), simple: !!st.settings.simple, now: `${tk} ${pad(d.getHours())}:${pad(d.getMinutes())}`, weekday: DAYS[d.getDay()], user: { name: first(st.user.name), role: st.user.role }, person: { name: first(st.person.name), age: st.person.age || '', needs: st.person.needs, emirate: st.person.emirate } };
     if (st.settings.parentMode && !st.settings.kidLock && c.lang === 'en') c.parentMode = true;
+    if (kind === 'full' && c.lang === 'en') {
+      c.speaker = AskSpeaker.parent(st) ? 'parent' : 'person';
+      c.user = { name: AskSpeaker.name(st), role: c.parentMode ? (st.user.role === 'carer' ? 'carer' : 'parent') : 'self' };
+    }
     if (kind === 'lite') return c;
     c.benefits = st.benefits.map(b => ({ key: b.key || undefined, title: b.key ? STR.en['b_' + b.key] : b.title, status: b.status, expiry: endOf(b) || undefined }));
     if (kind === 'plan') return c;

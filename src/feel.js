@@ -23,7 +23,7 @@ const Feel = (() => {
   const SET = { scared: ['dark', 'noise', 'alone', 'person', 'dream', 'hurts', 'much', 'idk'], sad: ['alone', 'person', 'hurts', 'much', 'dream', 'idk'], angry: ['person', 'noise', 'much', 'hurts', 'idk'], stressed: ['much', 'noise', 'person', 'hurts', 'idk'] };
   /** one kind sentence, and small things to do: light, breathe, quiet, call, board, plan */
   const DO = {
-    dark: ['The dark can feel scary. You are not alone. Let’s make some light.', 'light', 'breathe', 'call'], noise: ['Loud sounds can feel too strong. Cover your ears, or go to a quiet place.', 'quiet', 'breathe', 'call'], alone: ['I’m happy you told me. Shall we call someone you like?', 'call', 'board', 'breathe'],
+    dark: ['The dark can feel scary. You are not alone. Let’s make some light.', 'light', 'breathe', 'call'], noise: ['Loud sounds can feel too strong. Cover your ears, or go to a quiet place.', 'quiet', 'breathe', 'call'], alone: ['Feeling alone can hurt. Would you like to talk to me or call someone?', 'call', 'board', 'breathe'],
     dream: ['It was only a dream. It is over now.', 'light', 'breathe', 'call'], much: ['That is a lot. One small thing at a time. First, let’s breathe.', 'breathe', 'quiet', 'plan', 'call'], idk: ['That’s okay. You don’t have to know why. Let’s breathe together.', 'breathe', 'quiet', 'board', 'call'], safe: ['I’m sorry that happened. Please tell someone you trust.', 'call', 'write', 'breathe'],
   };
   const THEY = { dark: 'The dark can feel scary. Stay near, and turn on a soft light.', noise: 'Loud sounds can feel too strong. Go to a quiet place, or cover the ears.', alone: 'Sit close, and say: “I am here.”', dream: 'Say softly: “It was only a dream. It is over now.”', much: 'That is a lot. One small thing at a time.', idk: 'That’s okay. Stay near and give time. You don’t have to ask much.', safe: 'I’m sorry that happened. Stay near, and tell someone you trust.' };
@@ -37,7 +37,15 @@ const Feel = (() => {
     const rest = s.replace(new RegExp(`\\b(?:${ANY})\\b`, 'g'), ' '), why = Object.keys(WHY).find(k => k !== 'idk' && WHY[k][0].test(rest)) || (/\b(?:lonely|alone)\b/.test(s) ? 'alone' : '');
     return { who: me ? 'me' : /\b(?:she|daughter|girl|sister|wife|mother|mom|mum)\b/.test(s) ? 'she' : /\b(?:he|son|boy|brother|husband|father|dad)\b/.test(s) ? 'he' : 'they', w: all.includes('scared') ? 'scared' : w, all, why };
   }
-  const name = who => who === 'me' ? Pro.first(State.get().user.role === 'self' || Support.has('autism') ? State.get().person.name || State.get().user.name : State.get().user.name) : '';
+  const name = who => who === 'me' ? AskSpeaker.name() : '';
+  // Recognise a request to talk here, including a declined offer to call
+  // someone else. A name, a negation or another command must not match.
+  function wantsTalk(raw) {
+    const s = Does.norm(raw).replace(/(?:to|with) himma$/, 'to you').replace(/^(?:now |no (?=i |id |can |could )|please |himma ){1,3}/, '')
+      .replace(/(?: please| now| right now| himma){1,2}$/, '');
+    return /^(?:i (?:just |only )?(?:want|need|would like) to |id like to |(?:can|could|may) i |let me )(?:just )?(?:talk|chat|speak)(?: (?:to|with) you)?$/.test(s) ||
+      /^(?:talk|chat|talk (?:to|with) (?:me|you)|listen|just listen|listen to me|(?:can|could) we (?:talk|chat))$/.test(s);
+  }
   function ask(a) {
     const him = { he: 'him', she: 'her' }[a.who] || 'them', two = a.all.length > 1 && a.who === 'me', w = { stressed: 'stressed' }[a.w] || a.w, q = a.who === 'me' ? two ? 'What is wrong?' : `What is making you ${w}?` : `What is making ${him} ${w}?`, n = name(a.who);
     return bot({ feel: 'ask', who: a.who, w: a.w, text: n ? t('feHere', { name: n }) : t('feHere0'), q, say: `${n ? t('feHere', { name: n }) : t('feHere0')} ${q} ${window.VoiceFirst?.on() ? 'Take your time. You can tell me.' : t('feWait')}`, choices: [] });
@@ -54,6 +62,19 @@ const Feel = (() => {
   /** said or typed while a question is open. true = it was for here */
   function cmd(raw, voice) {
     const m = live(); if (!m || L() !== 'en') return false; const s = Does.norm(raw).replace(/^(?:(?:it is|its|because|because of|of|the|a|i think|maybe|um|uh|himma) )+/, ''); if (HARM.test(Does.norm(raw)) || Chat.isEmergency(raw) || Calm.danger(raw)) return false;
+    if (m.who === 'me' && (m.feel === 'ask' || m.feel === 'do')) {
+      if (OpenQuestion.no(s) || OpenQuestion.stop(s) || /^(?:i (?:dont|do not) want to talk(?: to you)?|leave me alone)$/.test(s)) {
+        end(voice, 'Okay. We can stop here.');
+        return true;
+      }
+      if (wantsTalk(s)) {
+        const again = m.k === 'listen';
+        put(bot({ feel: 'do', k: 'listen', who: 'me', choices: [],
+          text: again ? 'Take your time. You can tell me when you’re ready.' : 'I’m listening.',
+          q: again ? '' : m.k === 'alone' ? 'What made you feel alone?' : 'What’s on your mind?' }), voice);
+        return true;
+      }
+    }
     if (/^(?:im |i am |i feel |he is |she is |they are |we are )?(?:much |a bit |a little )?(?:better|okay|ok|fine|good|happy)(?: now| again)?$|^(?:stop|done|enough|thank you|thanks|cancel|close)$/.test(s)) { end(voice, m.feel === 'ok' ? t('feOkGood') : ''); return true; }
     if (m.feel === 'ok') { if (/^(?:yes|yeah|please|yes please|call (?:someone|somebody|my family|them)|family)\b/.test(s)) { off(); Act['do-family'](); return true; } if (/^no\b/.test(s)) { end(voice, t('feOkGood')); return true; } }
     if (m.feel === 'safe') { if (/^(?:yes|yeah|yep|safe|i am safe|im safe)\b/.test(s)) { put(does('safe', m.who), voice); return true; } if (/^(?:no|nope|not safe|i am not safe|im not safe)\b/.test(s)) { put(bot({ feel: 'go', who: m.who, text: t(m.who === 'me' ? 'feGo' : 'feGoThey'), choices: [] }), voice); return true; } }
@@ -86,13 +107,24 @@ const Feel = (() => {
     else if (m.feel === 'safe') y = (m.safety === 'threat' ? tel('999', t('feOk999')) : '') + b('btn primary cmbtn', 'fe-safe', t('feSafeY'), 'data-v="yes"') + b('btn cmbtn', 'fe-safe', t('feSafeN'), 'data-v="no"');
     else if (m.feel === 'go') y = b('btn primary cmbtn', 'do-family', t('doFam'), '', 'call') + tel('999', t('feOk999'));
     else if (m.feel === 'ok') y = b('btn primary cmbtn', 'fe-ok', t('feOkY')) + b('btn cmbtn', 'do-family', t('feOkFam'), '', 'call') + `<div class="fe2">${tel('998', t('feOk998'))}${tel('999', t('feOk999'))}</div>`;
-    else y = `<div class="cmt fet">${(DO[m.k] || ['', 'call', 'board', 'breathe']).slice(1).map(k => b('', TOOL[k][2], TOOL[k][1], '', TOOL[k][0])).join('')}</div>` + b('btn primary cmbtn', 'fe-better', t('feBack')) + b('btn cmbtn', 'fe-else', t('feElse'));
+    else {
+      const talk = m.k === 'alone' && m.who === 'me' ? b('', 'fe-talk', 'Talk to Himma', 'data-text="Talk to Himma"', 'two') : '';
+      const tools = (DO[m.k] || ['', 'call', 'board', 'breathe']).slice(1).map(k => b('', TOOL[k][2], TOOL[k][1], '', TOOL[k][0]));
+      y = `<div class="cmt fet">${talk}${tools.join('')}</div>` + b('btn primary cmbtn', 'fe-better', t('feBack')) + b('btn cmbtn', 'fe-else', t('feElse'));
+    }
     return x + y + '</div>';
   }
   function light() { let e = $('#feLight'); if (e) e.remove(); e = document.createElement('button'); e.id = 'feLight'; e.type = 'button'; e.innerHTML = `<span>${h(t('feLightX'))}</span>`; const shut = () => { e.remove(); from = Date.now(); }; e.addEventListener('click', shut); document.body.append(e); e.focus(); }
   Act['fe-pick'] = el => { Speech.stop(); pick(el.dataset.k, !Quiet.on); }; Act['fe-safe'] = el => { Speech.stop(); cmd(el.dataset.v, !Quiet.on); }; Act['fe-ok'] = () => { Speech.stop(); end(!Quiet.on, t('feOkGood')); }; Act['fe-better'] = () => { Speech.stop(); end(!Quiet.on); };
   Act['fe-else'] = () => { Speech.stop(); const m = live(); put(ask({ who: m?.who || 'me', w: m?.w || 'scared', all: [1, 2] }), !Quiet.on); }; Act['fe-light'] = light; Act['fe-write'] = () => { Calm.clean(); off(); Chat.ask(t('mgSugg')); };
-  return { hear, start, cmd, live, html, pick, arm, off, light, HARM, get isLight() { return !!$('#feLight'); } };
+  Act['fe-talk'] = el => {
+    const m = live();
+    if (m?.k !== 'alone' || m.who !== 'me' || !el.isConnected || window.Lock?.on) return;
+    if (window.Hands?.on) return Act.choice(el);
+    if (Mic.active) { Talk.end(); Mic.listen(); }
+    Speech.stop(); cmd('Talk to Himma', !Quiet.on);
+  };
+  return { hear, start, cmd, live, html, pick, arm, off, light, wantsTalk, HARM, get isLight() { return !!$('#feLight'); } };
 })();
 Does.add({ id: 'feel', g: 'help', name: 'I feel sad or scared', say: 'I feel scared', ai: false, hear: (s, raw) => Feel.hear(raw), reply: a => { setTimeout(() => Feel.arm(), 0); return { text: '', stay: 1 }; } });
 { const d = Does.get('calm-me'); if (d) d.say = 'I am panicking'; }

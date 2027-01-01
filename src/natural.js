@@ -1,5 +1,5 @@
 /* Himmapod — Himma's voice for new English answers (Deepgram, Thalia, through this app's own server).
-   Only for the ADULT assistant, and only after the adult says yes: answers in Ask, jobs, guides and the morning briefing.
+   For the adult assistant after consent, with separate guardian consent for a child on Ask only: answers in Ask, jobs, guides and the morning briefing.
    Always the phone's own voice: the talk board, picture routines, "I'm lost", the emergency card, letters and medicine reminders.
    Medicine names, medical details and phone numbers are not sent (Natural.secret, Natural.safe). Fixed sentences: voice.js.
    ONE ANSWER = ONE VOICE, decided before the first sound (Speech.nice): an answer with private words, or without internet, is said as a whole
@@ -19,6 +19,48 @@ const Natural = {
   on: null, at: 0, asking: null, used: '', keep: '', plain: false, heard: false, ctl: null, cut: null, cache: new Map(), playing: false, now: '',   // now: what she is saying, so "stop" from the person is not taken for her own word
   url() { const u = CMap.url(); return u ? u.replace(/\/api\/map$/, '/api/voice') : ''; },
   adult() { const st = State.get(); const a = parseInt(st.person.age, 10); return !(st.user.role === 'self' && a > 0 && a < 18); },
+  // Consent for the adult's own answers does not opt a child in.
+  guardian() {
+    const st = State.get(), age = parseInt(st.person.age, 10);
+    return age > 0 && age < 18 && ['parent','carer'].includes(st.user.role) &&
+      !st.settings.kidLock && !window.Lock?.on;
+  },
+  childAllowed() {
+    return this.guardian() && State.get().settings.childAskVoice === true && AskSpeaker.child() &&
+      UI.tab === 'ask' && L() === 'en' && !document.hidden && !FS.isOpen() && !Board.isOpen() &&
+      !Fit.isOpen() && !Sign.isOpen() && !Lost.isOpen() && !$('#ecard.show');
+  },
+  // Only a complete general English answer qualifies. Never use a draft, an
+  // account name, a contact, a saved place, a local care card or a transcript.
+  publicReply(text, reply) {
+    if (!reply?.ai || reply.role !== 'bot' || reply.local || reply.priv || reply.forParent ||
+        reply.safety || reply.deviceOnly || reply.phrase || reply.care || reply.drafts?.length ||
+        reply.cards?.length || reply.asks?.length || speechTag(text) !== 'en-US' || this.secret(text)) return false;
+    if (/[\d@]|https?:|www\.|\b(?:password|pin|passport|address|email|phone|diagnos\w*|therap\w*|school name|doctor|hospital|prescription|my name is)\b/i.test(text)) return false;
+    const st = State.get(), words = new Set(text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []);
+    const names = [st.person.name, st.user.name, ...st.contacts.map(x=>x.name), ...st.places.map(x=>x.name)];
+    if (names.some(n => (String(n || '').toLowerCase().match(/[\p{L}\p{M}]+/gu) || []).some(w=>words.has(w)))) return false;
+    const last = st.chat.slice().reverse().find(m=>m.role === 'me');
+    const raw = String(last?.text || '').trim().toLowerCase();
+    return !raw || raw.length < 6 || !text.toLowerCase().includes(raw);
+  },
+  unavailable(text, done, reply) {
+    if (UI.tab === 'ask' && !window.VoiceFirst?.on() && Recorded.on && !document.hidden && !AskFit.locked()) {
+      this.playing = false;
+      if (this.on === false) this.at = 0;
+      UI.toast('Deepgram is unavailable. Tap Listen to retry.', 4200);
+      if (Recorded.ask(t('feUnavailable'), done, reply)) return;
+    }
+    return phoneSay(text, done, reply, true);
+  },
+  async childReply(text, done, reply) {
+    const run = Speech.run, st = State.get(), current = st.settings;
+    Speech.unlock();
+    const ready = await this.ready();
+    if (run !== Speech.run || State.get().settings !== current || !this.childAllowed()) return;
+    if (!ready) return this.unavailable(text, done, reply);
+    return this.say(text, 'en', done, reply, text);
+  },
   /** is the voice switched on at the server? A yes counts for 10 minutes, a no for 30 seconds: it may only have been a bad connection */
   known() { return this.on !== null && Date.now() - this.at < (this.on ? 600000 : 30000); },
   check(force) { if (!force && this.known()) return Promise.resolve(this.on); return this.asking || (this.asking = this.look().finally(() => { this.asking = null; })); },
@@ -60,6 +102,8 @@ const Natural = {
     return out;   // the first piece is short, so the voice starts quickly
   },
   async get(text, lang) {
+    if (this.forChild && !this.childAllowed() || !this.forChild && UI.tab === 'ask' && AskSpeaker.child())
+      throw new Error('Voice permission changed');
     text = hidePhones(Meds.hide(text), t('spNum'));   // the last gate, also when a new caller forgets safe()
     const k = lang + '|' + text; if (this.cache.has(k)) return this.cache.get(k);
     const all = this.ctl, c = new AbortController(), off = () => c.abort(); if (all.signal.aborted) throw new Error('stopped'); all.signal.addEventListener('abort', off); const tm = setTimeout(off, 9000);
@@ -96,17 +140,20 @@ const Natural = {
   hush() { this.playing = false; if (window.Hands?.on) window.Hands.stop(); else Speech.stop(); },
   /** whole = the whole text for the voice of the phone, when the live voice cannot even start. '' = this answer has begun with the live voice: then rather quiet. */
   async say(text, lang, done, reply, whole) {
+    const child = UI.tab === 'ask' && AskSpeaker.child();
+    if (child && (!this.childAllowed() || !this.publicReply(text, reply))) { this.hush(); return; }
+    this.forChild = child;
     this.halt(); if (Speech.speaking) Speech.stop(); try { if (Native) { Native.stopSpeaking(); if (Native.pauseWake) Native.pauseWake(); } else speechSynthesis.cancel(); } catch (e) { }
     const run = ++Speech.run; this.ctl = new AbortController(); Said.begin(text, { done, reply, live: lang, audio: true }); Speech.reply = reply || null; Speech.speaking = this.playing = true; this.used = 'live'; this.heard = false; this.paint();
     const parts = this.split(text); this.now = parts[0] || ''; const ask = (i) => { const p = i < parts.length ? this.get(parts[i], lang) : null; if (p) p.catch(() => { }); return p; };
     let next = ask(0);
     for (let i = 0; i < parts.length; i++) {
       for (let go = 0; ; go++) {
-        try { const b = await (go ? this.get(parts[i], lang) : next); if (run !== Speech.run) return; if (!go) next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; break; }
+        try { const b = await (go ? this.get(parts[i], lang) : next); if (run !== Speech.run) return; if (child && !this.childAllowed()) return this.hush(); if (!go) next = ask(i + 1); this.now = parts.slice(Math.max(0, i - 1), i + 1).join(' '); await this.sound(b, parts[i]); if (run !== Speech.run) return; break; }
         catch (e) {
           if (run !== Speech.run) return; if (go < 1) continue;   // once more
           console.warn('natural voice', e && e.message); this.playing = false;
-          if (whole && !this.heard) { this.on = false; this.at = Date.now(); phoneSay(whole, done, reply, true); } else this.hush();
+          if (whole && !this.heard) { this.on = false; this.at = Date.now(); this.unavailable(whole, done, reply); } else this.hush();
           return;
         }
       }
@@ -115,7 +162,7 @@ const Natural = {
     if (done) done(); else if (Native && !(window.Hands && window.Hands.on)) Native.endConversation();
   },
   /** the first tap on the microphone: a good moment to ask once */
-  mayAsk() { return !this.asked && this.on === true && (State.get().settings.liveVoice === undefined || State.get().settings.liveVoice === true && State.get().settings.liveVoiceV !== 2) && L() === 'en' && this.adult() && !Mic.active && !Speech.speaking && !UI.sheetOpen && !(window.Hands && window.Hands.on) && !(window.Lock && window.Lock.on); },
+  mayAsk() { return !AskSpeaker.child() && !this.asked && this.on === true && (State.get().settings.liveVoice === undefined || State.get().settings.liveVoice === true && State.get().settings.liveVoiceV !== 2) && L() === 'en' && this.adult() && !Mic.active && !Speech.speaking && !UI.sheetOpen && !(window.Hands && window.Hands.on) && !(window.Lock && window.Lock.on); },
   offer() {
     this.asked = true;
     return new Promise(res => { const S = State.get().settings; const done = (v, keep) => { UI.pendingConfirm = null; if (keep) { S.liveVoice = v; S.liveVoiceV = 2; State.save(); } setTimeout(() => res(v), 290); };
@@ -134,6 +181,8 @@ Object.assign(STR.en, { spMed: 'This part is about medicine. It is on the screen
 Speech.nice = async function (text, done, tapped, reply) {
   text = String(text || '').trim(); const S = State.get().settings; const tag = speechTag(text); const lang = tag === 'en-US' && L() === 'en' ? 'en' : '';
   const keep = Natural.keep; Natural.keep = '';   // the voice this answer has begun with (flow.js)
+  // Children's online speech is confined to approved Ask answers in childReply.
+  if (UI.tab === 'ask' && AskSpeaker.child()) return phoneSay(text, done, reply, true);
   if (keep === 'phone') return phoneSay(text, done, reply, true);
   if (keep === 'live') { const s = Natural.safe(text); if (s !== text) { Natural.left.add(text.replace(/\s+/g, ' ')); if (Natural.left.size > 30) Natural.left.delete(Natural.left.values().next().value); setTimeout(() => { if (UI.tab === 'ask' && !Agent.busy) UI.renderAsk(); }, 60); } return Natural.say(s, 'en', done, reply, ''); }   // private words that come later: "it is on the screen"
   if (Recorded.on && Recorded.find(text)) return phoneSay(text, done, reply);   // a fixed sentence is already in the app
@@ -145,6 +194,7 @@ Speech.nice = async function (text, done, tapped, reply) {
   if (run !== this.run) return;
   const accepted = on && (S.liveVoice === true || await Natural.offer());
   if (run !== this.run) return; // Stop, another reply or leaving the chat cancelled this request
+  if (!accepted && S.liveVoice === true && !on) return Natural.unavailable(text, done, reply);
   if (!accepted) return phoneSay(text, done, reply);
   return Natural.say(Natural.safe(text), lang, done, reply, text);
 };
@@ -154,5 +204,32 @@ Speech.niceToggle = function (text) { if (this.speaking) this.stop(); else this.
 Act['tog-natural'] = async (el) => { const S = State.get().settings; if (S.liveVoice === true) { S.liveVoice = false; State.save(); Speech.stop(); } else await Natural.offer(); const v = S.liveVoice === true; const b = $('#s-family [data-act=tog-natural]') || el; b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
 { const row = () => { const e = $('#s-family [data-act=test-voice]'); if (!e || !Natural.on || L() !== 'en' || !Natural.adult() || $('#s-family [data-act=tog-natural]')) return; const on = State.get().settings.liveVoice === true; e.insertAdjacentHTML('beforebegin', `<div class="switch"><div class="t"><b>${h(t('nvT'))}</b><span>${h(t('nvSub'))}</span></div><button class="toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="tog-natural" aria-label="${h(t('nvT'))}"></button></div>`); };
   const _f = UI.renderFamily; UI.renderFamily = function () { _f.apply(this, arguments); if (UI.tab !== 'family' || FS.isOpen()) return; row(); if (!Natural.known()) Natural.check().then(row); }; }
+// The family controls this independently from the adult assistant's voice.
+{
+  const allowed = () => Natural.guardian() && L() === 'en' && UI.tab === 'family' &&
+    Easy.sub === 'set-voice' && !FS.isOpen();
+  const render = UI.renderFamily;
+  UI.renderFamily = function () {
+    const result = render.apply(this, arguments), el = $('#s-family [data-act=test-voice]');
+    if (!el || !allowed() || $('#s-family [data-act=tog-child-voice]')) return result;
+    const on = State.get().settings.childAskVoice === true;
+    el.insertAdjacentHTML('beforebegin', '<div class="switch"><div class="t"><b>Deepgram for child Ask</b><span class="sub">New English replies only. A parent or guardian chooses.</span></div>' +
+      '<button type="button" class="toggle '+(on?'on':'')+'" role="switch" aria-checked="'+on+'" data-act="tog-child-voice" aria-label="Deepgram for child Ask"></button></div>');
+    return result;
+  };
+  Act['tog-child-voice'] = el => {
+    if (!allowed()) return;
+    const S = State.get().settings;
+    const set = on => {
+      if (!allowed() || S !== State.get().settings) return;
+      Speech.stop(); Natural.cache.clear(); S.childAskVoice = on; State.save();
+      el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on));
+    };
+    if (S.childAskVoice === true) return set(false);
+    UI.sheet('Allow Deepgram for child Ask?',
+      '<p>For parents and guardians</p><p>Himma can send the text of new, non-private English replies to Deepgram to read aloud. It does not send microphone recordings. Fixed replies play on this device.</p><p>Private details stay on this device for speech. You can turn this off here at any time.</p>',
+      [{label:'Cancel'}, {label:'I’m a guardian and I agree',cls:'primary',onClick:()=>set(true)}]);
+  };
+}
 /* someone who uses the natural voice: find out early that it is there, so the first answer starts at once */
 setTimeout(() => { const st = State.get(); if (st && st.onboarded && st.settings.liveVoice !== false && st.settings.lang === 'en') Natural.check(); }, 1200);

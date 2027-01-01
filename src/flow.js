@@ -15,7 +15,8 @@ const Flow = (() => {
     /** the microphone opened: wake the server and read the lists now, not after the question */
     warm() { try { if (navigator.onLine === false || !State.get()?.settings.aiConsent) return; Agent.health(); Know.load(''); if (State.get().settings.liveVoice === true && L() === 'en') Natural.ready(); } catch (e) { } },
     open(talk) {
-      this.off(); this.early = ''; this.voice = ''; const my = ++this.id; this.on = !!talk && !Quiet.on && !window.Lock?.on; this.cut = false; Said.kept = null; this.lost = [];
+      this.off(); this.early = ''; this.voice = ''; const my = ++this.id; // A child's reply needs a privacy check on the whole answer before any voice request.
+      this.on = !!talk && !Quiet.on && !window.Lock?.on && !AskSpeaker.child(); this.cut = false; Said.kept = null; this.lost = [];
       if (this.on && L() === 'en') this.timer = setTimeout(() => this.small(my, 'flWait'), 2600);
       return x => { if (my !== this.id) return; if (x.say) this.hear(eq(x.say)); else if (x.doing) this.small(my, 'flLook'); };
     },

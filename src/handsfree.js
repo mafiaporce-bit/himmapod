@@ -111,7 +111,7 @@ const HandsFree = window.HandsFree = {
   /** nobody spoke, or a tap stopped it */
   nobody() {
     if (this.hold) { this.goOn(); return; }   // in the middle of a search: she just looks on
-    if (this.stopped) return; this.stopped = true; setTimeout(() => { if (this.page() && !Mic.active && !Speech.speaking && this.stopped) Speech.nice(t('vfStop'), null, true, { role: 'bot', local: true, priv: true, text: t('vfStop') }); }, 500);
+    if (this.stopped) return; this.stopped = true; setTimeout(() => { if (this.page() && !Mic.active && !Speech.speaking && this.stopped) Speech.nice(t('vfStopped'), null, true, { role: 'bot', local: true, priv: true, text: t('vfStopped') }); }, 500);
   },
   /** a tap anywhere but on the arrow, or "Hey Himma" */
   tap() {

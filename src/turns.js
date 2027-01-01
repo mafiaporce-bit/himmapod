@@ -189,7 +189,8 @@ const OpenQuestion = {
     if (!bot) return null;
     if (PeoplePlan.live()) return { type: 'reminder', key: m, m };
     if (Trip.live()) return { type: 'trip', key: m, m };
-    if (Feel.live() && ['ask', 'safe', 'ok'].includes(m.feel)) return { type: 'feeling', key: m, m };
+    if (Feel.live() && (['ask', 'safe', 'ok'].includes(m.feel) ||
+        m.feel === 'do' && m.k === 'alone' && m.who === 'me')) return { type: 'feeling', key: m, m };
     if (Every.live() && ['safe','where'].includes(m.st)) return { type: 'pain', key: m, m };
     if (m.ev === 'need' && (!m.at || Date.now() - Date.parse(m.at) <= 600000)) return { type: 'need', key: m, m };
     if (Calm.live() && !m.feel && !m.tap) return { type: 'calm', key: m, m };
@@ -431,7 +432,7 @@ const OpenQuestion = {
       if (Does.hear(text)?.w) return forward(text);
     }
     if (o.type === 'feeling') {
-      if (Feel.cmd(text, voice)) { this.take(); return; }
+      if (Feel.cmd(Feel.wantsTalk(raw) ? raw : text, voice)) { this.take(); return; }
       if (no) { this.cancel(); return this.tell('Okay. I’m here if you need me.', voice); }
     }
     if (o.type === 'calm' && Calm.cmd(text, voice) || o.type === 'pain' && Every.cmd(text)) { this.take(); return; }

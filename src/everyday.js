@@ -145,6 +145,11 @@ const Every = (() => {
     const st = State.get(), P = st.person, self = st.user.role === 'self', name = String(P.name || (self ? st.user.name : '') || '').trim(), mine = self && !m.p, v = o => ({ b: [], ...o }), miss = (a, l) => v({ big: t('evDk'), b: [but(a, t('evAdd'), 'primary')], ...l });
     if (window.Lock?.on && ['me', 'home', 'where'].includes(m.ev)) return v({ big: t('doLock') });
     if (m.ev === 'me') {
+      if (!m.p && !AskSpeaker.parent(st) && (m.q === 'name' || m.q === 'age')) {
+        if (m.q === 'name') return name ? v({ big: `Your name is ${name}.` }) : miss('edit-person');
+        const age = parseInt(P.age, 10);
+        return age > 0 ? v({ big: `You are ${age} ${age === 1 ? 'year' : 'years'} old.` }) : miss('edit-person');
+      }
       const of = name && !mine ? `${name}: ` : '', card = (x, note, q) => v({ sub: mine ? 'Your card says' : name ? `The card of ${name} says` : 'The card says', big: x, note, b: [but(q || 'edit-medical', t('evOpen'))] });
       if (m.q === 'name') { if (mine || m.p) return name ? v({ big: `${mine ? 'Your' : 'The'} name is ${name}.` }) : miss('edit-person'); const u = String(st.user.name || '').trim(); return u || name ? v({ big: [u && `I call you ${u}.`, name && `This phone helps ${name}.`].filter(Boolean).join(' ') }) : miss('edit-person'); }
       if (m.q === 'age') { const a = parseInt(P.age, 10), y = a === 1 ? '1 year' : `${a} years`; return a > 0 ? v({ big: mine ? `You are ${y} old.` : `${name || 'The person on the card'} is ${y} old.${m.p ? '' : ' I do not know your age.'}` }) : miss('edit-person'); }

@@ -17,7 +17,7 @@ APP = AI + """window.calls=[];const rec=n=>(...a)=>{calls.push([n,...a])};let tm
 APP += "{const l=HimmaAndroid.listen;HimmaAndroid.listen=function(){l.apply(this,arguments);setTimeout(()=>HimmaNative.onListening&&HimmaNative.onListening(),5)}}"   # the phone says when its microphone is really open
 def fresh(b, init, phone=False):
     c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=phone, has_touch=phone); c.add_init_script(init); p = c.new_page(); p.on("pageerror", lambda e: errors.append(str(e)[:200]))
-    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300); p.evaluate("s=>{Demo.load();Object.assign(State.get().settings,{lang:'en',theme:s,nowCard:false,brief:false,aiConsent:true,liveVoice:false,handDone:true});State.get().chat=[];State.saveNow()}", SCHEME); p.reload(); p.wait_for_timeout(700); p.evaluate("UI.go('ask');log.length=0"); return p
+    p.goto(f"http://127.0.0.1:{PORT}/index.html"); p.wait_for_timeout(300); p.evaluate("s=>{Demo.load();State.get().person.age='28';Object.assign(State.get().settings,{lang:'en',theme:s,nowCard:false,brief:false,aiConsent:true,liveVoice:false,handDone:true});State.get().chat=[];State.saveNow()}", SCHEME); p.reload(); p.wait_for_timeout(700); p.evaluate("UI.go('ask');log.length=0"); return p
 says = lambda p: [x[1] for x in p.evaluate("log") if x[0] == "say"]
 try:
   with sync_playwright() as pw:

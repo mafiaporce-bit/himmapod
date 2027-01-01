@@ -7,7 +7,7 @@
    A website may not speak before the first tap: there the page waits for a tap anywhere. Fixed sentences without a name: recorded voice, never two voices. English only for now. */
 Object.assign(STR.en, {
   vfQ: 'Do you want to use me with your voice?', vfAsk: 'Do you want to use me with your voice? I will listen when you open the app. Please say yes or no.', vfAgain: 'Please say yes or no.', vfS: 'I listen when you open the app.', vfSH: 'I listen when you open the app. You can also call me: say “Hey Himma”.', vfDl: '“Hey Himma” needs one download, about 40 MB.',
-  vfYes: 'Yes, please', vfTap: 'No, I want to tap', vfTap3: 'Only big letters. I want to tap', vfOr: 'Or just say “yes” or “no”.', vfHi: "Hi. I'm listening. What do you need?", vfStop: 'I stopped listening.', vfNo: 'Okay. I only listen when you tap.', vfMic: 'I cannot use the microphone. Please ask someone to allow it for you.',
+  vfYes: 'Yes, please', vfTap: 'No, I want to tap', vfTap3: 'Only big letters. I want to tap', vfOr: 'Or just say “yes” or “no”.', vfHi: "Hi. I'm listening. What do you need?", vfStopped: 'I stopped listening.', vfNo: 'Okay. I only listen when you tap.', vfMic: 'I cannot use the microphone. Please ask someone to allow it for you.',
   vfBtn: 'Tap anywhere', vfNeed: 'Hi {name}. What do you need?', vfRow: 'Himma talks first', vfOn: 'On. She listens when you open the app', vfOff: 'Off. She listens after a tap',
 });
 Tiles.MAP['vf-tog'] = 'speech';
@@ -76,7 +76,7 @@ const VoiceFirst = window.VoiceFirst = {
   /* ---------- 3  she stopped listening: say so ---------- */
   stopped() {
     clearTimeout(this.late); if (!this.on() || Quiet.on || Date.now() - this.mute < 1500) return; const my = this.n;
-    this.late = setTimeout(() => { if (my !== this.n || !this.on() || Quiet.on || !this.front() || Speech.speaking || Speech.reply || !this.clear() || $('#askInput')?.value.trim() || document.activeElement?.id === 'askInput') return; Speech.himma(t('vfStop'), () => { }, { role: 'bot', local: true, priv: true, text: t('vfStop') }); }, 650);
+    this.late = setTimeout(() => { if (my !== this.n || !this.on() || Quiet.on || !this.front() || Speech.speaking || Speech.reply || !this.clear() || $('#askInput')?.value.trim() || document.activeElement?.id === 'askInput') return; Speech.himma(t('vfStopped'), () => { }, { role: 'bot', local: true, priv: true, text: t('vfStopped') }); }, 650);
   },
   /** a tap on an empty part of Ask is a tap on her */
   tap(e) {

@@ -2,7 +2,7 @@
    by src/voice/record.py. Nothing is sent while the app runs, and it works without internet.
    A text that is not made completely of recorded sentences (a plan, a medicine, a place, a name, an answer of the AI) is read
    by the live voice or the one voice of the phone from start to end: never two voices in one text. Arabic and the other languages: always the phone.
-   Not on children's pages. */
+   The Ask conversation can also play fixed, anonymous clips. Family activities and boards stay local. */
 const Recorded = (() => {
   const TEXT = /*@@voice-text@@*/{}, SOUND = /*@@voice-sound@@*/{};
   const tidy = s => String(s || '').normalize('NFC').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/\s+/g, ' ').trim();
@@ -17,9 +17,26 @@ const Recorded = (() => {
   const on = () => State.get().settings.himmaVoice !== false;
   const allowed = () => on() && !Natural.plain && Natural.adult() && !FS.isOpen() && !Board.isOpen();
   const me = { find, now: '', get on() { return on(); } };
+  // Keep the catalogue available for the same checks as the other fixed prompts.
+  for (const [key, line] of Object.entries(TEXT)) if (key.startsWith('fe') && !STR.en[key]) STR.en[key] = line;
+  me.ask = (text, done, reply) => {
+    if (!on() || L() !== 'en' || UI.tab !== 'ask' || FS.isOpen() || Board.isOpen() || window.Lock?.on ||
+        document.hidden || AskFit.locked() || reply?.deviceOnly || reply?.phrase || reply?.safety) return false;
+    // The name remains on screen. There is no need to synthesize or send it.
+    let line = text;
+    if (reply?.feel === 'ask' && reply.who === 'me') {
+      line = [t('feHere0'), reply.q, window.VoiceFirst?.on() ? t('feTell') : t('feWait')].join(' ');
+    }
+    if (reply?.support?.profile === 'emotional' && !window.VoiceFirst?.on() && me.find(reply.text))
+      line = reply.text;
+    const parts = me.find(line);
+    if (!parts) return false;
+    play(parts, done, reply);
+    return true;
+  };
   const phone = Speech.speak;
   Speech.speak = function (text, done, reply) {
-    const parts = allowed() && me.find(text); if (!parts) return phone.apply(this, arguments);
+    const parts = arguments[3] !== true && !reply?.deviceOnly && allowed() && me.find(text); if (!parts) return phone.apply(this, arguments);
     return play(parts, done, reply);
   };
   async function play(parts, done, reply) {

@@ -401,9 +401,16 @@ const Support = {
       !AskFit.locked() && !window.Lock?.on && !Mic.active && !Fit.isOpen() &&
       (window.Hands ? Hands.on && Wait.call && typeof done === 'function' :
         Talk.on || reply?.role === 'bot' || $('#hmAgent.hm-replying, #hmAgent.hm-prompt, #hmAgent.hm-task'));
+    const requested = answering || tapped && !AskFit.locked() && (!HearingHelp.on() || !Quiet.on);
+    if (UI.tab === 'ask' && !Flow.on && !Flow.busy && !Mic.active && !Fit.isOpen() &&
+        (requested || !Quiet.on && !calm() && !HearingHelp.on())) {
+      if (Recorded.ask(text, done, reply)) return;
+      if (Natural.childAllowed() && Natural.publicReply(text, reply))
+        return Natural.childReply(text, done, reply);
+    }
     if (answering && (calm() || HearingHelp.on())) {
       if (!AskFit.kid() && !HearingHelp.on()) return nice.apply(this, arguments);
-      // A child or a normally silent profile uses only the device voice.
+      // Remaining private or unapproved replies stay on the device.
       const plain = Natural.plain;
       Natural.plain = true;
       try { return speak.call(this, text, done, reply, true); }
@@ -810,7 +817,8 @@ const WellProfiles = {
     const pause = () => Support.reply('I’ll give you some space. I’m here when you want to talk.');
     if (/^(?:(?:i (?:need|want|would like)|let me|give me|can i have|i need to take|take) )?(?:a |some |a little )?(?:space|break|quiet|quiet time|time alone|time to myself|to be alone|to be left alone|to rest|a moment)$/.test(x) || /^(?:i dont want to talk|i do not want to talk|leave me alone|let me be alone)$/.test(x)) return pause();
     if (/^(?:(?:i|im|i am|i feel|im feeling|i am feeling|ive been feeling) )?(?:(?:very|so|really|a bit|a little|quite|still) )?(?:better|fine|okay again|calmer|alright now|happy)$/.test(x)) return Support.reply('I’m glad to hear that. I’m here if you need me.');
-    if (/^(?:talk|talk to me|talk with me|listen|just listen|listen to me|i need someone to talk to|i want to talk|can we talk|can we chat|i need to talk|stay with me|i need a friend)$/.test(x)) return Support.reply('I’m here with you. What’s on your mind?', ['School','Home'], 'listen');
+    if (Feel.wantsTalk(x) || /^(?:i need someone to talk to|stay with me|i need a friend)$/.test(x))
+      return Support.reply('I’m here with you. What’s on your mind?', ['School','Home'], 'listen');
     if (/^(?:tell me (?:something (?:nice|kind|good|positive|happy)|a kind word)|say something (?:kind|nice|positive)|cheer me up|i need (?:some )?(?:encouragement|kind words))$/.test(x)) return Support.reply('You matter, even on hard days. Would you like to talk?', ['Yes','No'], 'talkOffer');
     if (stage === 'talkOffer' && OpenQuestion.yes(x)) return this.feeling('talk', '');
     if (/^(?:i (?:want|need) to cry|i feel like crying|i(?:m| am) crying|i cried|i am close to tears)$/.test(x)) return offer('It’s okay to cry.');

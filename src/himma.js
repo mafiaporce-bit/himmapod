@@ -86,7 +86,7 @@ function ico(i,cl=''){return '<svg aria-hidden="true" class="'+cl+'" viewBox="0 
   const reduced = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let returned = false, pending = null, front = true, declined = false, editing = false, oldCount = 0;
   let opening = null, demo = null, watch = null, heard = false;
-  const name = () => Pro.first(State.get().user.name || '');
+  const name = () => AskSpeaker.name();
   const greetingText={
     en:["Hey, I’m okay.", "What do you want to do today?", "Hi, how are you?", "Play greeting"],
     ar:["أهلاً، أنا بخير.", "ماذا تريد أن تفعل اليوم؟", "مرحباً، كيف حالك؟", "تشغيل التحية"],
