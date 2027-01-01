@@ -100,6 +100,10 @@ It is on for everyone. On a phone it can be hidden by opening the site once with
 
 - **4.6.1:** Himma stood still in Easy mode. Easy mode now only means bigger buttons and fewer words, and Himma moves. The "moving pictures" switch and the phone's own setting still stop the movement.
 
+## What is new in version 5.8.0
+- **The Ask page fits the person.** After the type is chosen, Himma asks: "Shall I make the Ask page fit you?" Blind: very big letters, high contrast, one huge Talk button. Deaf: typing and sign language first, her voice off. Autism: a calm page with two pictures, nothing moves. Physical: one very big Talk button, and she waits longer. Two types work together. "Change back" brings every old setting back.
+- **Parent mode**, a switch in Settings: the Ask page is then for the parent: the day of the child, letters, and more for parents. When it goes off, the parent can hide the menu, so a young child cannot change or delete something. Hold "Parent" for 3 seconds to leave. It is not a real lock. Emergency is always there.
+
 ## What is new in version 5.7.0
 - **Sign language reads movement:** goodbye, please, thank you, you're welcome, yes, no and sorry (American Sign Language), and hello and I love you while the hand moves. The word stands on the screen in about 1 second, while the person still signs. She still asks before she says it.
 - **Find it:** the camera looks for keys, glasses, a cup… and Himma says where it is: a little to the left, one arm away. Small photos go to the AI and are never kept. She stops guiding when something sharp or hot is next to it. No medicine, no people.

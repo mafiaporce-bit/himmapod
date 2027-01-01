@@ -31,7 +31,7 @@ const Quiet = {
 Act['chat-voice'] = () => { Quiet.toggle(); Quiet.chat(); Himma.paintVoice?.(); };
 { const r = UI.renderAsk; UI.renderAsk = function () { const x = r.apply(this, arguments); Quiet.chat(); return x; }; const g = UI.go; UI.go = function () { const x = g.apply(this, arguments); Quiet.chat(); return x; }; }
 { // a new visit starts with her voice on
-  let away = 0; const back = () => { const st = State.get(); if (!st || st.settings.quiet !== true) return; st.settings.quiet = false; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } };
+  let away = 0; const back = () => { const st = State.get(); if (!st || st.settings.quiet !== true || st.settings.fitQuiet) return; st.settings.quiet = false; State.save(); if (UI.tab === 'ask') { Himma.paintVoice?.(); Quiet.chat(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', back); else back();
   document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 1800000) back(); });
 }
