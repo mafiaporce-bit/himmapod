@@ -84,7 +84,7 @@ try:
             for o in ("{}", "{flip:1,rot:14,s:.13}", "{rot:-16,noise:.09,s:.24}"): r = sign(p, f"T.play('{s}', 1.2, {o})"); ok(r == s, (s, o, r))
         for o in ("{}", "{flip:1,rot:12}"): ok(sign(p, f"T.play('stop', 1.2, {o})") == "ask stop,n5", "Stop or 5: she asks"); ok(sign(p, f"T.wave(1.8, {o})") == "hello", "Hello")
         ok(sign(p, "for (let i = 0; i < 40; i++) T.feed([T.hand('n2', { x: .5 + (i % 2) * .008 })])") == "n2", "a hand that shakes a little")
-        ok(sign(p, "for (let i = 0; i < 6; i++) { T.now += 260; T.feed([T.hand('n2')]); } for (let i = 0; i < 12 && Sign.live; i++) { T.now += 260; T.feed([T.hand('n2')]); }") == "n2", "a slow phone")
+        ok(sign(p, "for (let i = 0; i < 6; i++) { T.now += 260; T.feed([T.hand('n2')]); } for (let i = 0; i < 12 && Sign.live; i++) { T.now += 260; T.feed([T.hand('n2')]); }") == "n2", "a slow phone"); ok(sign(p, "for (let i = 0; i < 12 && Sign.live; i++) { T.now += 620; T.feed([T.hand('n2')]); }") == "n2", "a very slow phone: 1 or 2 pictures a second")
         # --- signs that move, and how fast the word stands on the screen: about 1 second from the START of the sign (made-up hands, 12 pictures a second)
         slow = {}
         for k in ("yes", "no", "bye", "please", "sorry", "thanks", "welcome", "ily"):
